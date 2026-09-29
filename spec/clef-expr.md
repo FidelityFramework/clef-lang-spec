@@ -188,7 +188,9 @@ Intrinsics represent calls to CCS-recognized native operations (syscalls, pointe
 - `args`: The argument expressions
 - `ty`: The return type
 
-CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`) and Alex provides platform-specific implementations.
+CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`). CCS/Baker settles
+their source semantics and platform/ABI requirements; Alex witnesses the
+settled operations and Composer's backend supplies target-specific realization.
 
 Example JSON output:
 ```json

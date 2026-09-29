@@ -57,11 +57,10 @@ val sha1 : byte[] -> byte[]
 - Follows FIPS 180-4 specification
 - Output array is always exactly 20 bytes
 
-**Alex Witness Implementation:**
-- IntrinsicWitness pattern matches `SemanticKind.Intrinsic(Cryptography, "sha1")`
-- Witness emits the SHA-1 algorithm in portable dialects (`arith`, `memref`, `func`, `scf`, `index`) at the middle end; no target commitment
-- A target pathway realizes the portable form for its target: the LLVM dialect for a CPU/MCU pathway, CIRCT for an FPGA pathway, MLIR-AIE for an NPU pathway
-- Alternatively, witness emits a portable `func.func` external declaration (`private`) for platform cryptography, which the CPU/MCU pathway lowers to an `llvm.func` extern and links against the platform library
+**Elaboration and Witnessing:**
+- CCS/Baker elaborates the admitted SHA-1 algorithm or settles the declared external binding, retaining demand, storage, capacity and ABI premises.
+- Alex's Elements, Patterns and Witnesses passively compose the settled operations in admitted portable dialects (`arith`, `memref`, `func`, `scf`, `index`).
+- Composer's backend realizes the witnessed form for its target, including any declared platform cryptography call and linkage.
 
 **Example:**
 ```fsharp
@@ -140,7 +139,7 @@ val htons : uint16 -> uint16
 
 **Alex Witness Implementation:**
 - IntrinsicWitness pattern matches `SemanticKind.Intrinsic(Bits, "htons")`
-- Witness queries platform quotation for byte order
+- CCS/Baker settles byte order from the platform quotation before witnessing
 - Little-endian platforms: emits the byte swap in the portable `arith` form (shift, mask, or the two-byte gather), with no target commitment
 - Big-endian platforms: emits passthrough
 - A target pathway realizes the portable byte swap for its target: the LLVM dialect's `llvm.intr.bswap` for a CPU/MCU pathway, an equivalent CIRCT construct for an FPGA pathway
@@ -265,29 +264,33 @@ All operations are `Pure` category - no side effects, deterministic output.
 
 ### 7.1 Byte Order Detection
 
-CCS does not need to know the platform byte order. Alex resolves this via platform quotations:
+CCS/Baker resolves the declared platform byte order from the platform quotation:
 
 ```fsharp
 // Platform.fs quotation
 let byteOrder: Expr<Endianness> = <@ Endianness.LittleEndian @>
 ```
 
-Alex generates appropriate code based on the platform:
-- Little-endian: emit bswap instruction
-- Big-endian: emit passthrough
+CCS/Baker settles the network-order operation from that fact:
+- Little-endian: byte swap
+- Big-endian: identity
+
+Alex witnesses the settled operation. It does not inspect quotations or infer
+byte order during emission.
 
 ### 7.2 Cryptography Witness Implementation Options
 
-The IntrinsicWitness for Cryptography operations has two implementation strategies:
+CCS/Baker admits one of two cryptography strategies from the declared
+configuration and its required capability, storage and boundary premises:
 
-1. **Inline witness** (preferred for freestanding):
-   - Witness emits the SHA-1/Base64 algorithms in portable dialects (`arith`, `memref`, `func`, `scf`, `index`); the target pathway realizes the portable form for its target
+1. **Inline elaboration** (preferred for freestanding):
+   - Baker recipes elaborate the SHA-1/Base64 algorithms into the PSG; Alex witnesses the settled operations in portable dialects and the backend realizes them for its target
    - No external dependencies
    - Larger binary size
    - Complete self-containment
 
-2. **External witness** (optional for console/desktop):
-   - Witness emits a portable `func.func` external declaration (`private`) for platform cryptography; the CPU/MCU pathway lowers it to an `llvm.func` extern
+2. **External binding** (optional for console/desktop):
+   - CCS/Baker settles the external declaration and ABI; Alex witnesses the portable declaration and call, and the CPU/MCU backend realizes their target form
    - Links against libcrypto (OpenSSL) or platform equivalent
    - Smaller binary
    - External dependency (available only on a pathway with an FFI boundary; a freestanding no-heap target has none)
@@ -300,7 +303,9 @@ cryptography_implementation = "inline"  # or "platform"
  
 ```
 
-The witness queries this setting via [platform context](platform-bindings.md) during MLIR generation.
+CCS/Baker reads this setting through the declared
+[platform context](platform-bindings.md), settles the admitted strategy and
+publishes its required facts before Alex witnesses it.
 
 ## 8. Nanopass and Witness Flow
 
@@ -320,16 +325,16 @@ PSG Construction (complete graph)
     ↓
 Reachability Analysis (narrows graph)
     ↓
-Enrichment Nanopasses (def-use edges, etc.)
+CCS/Baker nanopass recipes
+    - Elaborate the admitted algorithm or external binding
+    - Settle byte order, demand, storage, representation and ABI
+    - Retain joint proof premises, scope and rewrite correspondence
     ↓
-Alex/Zipper Traversal
-    - Zipper provides "attention" at each node
-    - XParsec pattern matches SemanticKind.Intrinsic
+Settled graph publication
     ↓
-IntrinsicWitness
-    - Pattern matches on IntrinsicModule (Cryptography, Bits)
-    - Pattern matches on operation name
-    - Emits portable dialects (arith/memref/func/scf/index) based on platform context; no target commitment
+Alex / Huet Elements, Patterns and Witnesses
+    - Observe the admitted facts at their authorized occurrences
+    - Compose typed portable operations and operands
     ↓
 MLIR Builder accumulates portable emissions
     ↓
@@ -338,10 +343,10 @@ Target pathway (target commitment): LLVM dialect → Native Binary (CPU/MCU),
 ```
 
 **Key Architectural Points:**
-1. CCS handles type checking and IntrinsicInfo creation
+1. CCS/Baker handles source checking, elaboration and semantic settlement
 2. [The PSG carries](program-semantic-graph.md) the intrinsic metadata through nanopasses
-3. Alex witnesses consume the enriched PSG - no string matching on names
-4. Platform decisions (byte order, cryptography impl) flow via quotations
+3. Alex witnesses consume the settled PSG through the Huet zipper without analysis or string matching on names
+4. CCS/Baker settles platform decisions from declarations and quotations; Composer's backend owns target realization
 
 ## 9. Relationship to Existing Intrinsics
 
@@ -369,7 +374,7 @@ All intrinsics in these modules follow the CCS error handling model:
 
 1. **CCS SHALL** add `Cryptography` and `Bits` to `IntrinsicModule` enumeration
 2. **CCS SHALL** type-check these intrinsics according to signatures in Section 6
-3. **Alex SHALL** generate correct MLIR for all intrinsics
-4. **Alex SHALL** respect platform byte order for `Bits.hton*`/`Bits.ntoh*`
+3. **CCS/Baker SHALL** settle intrinsic semantics, representation, storage and boundary premises before **Alex** passively witnesses the admitted form
+4. **CCS/Baker SHALL** settle the declared platform byte order for `Bits.hton*`/`Bits.ntoh*`; **Alex** and the backend SHALL preserve that settled behavior
 5. **Cryptography intrinsics SHALL** produce RFC-compliant output (SHA-1: FIPS 180-4, Base64: RFC 4648)
 6. **This specification SHALL NOT** provide a bit-cast / reinterpret-cast facility; binary serialization SHALL be handled by the structured [BAREWire](ffi-boundary.md) path (§3.3).

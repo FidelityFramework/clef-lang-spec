@@ -282,7 +282,7 @@ Clef compiles to standalone native executables. Platform-specific operations use
 
 ```fsharp
 // Sys intrinsics are recognized by CCS during type checking
-// and compiled to platform-specific code by Alex
+// CCS/Baker settles their contracts; Composer's backend realizes target code
 module Sys =
     val write : int -> array<byte> -> int -> int  // buf, count; syscall on Unix
     val read  : int -> array<byte> -> int -> int  // buf, count; syscall on Unix
@@ -290,7 +290,9 @@ module Sys =
  
 ```
 
-CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`) and the Composer compiler (Alex component) provides implementations for each target platform (Linux, macOS, Windows, embedded, etc.).
+CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`). CCS/Baker settles
+their semantic, platform and ABI contracts in the PSG; Alex passively witnesses
+the admitted operations, and Composer's backend realizes them for each target.
 
 > **See**: [Platform Bindings](platform-bindings.md) for the three-layer binding architecture including Sys intrinsics and quotation-based bindings for external libraries.
 

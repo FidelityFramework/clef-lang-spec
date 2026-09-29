@@ -93,6 +93,10 @@ Some constructs are expressed portably in the middle end and take a target-speci
 
 None of these commitments appears in middle-end IR. Each is realized by the pathway's standard lowerings for the portable dialects (§4.3); no pathway requires a resolution pass or plugin.
 
+All source analysis, inference and semantic repair SHALL remain in CCS/Baker;
+they SHALL NOT be restored as Alex preprocessing or an MLIR semantic pass.
+Target-specific lowering belongs to Composer's backend.
+
 ## 4. Function Values in the Interior
 
 The middle end represents a function value as two SSA values — a function symbol and an environment buffer — and passes them as two parameters. This is the multi-value form of [Closure Representation §6.3](closure-representation.md), and it is the whole of the closure calling convention above the witness boundary. Nothing about a function value is deferred to a target pathway.

@@ -349,7 +349,13 @@ This distinction determines whether the lowered code uses static dispatch (appli
 
 ### 8.1 CPU Target
 
-On CPU, incremental nodes are lowered to inline stabilization with arena-allocated cached values. The `llvm.*` operations below are the CPU/MCU target pathway, not what the portable middle end emits. The middle end forms the stabilization control flow in portable dialects only (the staleness branch as `scf`/`cf`, the node struct and its fields as `memref` load and store), commits to no target, and hands that form to a target pathway. The LLVM pathway shown here is one such target commitment; the NPU pathway (§8.2) and GPU pathway (§8.3) realize the same portable form differently. Read the block below as the LLVM pathway's output after that commitment, not as middle-end output.
+CCS/Baker elaborates stabilization control, cache storage, demand and
+invalidation into the PSG and settles their premises. Alex passively witnesses
+the admitted portable form: the staleness branch as `scf`/`cf` and the settled
+storage accesses as `memref` operations. Composer's backend realizes that form
+for the target. The `llvm.*` operations below illustrate the CPU/MCU backend's
+inline stabilization with arena-allocated cached values; the NPU (§8.2) and
+GPU (§8.3) backends realize the same settled semantics under their own contracts.
 
 The following example shows the recompute/cutoff step for a node already selected for processing. Dependency validation follows §6.1.
 
@@ -612,8 +618,6 @@ and tracked-read/effect relationships. `let!` syntax alone is not a complete
 dependency analysis: relevant helper calls and reads through captured references
 also contribute. Equality and custom cutoff requirements remain those of §5.
 
-<a id="142-alex-preprocessing-phase"></a>
-
 ### 14.2 Baker Elaboration and Settlement
 
 Baker nanopasses elaborate the dependency, demand, invalidation and stabilization
@@ -623,10 +627,6 @@ invalidation rule, callable signatures, storage residence and any generated
 equality computation. A zipper supplies occurrence and scope context; it does
 not replace these analyses or prove that incremental rechecking of the compiler
 itself has been implemented.
-
-The former “Alex Preprocessing Phase” label described an obsolete ownership
-boundary. It did not authorize Alex to perform these semantic analyses or to
-select target layouts while assigning SSA names.
 
 ### 14.3 Witness Phase
 

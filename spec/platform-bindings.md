@@ -69,13 +69,16 @@ CCS recognizes intrinsics by module path pattern during type checking. When code
 3. Returns the intrinsic's native type signature
 4. Marks the call as `SemanticKind.Intrinsic` in the [SemanticGraph](program-semantic-graph.md)
 
-The compiler (Alex) then provides platform-specific implementations during code generation.
+CCS/Baker settles the intrinsic's demand, platform, storage and ABI obligations
+on the PSG. Alex witnesses the admitted portable form; Composer's backend
+provides its target-specific implementation.
 
 ---
 
 ## Platform-Specific Implementation
 
-Alex provides implementations of Sys intrinsics for each target platform.
+Composer's backend realizes Sys intrinsics for each target platform from the
+declaration and ABI facts settled by CCS/Baker.
 
 ### Linux x86-64
 
@@ -258,7 +261,10 @@ let (|GtkSignalConnect|_|) (node: SemanticNode) =
     | _ -> None
 ```
 
-These patterns enable Alex to recognize and handle specific binding patterns during code generation.
+CCS/Baker uses these patterns while elaborating binding declarations and calls.
+It publishes the resolved binding identity, operands and boundary contract;
+Alex consumes those settled facts without recognizing library names or
+reconstructing a binding contract during emission.
 
 ### Quotation Structure Requirements
 
@@ -384,7 +390,11 @@ CCS intrinsics have restrictions:
 
 ## Platform Descriptor
 
-The **Platform Descriptor** is a quotation-based structure that defines all platform-specific characteristics. It flows from `Fidelity.Platform` through CCS to Alex, enabling compile-time platform specialization.
+The **Platform Descriptor** is a quotation-based structure that defines
+platform-specific characteristics. CCS/Baker reads it from `Fidelity.Platform`
+and settles the required platform facts, widths, representations and boundary
+contracts on the PSG. Alex observes that publication; Composer's backend
+realizes the admitted form for the selected target.
 
 The descriptor is a quotation and stays one: the record inside it is typed, while the facts it is assembled from (vendor documents, board packs, project files) are stringly typed or not typed at all, and the quotation is what carries the type over them. The compiler never evaluates the quotation. At saturation it reads the typed record structurally, by type name and field name, into the platform context: the width dimensions by their declared names and the representations the target offers. Every width or representation a program needs is answered from that declaration and never defaulted (the project file carries no width; a `word_size` key is reported as CCS8205 and not read). A seal spelled by name (`int32`, `float64`) resolves to the representation of that name; a seal named through a dimension (`int`, `nativeint`) resolves to the offered representation of its family at the dimension's declared width, whatever the descriptor names it. A site the declaration does not answer is CCS8203 (undeclared dimension) or CCS8204 (unoffered representation). A defect of the declaration itself is reported at the declaration, never at a program site: CCS8206 (an element the compiler cannot read), CCS8207 (a tag outside its vocabulary, a width of no bits, a name declared twice, a Register width disagreeing with the word size), CCS8208 (a second description of one form among the binding's sources). See [Error Handling](error-handling.md).
 

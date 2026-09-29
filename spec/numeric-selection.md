@@ -237,7 +237,13 @@ Each step consumes the preceding inference's output; the chain is verified durin
 
 ### 10.2 The quire pass
 
-The quire pass is a Composer nanopass, **downstream of selection** (it depends on the selected posit width) and **before the target-lowering fork**. It identifies eligible accumulation, sizes the quire, records its obligations and coeffects, and defers lowering to target binding. It is one instance of arithmetic construction under §10.3.
+The quire pass is a CCS/Baker nanopass, **downstream of numeric selection**
+(it depends on the selected posit width) and **before settled publication to
+Alex**. Its recipe identifies eligible accumulation, settles the quire's size,
+storage and arithmetic obligations, and retains their joint participants,
+premises and rewrite correspondence in the PSG. Alex passively witnesses the
+admitted construction; Composer's backend owns target-specific lowering. This
+is one instance of arithmetic construction under §10.3.
 
 - **Recognition.** An active pattern over PSG nodes identifies `fma`/`fold`/`reduce`-of-products over a selected posit representation as candidates. Recognition alone SHALL NOT authorize fusion. A sequential fold whose contract specifies rounded multiplication and addition at each step SHALL retain those semantics unless equivalence is established for the admitted inputs. A contract permitting exact products and accumulation with one final rounding MAY be realized by a quire MAC once its obligations are established (§10.3).
 - **Sizing.** The quire width `Q` follows the selected format. A b-posit (arXiv:2603.01615) uses a fixed universal quire of 800 bits (25 32-bit integers) for any width `n > 12`, independent of `n`. A full-gamut posit (Posit Standard 2022) uses `16n` bits, precision-dependent — 512 bits for posit32.

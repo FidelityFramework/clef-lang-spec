@@ -176,7 +176,12 @@ Three consequences.
 
 **It reports at elaboration.** The solver resolves support constraints by join and by containment check. Where a required support exceeds an inferred support, the compiler reports `CLEF9621` at the elaboration boundary, after constraint solving has completed.
 
-**It is present in the middle end.** Alex computes the packed layout from the mask (component count $|\beta|$, one slot per set bit) and generates the sparse product from the operand masks, consulting the Cayley sign table for coefficients. Width receives the same treatment, for the same reason.
+**It is settled before witnessing.** CCS/Baker computes the packed layout from
+the mask (component count $|\beta|$, one slot per set bit) and elaborates the
+sparse product from the operand masks and Cayley sign table. The graph retains
+the contributing occurrences, coefficients, selected representations and joint
+proof premises. Alex passively witnesses that settled layout and arithmetic;
+it computes neither support nor layout, width or product semantics.
 
 ### 3.7 Unresolvable support
 
@@ -221,7 +226,7 @@ Alex emits these as $\lvert\beta\rvert$ values at portable dialect types and com
 
 ### 5.3 Product generation
 
-Generating the geometric product enumerates pairs $(A, B)$ with $A \in \beta_a$ and $B \in \beta_b$, accumulating into the coefficient for $A \oplus B$ with the sign from the Cayley table. The number of pairs contributing to one output coefficient is the length of that accumulation. Those accumulations are the ones targeted by the quire pass of [Numeric Selection §10.2](numeric-selection.md#102-the-quire-pass). Their lengths are determined from $\beta$ at design time.
+CCS/Baker elaboration of the geometric product enumerates pairs $(A, B)$ with $A \in \beta_a$ and $B \in \beta_b$, accumulating into the coefficient for $A \oplus B$ with the sign from the Cayley table. The number of pairs contributing to one output coefficient is the length of that accumulation. Those accumulations are the ones targeted by the source-owned quire nanopass of [Numeric Selection §10.2](numeric-selection.md#102-the-quire-pass). Their lengths and required arithmetic premises are settled from $\beta$ before Alex witnesses them.
 
 ### 5.4 Declared and derived support
 

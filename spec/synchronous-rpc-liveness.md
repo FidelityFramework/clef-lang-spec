@@ -127,7 +127,13 @@ A cycle diagnostic SHALL report the candidate chain and whether simultaneous blo
  
 ```
 
-Alex SHALL preserve the checked wait semantics when lowering `AcyclicStatic` and `OrderedCyclic` calls against the callee's reply obligation. It SHALL lower `Unresolved` calls through the supervised path, which arms a timeout and routes expiry to the caller's supervisor. The target contract SHALL provide the scheduling, cancellation, and cleanup behavior needed for timeout recovery. The static ordering classification does not establish those runtime properties by itself.
+CCS/Baker SHALL settle the checked wait semantics and callee reply obligations
+for `AcyclicStatic` and `OrderedCyclic` calls. For an admitted `Unresolved` call,
+it SHALL elaborate the supervised path that arms a timeout and routes expiry
+to the caller's supervisor. Alex passively witnesses that settled control and
+its premises. Composer's backend SHALL realize the target contract's
+scheduling, cancellation and cleanup behavior needed for timeout recovery.
+Static ordering classification alone does not establish those runtime properties.
 
 ## Diagnostics
 

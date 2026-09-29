@@ -591,52 +591,37 @@ as specified in [Backend Lowering Architecture](backend-lowering-architecture.md
 ### The Architecture Boundary
 
 ```
-┌─────────────────────────────────────────────────┐
-│  CCS (Clef Compiler Services)             │
-│  - Type checking, resolution, inference         │
-│  - Produces typed tree with native types        │
-│  - NO code generation, NO IL                    │
-└─────────────────────────────────────────────────┘
-                      │
-                      ▼ Typed Tree (native types)
-┌─────────────────────────────────────────────────┐
-│  Alex (Code Generation)                         │
-│  - PSG traversal via Zipper                     │
-│  - Platform bindings for syscalls               │
-│  - MLIR emission                                │
-└─────────────────────────────────────────────────┘
-                      │
-                      ▼ MLIR
-┌─────────────────────────────────────────────────┐
-│  MLIR Optimization Passes                       │
-│  - Loop optimization (SCF dialect)              │
-│  - Arithmetic optimization (arith dialect)      │
-│  - Memory optimization                          │
-└─────────────────────────────────────────────────┘
-                      │
-                      ▼ Portable dialects
-┌─────────────────────────────────────────────────┐
-│  Target Pathway (target-committing)             │
-│  - LLVM pathway: LLVM IR → CPU/MCU binary       │
-│  - CIRCT pathway: HW dialects → bitstream       │
-│  - JSIR pathway: → JavaScript module            │
-└─────────────────────────────────────────────────┘
+CCS / Baker
+  Source semantics, elaboration, saturation and numeric selection
+  Declaration/ABI settlement and proof premises
+  Nanopass ingredients/recipes, joint constraints, scope and rewrite record
+    ↓ Settled PSG publication
+Alex
+  Passive Huet Element/Pattern/Witness composition
+  Typed operands and admitted portable operations
+    ↓ Witnessed form with required facts and proof correspondence
+Composer backend
+  Target-specific lowering and admitted preserving transformations
+  LLVM → CPU/MCU binary; CIRCT → bitstream; JSIR → JavaScript module
 ```
 
-The MLIR optimization passes and everything above them stay portable; a target is committed only at the target pathway. LLVM is one pathway among several.
+Source analysis and semantic repair remain in CCS/Baker. Composer's backend
+realizes the settled contracts and preserves or rechecks affected properties
+through its admitted transformations. Custom MLIR plugins and their
+compatibility dependencies are retired.
 
 ### Native Operation Lowering
 
 | Operation | Native Representation | Location |
 |-------------------|-------------------|----------|
-| Arithmetic | MLIR arith dialect ops | Alex code generation |
-| Method calls | MLIR func.call / platform bindings | Alex code generation |
-| Loop optimization | MLIR SCF dialect transforms | MLIR optimization passes |
-| String length/concat | `memref` view operations: `memref.dim` for length, a buffer copy for concatenation | Alex code generation |
-| Integer representation adaptation | MLIR arith.extsi/extui/trunci | Alex type lowering |
+| Arithmetic | Admitted MLIR arithmetic operations | CCS/Baker settles arithmetic and representation; Alex witnesses |
+| Method calls | Portable call and settled binding contract | CCS/Baker settles demand, declaration and ABI; Alex witnesses |
+| Loop transformation | Admitted preserving transform | CCS/Baker owns semantic elaboration; target realization belongs to the backend |
+| String length/concat | Settled extent and copy operations | CCS/Baker settles demand, storage and capacity; Alex witnesses |
+| Integer representation adaptation | Admitted MLIR extension or truncation | CCS/Baker establishes the range and boundary obligations; Alex witnesses the settled operation |
 
-Loop optimization operates on MLIR. Target-specific transformations must use the
-selected target's established capabilities and preserve the program's semantics.
+An admitted backend transformation SHALL preserve the source semantics and
+required proof correspondence. It SHALL NOT infer missing source premises.
 
 ### Null Is Not Representable
 

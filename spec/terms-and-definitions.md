@@ -29,11 +29,11 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 **target pathway** — a target-committing serialization pathway off the portable middle end; the point at which a target commitment is made and an artifact class is fixed. The LLVM pathway (CPU/MCU), the CIRCT pathway (FPGA), the MLIR-AIE pathway (NPU tile arrays), and the JSIR pathway (JavaScript) are target pathways. Defined in [Backend Lowering Architecture](backend-lowering-architecture.md).
 
-**Alex** — the Composer middle-end component that witnesses the saturated graph and lowers it to MLIR; the "Library of Alexandria" that holds the platform-resolving lowerings. Introduced in [Backend Lowering Architecture](backend-lowering-architecture.md).
+**Alex** — Composer's passive witness component: it observes CCS/Baker-settled facts through the Huet zipper and composes Elements, Patterns and Witnesses. Source analysis and settlement belong to CCS/Baker; target-specific lowering belongs to Composer's backend. Introduced in [Backend Lowering Architecture](backend-lowering-architecture.md).
 
-**Baker** — the saturation engine that settles the program graph into its saturated form, expanding constructs that have no single machine instruction.
+**Baker** — the source-owned elaboration and saturation engine whose nanopass ingredients and recipes settle semantics, numeric representations, declarations/ABI and proof premises in the PSG, retaining joint constraints, scope and the intermediate rewrite record.
 
-**nanopass** — an elaboration or lowering pass of small, single-purpose scope; the front end and middle end are composed of nanopasses.
+**nanopass** — a pass of small, single-purpose scope. CCS/Baker nanopasses own source analysis, elaboration and settlement; target-specific lowering passes belong to Composer's backend.
 
 **witness** — a component that consumes an enriched graph node and emits the lowered form (e.g. an `IntrinsicWitness`); witnesses pattern-match on graph structure, not on names.
 

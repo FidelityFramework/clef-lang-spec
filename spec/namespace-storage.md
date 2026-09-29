@@ -71,7 +71,10 @@ NSS extends the durability coeffect of MBS §7 with two components carried the s
 - **chained** — the value's history is hash-linked; replay is verifiable, and truncation is detectable.
 - **replayable** — the current state is the deterministic fold of the ledger; state at any checkpoint boundary is recoverable by construction.
 
-Like the substrate's components, these are analyzed in the middle end and committed at target binding, which selects the digest primitive, the codec, and the checkpoint policy. Point-in-time recovery, replication, and audit all consume the same two components rather than adding mechanisms.
+CCS/Baker analyzes these components and settles the declared digest, codec,
+checkpoint and capability requirements on the PSG. Alex witnesses the settled
+operations; Composer's backend realizes them for the selected target.
+Point-in-time recovery, replication, and audit consume the same two components.
 
 ## 7. Server-Scale Continuity (informative)
 

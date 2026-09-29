@@ -1052,15 +1052,16 @@ type Flash      // Read-only storage
 
 **Why This Matters - The "Fidelity" in Fidelity Framework**:
 
-The entire point of Fidelity is that **the F# compiler controls memory layout**, not MLIR, not LLVM. Memory region types:
+CCS/Baker settles memory layout and its proof premises on the PSG. Memory region types:
 
 1. **Carry semantic meaning** through the entire compilation pipeline
-2. **Guide Alex's code generation** - `Peripheral` → volatile LLVM instructions
+2. **Carry settled access contracts to Alex** — Composer's backend realizes `Peripheral` access as the target's volatile operations
 3. **Determine allocation strategy** - `Stack` vs `Arena` vs explicit
 4. **Enable compile-time safety** - region mismatches are type errors
-5. **Erase at final lowering** - only after ALL decisions are made by Fidelity
+5. **Preserve their required consequences through lowering** — every consumed fact retains its proof correspondence
 
-This is fundamentally different from letting MLIR/LLVM "figure out" memory layout. Fidelity dictates; LLVM implements.
+Alex passively witnesses the settled storage and access forms. Composer's
+backend realizes those forms without reconstructing source layout or ownership.
 
 ### 8.2 Access Kinds
 

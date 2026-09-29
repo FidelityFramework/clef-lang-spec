@@ -753,7 +753,11 @@ Storage: { tag: i8, slot: i64 }
  
 ```
 
-**SSA Cost Implication:** The SSA count for `DUConstruct` depends on whether bitcast is needed - this is computed deterministically from the type comparison at SSA assignment time.
+CCS/Baker settles the payload representation, slot layout and admitted storage
+access before witnessing. Alex composes typed operands for that settled form;
+its operand count does not determine representation or layout. Target-specific
+reinterpretation is realized in Composer's backend with the required
+correspondence preserved.
 
 ---
 
