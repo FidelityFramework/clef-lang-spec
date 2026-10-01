@@ -2,17 +2,12 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-<p align="center">
-🚧 <strong>Under Active Development</strong> 🚧<br>
-<em>This project is in early development and not intended for production use.</em>
-</p>
-
-**Toward a normative specification for Clef type semantics and memory management.**
+**The normative specification for the Clef programming language.**
 
 `main` is the canonical development branch. The
 [clef-lang-site](https://forge.spkez.dev/FidelityFramework/clef-lang-site)
 repository imports its `spec/` directory through Hugo Modules and publishes the
-[working draft](https://clef-lang.com/spec/draft/). The former `fidelity` branch
+[language specification](https://clef-lang.com/spec/draft/). The former `fidelity` branch
 has been consolidated into `main`; Git history and existing tags are retained.
 The inherited MkDocs/GitHub Pages publishing path has been retired.
 
@@ -32,7 +27,7 @@ The inherited MkDocs/GitHub Pages publishing path has been retired.
 
 ## Overview
 
-clef-lang-spec aims to define the complete language semantics for [Clef](https://github.com/speakeztech/clef) (Clef Compiler Service). Where the [standard F# specification](https://fsharp.org/specs/language-spec/) describes behavior in terms of the .NET runtime and BCL types, clef-lang-spec provides explicit definitions for everything the CLR normally handles implicitly: type layouts, memory ownership, lifetime verification, and deterministic resource management.
+clef-lang-spec defines the complete language semantics for [Clef](https://github.com/speakeztech/clef) (Clef Compiler Service). Where the [standard F# specification](https://fsharp.org/specs/language-spec/) describes behavior in terms of the .NET runtime and BCL types, clef-lang-spec provides explicit definitions for everything the CLR normally handles implicitly: type layouts, memory ownership, lifetime verification, and deterministic resource management.
 
 **The F# you write stays the same.** You write `string`, `option`, `int`, `array` - the familiar F# types. clef-lang-spec defines what those types *mean* when targeting native compilation. The specification is about semantics, not new syntax.
 
@@ -180,62 +175,77 @@ The specification lives in the `spec/` directory. Chapter ordering is defined in
 | Document | File | Description |
 |----------|------|-------------|
 | Front Matter | `front-matter.md` | Title, copyright, version |
-| RFC Status | `rfc-status.md` | RFC 2119 compliance notes |
+| Change Process and Specification Management | `change-process-management.md` | Normative change procedure |
+| Scope | `scope.md` | Coverage and implementation boundary |
+| Normative References | `normative-references.md` | Referenced requirements |
+| Terms and Definitions | `terms-and-definitions.md` | Specification terminology |
+| Conformance | `conformance.md` | Implementation and program conformance |
+| Behavior Classification | `behavior-classification.md` | Implementation-defined, unspecified, and undefined behavior |
 
 ### Specification Chapters
 
-| # | Chapter | File | Status |
-|---|---------|------|--------|
-| 1 | Introduction | `introduction.md` | Revised |
-| 2 | Program Structure | `program-structure.md` | Revised |
-| 3 | Lexical Analysis | `lexical-analysis.md` | **Needs revision** |
-| 4 | Basic Grammar Elements | `basic-grammar-elements.md` | **Needs revision** |
-| 5 | Types and Type Constraints | `types-and-type-constraints.md` | Revised |
-| 6 | **Type Representation Architecture** | `type-representation-architecture.md` | **New** |
-| 7 | **Native Type Mappings** | `native-type-mappings.md` | **New** |
-| 8 | **Native Type Universe** | `native-type-universe.md` | **New** |
-| 9 | **NTU Types** | `ntu-types.md` | **New** |
-| 10 | **NTU Dimensional Architecture** | `ntu-dimensional-architecture.md` | **New** |
-| 11 | Expressions | `expressions.md` | Revised |
-| 12 | Patterns | `patterns.md` | **Needs revision** |
-| 13 | Type Definitions | `type-definitions.md` | Revised |
-| 14 | Units of Measure | `units-of-measure.md` | **Needs revision** |
-| 15 | Namespaces and Modules | `namespaces-and-modules.md` | Revised |
-| 16 | Namespace and Module Signatures | `namespace-and-module-signatures.md` | Revised |
-| 17 | Program Structure and Execution | `program-structure-and-execution.md` | Revised |
-| 18 | **Program Semantic Graph** | `program-semantic-graph.md` | **New** |
-| 19 | **Memory Regions** | `memory-regions.md` | **New** |
-| 20 | **Closure Representation** | `closure-representation.md` | **New** |
-| 21 | **Lazy Representation** | `lazy-representation.md` | **New** |
-| 22 | **Discriminated Union Representation** | `discriminated-union-representation.md` | **New** |
-| 23 | **Atomic Operations** | `atomic-operations.md` | **New** |
-| 24 | **Incremental Computation** | `incremental-computation.md` | **New** |
-| 25 | **Observable Computation** | `observable-computation.md` | **New** |
-| 26 | **Seq Representation** | `seq-representation.md` | **New** |
-| 27 | **Seq Operations Representation** | `seq-operations-representation.md` | **New** |
-| 28 | **List Operations Representation** | `list-operations-representation.md` | **New** |
-| 29 | **Map Representation** | `map-representation.md` | **New** |
-| 30 | **Set Representation** | `set-representation.md` | **New** |
-| 31 | **Option Operations Representation** | `option-operations-representation.md` | **New** |
-| 32 | **Access Kinds** | `access-kinds.md` | **New** |
-| 33 | **Platform Bindings** | `platform-bindings.md` | **New** |
-| 34 | **FFI Boundary** | `ffi-boundary.md` | **New** |
-| 35 | **Platform Predicates** | `platform-predicates.md` | **New** |
-| 36 | **Backend Lowering Architecture** | `backend-lowering-architecture.md` | **New** |
-| 37 | Inference Procedures | `inference-procedures.md` | Revised |
-| 38 | Inference: Name Resolution | `inference-name-resolution.md` | **Draft** |
-| 39 | Inference: Application Resolution | `inference-application-resolution.md` | **Draft** |
-| 40 | Inference: Constraint Solving | `inference-constraint-solving.md` | **Draft** |
-| 41 | Inference: Supplementary | `inference-supplementary.md` | **Draft** |
-| 42 | **Clef Expressions** | `clef-expr.md` | **New** |
-| 43 | Lexical Filtering | `lexical-filtering.md` | **Needs revision** |
-| 44 | Special Attributes and Types | `special-attributes-and-types.md` | Revised |
-| 45 | **Error Handling** | `error-handling.md` | **New** |
-| 46 | **Interactive Development** | `interactive-development.md` | **New** |
-| 47 | **Width Inference** | `width-inference.md` | **New** |
-| 48 | **Numeric Selection** | `numeric-selection.md` | **New** |
-| 49 | **Intrinsics: Crypto/Bits** | `intrinsics-crypto-bits.md` | **New** |
-| 50 | **Reactive Signals** | `reactive-signals.md` | Revised |
+| # | Chapter | File |
+|---|---------|------|
+| 1 | Introduction | `introduction.md` |
+| 2 | Program Structure | `program-structure.md` |
+| 3 | Lexical Analysis | `lexical-analysis.md` |
+| 4 | Basic Grammar Elements | `basic-grammar-elements.md` |
+| 5 | Types and Type Constraints | `types-and-type-constraints.md` |
+| 6 | **Type Representation Architecture** | `type-representation-architecture.md` |
+| 7 | **Native Type Mappings** | `native-type-mappings.md` |
+| 8 | **Native Type Universe** | `native-type-universe.md` |
+| 9 | **NTU Types** | `ntu-types.md` |
+| 10 | **NTU Dimensional Architecture** | `ntu-dimensional-architecture.md` |
+| 11 | Expressions | `expressions.md` |
+| 12 | Patterns | `patterns.md` |
+| 13 | Type Definitions | `type-definitions.md` |
+| 14 | Units of Measure | `units-of-measure.md` |
+| 15 | Namespaces and Modules | `namespaces-and-modules.md` |
+| 16 | Namespace and Module Signatures | `namespace-and-module-signatures.md` |
+| 17 | Program Structure and Execution | `program-structure-and-execution.md` |
+| 18 | **Program Semantic Graph** | `program-semantic-graph.md` |
+| 19 | **Memory Regions** | `memory-regions.md` |
+| 20 | **Closure Representation** | `closure-representation.md` |
+| 21 | **Lazy Representation** | `lazy-representation.md` |
+| 22 | **Discriminated Union Representation** | `discriminated-union-representation.md` |
+| 23 | **Atomic Operations** | `atomic-operations.md` |
+| 24 | **Incremental Computation** | `incremental-computation.md` |
+| 25 | **Observable Computation** | `observable-computation.md` |
+| 26 | **Seq Representation** | `seq-representation.md` |
+| 27 | **Seq Operations Representation** | `seq-operations-representation.md` |
+| 28 | **List Operations Representation** | `list-operations-representation.md` |
+| 29 | **Map Representation** | `map-representation.md` |
+| 30 | **Set Representation** | `set-representation.md` |
+| 31 | **Option Operations Representation** | `option-operations-representation.md` |
+| 32 | **Access Kinds** | `access-kinds.md` |
+| 33 | **Platform Bindings** | `platform-bindings.md` |
+| 34 | **FFI Boundary** | `ffi-boundary.md` |
+| 35 | **Platform Predicates** | `platform-predicates.md` |
+| 36 | **Backend Lowering Architecture** | `backend-lowering-architecture.md` |
+| 37 | Inference Procedures | `inference-procedures.md` |
+| 38 | Inference: Name Resolution | `inference-name-resolution.md` |
+| 39 | Inference: Application Resolution | `inference-application-resolution.md` |
+| 40 | Inference: Constraint Solving | `inference-constraint-solving.md` |
+| 41 | Inference: Supplementary | `inference-supplementary.md` |
+| 42 | **Clef Expressions** | `clef-expr.md` |
+| 43 | Lexical Filtering | `lexical-filtering.md` |
+| 44 | Special Attributes and Types | `special-attributes-and-types.md` |
+| 45 | **Error Handling** | `error-handling.md` |
+| 46 | **Interactive Development** | `interactive-development.md` |
+| 47 | **Width Inference** | `width-inference.md` |
+| 48 | **Numeric Selection** | `numeric-selection.md` |
+| 49 | **Intrinsics: Crypto/Bits** | `intrinsics-cryptography-bits.md` |
+| 50 | **Reactive Signals** | `reactive-signals.md` |
+| 51 | Grade Discipline | `grade-discipline.md` |
+| 52 | Program Hypergraph | `program-hypergraph.md` |
+| 53 | Delimited Continuation Representation | `dcont-representation.md` |
+| 54 | Rounding and Directed Rounding | `rounding.md` |
+| 55 | Modular Blob Storage | `modular-blob-storage.md` |
+| 56 | Credential Authority | `credential-authority.md` |
+| 57 | Namespace Storage | `namespace-storage.md` |
+| 58 | Synchronous RPC and Wait Classification | `synchronous-rpc-liveness.md` |
+| 59 | Scheduler Contract | `scheduler-contract.md` |
+| 60 | JavaScript Boundary Semantics | `javascript-boundary.md` |
 
 ### Removed Chapters
 
@@ -247,23 +257,15 @@ The following chapters from the standard F# specification are **not applicable**
 | Custom Attributes and Reflection | System.Reflection not available |
 | Features for ML Compatibility | Clef has no OCaml-compatibility heritage; F# tokens (`(*IF-FSHARP*)`, `(*IF-OCAML*)`), the `--mlcompatibility` flag, the `#indent "off"` directive, and the `.ml`/`.mli` extensions do not apply |
 
-### Chapter Status Key
-
-| Status | Meaning |
-|--------|---------|
-| **Revised** | Adapted from fslang-spec; further revision may be needed |
-| **Needs revision** | Known BCL or F#-specific dependencies to remove |
-| **Draft** | Inherited from fslang-spec; voice and content not yet adapted |
-| **New** | Clef-specific chapter (not in fslang-spec) |
-
 ## Normative Language
 
-The specification uses RFC 2119 keywords:
+Requirements, recommendations, and permissions use the verbal forms defined in
+[Conformance §2](spec/conformance.md):
 
-- **SHALL/MUST**: Absolute requirement
-- **SHALL NOT/MUST NOT**: Absolute prohibition
-- **SHOULD**: Recommended but not required
-- **MAY**: Optional
+- **SHALL**: Requirement
+- **SHALL NOT**: Prohibition
+- **SHOULD** and **SHOULD NOT**: Recommendation
+- **MAY**: Permission
 
 Example:
 > NORMATIVE: String literals SHALL have type `NativeStr`, not `System.String`.
@@ -305,4 +307,4 @@ clef-lang-spec is being developed by [SpeakEZ Technologies](https://speakez.tech
 
 ---
 
-*Toward the rules that will make Clef safe and deterministic.*
+*The rules governing Clef semantics and implementation conformance.*

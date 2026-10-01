@@ -123,7 +123,7 @@ Batch.run (fun () ->
   
 ```
 
-## 7. Store: Nested Reactive State (Optional Extension)
+## 7. Store: Nested Reactive State
 
 A `Store<'T>` is a single mutable record whose fields are independently observable. Updating one field triggers re-evaluation only of the selectors that read that field. This is the reactive alternative to field-level change notification in runtime managed environments: you define one record, and the framework provides per-field dependency tracking without boilerplate.
 

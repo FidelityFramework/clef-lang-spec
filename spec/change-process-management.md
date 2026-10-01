@@ -23,6 +23,10 @@ Normative text SHALL state the requirements of the language independently of
 implementation progress. A requirement has the same normative force whether it
 originates in an external standard or a Clef design decision.
 
+Every feature and contract specified in a normative chapter SHALL be treated as
+an adopted requirement of the core or its assigned profile. Changes to those
+requirements SHALL follow the recorded change process defined in this chapter.
+
 Proposals, unresolved design questions, implementation milestones, and change
 history SHALL be recorded in suggestions, RFCs, RFDs, or implementation records.
 They SHALL NOT appear as qualifications on normative requirements. Informative

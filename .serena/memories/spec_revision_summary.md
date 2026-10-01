@@ -2,7 +2,7 @@
 
 ## Overview
 
-All chapters marked "Needs revision" in the clef-lang-spec README have been updated to remove BCL/CLI/.NET dependencies and establish native-focused semantics.
+The chapters listed below define native-focused semantics after removal of BCL/CLI/.NET dependencies.
 
 ## Chapters Revised
 
@@ -74,7 +74,7 @@ Chapters now cross-reference:
 - Simplified "Parallel Execution and Memory Model" - removed CLI memory model references
 - Fixed "Zero Values" - no null, native types only
 - Replaced System.Tuple encoding section with native tuple note
-- Updated dynamic type test/coercion sections with native notes and TODO for error handling
+- Updated dynamic type test/coercion sections with native semantics and error-handling requirements
 - Fixed disposal section (use binding) - unconditional Dispose call
 - Fixed pinned pointer section - no GC reference
 - Simplified "Values with Underspecified Object Identity" section
@@ -97,7 +97,7 @@ Chapters now cross-reference:
 - Captures tooling ecosystem considerations (Ionide compatibility)
 
 ### error-handling.md Created
-Full draft specification covering:
+Normative specification covering:
 - Application runtime error handling (Result, voption, null-freedom)
 - The "dual brain" nature (runtime semantics vs tooling integration)
 - CCS error propagation and LSP compatibility
@@ -105,11 +105,6 @@ Full draft specification covering:
 - Error handling patterns (railway-oriented, aggregation)
 - Grammar definitions
 - Diagnostic codes (FS8xxx range)
-- Areas requiring further specification
-
-### Pending Work
-- Review remaining chapters for lingering BCL/CLI references
-- Effects chapter (referenced by error-handling.md)
 
 ## Related Memories
 

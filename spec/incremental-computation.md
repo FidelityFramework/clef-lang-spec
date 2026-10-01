@@ -446,10 +446,9 @@ The compiler generates HSA kernel dispatch packets with predicated execution: CU
 
 ### 9.1 IncrementalExpr
 
-The following is a schematic statement of the semantic participants, not a claim
-that these exact union cases or record names exist in the current compiler.
-Their realization must retain read/effect completeness and dynamic instances
-under §§4 and 6; a list of lexical `let!` edges alone is insufficient.
+The following defines the semantic participants of `IncrementalExpr`. Their
+realization SHALL retain read/effect completeness and dynamic instances under
+§§4 and 6; a list of lexical `let!` edges alone is insufficient.
 
 ```fsharp
 type SemanticKind =

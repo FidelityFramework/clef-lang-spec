@@ -54,7 +54,7 @@ An interval endpoint can require both a sound enclosure and a bound on enclosure
 
 The quire defers accumulation rounding under the contract of [Numeric Selection §10.2](numeric-selection.md). Its finalization is an internal construction boundary, not a source conversion API.
 
-An authorized exact accumulation SHALL perform no intermediate rounding. Its capacity SHALL cover every represented product, partial sum, and merge allowed by the construction. The standard quire has `16n` bits for posit width `n`; the bounded b-posit proposal specifies 800 bits for `n > 12`. Neither width implies unlimited accumulation. Finalization SHALL apply the selected output format's complete rounding rule exactly once. Product and result dimensions SHALL be preserved; products of newtons and meters accumulate as joules.
+An authorized exact accumulation SHALL perform no intermediate rounding. Its capacity SHALL cover every represented product, partial sum, and merge allowed by the construction. The standard quire has `16n` bits for posit width `n`; the bounded b-posit representation specifies 800 bits for `n > 12`. Neither width implies unlimited accumulation. Finalization SHALL apply the selected output format's complete rounding rule exactly once. Product and result dimensions SHALL be preserved; products of newtons and meters accumulate as joules.
 
 Exact accumulation preserves cancellation among the represented terms without intermediate rounding. It SHALL NOT be reported as recovery of input information or exactness of algebraic identities throughout a larger computation. Those claims require their own term-formation and error arguments ([Numeric Selection §10.5.1](numeric-selection.md#1051-obligations-by-arithmetic-family)).
 
@@ -129,7 +129,7 @@ Numeric selection's diagnostic family (per [Numeric Selection §11](numeric-sele
 - **Width Inference** — integer intermediate capacity supports fixed-point carriers; rounding and rescaling add the obligations of §6.1 to [Width Inference §7.1](width-inference.md#71-encoding-intermediate-capacity-and-modular-arithmetic).
 - **Numeric Selection** — this chapter supplies operation and boundary rounding requirements for [Numeric Selection §10.5](numeric-selection.md#105-capacity-error-and-decomposition-obligations), alongside separate capacity, error, and decomposition evidence.
 - **Native Type Universe** — the directed-rounding requirement on `Interval<r>` (§3.1) is a constraint on a representation parameter, formed in the type machinery of [Native Type Universe](native-type-universe.md); it is not a new kind of type, but an intrinsic constraint authored on an existing one.
-- **Negative types and reversibility** *(non-normative)* — rounding is orthogonal to the typed reversibility contract: a reversibility type checks structurally and is representation-agnostic, while rounding governs the numerical residual the reversal accumulates. The quire's single rounding (§4) extends the residual horizon; it does not make a reversal exact.
+- **Negative types and reversibility** — rounding is orthogonal to the typed reversibility contract: a reversibility type checks structurally and is representation-agnostic, while rounding governs the numerical residual the reversal accumulates. The quire's single rounding (§4) extends the residual horizon; it does not make a reversal exact.
 
 ## 9. The Two Cases, Restated
 

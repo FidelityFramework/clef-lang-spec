@@ -7,9 +7,9 @@
 
 ## Summary
 
-### Completed ("Needs Revision" Chapters) ✓
+### Completed Chapter Revisions ✓
 
-All four "Needs revision" chapters have been revised to align with native type universe principles:
+All four chapters listed below have been revised to align with native type universe principles:
 
 | Chapter | File | Status | Alignment |
 |---------|------|--------|-----------|
@@ -100,7 +100,7 @@ These chapters have extensive BCL/CLI dependencies that conflict with native typ
 | Part 6 | Function Types | native-type-mappings.md | ✓ Exists |
 | Part 7 | Mutable State | Need review in expressions.md | ⚠️ Review needed |
 | Part 8 | Memory Region Types | memory-regions.md, access-kinds.md | ✓ Exists |
-| Part 9 | Coeffects | Deferred (Part 9 is "TBD" in native-type-universe.md) | N/A |
+| Part 9 | Coeffects | native-type-universe.md, program-semantic-graph.md | ✓ Defined |
 
 ## Clean Break Principle
 

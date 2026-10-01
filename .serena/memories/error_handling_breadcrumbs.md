@@ -1,6 +1,6 @@
 # Error Handling and Null Alternatives - Spec Breadcrumbs
 
-> **Note**: A full draft specification has been created at `spec/error-handling.md`. This memory documents the reasoning and breadcrumbs that led to that specification.
+The normative error-handling requirements are defined in `spec/error-handling.md`. This memory records their rationale.
 
 ## Context
 During spec revision, we're removing CLI/BCL references. However, some concepts need *replacement with native equivalents*, not just deletion.
@@ -37,11 +37,11 @@ During spec revision, we're removing CLI/BCL references. However, some concepts 
 - **Type tests/casts**: Static type system prevents invalid casts
 - **While loop result**: Instead of "null (unit representation)" → unit is zero-sized, not null
 
-### 5. Future spec sections to consider
+### 5. Specification references
 
-- `error-handling.md` - Dedicated chapter on Result<'T,'E> patterns
-- `special-attributes-and-types.md` already mentions Result - may need expansion
-- How try/with/finally work with Result (or do they? maybe they're for effects only)
+- `error-handling.md` - Result<'T,'E> patterns and error propagation
+- `special-attributes-and-types.md` - Error-related attributes and types
+- `expressions.md` - `try`/`with`/`finally` semantics
 
 ## Tooling Ecosystem Considerations
 
@@ -88,7 +88,7 @@ When encountering null/exception patterns:
 1. **Ask**: Does this concept have a native equivalent?
 2. **If yes**: Mark for rewrite, don't just delete
 3. **If no** (truly doesn't apply): Remove cleanly
-4. **Leave TODO comments** in spec where rewrite is needed
+4. **State complete requirements** in the spec; record proposed changes separately
 
 ## Example: Field Lookup
 

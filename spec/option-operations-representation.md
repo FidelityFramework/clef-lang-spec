@@ -383,13 +383,12 @@ or relaxes admission requirements for its state, payload or folder.
 
 ## 5. SSA Cost Formulas
 
-The following historical counts illustrate one fully demanded scalar lowering;
-they are not normative SSA allocations or a portable cost bound. In particular,
-`undef`, `insertvalue` and `extractvalue` notation does not prescribe Alex's
-portable dialect operations. Baker settles demand, case guards and typed storage;
-Alex creates the actual SSA operands through Elements, Patterns and Witnesses.
-Deferred payloads, aggregate layouts and selected target lowering change both
-storage and operation counts.
+The following counts illustrate one fully demanded scalar lowering using
+`undef`, `insertvalue` and `extractvalue` notation. Baker SHALL settle demand,
+case guards and typed storage; Alex SHALL create the actual SSA operands through
+Elements, Patterns and Witnesses in the admitted portable dialects. Cost
+accounting SHALL use the operations and storage of the selected realization,
+including deferred payloads, aggregate layouts and target lowering.
 
 | Operation | SSA Operations |
 |-----------|---------------|

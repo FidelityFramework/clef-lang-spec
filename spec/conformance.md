@@ -11,6 +11,10 @@ status: normative
 
 The other chapters of this specification state requirements. This clause defines what those requirements *bind*: the relationship between this document, an implementation that realizes Clef, and a program written in Clef. A requirement is meaningful only against a stated notion of conformance; this clause supplies it.
 
+Every language feature and contract specified in a normative chapter is part of
+Clef. A conforming implementation SHALL satisfy those requirements for the core
+and each profile it claims (§7).
+
 ## 2. Normative and informative content
 
 Every part of this specification is either **normative** or **informative**.

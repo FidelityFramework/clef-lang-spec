@@ -338,15 +338,16 @@ type OptimizedActor = {
 **False Sharing Prevention**:
 
 Independently written fields can benefit from separate cache lines when the
-actual sharing and target topology justify it. `[<CacheLineAligned>]` below is a
-design hint, not evidence that an attribute handler is implemented or that all
-false sharing is eliminated. Alignment alone does not establish object extent,
-adjacent allocation separation, alias behavior or ownership.
+actual sharing and target topology justify it. For each `[<CacheLineAligned>]`
+field, the implementation SHALL align the field to the selected target's
+declared cache-line boundary. A false-sharing separation claim SHALL additionally
+establish object extent, adjacent allocation separation, alias behavior and
+ownership for the relevant accesses.
 
 ```fsharp
 [<Struct>]
 type ThreadCounters = {
-    [<CacheLineAligned>]  // Attribute hint to compiler
+    [<CacheLineAligned>]  // Align to the target's declared cache-line boundary
     mutable Counter1: int64
     
     [<CacheLineAligned>]  // Separate cache line
@@ -1393,9 +1394,9 @@ Rust's insight that ownership can be tracked statically is preserved, but expres
 
 ### E.4 Fidelity Extensions Beyond Both
 
-Fidelity's cache-aware compilation direction uses source demand, admitted layout
-and target topology together. The following are realization and evidence
-obligations, not a claim that all optimizations are already implemented:
+Fidelity's cache-aware compilation uses source demand, admitted layout and target
+topology together. Implementations SHALL satisfy the following realization and
+evidence obligations for the optimizations they apply:
 
 #### Cache Hierarchy Awareness
 

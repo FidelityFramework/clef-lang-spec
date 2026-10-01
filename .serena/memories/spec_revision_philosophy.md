@@ -23,8 +23,8 @@
 We are threading a needle:
 
 1. **Readers should follow along** without excessive "baggage from the old way"
-2. **The spec is a North Star** for re-engineering Clef itself
-3. **We won't solve every problem upfront** - we'll find things along the way
+2. **The spec defines requirements** for every conforming Clef implementation
+3. **Changes follow the recorded change process** - adopted requirements are stated directly
 4. **No trip wires** - the spec shouldn't complicate the Clef migration
 5. **Clean break** - changes stand on their own
 

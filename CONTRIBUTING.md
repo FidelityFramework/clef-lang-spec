@@ -4,6 +4,12 @@
 
 Writing a good spec is an art in itself. You must be very precise while using natural language, which by its nature is imprecise. Have a look at other parts of the Clef spec, or better at the [C# spec](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/readme), which was created with much more effort by many more people.
 
+The specification states adopted language requirements. Write requirements with
+**SHALL** or **SHALL NOT**, recommendations with **SHOULD** or **SHOULD NOT**, and
+permissions with **MAY**, as defined in [Conformance](spec/conformance.md).
+Implementation progress and proposed changes belong in separate change records
+under [Change Process and Specification Management](spec/change-process-management.md).
+
 ## Guidelines for editing the markdown sources
 
 The source for the spec is the collection of markdown files in the spec folder.

@@ -42,7 +42,7 @@ Unspecified behavior SHALL NOT extend to the silent production of a *wrong* resu
 
 ## 4. Undefined behavior
 
-This specification reserves **undefined behavior** for conditions, if any, for which it imposes no requirement and a program reaching them has no defined meaning. **It is the design intent of Clef that this class be empty for any conforming program**, and that the conditions a conventional language would leave undefined be, in Clef, diagnosable errors instead.
+This specification reserves **undefined behavior** for conditions, if any, for which it imposes no requirement and a program reaching them has no defined meaning. Within Clef's own semantics, a conforming implementation SHALL diagnose conditions that would otherwise produce undefined behavior. Residual undefined behavior at a foreign boundary is governed by the following requirement.
 
 Where a residual undefined behavior is unavoidable — for instance, behavior arising entirely within foreign code reached across a foreign boundary (foreign C across the [FFI Boundary](ffi-boundary.md); foreign JavaScript or the host runtime across the [JavaScript Boundary](javascript-boundary.md)), beyond the reach of the language's own guarantees — this specification SHALL name it explicitly at the point it arises and SHALL NOT leave it to inference. A behavior is undefined in Clef only where this specification says so in as many words. The absence of a general, unstated reservoir of undefined behavior is a normative property of the language, not a hopeful description: a conforming implementation that would otherwise reach an undefined condition within Clef's own semantics is instead required to diagnose the condition that leads to it.
 

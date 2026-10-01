@@ -26,11 +26,11 @@ clef-lang-spec/
 - `lexical-filtering.md`
 - `features-for-ml-compatibility.md`
 
-### Needs Revision (BCL assumptions to remove)
-- `introduction.md` - Remove VS/fsc.exe/.NET references
+### Language and Execution Semantics
+- `introduction.md` - Language overview
 - `types-and-type-constraints.md` - Native type semantics
 - `program-structure-and-execution.md` - Native entry points
-- `special-attributes-and-types.md` - Remove BCL attributes
+- `special-attributes-and-types.md` - Native attributes and types
 
 ### New Clef-Specific Chapters
 - `native-type-mappings.md` - F# syntax → native representation
@@ -59,7 +59,7 @@ The docs/fidelity folder has been removed. Content was migrated:
 ## Structural Audit Status: COMPLETE (Dec 2025)
 
 All structural changes verified:
-- README.md updated with ToC, numbered chapter table, status key
+- README.md updated with ToC and chapter table
 - Catalog.json synchronized with 21 chapters
 - New chapters created: memory-regions, access-kinds, native-type-mappings, platform-bindings
 - Removed chapters deleted: provided-types, custom-attributes-and-reflection
