@@ -264,7 +264,7 @@ Farscape MUST interpret C nullability annotations as follows:
 
 The same policy applies to function-pointer slots using `FnPtr<'F>` and `Option<FnPtr<'F>>`. Attributes identify the annotated pointer level and parameter positions; typedefs, macro expansion and output cells SHALL NOT erase that evidence. A nonnull annotation on an outer pointer does not establish that a pointed-to value is nonnull. Contradictory native and binding annotations SHALL be diagnosed.
 
-An annotation is a declared foreign contract, not proof obtained by checking the C implementation. Any reliance on that implementation obeying the annotation SHALL be recorded as an external execution hypothesis under [Conformance §6.1](conformance.md). A checked conversion may instead establish admission from the actual returned value before constructing a nonnull handle.
+An annotation read from a native header is contract evidence with identified provenance. A representation fact measured against the selected target, including a record layout carried in a BAREWire descriptor under the selected platform declaration, is established evidence and SHALL be recorded as such. A checked conversion establishes admission from the actual returned value before constructing a nonnull handle. Reliance on foreign behavior that neither measurement nor a checked conversion establishes SHALL be recorded as an external execution hypothesis under [Conformance §6.1](conformance.md).
 
 ### 5.2 Default Policy (Unannotated Pointers)
 
