@@ -420,6 +420,25 @@ an exclusion without current evidence establishing it. The exclusion SHALL be
 withdrawn when its supporting activation, use, capture or ownership facts
 change; any commitments still required follow their existing diagnostics.
 
+#### Native callable components in Alex
+
+| Code | Severity | Meaning |
+|------|----------|---------|
+| AX4002 | Error | The callable receiving contract is published, but native callable-component reconstruction is not admitted by the selected witness pathway |
+
+`AX4002` is allocated for the witness commitment of a native callable component
+under [FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components).
+It applies when the callable receiving contract and code-lifetime evidence are
+published and the requested reconstruction remains unsupported. Missing or
+inconsistent source evidence retains its applicable diagnostic.
+
+The diagnostic SHALL identify the aggregate construction, assignment or
+projection and its resolved slot. It SHALL retain source location information
+when available and state which witness realization is unsupported. The witness
+SHALL refuse the operation without emitting operations or binding a result.
+This allocation does not establish that a compiler version implements native
+callable-component reconstruction.
+
 #### LSP Compatibility
 
 CCS implements the Language Server Protocol for editor integration. Key considerations:
