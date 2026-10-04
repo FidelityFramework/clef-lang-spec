@@ -164,7 +164,7 @@ FnPtr.invoke gtk_init_ptr None None
 
 ### 3.4 FnPtr.ofFunction
 
-Admits a module-level Clef function as a declared native callback entry.
+Admits a module-level Clef function as a native-entry value with a settled receiving contract.
 
 **Signature:**
 ```fsharp
@@ -175,7 +175,23 @@ FnPtr.ofFunction : 'F -> FnPtr<'F>
 - The argument MUST be a reference to a module-level `let` binding
 - Lambdas and closures are REJECTED at compile time
 - The function must not capture any environment
-- The complete native parameter and result representations must be settled from the binding, boundary contract and selected target; a stable module function alone does not establish C ABI compatibility
+- The complete parameter and result representations, conversions and code lifetime MUST be settled from the binding, its receiving contract and the selected target
+
+For a compiler-owned family, CCS/Baker MAY establish a portable interior calling
+convention from the selected target's declared capabilities. Every supplying
+origin and indirect invocation MUST agree with that contract. Baker SHALL record
+identity conversions explicitly where the selected representations already
+agree. Code-lifetime evidence SHALL retain the actual declaration and its
+residence in the containing program image. Aggregate transport follows §3.6 and
+preserves these premises.
+
+A portable interior convention authorizes operations within Clef. Crossing a
+foreign boundary additionally requires the declared foreign contract, a settled
+native ABI and any Baker-established adaptation. An entry awaiting those facts
+MUST be refused at that crossing. The middle end retains a portable function
+value, and the target pathway realizes its address only at an admitted extern
+boundary. Loading and retention obligations follow the actual loading contract
+under §5.6.
 
 **Rationale:** A C callback requires both a stable entry and its declared native ABI. An interior flat closure's code value and environment are not automatically a C entry and `void*` pair. A captured callback requires an admitted adapter and retention/release proof under §5.6; `FnPtr.ofFunction` itself does not supply that mechanism.
 
