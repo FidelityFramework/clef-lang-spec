@@ -557,9 +557,12 @@ let expr = Add(Const 1, Add(Const 2, Const 3))
 
 ## 9. Complex Payloads
 
-### 9.1 Closure Payloads
+### 9.1 Callable Payloads
 
-When a DU case contains a function/[closure](closure-representation.md):
+A DU case containing an ordinary function or `FnPtr<'F>` uses the same callable
+component protocol as a record field
+([Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates)).
+For example:
 
 ```fsharp
 type Lazy<'T> =
@@ -567,16 +570,42 @@ type Lazy<'T> =
     | Deferred of (unit -> 'T)
 ```
 
-The `Deferred` case stores the closure as the `(fn, env)` pair of [Closure Representation §6.3](closure-representation.md). The environment is the payload field; the code component is not a field, because a function value is never data in the interior ([Closure Representation §2.1](closure-representation.md)): it is fixed by the closure form at saturation ([Backend Lowering Architecture §4.2](backend-lowering-architecture.md)):
+The `Deferred` payload retains its formation and exact environment instance. Its
+code is fixed by a single-alternative family or selected by the payload's finite
+alternative selector. The union tag selects the case; the callable selector
+selects an alternative *within that case's payload*. Neither is a code address,
+and their different roles SHALL remain explicit in the graph. For a family of
+`n > 0` callable alternatives the selector domain is exactly `[0, n)`.
 
 ```
-Deferred layout: { tag: i8, env: memref<Exi8> }      E = the environment extent, a literal at saturation
-Deferred payload = (fn, env)
-  fn:  func.constant @lifted : (memref<Exi8>) -> 'T   fixed by the closure form; no value at all when the callee is known at saturation
-  env: the field above, a view of the environment, not a copy of it
+Deferred storage: { tag, [alternative selector], environment components }
+Eliminated ordinary payload: (selected function value, its environment view)
+  selector: omitted for a single alternative; never an address
+  code:     reconstructed through settled portable control flow, never a data field
+  env:      the selected formation's view, retaining captured storage identity
 ```
 
-The pair is never packed into one value and never stored as an address. The eliminator returns the pair, which the caller invokes as `func.call_indirect %fn(%env)`, or as a direct `func.call @lifted(%env)` where the callee is known at saturation. On the LLVM pathway `func.constant` becomes `llvm.mlir.addressof` through the standard lowering; that form belongs to the pathway.
+Before elimination, CCS/Baker SHALL establish the actual constructor/tag
+correspondence and the selected formation's code/environment pairing, receiving
+contract and residence obligations. An eliminator reconstructs the ordinary
+pair for `func.call_indirect`, or permits a direct `func.call` when settled.
+Native-entry payloads retain their separate contract and code lifetime without
+an ordinary environment ([FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components)).
+No callable payload is packed into a data word or stored as an address.
+
+Each construction, payload projection, copy, join and read snapshot retains its
+typed participants in the published dependency account. All callable aggregate
+rows contribute, including case/tag and formation evidence. Missing, crossed,
+duplicated or stale required evidence is rejected before witnessing; changing
+support invalidates earlier selection proofs even when the payload's code and
+observable result are unchanged.
+
+Interior `Option<FnPtr<'F>>` follows this protocol. `Some` carries a native-entry
+component; `None` has no payload and supplies no zeroed or default callable.
+`None` is not an extra member of the `Some` payload's callable family. C-boundary
+absence conversion is separately admitted under FFI §4; it is not a prerequisite
+for ordinary interior construction or matching. Other optional callable values,
+including `Option<unit -> 'T>`, retain the ordinary closure rules.
 
 ### 9.2 Generic DU Instantiation
 
@@ -652,6 +681,11 @@ func.func @T.deserialize(%reader: memref<?xi8>, %arena: memref<?xi8>) -> memref<
 ```
 
 A `PayloadTypeᵢ` is the payload's portable type: an inline primitive, a buffer view `memref<?xT>`, an environment view `memref<Exi8>`, or an `index` link (§3.4).
+
+For a callable payload, `PayloadTypeᵢ` abbreviates the separate portable
+components of §9.1, not a packed data type. Constructor and eliminator operands
+and results expand accordingly; their published selection keeps the code and
+environment paired with the same formation and case evidence.
 
 ### 10.2.1 LLVM-Pathway Realization
 
@@ -783,9 +817,9 @@ correspondence preserved.
 
 10. **Inlining Permitted**: Implementations MAY inline eliminators/constructors for optimization while preserving semantics.
 
-11. **JSIR-Pathway Realization**: On the JSIR pathway a union SHALL be realized per §10.2.2. Requirements 1, 5, and 12 are requirements on layout-realizing pathways and bind pathways that realize memory layouts; the remaining requirements bind on every pathway, with placement discharged by the host garbage collector on this pathway.
+11. **JSIR-Pathway Realization**: On the JSIR pathway a union SHALL be realized per §10.2.2. Requirements 1, 5, and the storage figures of requirement 12 bind pathways that realize memory layouts; the remaining requirements, including callable formation, selection and dependency semantics, bind on every pathway, with placement discharged by the host garbage collector on this pathway.
 
-12. **Closure Payloads**: A closure payload SHALL be stored as the `(fn, env)` pair of [Closure Representation §6.3](closure-representation.md): the environment view is the payload field and the code component is fixed by the closure form at saturation (§9.1). The pair SHALL NOT be packed into one value and SHALL NOT be stored as an address.
+12. **Callable Payloads**: A callable payload SHALL follow [Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates) and §9.1: code is fixed by its family or selected by its exact finite selector, never stored as data. Selection SHALL preserve the actual formation's environment, contract and lifetime together with current constructor/tag evidence. Every callable aggregate row SHALL contribute to the dependency account, and stale support SHALL invalidate the selection before witnessing. Interior `Option<FnPtr>` uses this same protocol; C-boundary absence conversion is separate.
 
 ---
 

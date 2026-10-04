@@ -44,12 +44,12 @@ type NTUWidth =
 
 The spellings `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`, `uint64`, `byte`, `sbyte`, `uint`, `nativeint`, `unativeint`, `float32`, `single`, `double`, `float64` and `Posit8`…`Posit64` are not Clef types; a program that writes one is CCS8706. The suffixes `L`, `u`, `uy`, `s`, `n` and `f` are CCS8018. A literal is `int` or `float` at the dimensionless measure `1` with the point range `[v, v]`.
 
-### 2.3 Pointer and Semantic Types (Implicit Pointer Width)
+### 2.3 Pointer and Semantic Types
 
 | NTU Type | Semantic Meaning | Resolution |
 |----------|------------------|------------|
 | `NTUptr` | Native pointer to type T, held by a handle | Pointer dimension |
-| `NTUfnptr` | Function pointer (no closures) | Pointer dimension |
+| `NTUfnptr` | Native entry with no ordinary closure environment | Portable function type from its settled contract; code-address width only at admitted target-boundary realization |
 | `NTUsize` | Size type (unsigned, pointer-width) | Pointer dimension |
 | `NTUdiff` | Pointer difference (signed, pointer-width) | Pointer dimension |
 
@@ -226,7 +226,8 @@ The middle end (Alex) emits only portable dialect types (`func`, `scf`, `arith`,
 | `NTUint`, width `w` selected from the range | `i<w>` |
 | `NTUint`, `Resolved d` at a boundary | `i<Dimensions[d]>` of the section |
 | `NTUfloat`, a selected representation | the format numeric selection recorded (`f32`, `f64`, a posit width, a fixed-point format) |
-| `NTUptr`, `NTUfnptr`, `NTUsize`, `NTUdiff` | `index` |
+| `NTUptr`, `NTUsize`, `NTUdiff` | `index` |
+| `NTUfnptr` | The settled native signature's portable function type; an address only through admitted target realization at the boundary ([FFI Boundary §3](ffi-boundary.md)) |
 
 The backend legs realise that intent differently and neither the annotation nor this chapter records the difference: the LLVM leg holds an `i<w>` in the register the selected representation occupies; the CIRCT leg realises exactly `w` flip-flops. The extension an operand needs when it meets a wider one is `extui` for a non-negative range and `extsi` otherwise, from the range's sign, never from a name. `index` is platform-sized on every leg.
 

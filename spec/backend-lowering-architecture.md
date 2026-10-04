@@ -87,7 +87,7 @@ Some constructs are expressed portably in the middle end and take a target-speci
 ### 3.2 The Target Pathway Commits For
 
 - The memory form of a function address — at the extern boundary, where a C API receives a callback ([FFI Boundary §3.2](ffi-boundary.md))
-- Manipulating heterogeneous structs (records, closures, unions) into the target ABI
+- Realizing heterogeneous structs (records, closures, unions) under their settled Clef layouts, or a separately declared native layout at an FFI crossing
 - Operations with ABI implications (memory layout, alignment)
 - Target intrinsics (syscalls, atomics, volatile MMIO)
 
@@ -109,7 +109,7 @@ The environment is a byte buffer of captured *data*; the code is a `func.func` s
 
 A closure value is `(%fn : (memref<Exi8>, args...) -> ret, %env : memref<Exi8>)`, where `E` is the environment extent settled at saturation. Creation is `func.constant @lifted` plus the allocation the lifetime lattice selects ([Closure Representation §3.3](closure-representation.md)) and a `memref.store` of each capture at its literal offset through a static `memref.view`. Application is `func.call_indirect %fn(%env, args...)`; where the callee is known at saturation the form degenerates to `func.call @lifted(%env, args...)` with no function value at all.
 
-There is no cast. `builtin.unrealized_conversion_cast` SHALL NOT appear in the middle end's output for any construct, and no target pathway resolves a closure form: each pathway receives standard `func` and `memref` operations that its standard lowerings already handle. A closure that must reside in memory — an aggregate field, a container element — resides as its environment buffer, with the code component fixed by the closure form; the placement of a code component in memory is settled by that form at saturation, not by a cast at emission.
+There is no cast. `builtin.unrealized_conversion_cast` SHALL NOT appear in the middle end's output for any construct, and no target pathway resolves a closure form: each pathway receives standard `func` and `memref` operations that its standard lowerings already handle. A function held by an admitted aggregate resides as its [callable component](closure-representation.md#24-callable-components-in-aggregates): its environment view where present and, where its family has several alternatives, a finite selector. The code is reconstructed through portable control flow together with its own environment; it is never stored as data or cast. The published component rows retain formation, contract, lifetime and tag dependencies. Alex witnesses that settled selection and does not infer a missing alternative, environment or contract.
 
 ### 4.3 Realization on Each Pathway
 
@@ -192,7 +192,7 @@ The JSIR pathway takes no `word_size`: it realizes no byte layouts (§4.5), and 
 
 1. **The middle end SHALL use the admitted portable vocabulary**: `func`, `scf`, `arith`, `memref` and `index` form the baseline; extensions require operation/profile admission under §2.1.1. Alex SHALL use the selected platform's settled facts to choose the appropriate admitted form, including structured or explicit-block control where admitted. The middle end SHALL NOT emit `llvm.*`, `builtin.unrealized_conversion_cast` or target-specific operations above the declared target-realization boundary.
 2. **A target commitment SHALL occur only in a target pathway**: The memory form of a function address, ABI struct layout, and target intrinsics are committed by the selected pathway's standard lowerings (e.g., `func.constant` → `llvm.mlir.addressof` on the LLVM pathway), never in middle-end IR.
-3. **Struct manipulation SHALL be carried portably and committed per pathway**: Record, [union](discriminated-union-representation.md), and closure struct access is emitted over `memref` in the middle end and committed by the target pathway: to the target ABI on a pathway that realizes memory layouts, and to the pathway's own value model on a pathway that does not (§4.5).
+3. **Struct manipulation SHALL be carried portably and committed per pathway**: Record, [union](discriminated-union-representation.md), and closure struct access is emitted over `memref` in the middle end and realized by the target pathway under the settled Clef layout. A native structure crossing requires a separately declared and admitted projection ([FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components)); interior placement does not imply C ABI layout. A pathway without memory layouts uses its own value model (§4.5).
 4. **`llvm.call` target restriction**: within the LLVM pathway, `llvm.call` SHALL only call functions defined as `llvm.func`; to call a `func.func` from `llvm.func`, use `func.call`
 5. **Function values are two SSA values**: the middle end SHALL represent a closure as `(fn, env)` per §4.2 and SHALL NOT convert a function address to or from data; `builtin.unrealized_conversion_cast` SHALL NOT appear in middle-end output, and no pathway SHALL require a cast-resolution pass or plugin to consume a closure
 6. **Platform configuration flow**: `fidproj` platform settings, including `word_size`, SHALL inform all lowering decisions; pointer and word width SHALL be taken from the selected target's `word_size` and SHALL NOT be assumed to be 64-bit

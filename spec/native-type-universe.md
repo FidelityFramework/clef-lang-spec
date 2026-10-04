@@ -291,6 +291,15 @@ Record: Person (64-bit platform)
 | **Alignment** | Natural alignment per field, struct alignment = max field alignment |
 | **MLIR** | `memref<Exi8>` — record layout settled at saturation, fields at literal offsets (`name` a `memref<?xi8>` view, `age` an `index`) |
 
+**Callable fields.** A function field or `FnPtr<'F>` field holds a
+[callable component](closure-representation.md#24-callable-components-in-aggregates),
+not a code address. Its data placement contains only the settled selector and
+environment view where needed. A single-alternative field without an environment
+needs no component storage; a captured closure still retains its environment.
+Formation, contract and lifetime dependencies survive field selection and copies.
+This is a Clef layout. A C structure crossing needs the separately admitted
+projection described by [FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components).
+
 **OCaml Comparison**:
 
 | Aspect | OCaml | Clef |

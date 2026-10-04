@@ -71,6 +71,64 @@ A closure's environment is placed in the storage whose lifetime covers it, chose
 
 The classification and placement are chosen at compile time by escape analysis (§3.3). A target without a heap admits the stack, static storage, and any explicitly available regions; a closure that classifies as dynamic there is a lifetime error, not a silent heap allocation. Static placement uses the same program-lifetime storage that a fixed-address register (`Peripheral`) or a linker-carved buffer already occupies: a program-lifetime closure is a global, and it lives where the other globals live.
 
+### 2.4 Callable Components in Aggregates
+
+A function value held by a record field, union payload or other admitted
+aggregate slot resides as a **callable component**. A slot is identified by its
+instantiated aggregate type, declaration and resolved field or case/payload
+path, including nested paths; field text alone supplies no identity. The
+component retains the information needed to reconstruct its function value:
+
+- an **alternative selector**, when its settled family has several alternatives;
+- the selected formation's **environment view**, when that formation has captures;
+- the calling contract, formation identity and lifetime evidence in the PSG.
+
+The code itself is never stored in a data slot. For a family of `n > 0`
+alternatives, selector values correspond one-to-one to its alternatives and the
+logical selector domain is exactly `[0, n)`. Its physical integer carrier may
+have a wider range, but that does not admit additional selector values. A
+single-alternative slot may omit selector storage. A slot without an environment
+and with one alternative occupies no component storage. A missing union payload
+has neither an alternative nor a selector.
+
+CCS/Baker settles the family over every construction, copy and write that can
+reach the slot. Each alternative retains its actual formation and environment
+instance. Two formations of one implementation may have different environments;
+equal implementation symbols or layouts SHALL NOT erase that distinction.
+Mutable captures retain the identity of their shared storage cells. Every
+construction, copy and selected read must establish the lifetime obligations
+for the environment it retains, under §3.3. Missing ownership or residence
+evidence is not a lifetime proof.
+
+At a read, portable control flow selects the function value and its associated
+environment together. The ordinary calling contract preserves the arguments,
+result and environment convention; each alternative conforms to the slot's one
+receiving contract or a source-settled adapter. The selected code SHALL NOT be
+paired with an environment from another formation. A retained read snapshot
+keeps its pair across later writes, while a subsequent read observes the new
+selection. Union payload selection additionally requires current constructor
+and tag evidence. Unsupported families or storage forms SHALL be diagnosed at
+commitment, never repaired through function/data casts.
+
+All callable aggregate rows and their formation, environment, slot, contract,
+construction, write/read-frontier and tag participants SHALL be part of the
+published dependency account. The account retains typed relation identities,
+roles, ordinals and operand order and multiplicity. Every representation rewrite
+preserves or recomputes the support it changes. Missing, duplicated or stale
+required evidence is rejected. A changed account invalidates the dependent
+selection and previous proof before witnessing, even when the selected code,
+numeric result or observable output is unchanged. Publication and the witness
+consume source-settled relationships; they do not reconstruct missing semantics.
+
+A native entry (`FnPtr<'F>`) follows
+[FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components):
+it carries its native contract and code-lifetime premises with explicit absence
+of an ordinary closure environment. A closed ordinary function and a native
+entry remain distinct kinds even when both have no environment. The component
+protocol alone admits neither a native table projection nor a nullable native
+carrier. On the JSIR pathway, host function realization follows §6.4 while
+preserving formation, sharing, selection and lifetime semantics.
+
 ## 3. Capture, Escape, and the Type System
 
 ### 3.1 Function Type Representation
@@ -280,14 +338,15 @@ The closure representation is produced across three phases, consistent with the 
 3. **Full Initialization**: Every field of a closure SHALL be assigned at construction.
 4. **No Null State**: A closure field SHALL NOT admit a null value; absence, where required, SHALL be modeled with `Option`.
 5. **Deterministic Layout**: A closure's size and field offsets SHALL be determined at compile time from its capture set, independent of run-time state.
-6. **No Runtime Metadata**: A closure SHALL be interpretable from its static type alone, without a run-time header, descriptor, or tag.
+6. **No Runtime Metadata**: A closure SHALL be interpretable from its static type alone, without a run-time header, descriptor, or tag. An aggregate slot's alternative selector (§2.4) is a settled finite discriminator of that slot, not a closure header, descriptor or tag.
 7. **Capture Mode**: A mutable binding SHALL be captured by reference; an immutable binding SHALL be captured by value.
 8. **Lifetime-Driven Allocation**: A closure's environment SHALL be placed by escape analysis in the storage whose lifetime covers the closure, per the §3.3 lattice: the stack when scope-bounded, a region when region-bounded, static storage when its lifetime is the whole program, and the heap only when its extent is genuinely dynamic. The environment holding a by-reference capture SHALL be placed with a lifetime that covers every closure capturing it. On a target without a heap, a closure that classifies as dynamic SHALL be a compile-time lifetime error, not a heap allocation.
 9. **Allocation Site**: A closure's environment SHALL be placed on the stack, in a region, in static storage, or on the heap, as determined by the §3.3 lifetime classification from escape analysis.
 10. **Cache Alignment**: Cache alignment SHOULD follow the target's declared cache-line and memory-layout facts. An implementation SHALL NOT infer a 64-byte cache line from the flat representation.
 11. **Nested Functions**: A named function defined within another function that does not escape SHALL pass its captures as parameters rather than building a closure struct.
 12. **Classification**: A nested binding SHALL use direct capture passing only when its uses establish the non-escaping form of §8.2. Binding-node parentage alone SHALL NOT establish non-escape.
-13. **Pathway Scope**: Requirements 5, 8, 9, and 10 are requirements on layout-realizing pathways and bind pathways that realize memory layouts. On the JSIR pathway the closure SHALL be realized as a host function value per §6.4, with requirements 3, 4, 7, 11, and 12 binding unchanged.
+13. **Pathway Scope**: Requirements 5, 8, 9, and 10, and the storage figures of requirement 14, bind pathways that realize memory layouts. On the JSIR pathway the closure SHALL be realized as a host function value per §6.4, with requirements 3, 4, 7, 11, 12 and requirement 14's formation, selection and dependency semantics binding unchanged.
+14. **Aggregate Slots**: A held function SHALL use its callable component (§2.4), preserving its exact code/environment pairing, receiving contract and lifetime premises. No interior aggregate data slot SHALL hold a function address. Its finite selector SHALL cover exactly the settled alternatives. Every callable aggregate row SHALL contribute to the published dependency account; stale formation, environment or tag evidence SHALL invalidate the dependent selection before witnessing.
 
 ## 11. Proof Extraction at Closure Sites
 
@@ -295,7 +354,7 @@ A closure's finite capture set determines a finite set of slot-layout and direct
 
 For a settled environment, bounds on slot offsets and extents can be expressed in the standing arithmetic fragment. Captured storage requires its own lifetime and sharing evidence. These judgments enter the joint PSG constraint mechanism and are preserved or rechecked at the relevant lowering edges. Recording a proposition does not establish its proof.
 
-The judgments survive lowering because the lowered form carries the same structure. The MLIR witnessed from the graph preserves the enumerated frontier: the zipper elides only what the graph has already saturated ([Program Semantic Graph](program-semantic-graph.md)), and every cast the closure representation requires ([Backend Lowering Architecture §4.2](backend-lowering-architecture.md)) corresponds to an obligation the graph records. Integrity is therefore substantiated through lowering, not re-derived after it; this is the [preservation obligation through lowering](conformance.md) in its closure-specific form. The proof shape is that of region soundness and safe-for-space closure conversion; see Tofte and Talpin, *Region-Based Memory Management* (Information and Computation, 1997), and Shao and Appel, *Space-Efficient Closure Representations* (LFP '94).
+The judgments survive lowering because the lowered form carries the same structure. The MLIR witnessed from the graph preserves the enumerated frontier: the zipper elides only what the graph has already saturated ([Program Semantic Graph](program-semantic-graph.md)), and the environment and callable-component realization preserves the graph's recorded obligations without a closure cast ([Backend Lowering Architecture §4.2](backend-lowering-architecture.md)). Integrity is therefore substantiated through lowering, not re-derived after it; this is the [preservation obligation through lowering](conformance.md) in its closure-specific form. The proof shape is that of region soundness and safe-for-space closure conversion; see Tofte and Talpin, *Region-Based Memory Management* (Information and Computation, 1997), and Shao and Appel, *Space-Efficient Closure Representations* (LFP '94).
 
 ## 12. Related Chapters
 

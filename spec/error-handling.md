@@ -371,10 +371,54 @@ Every diagnostic the compiler service reports carries a code in the CCS series. 
 | CCS8300 | Warning | Exception-style error handling detected; use the Result-based pattern |
 | CCS8400 | Error | Code generation error |
 | CCS8401 | Error | Unsupported construct in code generation |
+| CCS8410 | Error | A callable aggregate component is assigned ordinary data placement, including an address or integer slot for its code value |
+| CCS8411 | Error | A callable aggregate component lacks an established finite alternative family, or its selector domain does not correspond exactly to that family's alternatives |
+| CCS8412 | Error | A callable aggregate selection does not pair its code with the environment instance belonging to the same formation, including unestablished environment absence for a closed component |
+| CCS8413 | Error | A callable aggregate slot lacks a required contract identity or combines incompatible contract identities without an established adaptation |
+| CCS8414 | Error | Required callable aggregate formation, tag, selection or dependency evidence is absent, ambiguous or stale at commitment |
+| CCS8415 | Error | A commitment relies on an ordinary-execution exclusion whose required activation, use, ownership or dependency evidence is absent, ambiguous or stale |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
 | CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |
 | CCS8711 | Error | Unsupported constraint |
+
+#### Callable aggregate and ordinary-demand diagnostics
+
+`CCS8410`–`CCS8415` are allocated for the callable component protocol in
+[Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates),
+[Discriminated Union Representation §9.1](discriminated-union-representation.md#91-callable-payloads)
+and [FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components).
+These allocations state the required meanings; they do not establish that a
+compiler version implements the protocol or emits these codes.
+
+At a source commitment requiring the property, the diagnostic SHALL identify
+the aggregate construction, assignment, projection or invocation that requires
+the missing property, or the ordinary binding or callable whose exclusion is
+being used. It SHALL name the relevant slot and failed premise where applicable.
+A standalone PSG integrity check SHALL reject invalid rows and identify their
+participants; it SHALL NOT fabricate a source location when none is available.
+When source provenance is available, the source diagnostic SHALL retain it.
+
+`CCS8410` distinguishes a code value from the selector and environment data
+which the component protocol permits in data storage. For a callable component
+with `N > 0` alternatives, `CCS8411` requires its selector domain to be exactly
+`0` through `N - 1`, with one alternative for each selector value. A union case
+without a callable payload requires no callable selector. `CCS8412` applies to
+each formation even when two formations share an implementation or produce
+equal values. `CCS8413` compares contract identity, not only a function type or
+equal contract content; an adaptation must be established before the slot is
+accepted. `CCS8414` includes incomplete dependency accounts and duplicated
+evidence where the protocol requires a unique row. A known lifetime or region
+violation retains `CCS8100`–`CCS8102`; these new codes do not replace those
+diagnostics.
+
+The absence of a proof that an ordinary body is inactive, or that an ordinary
+binding is unused, SHALL normally preserve its demand obligations. It SHALL NOT
+by itself produce `CCS8415`, force an ordinary initializer, or make a valid
+inactive callable illegal. `CCS8415` applies only when a commitment relies on
+an exclusion without current evidence establishing it. The exclusion SHALL be
+withdrawn when its supporting activation, use, capture or ownership facts
+change; any commitments still required follow their existing diagnostics.
 
 #### LSP Compatibility
 

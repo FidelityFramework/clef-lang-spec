@@ -206,7 +206,85 @@ match maybeCallback with
 | None -> ()
 ```
 
+Interior `Option<FnPtr<'F>>` uses the ordinary union-payload protocol of
+[Discriminated Union Representation §9.1](discriminated-union-representation.md#91-callable-payloads).
+`Some` retains the entry as a callable component with its contract; `None` has
+no callable payload. This does not store a null function value, add an absent
+member to the callable family, or require the C-boundary absence conversion
+of §4. That conversion is a separate boundary obligation.
+
+### 3.6 Interior Records and Callable Components
+
+A record holding `FnPtr<'F>` inside Clef is an **interior logical record**.
+Construction, copy-and-update, field selection, aliasing, branching, matching,
+passing and returning it do not cross the FFI boundary. Each native-entry field
+uses the callable-component protocol of
+[Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates),
+with explicit absence of an ordinary closure environment. Ordinary function
+fields retain their flat environments under that same protocol. Callable union
+payloads use it as specified in
+[Discriminated Union Representation §9.1](discriminated-union-representation.md#91-callable-payloads).
+
+1. **Component representation.** CCS/Baker settles the complete finite family
+   of alternatives that construction, copy or assignment can supply to a slot.
+   A single-entry family needs no code storage. A family of `n > 1` alternatives
+   stores a finite selector with logical domain exactly `[0, n)`. Reading the
+   slot reconstructs the selected function value through portable control flow.
+   The selector is neither an address nor an encoding of one; no conversion
+   between selectors and code addresses is permitted. No interior aggregate
+   data slot holds a native entry as an integer, handle, byte pattern or address.
+2. **Contract identity.** Each inhabited native-entry slot has one receiving
+   contract identity. The contract includes parameter and result representations
+   and conversions, calling convention, code-lifetime premises and applicable
+   resource obligations (§3.4, §5.3, §5.6). Its identity retains the governing
+   declaration and content; equal source types, machine signatures or word
+   sizes do not establish equal contracts. Every alternative SHALL carry that
+   receiving contract or an explicit Baker-settled adapter to it. A field read,
+   alias, copy, parameter, result or join SHALL preserve the contract. Missing
+   or incompatible contracts at a commitment are rejected, never inferred from
+   the Clef function type alone.
+3. **Association and writes.** A boundary declaration's record and field names
+   resolve to the instantiated declaration and slot identity, not later source
+   spelling. Construction, copy-and-update and assignment retain the written
+   alternative and its actual formation. A write with several possible entries
+   requires source-settled dispatch; comparing function values to reconstruct
+   that dispatch is not permitted. Reads retain their established snapshot;
+   later reassignment does not change an earlier read's value.
+4. **Complete evidence.** Every supplying origin and write must participate in
+   the slot's settled account. Equal implementation symbols do not merge
+   formation occurrences or discharge code lifetime. An entry of unknown
+   origin, including one supplied dynamically by foreign code, cannot be
+   assumed to belong to a finite family. Storing it requires a separately
+   admitted representation preserving its contract and lifetime. Until that
+   representation is admitted, the store is diagnosed at commitment. This is
+   an admission limit, not permission to represent an interior entry as data.
+5. **No implicit C layout.** Interior record byte placement covers its data,
+   selectors and any ordinary closure environment views under the settled Clef
+   layout. Foreign code SHALL NOT read or write this interior form as a C
+   structure, buffer, byte view or region. A native listener table requires a
+   separately declared and admitted projection, including layout, target
+   realization, entry contracts and retention obligations (§5.6). Without that
+   projection the crossing is rejected.
+6. **Absence and freshness.** An inhabited `FnPtr` component always denotes an
+   admitted entry; it is never zero-filled or defaulted. Optional entries use
+   §3.5. Every aggregate row, including formation, slot, selection, contract and
+   tag relations, SHALL contribute to the published dependency account.
+   Changed formation, environment or tag evidence SHALL invalidate dependent
+   selections and proof receipts before witnessing, even when the resulting
+   function or observable value is unchanged.
+
+Implementations SHALL diagnose unsupported aggregate forms at the commitment
+boundary rather than introduce a raw code carrier or manufacture a contract.
+Interior optional components and C-boundary absence conversions are independent
+admission questions. The compiler diagnostic allocations for these obligations
+are given in [Error Handling](error-handling.md#callable-aggregate-and-ordinary-demand-diagnostics).
+
 ## 4. Option↔NULL Marshalling
+
+This is **C-boundary absence conversion**: Clef `None` corresponds to C `NULL`,
+and C `NULL` corresponds to Clef `None`. `NULL` belongs to the foreign ABI;
+the conversion does not introduce a null value, null literal or raw pointer
+comparison into Clef. Its interior operands and results use `Option`.
 
 ### 4.1 Parameter Marshalling (Clef → C)
 
@@ -229,7 +307,16 @@ When a function return type is `Option<CHandle<'T>>` or `Option<FnPtr<'F>>`:
 | Non-null | `Some handle` |
 
 **Code Generation (portable dialects):**
-The middle end expresses the returned native word and null comparison with portable operations, such as `func.call`, `index`, and `arith.cmpi`. It constructs the admitted logical `None` or `Some` through the settled option representation, using portable control flow where needed. A proven single-word carrier may use `arith.select`; that optimization SHALL NOT assume a generic interior option has the same layout. Target-specific pointer types and address operations are realized by the target pathway, not emitted by the middle end.
+For an optional data handle, the middle end may express an admitted native-word
+comparison with portable operations such as `func.call`, `index` and
+`arith.cmpi`, then construct the settled logical option. An optional native
+entry instead requires an admitted boundary conversion whose callable result
+remains a function value. It SHALL NOT convert that function value to `index`
+or compare it with integer zero to implement absence. Native address/null
+realization belongs to the target pathway. An unsupported conversion is
+diagnosed at the crossing. Neither form permits reinterpreting a generic tagged
+option as a native word; any single-word specialization requires representation
+equivalence evidence. Interior `Option<FnPtr>` remains governed by §3.5 and §3.6.
 
 ### 4.3 Non-Marshalled Types
 
