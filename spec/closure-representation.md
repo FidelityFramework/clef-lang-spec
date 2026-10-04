@@ -100,6 +100,17 @@ construction, copy and selected read must establish the lifetime obligations
 for the environment it retains, under §3.3. Missing ownership or residence
 evidence is not a lifetime proof.
 
+For an inherited record field, Baker SHALL retain an ordered formation-input
+path from the copy operand, through its immutable value transports and inherited
+copies, to the constructor that supplied the field, followed by the actual
+stored callable. Each adjacent source edge and its instantiated aggregate type
+must remain current. The supplying constructor's same-slot component row,
+including its selection, formation, environment, contract and placement, SHALL
+remain in the dependency account and agree with the inherited component.
+Readers validate the authored path; they do not recover an origin from equal
+function symbols. An explicit replacement is checked against its own operand.
+Tuple callable components use their declared element ordinal.
+
 At a read, portable control flow selects the function value and its associated
 environment together. The ordinary calling contract preserves the arguments,
 result and environment convention; each alternative conforms to the slot's one
