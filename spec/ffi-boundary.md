@@ -393,6 +393,13 @@ Source signatures use Clef value kinds and opaque carriers. Native integer width
 
 The binding owns native marshaling, callback adaptation and resource lifecycle. Its application-facing operations SHALL establish those obligations before invoking an application handler or admitting an application value. A native entry record or a descriptor placed in a binding package does not itself discharge them.
 
+A binding whose operation invokes a supplied callback only within its own
+activation and retires every use of it before returning MAY declare that scope
+([Platform Bindings](platform-bindings.md), Quotation Structure Requirements,
+`ScopedCallbackDescriptor`). The declaration is a library obligation with
+identified provenance, read for activation, demand and initialization order
+alike; it is never compiler-established evidence that the binding honours it.
+
 ### 5.4 Ambiguity Handling
 
 When nullability is ambiguous, Farscape MUST retain the nullable default or diagnose an unsupported conversion. It SHOULD:

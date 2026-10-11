@@ -193,6 +193,22 @@ Alex witnesses the settled startup body. Storage authority, layout, capacity and
 residence remain separate obligations; an initialization-order proof does not
 supply any of them.
 
+Each invocation of a callable is bounded below by the phase of the callable's
+construction and by the phase of the call through which that invocation is
+reached. A callable may be reached through several calls; an
+initialization-order proof SHALL account for every path separately, each under
+its own bound, and SHALL NOT let one path's bound stand for another. A callable
+constructed in the entry's body, or in code reached only through the entry
+call, is not invoked during startup. Code reached both from a static
+initializer and from the entry is bounded path by path: the invocations reached
+through the initializer are bounded by that initializer's phase, and only those
+reached through the entry by the entry's. Where the invoking code is a declared
+boundary whose source body contains no invocation, the boundary's declared
+activation is contract evidence with identified provenance
+([Conformance §6.1](conformance.md)); an initialization-order proof MAY rely on
+it as a recorded premise and SHALL NOT report it as established activation,
+residence or lifetime.
+
 All definitions have observable initialization except for the following definitions in modules:
 
 - Function definitions

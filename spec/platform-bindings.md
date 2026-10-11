@@ -298,7 +298,24 @@ type RegisterDescriptor = {
     ResetValue: uint32        // Value after reset
     Fields: FieldInfo[]       // Bit field definitions
 }
+
+/// Scoped callback declaration: the named operation invokes this parameter
+/// within its own call and retires every use of it before returning
+type ScopedCallbackDescriptor = {
+    Binding: string           // Fully qualified binding whose operation takes the callback
+    Parameter: string         // Its function-valued parameter
+}
 ```
+
+A binding whose operation invokes a supplied callback only within the
+operation's own activation and retires every use and capture of it before
+returning MAY declare that contract with a `ScopedCallbackDescriptor`. The
+declaration states the binding's obligation; CCS/Baker reads it structurally,
+records reliance on it as a library premise, checks the program's uses of the
+callback and of the values the callback receives against the declared scope,
+and does not prove that the binding honours it
+([Conformance §6.1](conformance.md); [Program Structure and Execution](program-structure-and-execution.md),
+Execution of Static Initializers).
 
 ### Why Quotations, Not Attributes?
 
