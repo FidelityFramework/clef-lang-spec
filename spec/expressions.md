@@ -2885,6 +2885,17 @@ a type annotation, compiler traversal or a physical layout choice is not proof
 that every written operand must execute. The operation's declared argument
 boundary remains distinct from a later application of a function-valued result.
 
+Demand of a selected arm is demand of the arm's value. Within a selected arm, or
+within a reached loop iteration or activated callable body, the definition,
+sequencing and operator demand rules of this section apply exactly as at the
+start of a function body. A demand that the arm's own value requires, with no
+further branch, loop, callable boundary or ordinary argument position between the
+definition and that demand, is unconditional relative to that arm: selection of
+the arm is its only condition. Demand that occurs only within a nested unselected
+arm, a later loop iteration, a deferred body or an undemanded argument remains
+conditional. Implementations SHALL classify a binding's first demand relative to
+the innermost activation that contains both the definition and the demand.
+
 An implementation may evaluate earlier or eliminate a suspension only when it
 proves preservation of required results, termination, observable effects, sharing,
 storage identity and lifetime. In particular, earlier evaluation cannot execute
@@ -3119,6 +3130,19 @@ bindings extracted from the same initializer share its evaluation. Pattern
 selection and failure must retain their own demand and failure contracts rather
 than using a blanket eager-initialization rule. Explicit sequential effects,
 mutable storage operations and startup activation have separate contracts.
+
+An ordinary initializer that reads mutable storage reads it when the binding is
+first demanded, not when the definition is reached. The value obtained is the
+storage's contents at that first demand; a later demand through the same binding
+shares that value even after the storage has changed. A definition reached
+inside a selected arm has the same contract within that arm. An implementation
+that reads the storage before the first demand SHALL establish that no write to
+that storage can occur between the earlier read and the first demand. Where that
+cannot be established, the binding's realization is a shared deferred carrier;
+an implementation that instead commits to an earlier read without that proof
+SHALL diagnose the unestablished obligation at that commitment
+([Conformance §6.1](conformance.md)) and SHALL NOT discharge it by reading at the
+definition.
 
 ### Evaluating Integer For Loops
 
