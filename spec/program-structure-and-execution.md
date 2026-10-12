@@ -327,6 +327,18 @@ The JSIR pathway's artifact is a module, and its entry contract is the export co
 
 The `EntryPoint` attribute's `array<string> -> int` shape does not apply on this pathway. A program compiled for this pathway declares its entry surface through the platform bindings of its host environment ([JavaScript Boundary Semantics §7](javascript-boundary.md)); values crossing inward at an entry invocation are foreign and are narrowed as at any boundary.
 
+#### Library Source Exports (Native Pathways)
+
+For `output_kind = "library"`, the compiler SHALL retain the named, non-inline, non-extern implementation bindings in the library's own checked public surface as library-export roots. Eligibility SHALL follow the resulting checked signature and the accessibility of every enclosing declaration. A binding in a non-public container is not exposed merely because the binding itself is public. Imported implementations SHALL NOT become the library's exports solely because their declarations are available during checking; their required dependencies remain subject to the ordinary demand rules.
+
+A library-export root SHALL retain its source binding and checked type, including generic constraints and value mutability where present. This retention identifies an exposed source declaration; it does not establish a concrete native symbol, foreign calling convention, address, storage realization or lifetime. Public types, literals and inline definitions remain part of their applicable source/interface surface; their presence does not create a callable native entry. A generic or noncallable binding SHALL NOT be replaced by the ABI of an observed internal specialization or by an invented callable accessor.
+
+A library has no process entry. A binding named `main` SHALL follow the same export eligibility as other bindings and SHALL NOT be invoked because of its name. An explicit executable `EntryPoint` request in library mode SHALL be rejected as a located output-mode conflict. Retaining or checking a library export SHALL NOT establish invocation, activate an implementation unit, execute its initializers, or synthesize a process-startup call.
+
+Analysis used to commit an exported callable to a concrete native boundary SHALL account for the boundary's admitted external inputs as well as internal callers. Internal call sites alone SHALL NOT close that input domain. Missing range or platform facts remain pending during source checking and SHALL be diagnosed at representation commitment under [Width Inference §6](width-inference.md#6-unobservable-ranges); no target word size or machine-word default is implied by library output.
+
+Concrete native exposure SHALL satisfy the applicable declared boundary, representation, activation, loading and lifetime obligations. A missing required obligation SHALL NOT be supplied by export retention. This subsection defines no loader protocol, library-instance initialization schedule, first-access initialization mechanism, or C/C++ ABI realization.
+
 #### Console Mode (libc)
 
 For console builds (`output_kind = "console"`), the platform's libc provides `_start`, which:
