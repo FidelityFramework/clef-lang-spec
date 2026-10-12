@@ -446,6 +446,118 @@ For a captured callback, the retained flat environment SHALL outlive registratio
 
 **PSG settlement and preservation.** CCS/Baker SHALL derive the applicable ABI, absence, resource, spatial and callback-environment obligations during elaboration, with the actual acquisition, call, callback, alias and release participants. Saturation SHALL retain unresolved premises and settle the admitted representation and lifetime coeffects before emission ([Closure Representation §11](closure-representation.md#11-proof-extraction-at-closure-sites), [Program Semantic Graph](program-semantic-graph.md)). A declaration or recorded proposition is not its proof. Required unresolved obligations SHALL be diagnosed at the commitment boundary; lowering SHALL preserve or recheck discharged properties under [Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering). Reliance on foreign code or an execution environment SHALL remain distinguishable from compiler-established evidence.
 
+**Inferred coverage.** For each required boundary claim `C`, the implementation
+SHALL derive a sound overapproximation `R` of reachable states at the actual
+use from the program and admitted contracts. If a discharge proves `H ⇒ C`
+under obligation premises `H`, it SHALL separately establish `R ⊆ H` and the
+applicable non-vacuity conditions below. It SHALL NOT insert `H` or `C` as an
+assumption merely to derive `R` or establish their own coverage. Applicable
+obligations SHALL be inferred without application predicates or refinement-type
+annotations; a binding contract supplies identified premises, not a discharge.
+Missing required premises SHALL remain Pending.
+
+**Path and transfer soundness.** A guard may narrow `R` only for the actual
+value and path it controls, while that evidence remains valid. Joins SHALL
+cover every predecessor not established unreachable; loop invariants SHALL
+cover entry and every iteration not established unreachable. Transfers SHALL
+respect the actual arithmetic, signedness, conversion and wrapping semantics
+of the source and target
+representations. A mathematical-integer result alone does not justify a
+native conversion, truncation or machine operation. Control-flow facts SHALL
+be established by their owning transfer rules, without introducing a new
+external hypothesis or erasing inherited dependencies.
+
+**Foreign semantic premises.** ABI width, signedness and layout concern
+representation, not behavioral bounds on a foreign result. Such bounds
+SHALL come from established evidence, an admitted contract with identified
+provenance and applicable preconditions, or a checked conversion of the actual
+value. Unchecked foreign behavior SHALL remain an explicit external execution
+hypothesis (§5.1) in the claim's trusted base, with its header, GIR or pilot
+(binding-author declaration) provenance and contract identity and version
+retained in validity dependencies.
+Derived claims and code consuming them SHALL inherit those dependencies.
+Neither a descriptor's presence nor the desired safety property supplies that
+hypothesis implicitly. A relational contract, such as `-1 ≤ result ≤ count`,
+SHALL be instantiated with the actual argument at each application and its
+admitted preconditions; substituting a fixed capacity or only an upper bound
+on that argument does not establish the exact argument-result relation.
+Preconditions on program participants, including buffer extent, count and
+initialization, SHALL be established at that application or remain Pending;
+declaring the foreign contract does not establish those caller obligations.
+A missing required semantic result contract SHALL leave dependent safety
+claims Pending at the call site; ABI representability SHALL remain separate.
+
+**Premise origins and source participants.** A boundary claim SHALL distinguish
+the selected target platform's declared ABI widths as trusted-base assumptions,
+an extent established from the actual allocation node as a graph-proved fact,
+and a descriptor's result relation as an external execution hypothesis with
+identified provenance. A target measurement establishes a representation fact
+relative to the platform declaration; both evidence origins SHALL remain explicit.
+For a platform-library operation whose claims depend on a native result, that
+result and the applicable guards, actual arguments and allocation participants
+SHALL be present in the owning platform source before obligation elaboration.
+A read-and-copy operation returning a string may keep its numeric count internal;
+its public string result does not substitute for that participant. Lowering
+SHALL NOT invent witness facts to replace the missing source operation, guard
+or allocation, or promote one premise category into another.
+
+**Native-to-Clef narrowing.** Initial elaboration SHALL retain a distinct
+node-level obligation for each native-to-Clef narrowing. It SHALL remain
+Pending until the selected target's source and destination widths and
+signedness are settled, then be checked at those actual representations.
+Narrowing includes a same-width signedness change that cannot represent every
+source value. The obligation SHALL cover the actual converted value, including
+admitted error results;
+checking only the value after truncation does not establish safe admission.
+
+**Coverage and non-vacuity outcomes.** A discharged conditional formula does
+not establish that its premises cover the actual use. The implementation SHALL
+distinguish established coverage, an uncovered abstract state, formula
+refutation, established concrete failure, inconsistent premises, established
+unreachability, and missing or undecided evidence. An uncovered model in `R`
+outside `H` SHALL NOT be reported as a concrete program
+failure without establishing its realizability and violation of the required
+claim. A model of `H ∧ ¬C` refutes the conditional formula under `H`; the claim
+is not established. It SHALL be reported as a concrete program failure only
+when its realizability under the actual program and admitted contracts is
+established. Inconsistent premises SHALL NOT be reported as successful
+verification of a reachable use. Establishing premise consistency alone does
+not establish coverage or transfer soundness.
+
+For discharge by refutation at a use not established unreachable, the
+implementation SHALL establish `SAT(H)` separately from `UNSAT(H ∧ ¬C)`,
+projecting both queries from
+the same typed obligation record and checking context. An unknown result or
+checking error SHALL leave the obligation Pending; an unsatisfiable `H` SHALL
+be reported as inconsistent premises rather than a discharged reachable claim.
+Established unreachability SHALL be derived for `R` by sound transfer without
+assuming the obligation's own premises; `UNSAT(H)` alone does not establish it.
+
+**Obligation completeness.** The owning elaboration SHALL account for every
+applicable boundary rule and its actual participants independently of whether
+a ready proposition can be constructed. A missing participant or premise
+SHALL retain an unresolved obligation or a located admission failure, never
+silently remove the rule. Agreement between two projections of the same
+obligations does not establish this census, the truth of their common premises,
+or their correspondence to source behavior.
+
+**Identity and dependent code.** These judgments SHALL extend the existing
+typed PSG obligations and their owning inference and settlement passes.
+Projections SHALL retain the same claim identity, proposition, premises and
+checking context. Changed supporting facts SHALL invalidate the affected
+discharge even when the claim's declaration and semantic role remain unchanged.
+Code that consumes a discharge for representation selection or check removal
+SHALL depend on its identity and current validity; invalidation SHALL revoke
+that code's eligibility even when its source region is unchanged. Preservation
+or rechecking at lowering remains required by Conformance §6.
+
+> *Informative.* If a copy uses length `r - 1` and a destination extent of
+> `1023`, an upper bound alone is insufficient: its length rule includes
+> `0 ≤ r - 1 ≤ 1023`, together with initialized source and destination extents
+> and the actual conversion semantics. Admitting `r = 0` or `r = -1` violates
+> that lower bound, although both satisfy `(r - 1) ≤ 1023`. Assuming `r ≥ 1`
+> in a query does not establish that the source excludes those outcomes.
+
 ## 6. Examples
 
 ### 6.1 GTK Bindings
