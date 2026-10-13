@@ -378,12 +378,24 @@ Every diagnostic the compiler service reports carries a code in the CCS series. 
 | CCS8413 | Error | A callable aggregate slot lacks a required contract identity or combines incompatible contract identities without an established adaptation |
 | CCS8414 | Error | Required callable aggregate formation, tag, selection or dependency evidence is absent, ambiguous or stale at commitment |
 | CCS8415 | Error | A commitment relies on an ordinary-execution exclusion whose required activation, use, ownership or dependency evidence is absent, ambiguous or stale |
+| CCS8416 | Error | A retained library declaration exposes a native callable value in its checked public interface without an admitted host loading contract; source retention and program-image code lifetime do not establish that contract ([FFI Boundary Semantics §5.6](ffi-boundary.md)) |
+| CCS8417 | Error | An owned source declaration explicitly marked `EntryPoint` conflicts with library output; reported at that declaration's name ([Program Structure and Execution](program-structure-and-execution.md)) |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
 | CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |
 | CCS8711 | Error | Unsupported constraint |
 
 #### Callable aggregate and ordinary-demand diagnostics
+
+`CCS8416` identifies the retained declaration and its exposed native callable
+parameter, result or aggregate slot, including mutable values. Internal native
+callable formation behind a public interface with no such value does not by
+itself trigger this diagnostic. The refusal remains independent of an ordinary
+demand failure; in-image residence evidence does not discharge host loading.
+
+`CCS8417` reports the explicit executable-entry annotation, not a binding merely
+named `main`. Library retention preserves the checked declaration and does not
+grant process-entry, native ABI or activation authority.
 
 `CCS8403` names a settlement the compiler required and could not establish: an
 initialization order with no complete invocation scope, or an ordinary binding
