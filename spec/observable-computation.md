@@ -174,6 +174,30 @@ On emission, the producer invokes each registered observer continuation with the
 
 Emission is synchronous by default — the producer's clock determines timing. Asynchronous and buffered delivery disciplines, where required, are properties of the producer or of an explicit operator (§5), not of the bare intrinsic.
 
+### 4.3 Activation, Fan-Out and Cancellation
+
+Activation, producer sharing and recipient topology are independent contracts.
+A cold source defers activation; this does not determine whether its eventual
+emissions have one recipient or many. Multiple subscriptions do not by themselves
+specify multiple producer instances: instance creation and sharing follow the
+source's activation contract (§1, §8.2).
+
+The delivery in §4.2 is **broadcast**: one emission reaches every active observer.
+This delivery fan-out is distinct from starting separate computations for those
+observers. Unicast or work-sharing composition SHALL specify single-consumer
+admission or recipient selection explicitly. Routing an input to one destination
+does not permit dropping deliveries to active observers of that destination's
+observable output. Preserving every required emission does not imply infinite
+buffer capacity; buffering and backpressure belong to the delivery contract.
+
+Cancelling an observation or releasing a subscription withdraws that consumer's
+participation. It SHALL NOT, solely for that reason, cancel work still required
+by other consumers. Shared-work cancellation SHALL follow the owner's demand and
+lifetime contract, including whether withdrawal of the final demand requests
+cancellation. An externally owned hot producer need not stop when a subscriber
+leaves. Pending invocations and shared captures remain subject to §3.2 even
+after logical unsubscribe.
+
 ## 5. Operators
 
 Observables compose through combinators that transform emissions. Each operator composes the **coeffects** of its inputs (the same coeffect algebra used for async and incremental analysis; see [§9](#9-coeffect-model)):
@@ -192,6 +216,61 @@ val distinctUntilChanged : Observable<'T> -> Observable<'T>   // requires 'T : e
 ```
 
 `distinctUntilChanged` suppresses *emission* when its output is unchanged. Incremental cutoff suppresses change propagation along the unchanged node's path; a dependent with another changed input may still need recomputation. Cutoff is intrinsic to `Incremental<'T>`; duplicate suppression is optional for `Observable<'T>` (the default observable delivers every emission).
+
+### 5.1 Join Contracts
+
+An operator that starts independent work or joins inputs composes their existing
+activation, delivery, dependency and ownership contracts. Merely constructing
+the composition does not activate cold inputs; activation follows demand and
+the selected start contract. Independent work may execute concurrently where
+dependencies and coeffects permit. Composition adds no implicit observable
+replay. Each such operator SHALL specify:
+
+1. **Membership and correlation:** which input instances, emissions or work
+   invocations belong together, and when membership closes. A finite join over
+   an ongoing source needs an explicit grouping or completion boundary; source
+   quiescence alone is not completion.
+2. **Result selection:** which inputs permit an output, how failures are
+   reported, and whether remaining work is still required. Pairing successive
+   emissions, combining latest values and awaiting all members are different
+   contracts. Result order and reduction order SHALL follow the selected
+   contract, not accidentally depend on completion order.
+3. **Ownership and cancellation:** which work the operator owns and which shared
+   work it merely observes. Withdrawing an input observation follows §4.3.
+   Cancelling a waiter does not revoke another consumer's demand or necessarily
+   cancel the group; cancellation of the group requires its own authority.
+4. **Completion and draining:** selecting a result or requesting cancellation
+   does not discharge outstanding owned work. Before reporting the owning scope
+   drained or reclaiming its resources, the owner SHALL account for every
+   admitted invocation and join its execution, cancellation callbacks and
+   cleanup. Early result delivery MAY precede draining only while a live owner
+   retains those obligations. Failure reporting SHALL account for cleanup
+   failures; cancellation SHALL NOT silently erase them.
+5. **Acceptance:** late or duplicate completions SHALL NOT publish into a
+   retired group or another invocation. Where a group promises one terminal
+   outcome, selection SHALL consume its completion authority at most once.
+   Observing a retained result again does not repeat that completion or authorize
+   duplicating a consumable resource.
+6. **Delivery discipline:** buffering, capacity, backpressure and any admitted
+   asynchronous delivery SHALL preserve the operator's required emissions and
+   ordering. A join SHALL NOT infer permission to coalesce events from incremental
+   cutoff or from the absence of demand for a different consumer.
+
+When a join needs an incremental input's current value, a validated cached value
+can satisfy that dependency. The join SHALL NOT require an unchanged input to
+recompute merely to signal readiness. Reuse still requires validation of all
+relevant dependencies under
+[Incremental Computation §6.1](incremental-computation.md#61-algorithm).
+This does not satisfy an operator explicitly waiting for a future emission or
+change. For example, a current-value join may combine a reused input with a
+recomputed input once both are validated for the required dependency context.
+
+These rules refine composition rather than prescribe new source syntax or a
+generic task carrier. Existing direct subscriptions retain §4.2 delivery.
+Implementations of joins must make their selection and lifetime behavior
+explicit in the operator contract and its PSG realization; these obligations
+do not require additional programmer annotations. No particular join operator
+is introduced by this chapter.
 
 ## 6. SemanticKind in the PSG
 
@@ -219,6 +298,12 @@ JSIR. Baker establishes the subscription, delivery order, observer ownership and
 callable storage plan. Alex witnesses the admitted iteration, loads and calls
 through its Elements, Patterns and Witnesses at the current Huet-zipper
 occurrence, using portable `scf`, `memref` and `func` operations.
+
+For composition under §5.1, CCS preserves the chosen operator contract and Baker
+settles its correlation, result selection and ownership obligations in that
+plan. Target lowering SHALL preserve them through draining. This is a language
+semantics obligation; Baker's own nanopass fan-out and fold-in is a compiler
+implementation strategy and does not introduce an observable operator.
 
 Each actual observer is the distinct function value and environment specified
 by [Closure Representation §6.3](closure-representation.md#63-middle-end-encoding-and-lowering).
@@ -313,11 +398,13 @@ When `Observable<'T>` is intrinsic, the following library-level constructs are s
 
 1. **Intrinsic Status**: `Observable<'T>` SHALL be a compiler-known intrinsic type, not a library type.
 2. **No Equality Constraint**: `Observable<'T>` SHALL NOT require `'T : equality`. Emission comparison SHALL occur only via an explicit operator (e.g. `distinctUntilChanged`).
-3. **Unbounded Delivery**: Every active observer SHALL receive every emission. The compiler SHALL NOT assume emissions may be dropped or coalesced absent an explicit operator.
+3. **Broadcast Delivery**: Every active observer SHALL receive every emission of its observable source. The compiler SHALL NOT assume emissions may be dropped or coalesced absent an explicit operator. Explicit routing SHALL preserve delivery to active observers of each resulting observable output (§4.3).
 4. **Target-Appropriate Storage**: Native observer closures SHALL reside in inferred or explicit owning regions, without requiring a GC-managed heap. JavaScript lowering MAY use host-managed closure storage; logical lifetime requirements SHALL remain the same.
 5. **Deterministic Unsubscribe**: A subscription's lifetime SHALL be bounded by its owner, with deterministic release; no finalizer or GC SHALL be required to unsubscribe. Physical reclamation SHALL account for permitted pending invocations and resource ownership.
 6. **Fusion Availability**: An `Observable<'T>` feeding an `Incremental<'T>` SHALL admit fusion into the incremental node's invalidation trigger without a mandatory separately allocated bridge. Fusion SHALL preserve required event delivery and effects; it SHALL NOT authorize implicit event dropping or coalescing.
 7. **Opacity**: The compiler SHALL treat an observable as opaque for scheduling purposes and SHALL NOT elide or reorder emissions.
+8. **Independent Participation**: Activation, producer sharing and delivery topology SHALL follow their respective contracts. Withdrawal of one consumer SHALL preserve other consumers' demand and pending resource obligations (§4.3).
+9. **Join Preservation**: Operators that start independent work or join inputs SHALL specify and preserve the contracts in §5.1, including result selection, completion authority and ownership through draining.
 
 ## References
 
