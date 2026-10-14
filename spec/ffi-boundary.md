@@ -118,7 +118,7 @@ The type parameter `'F` MUST be a function type (`'a -> 'b`). Using a non-functi
 
 Admits a declared external function as a typed native entry under its current boundary contract.
 
-**Implementation status, October 14, 2026 (informative):** The declared-binding surface below is approved for implementation. Its native conversion is not yet accepted; a compiler lacking that conversion must issue the located refusal rather than substitute symbol-only lookup.
+**Implementation status, October 14, 2026 (informative):** Local immutable declared-extern entry formation and invocation are accepted for Linux AMD64 libc under an explicitly selected process-link contract. Module-level entry storage, other ABI/target forms and library loading remain outside that accepted scope. Unsupported forms must issue the located refusal rather than substitute symbol-only lookup.
 
 **Signature:**
 ```fsharp
