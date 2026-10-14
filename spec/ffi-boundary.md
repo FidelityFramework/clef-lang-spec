@@ -114,30 +114,33 @@ FnPtr<CHandle<byte> -> int>                       // int (*)(char* _Nonnull)
 
 The type parameter `'F` MUST be a function type (`'a -> 'b`). Using a non-function type is a compile-time error.
 
-### 3.2 FnPtr.fromSymbol
+### 3.2 FnPtr.ofExtern
 
-Declares an external symbol to be resolved by the linker.
+Admits a declared external function as a typed native entry under its current boundary contract.
+
+**Implementation status, October 14, 2026 (informative):** The declared-binding surface below is approved for implementation. Its native conversion is not yet accepted; a compiler lacking that conversion must issue the located refusal rather than substitute symbol-only lookup.
 
 **Signature:**
 ```fsharp
-FnPtr.fromSymbol<'F> : string -> FnPtr<'F>
+FnPtr.ofExtern : 'F -> FnPtr<'F>
 ```
 
 **Semantics:**
-- The string argument MUST be a compile-time constant (string literal)
-- Returns a non-null function pointer (linker guarantees symbol exists)
-- Symbol resolution occurs at link time, not runtime
+- The operand MUST resolve to the actual compiler-recognized extern binding. A symbol string, descriptor quotation, ordinary function, lambda or captured closure is not an extern declaration.
+- CCS/Baker SHALL establish the complete function signature, native ABI, passing modes, calling convention, required conversions and code lifetime from that declaration, its exact current descriptor and the selected target. Equal C names or equal physical signatures do not establish declaration or contract identity.
+- Forming the entry does not execute the extern's source placeholder, evaluate its descriptor, or prove the external function's behavior. Any supplied behavioral contract remains a separately recorded external execution hypothesis.
+- Symbol resolution and code residence SHALL follow the actual link/loading contract. Missing, ambiguous, stale or unsupported contracts SHALL be diagnosed before witnessing. Entry formation grants no ownership, retention, unloading or exported-library loading authority.
+- The entry is nonnull only under the admitted declaration/loading contract. `FnPtr.fromSymbol` is retired and SHALL be refused with a located diagnostic naming `FnPtr.ofExtern`.
 
 **Example:**
 ```fsharp
-// Declare external C functions
-let private strlen_ptr = FnPtr.fromSymbol<CHandle<byte> -> int> "strlen"
-let private gtk_init_ptr =
-    FnPtr.fromSymbol<Option<CHandle<int>> -> Option<CHandle<CHandle<byte>>> -> unit> "gtk_init"
+// NativeLabs.Libc.labs is an existing generated extern with its ABI descriptor.
+let private labsEntry = FnPtr.ofExtern NativeLabs.Libc.labs
+let result = FnPtr.invoke labsEntry 5
 ```
 
 **Code Generation:**
-The middle end emits portable dialects only: an external `func.func` declaration for the symbol, and the symbol as a `func.constant` referencing that declaration — a first-class function value in the portable dialect, with no cast. Each target pathway realizes it through its standard lowerings: the LLVM pathway (CPU/MCU) lowers the declaration to an `llvm.func` and the constant to an `llvm.mlir.addressof`, which is the address the C side receives; other pathways realize it in their own terms. The conversion of a function value to an address is therefore a pathway commitment made at the extern boundary, never a middle-end operation.
+The middle end retains the admitted external `func.func` declaration and a `func.constant` referring to that declaration. Neither symbol spelling nor a source placeholder supplies authority. Target pathways realize the admitted function value through their standard lowerings; the LLVM pathway uses the corresponding native declaration and `llvm.mlir.addressof`. No middle-end pointer/integer cast or raw code-address carrier is introduced.
 
 ### 3.3 FnPtr.invoke
 
@@ -387,7 +390,7 @@ These defaults also apply to pointer fields in an admitted native value-record p
 
 ### 5.3 Generated Binding Structure
 
-Farscape-generated bindings MUST declare the native symbol, complete C ABI, permitted absence conversions, and the resource contract before exposing a Clef operation. A binding MAY use compiler-recognized extern declarations with `FunctionDescriptor` metadata and declared `CallbackDescriptor` entries, or the `FnPtr.fromSymbol`/`FnPtr.invoke` route. Both forms are subject to the same representation, lifetime and preservation obligations; use of a particular symbol-resolution intrinsic is not mandatory.
+Farscape-generated bindings MUST declare the native symbol, complete C ABI, permitted absence conversions, and the resource contract before exposing a Clef operation. A binding MAY use compiler-recognized extern declarations with `FunctionDescriptor` metadata and declared `CallbackDescriptor` entries, and MAY expose a typed entry through `FnPtr.ofExtern`/`FnPtr.invoke` only after that same declared contract is admitted. Entry formation supplies no alternative symbol-only authority and does not weaken representation, lifetime or preservation obligations.
 
 Source signatures use Clef value kinds and opaque carriers. Native integer widths and signedness, pointer widths, calling convention and passing modes belong to the descriptor and selected target declaration. An opaque C pointer typedef supplies a nominal marker for `CHandle<Marker>`, not a record exposing an integer address, a null constructor, or a dereference operation.
 
@@ -562,23 +565,23 @@ or rechecking at lowering remains required by Conformance §6.
 
 ### 6.1 GTK Bindings
 
-This example spells the native transport signatures. Admission also requires the target ABI descriptors and resource contracts of §5.6, including the window's owner and retirement operation. Returning a nonnull window handle alone does not establish its usable lifetime.
+This example spells the native transport signatures. `GtkExtern` denotes an imported module of compiler-recognized extern declarations with their complete descriptors; it is a schematic module name, not a symbol lookup or a claim that a regenerated GTK library has passed acceptance. Admission also requires the target ABI descriptors and resource contracts of §5.6, including the window's owner and retirement operation. Returning a nonnull window handle alone does not establish its usable lifetime.
 
 ```fsharp
 module Platform.GTK
 
-// External declarations
-let private gtk_init_ptr =
-    FnPtr.fromSymbol<Option<CHandle<int>> -> Option<CHandle<CHandle<byte>>> -> unit> "gtk_init"
+// Entries from declared extern bindings; native contracts remain attached.
+let private gtk_init_ptr : FnPtr<Option<CHandle<int>> -> Option<CHandle<CHandle<byte>>> -> unit> =
+    FnPtr.ofExtern GtkExtern.gtk_init
 
-let private gtk_window_new_ptr =
-    FnPtr.fromSymbol<int -> CHandle<GtkWindow>> "gtk_window_new"
+let private gtk_window_new_ptr : FnPtr<int -> CHandle<GtkWindow>> =
+    FnPtr.ofExtern GtkExtern.gtk_window_new
 
-let private gtk_widget_show_all_ptr =
-    FnPtr.fromSymbol<CHandle<GtkWidget> -> unit> "gtk_widget_show_all"
+let private gtk_widget_show_all_ptr : FnPtr<CHandle<GtkWidget> -> unit> =
+    FnPtr.ofExtern GtkExtern.gtk_widget_show_all
 
-let private gtk_main_ptr =
-    FnPtr.fromSymbol<unit -> unit> "gtk_main"
+let private gtk_main_ptr : FnPtr<unit -> unit> =
+    FnPtr.ofExtern GtkExtern.gtk_main
 
 // Native binding operations; resource obligations remain attached to every use
 let gtkInit () =
@@ -598,22 +601,22 @@ let gtkMain () =
 
 This example is hosted-libc (Lane 1). `malloc`/`free` exist only where a C runtime with a heap is linked. On a no-heap target these particular bindings do not exist, and interior memory follows the lifetime lattice of `closure-representation.md` §3.3: a value that classifies as genuinely-dynamic on a no-heap target is a compile-time lifetime error rather than a call to `malloc`. A bare target with no C runtime at all has no FFI boundary of any kind.
 
-The binding contract classifies a successful `malloc` acquisition as owned, pairs it with `free`, and retires every affected alias on release. A `strlen` argument requires an admitted byte extent with a terminator inside that extent. The following private declarations illustrate native carriers; they do not supply these proofs or expose an unchecked allocation/release API to application code.
+The binding contract classifies a successful `malloc` acquisition as owned, pairs it with `free`, and retires every affected alias on release. A `strlen` argument requires an admitted byte extent with a terminator inside that extent. `LibcExtern` below is a schematic imported module containing compiler-recognized extern declarations and their descriptors. The private entries illustrate native carriers; they do not create those declarations, supply these proofs or expose an unchecked allocation/release API to application code.
 
 ```fsharp
 module Platform.Libc
 
 // strlen: accepts a live, admitted NUL-terminated byte sequence
-let private strlen_ptr =
-    FnPtr.fromSymbol<CHandle<byte> -> int> "strlen"
+let private strlen_ptr : FnPtr<CHandle<byte> -> int> =
+    FnPtr.ofExtern LibcExtern.strlen
 
 // malloc: may return NULL on failure
-let private malloc_ptr =
-    FnPtr.fromSymbol<int -> Option<CHandle<unit>>> "malloc"
+let private malloc_ptr : FnPtr<int -> Option<CHandle<unit>>> =
+    FnPtr.ofExtern LibcExtern.malloc
 
 // free: accepts NULL (no-op)
-let private free_ptr =
-    FnPtr.fromSymbol<Option<CHandle<unit>> -> unit> "free"
+let private free_ptr : FnPtr<Option<CHandle<unit>> -> unit> =
+    FnPtr.ofExtern LibcExtern.free
 
 ```
 
@@ -644,7 +647,7 @@ The ordinary application handler receives values converted by the binding. The n
 
 1. A C binding's pointer marshals through the opaque `CHandle<'T>`; interior Clef has no raw pointer type, and `nativeptr<'T>`/`voidptr`/`nativeint`-as-pointer are not denotable anywhere. `CHandle<'T>` and `FnPtr<'F>` are NEVER null within Clef code
 2. `Option<CHandle<'T>>` and `Option<FnPtr<'F>>` represent nullable pointers at the FFI boundary
-3. `FnPtr.fromSymbol` declares linker-resolved external symbols
+3. `FnPtr.ofExtern` admits an existing extern declaration under its complete current ABI and code-lifetime contract; symbol-only `FnPtr.fromSymbol` is refused
 4. `FnPtr.invoke` calls through function pointers with automatic Option↔NULL marshalling
 5. `FnPtr.ofFunction` converts top-level functions only (no closures)
 6. Farscape MUST follow the nullability annotation mapping and default policies defined herein
