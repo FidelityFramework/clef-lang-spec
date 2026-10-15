@@ -408,6 +408,7 @@ When `Observable<'T>` is intrinsic, the following library-level constructs are s
 
 ## References
 
+- Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §4.4 — activation and delivery as separate contracts, retained observer environments, and the distinction between a reusable subscription and each invocation's single-use completion right.
 - Elliott, C., & Hudak, P. (1997). Functional Reactive Animation. *ICFP '97*.
 - Elliott, C. (2009). Push-Pull Functional Reactive Programming. *Haskell Symposium '09*.
 - Meijer, E. (2012). Your Mouse Is a Database. *Communications of the ACM, 55(5)*.

@@ -180,6 +180,7 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 
 ## References
 
+- Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.1–4.3 and 10.4–10.6 — the manuscript's conditional actor-to-continuation correspondence, retaining invocation identity, exclusive state and completion rights across suspension, with storage and target-realization obligations.
 - Danvy, O., Filinski, A. *Abstracting Control* (1990) — shift/reset, the control operators whose semantics the recipe of §2 carries as graph structure.
 - Dybvig, R. K., Peyton Jones, S., Sabry, A. *A Monadic Framework for Delimited Continuations* (JFP 2007).
 - Kang, B., Desai, H., Jia, L., Lucia, B. *WAMI: Compilation to WebAssembly through MLIR without Losing Abstraction* (2025), arXiv:2506.16048 — prior art for a dialect-level encoding of delimited continuations.

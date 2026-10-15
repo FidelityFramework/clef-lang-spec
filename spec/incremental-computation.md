@@ -660,6 +660,7 @@ transformed artifact; this specification does not certify an untested pathway.
 
 ## References
 
+- Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.4 and 10.7 — runtime dependency validation and cutoff, distinguished from compiler reuse of proofs and lowered fragments whose supporting premises remain valid. The service protocol alone does not supply a distributed stabilization contract.
 - Acar, U. A. (2005). *Self-Adjusting Computation*. PhD thesis, Carnegie Mellon University.
 - Acar, U. A., Blelloch, G. E., & Harper, R. (2002). Adaptive Functional Programming. *POPL '02*.
 - Hammer, M. A., Phang, K. Y., Hicks, M., & Foster, J. S. (2014). Adapton: Composable, Demand-Driven Incremental Computation. *PLDI '14*.

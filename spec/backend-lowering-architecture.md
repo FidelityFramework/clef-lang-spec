@@ -11,6 +11,8 @@ status: normative
 >
 > **Artifact Class**: The deployment-facing rationale for the sealed-image artifact class that the freestanding mode of §5 enables is developed in [Getting to the Heart of Unikernels](https://clef-lang.com/blog/getting-to-the-heart-of-unikernels/) on the Clef blog.
 >
+> **Research Context**: [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§10.2–10.7, develops contextual refinement, proof transport and differential reuse for stateful services across native targets. Its manuscript proofs retain the operation, scheduling and delivery obligations that each realization must establish.
+>
 > **For .NET Developers**: Guidance on transitioning from CLR concepts to native compilation is available in the rationale documentation.
 
 ---

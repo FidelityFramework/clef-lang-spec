@@ -7,6 +7,8 @@ status: normative
 
 Clef actor execution is realized by **Olivier** (the actor runtime) under **Prospero** (the supervisor). Dispatch within that system is realized by **Ariel** (the scheduler). This file specifies the contract every conforming Ariel implementation SHALL satisfy. The contract exists so that obligations discharged elsewhere in this specification have a named premise: the acyclicity discharge of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md) rules out cyclic waiting, and the progress of the acyclic remainder rests on the clauses below.
 
+The research context is [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.3 and 10.6: request completion depends on scheduling and delivery premises in addition to ownership and wait-cycle exclusion. Its service construction separates Ariel dispatch, Prospero lifecycle policy and Olivier execution, including reserved control-plane capacity and the lifetime of outstanding device or foreign uses.
+
 ## 1. Scope
 
 This file specifies the observable dispatch discipline of the scheduler: fairness, turn semantics, control-plane capacity, admission, determinism, and the per-implementation assumption manifest. It does not specify supervision policy, restart strategy, or actor placement, which belong to Prospero, and it does not specify actor semantics, mailbox ordering within a delivery, or message representation, which belong to Olivier and to [BAREWire](native-type-universe.md). It does not prescribe implementation mechanism. A conforming implementation MAY be a thread pool, an event loop, an interrupt binding, or a lowered continuation surface, provided the clauses hold.

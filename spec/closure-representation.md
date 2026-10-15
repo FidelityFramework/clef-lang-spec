@@ -367,6 +367,8 @@ For a settled environment, bounds on slot offsets and extents can be expressed i
 
 The judgments survive lowering because the lowered form carries the same structure. The MLIR witnessed from the graph preserves the enumerated frontier: the zipper elides only what the graph has already saturated ([Program Semantic Graph](program-semantic-graph.md)), and the environment and callable-component realization preserves the graph's recorded obligations without a closure cast ([Backend Lowering Architecture §4.2](backend-lowering-architecture.md)). Integrity is therefore substantiated through lowering, not re-derived after it; this is the [preservation obligation through lowering](conformance.md) in its closure-specific form. The proof shape is that of region soundness and safe-for-space closure conversion; see Tofte and Talpin, *Region-Based Memory Management* (Information and Computation, 1997), and Shao and Appel, *Space-Efficient Closure Representations* (LFP '94).
 
+For the concurrent-service application of these obligations, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.4 and 10.4. The manuscript connects flat environments to demand, observer delivery and suspended invocations, retaining the association between code, captures, resource permissions and lifetime through native realization.
+
 ## 12. Related Chapters
 
 - [Lazy Value Representation](lazy-representation.md), [Seq Representation](seq-representation.md) - representations that extend the flat closure

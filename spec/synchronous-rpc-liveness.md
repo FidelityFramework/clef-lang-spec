@@ -7,6 +7,8 @@ status: normative
 
 Clef classifies every synchronous request-and-reply call between actors by its contribution to the program's wait-for graph. The classification is computed at compile time, governs whether deadlock freedom is statically guaranteed for that call, and is surfaced to the developer through diagnostics and an opt-in annotation. The design rationale and its relationship to the session-types literature are developed in the [Deadlock Freedom design note](https://clef-lang.com/docs/design/concurrency/deadlock-freedom-as-an-obligation/). This section specifies the normative behavior.
 
+The research account in [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.1–5.3 and 8.2, supplies a finite communication-summary construction and a rank argument excluding represented wait cycles. Its finite-batch completion lemma separately requires whole-continuation termination, request-selection fairness, delivery and terminal cleanup. These are manuscript results under stated premises; this chapter remains the normative owner of wait classification.
+
 ## Scope
 
 This section governs synchronous inter-actor calls: a call that suspends the caller's continuation until the callee replies on a reply channel. Asynchronous sends (`Tell`) do not suspend the caller, contribute no edge to the wait-for graph, and are outside this section.

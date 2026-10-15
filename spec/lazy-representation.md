@@ -11,6 +11,8 @@ status: normative
 
 Clef implements `Lazy<'T>` as an extension of the flat closure architecture. Lazy values are thunks that defer computation until forced. This chapter specifies the memory representation, capture semantics, thunk calling convention, and memoization behavior.
 
+For the research connection to stateful services, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §4.4. It distinguishes deferred work from a suspended invocation and states the value, effect, sharing, storage, lifetime and termination conditions needed to justify early evaluation or thunk elimination.
+
 ## 2. Relationship to Closures
 
 Lazy values build directly on the flat closure representation specified in [Closure Representation](closure-representation.md). A lazy value is a flat closure with additional fields for memoization state.
