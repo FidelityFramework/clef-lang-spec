@@ -276,7 +276,7 @@ let windowNew (windowType: int) : CHandle<GtkWindow> =
 When CCS encounters a call to a binding function, it:
 
 1. **Recognizes the binding pattern** by module structure
-2. **Associates the descriptor quotation** with the exact sibling declaration it describes, by graph identity, as for resource descriptors above. The `*Descriptor` suffix is a Farscape naming convention for readability; CCS does not depend on it.
+2. **Associates the descriptor quotation** with the exact sibling declaration it describes, by graph identity, as for resource descriptors above. Farscape emits descriptor bindings with the `*Descriptor` suffix.
 3. **Inspects quotation structure** to extract metadata
 4. **Attaches metadata to SemanticGraph nodes**
 
