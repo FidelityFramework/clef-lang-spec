@@ -266,9 +266,8 @@ let gtkWindowNewDescriptor: Expr<FunctionDescriptor> = <@
       OwnershipTransfer = CallerOwns }
 @>
 
-/// The callable function - references the descriptor
+/// The callable function: the sibling declaration the descriptor describes
 let windowNew (windowType: int) : CHandle<GtkWindow> =
-    // Body references descriptor, enabling CCS to find metadata
     failwith "Binding placeholder"
 ```
 
@@ -277,7 +276,7 @@ let windowNew (windowType: int) : CHandle<GtkWindow> =
 When CCS encounters a call to a binding function, it:
 
 1. **Recognizes the binding pattern** by module structure
-2. **Finds associated quotations** by naming convention (`*Descriptor`)
+2. **Associates the descriptor quotation** with the exact sibling declaration it describes, by graph identity, as for resource descriptors above. The `*Descriptor` suffix is a Farscape naming convention for readability; CCS does not depend on it.
 3. **Inspects quotation structure** to extract metadata
 4. **Attaches metadata to SemanticGraph nodes**
 
@@ -286,7 +285,7 @@ User code: let window = Gtk.windowNew 0
                 ↓
 CCS: "This calls Gtk.Bindings.windowNew"
                 ↓
-CCS: "Find associated descriptor quotation"
+CCS: "Resolve the sibling descriptor declaration"
                 ↓
 CCS: Inspects <@ { CName = "gtk_window_new"; ... } @>
                 ↓
