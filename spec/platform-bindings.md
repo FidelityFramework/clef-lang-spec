@@ -158,6 +158,28 @@ This makes quotations the form for carrying binding metadata:
 - Read at compile time by CCS, structurally, by type name and field name
 - Never executed at runtime, and never referenced from executed code (CCS8066)
 
+### Backend Independence
+
+Generated binding source and the middle end SHALL describe boundary semantics
+independently of any backend dialect. Their opaque carriers, absence conversions,
+ABI declarations, resource obligations and source correspondence SHALL NOT embed
+LLVM dialect types, operations or expansion plans. The selected backend alone
+realizes an admitted contract in its target vocabulary. A library using HIP,
+MLIR-AIE or another non-LLVM vocabulary SHALL NOT require an LLVM representation
+in its binding or middle-end contract.
+
+MMIO describes access semantics, not a target or backend selection. MCU and
+virtio unikernel pathways MAY realize the same admitted access intent through
+different target vocabularies. The presence of MMIO SHALL NOT select LLVM;
+the selected backend must provide its own realization or refuse the intent.
+
+Alex retains structured, source-bound intent when target realization is needed;
+it SHALL report portable text as explicitly unavailable rather than fabricate
+text, omit an operation or reinterpret a carrier. Target-produced text remains
+a backend artifact. An unavailable code-content commitment SHALL NOT become an
+empty or constant reuse key. Quoted strings, foreign symbol names and comments
+that merely mention a backend are data, not dialect constructs.
+
 ### Owned Nullable Return Contracts
 
 An owned nullable return MAY be declared by a sibling
