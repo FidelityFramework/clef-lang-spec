@@ -158,6 +158,58 @@ This makes quotations the form for carrying binding metadata:
 - Read at compile time by CCS, structurally, by type name and field name
 - Never executed at runtime, and never referenced from executed code (CCS8066)
 
+### Owned Nullable Return Contracts
+
+An owned nullable return MAY be declared by a sibling
+`<name>ResourceDescriptor : Expr<ResourceDescriptor>` beside the extern `<name>`
+in the same module. This resource declaration is separate from its
+`FunctionDescriptor`; `CallerOwns` or `CalleeOwns` alone establishes no resource
+protocol. The resource quotation has no acquisition name or C-symbol field:
+CCS/Baker associates it with the exact sibling declaration and its body.
+Declarations sharing a C symbol, ABI or handle type SHALL remain distinct.
+
+```fsharp
+type ResourceRelease = { Binding: string; Parameter: int }
+type ResourceProtocol = OwnedNullableReturn of ResourceRelease
+type ResourceDescriptor = {
+    Resource: ResourceProtocol
+    Hypothesis: ExternalExecutionHypothesis
+}
+
+let mallocFirstResourceDescriptor : Expr<ResourceDescriptor> = <@
+    { Resource = OwnedNullableReturn
+          { Binding = "Storage.freeFirst"; Parameter = 0 }
+      Hypothesis =
+          { Identity = "storage-first"; Version = "1"; Source = "pilot declaration" } }
+@>
+```
+
+`Binding` identifies the fully qualified Clef release declaration, not its C
+symbol. `Parameter` is its zero-based native receiving ordinal. This first
+protocol requires a single matching nonnull handle parameter at ordinal zero
+and a raw `Void` release result, with no other arguments or integer status
+convention. Its only permitted foreign operation is that exact release;
+foreign retention and ownership transfer are excluded.
+
+Native null SHALL convert to `None`, creating no owned resource and permitting
+no release. A nonnull result SHALL convert to `Some` of a nonnull opaque
+`CHandle<'T>`. These are explicit boundary conversions at the selected target's
+pointer width, not a reinterpretation of a generic interior `Option`
+([FFI Boundary §2.3](ffi-boundary.md#23-memory-layout)). After a nonnull
+acquisition, source code SHALL explicitly pair the resource with the declared
+release on every admitted exit, including later failure exits. Release SHALL
+retire all affected aliases. The descriptor inserts no cleanup.
+
+The identified, versioned external hypothesis states the foreign behavior;
+it does not prove the compiler's conversion, cleanup or retirement obligations.
+CCS/Baker SHALL establish those obligations through nanopass elaboration and
+saturation with their actual source participants. Publication and Alex observe
+the settled facts. Missing contracts or unresolved obligations SHALL retain
+their refusal at commitment. Descriptor, hypothesis, target ABI or release
+support changes SHALL invalidate dependent evidence and any code that consumed
+it. This protocol grants no spatial access, loading authority, borrowed/static
+classification or broader resource operations.
+
 ### How Quotation Binding Works
 
 #### Step 1: Farscape Generates Binding Library
