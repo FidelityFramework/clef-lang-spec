@@ -1417,6 +1417,8 @@ evidence obligations for the optimizations they apply:
 | Cache capacity and residency | Capacity fit is a necessary candidate assessment, not a residency proof. Associativity, address mapping, competing activity and reuse can change observed misses. |
 | Placement and scheduling | Region choice, thread/actor placement and batching require their own ownership, affinity and scheduling contracts; ordinary arenas do not reserve hardware cache tiers. |
 
+The spatial-target account in [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §4, groups buffer extents, placement domains, routes and synchronization under one target configuration. It explains why a candidate grouping needs joint validation, while the cache-residency and live-working-set conditions above remain distinct requirements.
+
 #### Memory Hierarchy Management
 
 An assessment can compare a bounded active footprint with capacities declared by

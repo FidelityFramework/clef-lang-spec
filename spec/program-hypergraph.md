@@ -20,6 +20,8 @@ A directed hyperedge is a triple $f = (I_f, t_f, \lambda_f)$: an ordered sequenc
 
 Finite incidence permits obligations about those participants to be generated explicitly. It does not by itself make their propositions quantifier-free, decidable, or cheap to check. Each admitted rule SHALL specify the meaning of its obligations and the inference or verification procedure that establishes them. The procedures and their composition remain subject to the owning domain contracts ([Grade Discipline §4.1](grade-discipline.md)).
 
+[*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§2 and 5, develops the research distinction behind this requirement: principal measure inference, local arithmetic checks and reusable relational or system laws have different admitted domains and proof premises. Recording their participants together supports composition without supplying a universal decision procedure.
+
 ## 2. Hyperedge Annotations
 
 The annotation $\lambda_f$ SHALL carry a relational kind and a target-reachability bitvector, and MAY carry kind-specific fields:
@@ -153,6 +155,6 @@ The rows below identify hyperedge kinds and the chapters that define their requi
 ## References
 
 - Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§1.2, 8 and 10.3–10.7 — joint invocation, endpoint, wait and storage relationships; compatible proof transport; and conditional differential reuse over a complete dependency graph.
-- Haynes, H. (2026). *The Program Hypergraph: Multi-Way Relational Structure for Geometric Algebra, Spatial Compute, and Physics-Aware Compilation.*
+- Haynes, H. (2026). [*The Program Hypergraph: Multi-Way Relational Structure for Geometric Algebra, Spatial Compute, and Physics-Aware Compilation*](https://arxiv.org/abs/2603.17627), §2 — ordered participants, joint obligations, saturation and transport of established facts through lowering.
 - Haynes, H. (2026). *Dimensional Type Systems and Deterministic Memory Management.* (DTS+DMM.)
 - Karypis, G., Kumar, V. (2000). Multilevel k-way hypergraph partitioning. *VLSI Design 11(3)*.

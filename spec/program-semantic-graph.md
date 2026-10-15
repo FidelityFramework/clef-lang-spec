@@ -641,6 +641,8 @@ Several chapters state properties that ride the PSG as coeffects and are committ
 
 Where a coeffect carries a property this specification requires, proof obligations over that property ride the graph with it, in the manner of [Modular Blob Storage §5.2](modular-blob-storage.md), and discharge is governed by the [diagnostic and preservation obligations](conformance.md).
 
+The research account in [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5 and 6.5, connects these carried facts to automatic procedure dispatch and reuse of checked theorem instances. Reuse depends on the actual participants, semantic interpretation and surviving premises; a stored result does not establish its applicability to a changed graph.
+
 ### 14.4 Demand-Driven Computation
 
 **NORMATIVE**: Coeffect analyses SHOULD be demand-driven.

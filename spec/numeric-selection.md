@@ -401,6 +401,7 @@ A rescaling suggestion is valid only if the compiler establishes the transformed
 
 ## Informative References
 
+- [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§3.1, 5.2, 6.3 and 7.3, connects justified ranges to representation selection, distinguishes bound synthesis from arithmetic checking, and develops exact distributed accumulation with one final rounding. Its numerical and probability budgets remain separate from deterministic storage-coverage obligations.
 - [Arithmetic Construction and Placement](https://clef-lang.com/docs/internals/numerics/arithmetic-construction-and-placement/) elaborates implementation boundaries, hardware facts, and validation strategies.
 - [Pondering Fearless Parallelism](https://clef-lang.com/blog/pondering-fearless-parallelism/) explains the motivation for arithmetic construction and parallel execution.
 

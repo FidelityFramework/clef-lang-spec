@@ -11,6 +11,8 @@ This chapter specifies the grade structure of geometric algebra as two annotatio
 
 The discipline is optional. A compilation unit that declares no algebra (see [Algebra Declarations](algebra-declarations.md)) is unaffected by this chapter in every respect.
 
+> **Research context (informative):** [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §3.3, develops geometric-product sparsity from sound support inference. Excluded components can be omitted from arithmetic and storage; an admitted component may still vanish by coefficient cancellation. This chapter specifies the parity and support disciplines on which that specialization depends.
+
 ## 1. Why two disciplines and not one
 
 The grade of a multivector is not a single quantity that composes under a single law. Three obstructions rule out a single integer-valued axis:

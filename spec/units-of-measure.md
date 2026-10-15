@@ -18,6 +18,8 @@ judgment and its correspondence to lowered operations under
 [Width Inference](width-inference.md) and [Numeric Selection](numeric-selection.md)
 specify the separate range and representation requirements.
 
+> **Research context (informative):** [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §2, places Kennedy's principal integer-exponent measure inference beneath separately interpreted range, lifetime and capability analyses. Principality of that measure fragment does not automatically extend to their combined constraints or to the other annotation extensions in this specification.
+
 The syntax of constants ([§](basic-grammar-elements.md#constants)) is extended to support numeric constants with units of measure. The syntax of types is extended with measure type annotations.
 
 ```fsgrammar

@@ -190,6 +190,8 @@ Lifetime verification in Clef is coeffect discipline carried on the Program Sema
 
 A region SHALL outlive every value placed in it, and every use of a value SHALL fall within its region's extent. These **lifetime orderings** are discharged as proof obligations carried on the PSG with the escape coeffect ([Program Semantic Graph §14.3](program-semantic-graph.md)).
 
+> **Research context (informative):** [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§3.1 and 4.4, applies these lifetime obligations to retained captures and live replacement. Active and candidate versions can coexist; reclamation requires evidence that every permitted use of the retired storage has ended, in addition to establishing the candidate's layout and capacity.
+
 ## Target Reachability
 
 The region types of this chapter name storage a target provides, and the platform descriptor lists the regions each target has ([Platform Bindings](platform-bindings.md)). A construct whose region the selected target does not provide SHALL be diagnosed at compile time when compiled for that target; reachability is carried as a lattice-family coeffect alongside escape classification ([Grade Discipline §4.1](grade-discipline.md)).

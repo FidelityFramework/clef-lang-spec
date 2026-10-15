@@ -180,6 +180,7 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 
 ## References
 
+- Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §§1.4 and 2 — continuation frame and slot identities, ordered participant relations, and the transport of settled obligations into the witnessed state machine.
 - Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.1–4.3 and 10.4–10.6 — the manuscript's conditional actor-to-continuation correspondence, retaining invocation identity, exclusive state and completion rights across suspension, with storage and target-realization obligations.
 - Danvy, O., Filinski, A. *Abstracting Control* (1990) — shift/reset, the control operators whose semantics the recipe of §2 carries as graph structure.
 - Dybvig, R. K., Peyton Jones, S., Sabry, A. *A Monadic Framework for Delimited Continuations* (JFP 2007).

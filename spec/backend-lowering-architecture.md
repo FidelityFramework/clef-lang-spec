@@ -13,6 +13,8 @@ status: normative
 >
 > **Research Context**: [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§10.2–10.7, develops contextual refinement, proof transport and differential reuse for stateful services across native targets. Its manuscript proofs retain the operation, scheduling and delivery obligations that each realization must establish.
 >
+> [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §6.2, states the conditional composition of evidence across reasoning modes and lowering. [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §§2.4 and 4, supplies the participant and constraint-transport account: Baker settles the joint source obligations, Alex consumes their published consequences, and target realization preserves the required capacity, routing and synchronization contracts.
+>
 > **For .NET Developers**: Guidance on transitioning from CLR concepts to native compilation is available in the rationale documentation.
 
 ---

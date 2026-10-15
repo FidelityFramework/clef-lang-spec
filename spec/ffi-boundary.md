@@ -437,6 +437,8 @@ The complete callback signature includes the nullability of every native input a
 
 The following requirements concern admitted bindings. They do not assert that any particular generator or compiler implements every case.
 
+The buffer-return example in [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §6.4, develops this boundary's evidence chain: the actual call, success branch, out-parameter, destination and consumer remain associated. A bound on a different counter cannot establish that this call initialized the prefix being consumed. The paper's tiered account is informative; the requirements below govern admitted bindings.
+
 For their application to a callback completing a stateful-service request, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.3, 10.4 and 10.6. The research account binds completion to its invocation and captured environment, and distinguishes retiring an actor identity from reclaiming storage still reachable by outstanding foreign or device work.
 
 **Resource identity and ownership.** A returned foreign handle's contract SHALL identify whether the resource is owned, borrowed from a named owner, or static, the operations permitted on it, and any release or retention obligation. An owned acquisition SHALL be paired with its release operation, including cleanup on failure. A borrowed handle's owner SHALL outlive every use. A static classification requires an established lifetime covering all uses. Missing ownership information SHALL NOT be reported as proof that a resource is borrowed or needs no release.

@@ -89,6 +89,8 @@ Each supported inference, elaboration or checking procedure SHALL state its admi
 
 An implementation MAY satisfy this contract using different proof systems. This clause does not require a particular solver, proof assistant, library, certificate syntax or internal tier organization.
 
+> **Research context (informative):** [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5–6, develops automatic obligation dispatch and conditional composition across reasoning modes and lowering. Its composition result requires admitted transport rules, matching participants and premises, and a terminal adequacy rule for the claimed artifact. This clause states the implementation's obligations independently of that choice of proof architecture.
+
 ## 7. Profiles
 
 Some requirements of this specification bind an implementation only when it serves a class of target for which those requirements are relevant. A **profile** is a named body of normative content that binds an implementation when, and only when, the implementation claims that profile. An implementation claims a profile by stating that it does and by meeting every requirement the profile carries; the requirements of an unclaimed profile place no obligation on it.
