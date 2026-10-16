@@ -316,6 +316,13 @@ When a function parameter has type `Option<CHandle<'T>>` or `Option<FnPtr<'F>>`:
 
 **Optimization:** When the argument is a compile-time `None` literal, the compiler directly emits null without runtime checks.
 
+The supported explicit-promise callback profile records foreign acceptance of
+absence separately from callback activation, through a
+[`CallbackAbsenceContract`](platform-bindings.md#optional-callback-absence-contracts).
+Without that premise, a `None` conversion remains `Pending`. The promise alone
+does not discharge the source-to-target conversion obligation. `Some` retains
+its existing entry, activation and lifetime requirements independently.
+
 ### 4.2 Return Value Marshalling (C → Clef)
 
 When a function return type is `Option<CHandle<'T>>` or `Option<FnPtr<'F>>`:

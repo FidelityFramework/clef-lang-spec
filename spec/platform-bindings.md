@@ -390,6 +390,64 @@ and does not prove that the binding honours it
 ([Conformance §6.1](conformance.md); [Program Structure and Execution](program-structure-and-execution.md),
 Execution of Static Initializers).
 
+### Optional Callback Absence Contracts
+
+An explicit promise that an extern parameter accepts absence of a callable
+entry MAY be declared by a sibling quoted `CallbackAbsenceContract`:
+
+```fsharp
+type CallbackAbsenceContract = {
+    Binding: string
+    Parameter: int
+    Hypothesis: ExternalExecutionHypothesis
+}
+```
+
+`Binding` identifies the exact fully qualified Clef extern declaration;
+`Parameter` is its original zero-based native receiving ordinal. Neither the
+C symbol nor the generated quotation's value name establishes that identity.
+This promise is separate from callback activation. Its hypothesis SHALL have
+nonempty identity, version and source, with an identity distinct from the
+activation hypothesis at that ordinal. It is an external execution hypothesis,
+not a proof of foreign behavior, purity, functionhood or invocation count.
+
+The first supported profile requires exactly one current
+`CallbackInvocationContract` at that declaration and ordinal, with a
+`ScopedCallbackDescriptor` limiting activation and retirement to the receiving
+call. This profile restriction does not change the meaning of absence. The
+absence promise supplies no lifetime, calling convention or target-conversion
+authority of its own.
+
+Farscape expresses the promise through the optional
+`absence_hypothesis = { identity, version, source }` table on an existing
+`callback_invocations` item with `scope = "during_call"`. There is no Boolean
+or default promise. Both header nonnull evidence and pilot nonnull evidence
+conflict with this promise and SHALL be diagnosed. For this explicit-promise
+profile, a header `_Nullable` alone does not supply the promise. When it is
+missing, acceptance of `None` remains `Pending`; `Some` gains no additional
+premise from absence-only evidence.
+
+CCS/Baker SHALL discover the quotation through the existing module-level
+descriptor census within its retained source graph, using the resolved
+`BAREWire.Descriptors.CallbackAbsenceContract` declaration identity. It SHALL
+NOT introduce a second discovery walk or use a same-named unrelated record as
+authority. A source module outside the captured input closure is not made
+available by this declaration. Within the census, malformed, stray, duplicate
+or mismatched recognized quotations SHALL be diagnosed; a valid fresh rename
+of the quotation's value binding remains admissible.
+
+The exact quotation identity, content and versioned hypothesis SHALL
+participate in each dependent `None` conversion's account. Changing or
+withdrawing that support invalidates the dependent evidence. Absence-only
+support SHALL remain separate from the `Some` conversion account. A fresh
+valid quotation does not authorize replay of evidence issued for an earlier
+quotation. This contract establishes no durable proof-reuse mechanism.
+
+Native absence conversion still requires its own source and selected-target
+obligation under [FFI Boundary §4](ffi-boundary.md#4-optionnull-marshalling).
+An inhabited interior `FnPtr` is never null, and the interior `Option` remains
+an ordinary tagged value.
+
 ### Why Quotations, Not Attributes?
 
 | Approach | Limitation |
