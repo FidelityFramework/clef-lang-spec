@@ -447,9 +447,23 @@ representation selection applies to those buffer occurrences, never to every
 array with the same logical element type. The selected platform must offer the
 required unsigned byte representation.
 
-Both conversions establish independent snapshots. Later writes through the
-input of `fromBytes` SHALL NOT change the constructed string. Mutating the array
-returned by `toBytes` SHALL NOT change its source string. `toBytes` preserves the
+The checked conversion is `String.tryFromBytes : array<int> -> voption<string>`.
+Its input requires the same established byte-unit range and source-selected
+buffer representation. Missing range authority remains Pending; an incompatible
+known range is refused. Neither case is tested at runtime or yields ValueNone.
+Well-formed UTF-8 follows [RFC3629 sections3–4](https://www.rfc-editor.org/rfc/rfc3629.html#section-4),
+including U+0000. Malformed sequences produce ValueNone; valid ones produce
+ValueSome of an independent immutable snapshot. No replacement or encoding
+exception occurs. The copy uses the existing borrow, snapshot allocation and
+lifetime authority of fromBytes; otherwise it is refused. The same private copy
+is validated and returned on success, or retired under that authority on failure.
+The runtime validator is an explicit trusted-base component, not a proof
+certificate. Text validity grants no memory-access or bounds authority.
+
+All three conversions establish independent snapshots. Later writes through the
+input of fromBytes or tryFromBytes SHALL NOT change a returned string.
+Mutating the array returned by toBytes SHALL NOT change its source string.
+`toBytes` preserves the
 UTF-8 byte sequence, order and length. Eliminating a copy requires ownership and
 preservation evidence that establishes these observable laws; a matching
 physical layout alone is insufficient.

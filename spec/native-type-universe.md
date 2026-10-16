@@ -550,6 +550,15 @@ byte-range and UTF-8-validity evidence. It constructs an immutable snapshot;
 of those UTF-8 bytes. Neither direction exposes a mutable alias of string
 storage. See the [conversion contract](native-type-mappings.md#integer-byte-unit-conversions).
 
+`String.tryFromBytes : array<int> -> voption<string>` is the checked conversion
+for byte sequences whose text validity is not established statically. Its byte
+range and snapshot authority must still be established. The trusted runtime
+validator checks the private snapshot: malformed UTF-8 yields `ValueNone`, while
+valid UTF-8 yields `ValueSome` of that immutable snapshot. `voption` uses Clef's
+native typing and representation; no F# SRTP or runtime option machinery is
+involved. Text validity supplies no memory-access or bounds authority. See the
+same conversion contract for snapshot lifetime and refusal rules.
+
 > **JSIR pathway** (JavaScript Substrate profile): `string` is realized as a host string, whose internal encoding is UTF-16 code units. The observable semantics of this section bind unchanged: `String.byteLength` SHALL return the UTF-8 byte count, `String.chars` SHALL yield Unicode scalar values, and indexing SHALL be by codepoint. The `memref<?xi8>` layout and its cost figures are properties of layout-realizing pathways and do not bind on this pathway ([Backend Lowering Architecture §4.5](backend-lowering-architecture.md)).
 
 > **See**: Appendix E for encoding comparison with OCaml (Latin-1) and .NET (UTF-16).
