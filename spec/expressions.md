@@ -272,23 +272,15 @@ This section describes the following data expressions:
 Simple constant expressions are numeric, string, Boolean and unit constants. For example:
 
 ```fsgrammar
-3y              // sbyte
-32uy            // byte
-17s             // int16
-18us            // uint16
-86              // int/int32
-99u             // uint32
-99999999L       // int64
-10328273UL      // uint64
+3               // int, point range [3, 3]
+86              // int, point range [86, 86]
+99999999        // int, point range [99999999, 99999999]
 1.              // float/double
 1.01            // float/double
 1.01e10         // float/double
 1.0f            // float32/single
 1.01f           // float32/single
 1.01e10f        // float32/single
-99999999n       // nativeint    (platform-sized signed integer)
-10328273un      // unativeint   (platform-sized unsigned integer)
-99999999I       // bigint       (arbitrary precision integer)
 'a'             // char         (Unicode scalar value)
 "3"             // string       (UTF-8 string)
 "c:\\home"      // string       (UTF-8 string)
@@ -303,30 +295,18 @@ true            // bool         (8-bit boolean)
 Simple constant expressions have the corresponding simple type and elaborate to the corresponding
 simple constant value.
 
-Integer literals with the suffixes `Q`, `R`, `Z`, `I`, `N`, `G` are processed using the following syntactic translation:
+Clef has one source integer kind, `int`, with a dimension. An unsuffixed integer literal
+denotes its exact mathematical value `v` and has the point range `[v, v]`. Its dimension
+is `1` unless it carries a [unit-of-measure annotation](units-of-measure.md).
 
-```fsgrammar
-xxxx<suffix>
-    For xxxx = 0                → NumericLiteral<suffix>.FromZero()
-    For xxxx = 1                → NumericLiteral<suffix>.FromOne()
-    For xxxx in the Int32 range → NumericLiteral<suffix>.FromInt32(xxxx)
-    For xxxx in the Int64 range → NumericLiteral<suffix>.FromInt64(xxxx)
-    For other numbers           → NumericLiteral<suffix>.FromString("xxxx")
-```
+The analysed range and the platform's declared representations determine storage width
+and representation. Literal spelling does not select a signedness, width or overflow
+discipline. Integer suffixes such as `L`, `u`, `UL`, `n` and `I` are refused; Clef does
+not translate custom integer suffixes into `NumericLiteral` module calls.
 
-For example, defining a module `NumericLiteralZ` as below enables the use of the literal form `32Z` to
-generate a sequence of 32 ‘Z’ characters. No literal syntax is available for numbers outside the range
-of 32-bit integers.
-
-```fsharp
-module NumericLiteralZ =
-    let FromZero() = ""
-    let FromOne() = "Z"
-    let FromInt32 n = String.replicate n "Z"
-```
-
-F# compilers may optimize on the assumption that calls to numeric literal functions always
-terminate, are idempotent, and do not have observable side effects.
+A hosted compiler that cannot retain an integer literal's exact value must report that
+limitation. It must not truncate, wrap or change the value to fit its internal storage.
+That implementation limit does not introduce another source integer kind.
 
 ### Tuple Expressions
 
