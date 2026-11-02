@@ -11,6 +11,8 @@ This chapter specifies the **surface API** and its **desugaring**. The underlyin
 
 Reactive Signals is a developer-facing surface API for fine-grained reactivity. It is the **signal scaffolding** that connects a front end to a native renderer or a WebView/JavaScript front end, and to the application core. A familiar `Signal`/`Memo`/`Effect` vocabulary helps developers arriving from existing ecosystems navigate the API.
 
+> *Informative.* [Ranvier](https://ranvier-org.github.io/Ranvier/) provides a practical point of reference for this surface: writable signals, demand-driven memos, effects, batches, dynamic read dependencies, and scoped cleanup support responsive views as well as non-UI computations. [Ranvier.View](https://ranvier-org.github.io/Ranvier.View/) builds views on that reactive core. Clef's constructs are specified by this chapter and the intrinsic chapters; their correspondence with a particular Ranvier version is established at an integration boundary, including observable scheduling, equality, and lifetime behavior.
+
 Signals are a **thin surface layer**, not a separate reactive engine. Each construct desugars to the `Observable<'T>` and `Incremental<'T>` intrinsics:
 
 - `Signal<'T>` is a settable reactive source, the graph's input leaf.
@@ -114,7 +116,7 @@ presence of `Effect.create` inside an unevaluated expression.
 val run : (unit -> unit) -> unit
 ```
 
-`Batch.run f` defers invalidation propagation until `f` completes, then performs a single stabilization. It maps directly to controlling the stabilization boundary specified in [Incremental §6.2](incremental-computation.md); multiple signal writes within the batch produce one stabilization wave, preventing intermediate inconsistency and redundant effect runs.
+`Batch.run f` groups writes under the stabilization boundary specified in [Incremental §6.2](incremental-computation.md). Writes mark affected computations stale, while the batch defers the ordinary effect flush until it completes. The flush sees the final values of the contained writes. A memo read within the batch can be brought current using the writes so far; its value is a read at that point, rather than an effect observing the completed batch. An adapter to another reactive system must account for any explicit early flush that system admits.
 
 ```fsharp
 Batch.run (fun () ->
@@ -153,17 +155,36 @@ Capture analysis supplies environment and lifetime information; dependency analy
 
 The dependency plan SHALL account for every observation needed to justify memo reuse; capture layout alone establishes neither purity nor the immutability of referenced storage. A supported dynamic realization SHALL preserve the required active-dependency behavior. Unsupported cases SHALL be diagnosed rather than silently treated as fixed dependencies.
 
+For example, a view can select which of two values to display:
+
+```fsharp
+let showFirst = Signal.create true
+let first = Signal.create "left"
+let second = Signal.create "right"
+
+let selected = Memo.create (fun () ->
+    if Signal.get showFirst then Signal.get first
+    else Signal.get second)
+```
+
+When `selected` is demanded with `showFirst` true, its active reads include `showFirst` and `first`. After `showFirst` changes and `selected` recomputes, its active reads include `showFirst` and `second`. A later change to `first` alone does not invalidate that active result. This is the same practical distinction visible in Ranvier's dynamically tracked computations. Clef's PSG records the plan for choosing dependencies; runtime instances represent choices that cannot be settled statically.
+
 This retains compiler visibility for fusion, cutoff reasoning and target-specific lowering without identifying one compiler graph node with every runtime instance. It does not require a process-global tracking context, a managed native heap, or a separate library reactive engine.
 
-**Dependency reconciliation.** During recomputation, reads are matched against the node's existing source list in order; only the diverged tail is reconciled. When recomputation succeeds and the dependency set is unchanged, no dependency edge needs mutation or replacement allocation; the computation itself can still allocate. An incomplete recomputation must not publish a partially collected dependency set as a valid cache. Failure and cleanup follow the admitted native protocol in [Error Handling](error-handling.md); this rule introduces neither a catchable native exception nor rollback of arbitrary body effects. It preserves dependency validity and edge stability across successful evaluations.
+**Dependency reconciliation.** A realization may match reads against a node's existing sources and reconcile only changes. When recomputation succeeds and its dependency set is unchanged, it can retain the existing edges; the computation itself can still allocate. An incomplete recomputation must not publish a partially collected dependency set as a valid cache. Failure and cleanup follow the admitted native protocol in [Error Handling](error-handling.md). This preserves dependency validity across successful evaluations while leaving the bookkeeping representation to the realization.
 
 ## 9. UI Scaffolding: Front End ↔ Core
 
-Signals connect the application core and a front end, with the same surface API across targets.
+Signals connect the application core and a front end, with the same Clef surface API across targets. Ranvier's separation of a reactive core from its view layer is a useful model for this connection: state and derived computations can serve a view without making rendering the meaning of a signal. A shared view description can have browser and native realizations. The renderer and its integration contract determine how changes reach the corresponding UI.
 
-- **Native renderer.** Flat closures lower through the native target pathway (the LLVM pathway off the portable middle end, see [Closure Representation §6.3](closure-representation.md) and [Backend Lowering §4.2](backend-lowering-architecture.md)) to region-allocated closure records plus a function address. Signal writes drive re-render through the same stabilization model that governs any `Incremental` graph; a render function is an `Effect` demanded by the frame boundary.
-- **WebView / JavaScript front end.** Through JSIR, Composer's JavaScript-as-MLIR backend, flat closures lower to native JavaScript closures (captured scope is exactly what a JS function object carries). The *same* `Signal`/`Memo`/`Effect` source therefore compiles to JavaScript, enabling interop with JS-side reactive libraries and genuine frontend/backend consistency. This target-polymorphism is the reason the reactive primitive is a closure rather than an `FnPtr`: a closure rides JSIR's bidirectional MLIR↔JavaScript mapping idiomatically, whereas a raw function pointer has no natural JavaScript form.
+- **Native renderer.** Flat closures lower through the native target pathway (the LLVM pathway off the portable middle end, see [Closure Representation §6.3](closure-representation.md) and [Backend Lowering §4.2](backend-lowering-architecture.md)) to region-allocated closure records plus a function address. Signal writes drive view bindings through the `Incremental` stabilization model. Logical updates and frame presentation have distinct boundaries.
+- **Browser / JavaScript front end.** The planned Clef-to-JSIR pathway realizes flat closures as JavaScript closures and can compile the same Clef signal surface for a browser. F# applications using Fickl and Ranvier have a separate compilation path; sharing a view model or observable behavior across these paths requires an explicit integration and its own evidence.
+- **Native view integration.** A native view can connect to a platform renderer through its native interface, with no application JavaScript required by the Clef signal model. Its event delivery, UI-thread affinity, rendering and resource lifetime follow the selected view and platform contracts.
 - **Core ↔ front-end transport.** State crossing the native-core/WebView boundary is carried by BAREWire and can update a local signal mirror. Encoding alone does not give the two sides one synchronous stabilization boundary. Ordering, resynchronization and failure behavior belong to the transport/application contract.
+
+A UI graph's state changes and view operations execute according to its scheduler and the platform's thread-affinity rules. Actor messages or queued dispatch can deliver work from concurrent application components to that context. Each graph stabilizes within its own contract; crossing a process, window, or transport boundary does not turn separate graphs into one atomic update. A binding that promises corresponding behavior across realizations must account for change detection, batch visibility, effect ordering, cleanup, asynchronous delivery, and failure. Similar API names alone do not establish that correspondence.
+
+For example, Clef's default incremental cutoff uses structural equality, subject to the declared cutoff predicate. Ranvier's graph equality policy and the representation of a value can differ between its .NET and JavaScript targets. An adapter that maps a Clef value to a Ranvier signal must therefore establish when a change is suppressed and when an effect runs on each side. Likewise, a JavaScript promise completion may arrive later than a corresponding native completion. Cross-target view consistency concerns the agreed observations and boundary timing, rather than an assumption that the two runtimes schedule identically.
 
 ## 10. Example: Counter Application
 
@@ -187,20 +208,22 @@ let update (model: Model) (msg: Msg) =
 Signal updates follow the domain transition:
 
 ```fsharp
-Signal.set countSignal resultModel.count
-Signal.set nameSignal  resultModel.name
+Batch.run (fun () ->
+    Signal.set countSignal resultModel.count
+    Signal.set nameSignal resultModel.name)
 ```
 
 An effect reads signals and produces output, re-running on any change:
 
 ```fsharp
-Effect.create (fun () ->
-    let c = Signal.get countSignal
-    let n = Signal.get nameSignal
-    Console.writeLine (sprintf "Count: %d, Name: %s" c n))
+let logger = eager (
+    Effect.create (fun () ->
+        let c = Signal.get countSignal
+        let n = Signal.get nameSignal
+        Console.writeLine (sprintf "Count: %d, Name: %s" c n)))
 ```
 
-The effect runs on each model update, but only the changed projections trigger front-end bindings. Domain transitions drive reactive signals, and signals drive updates to the subscribed front end (native, WebView, CLI, or TUI).
+Registration is activated by the eager binding. A batch that changes either observed projection can trigger the effect after the grouped writes; an update with no observed change need not run it. Domain transitions drive reactive signals, and signals drive updates to the subscribed front end (native, WebView, CLI, or TUI).
 
 ## 11. Normative Requirements
 
@@ -209,7 +232,7 @@ The effect runs on each model update, but only the changed projections trigger f
 3. **Read-based tracking**: The PSG reactive plan SHALL be derived from tracked reads and effect analysis, including relevant closure environments and called computations. Lexical capture identity alone SHALL NOT establish dependency completeness. Static specialization and supported dynamic realization SHALL preserve those dependencies; no mandatory global tracking context or generic runtime signal table is prescribed.
 4. **Memo is Incremental**: `Memo.create` SHALL construct an `Incremental<'T>` node, with cutoff from `'T : equality` or an `[<IncrementalCutoff>]` predicate.
 5. **Signal set is invalidation**: `Signal.set` SHALL emit an invalidation to dependents per the Observable/Incremental model, subject to change detection.
-6. **Batching**: `Batch.run` SHALL coalesce contained writes into a single stabilization boundary. A practical propagation uses a three-level state per node: a source value change marks direct observers as *dirty*; downstream of a freshly-stale node, observers are marked *check*. Nodes at *check* that find an unchanged value do not propagate further. A batch increments a depth counter; writes within the batch mark nodes but defer the flush until the depth reaches zero. This is a push-staleness policy, not pull-on-read.
+6. **Batching**: `Batch.run` SHALL coalesce contained writes into a single ordinary effect-flush boundary. A memo demanded within the batch SHALL reflect the writes visible at that read. A practical propagation uses a three-level state per node: a source value change marks direct observers as *dirty*; downstream of a freshly-stale node, observers are marked *check*. Nodes at *check* that find an unchanged value do not propagate further. A batch can use a depth counter so writes mark nodes while the ordinary effect flush waits until the outermost batch completes.
 7. **Automatic scoped cleanup**: Effect and subscription lifetimes are managed by the enclosing actor or region. The compiler (for JSIR) and runtime generate the teardown code that detaches every registered effect and runs its cleanup handlers at scope exit. The developer does not call cleanup at every scope boundary. `detach` is available only when early manual teardown is needed. A practical implementation marks all nodes as invalidated before compacting each affected source's observer list in a single pass, so teardown is O(external observers) rather than O(nodes × external observers). No GC or finalizer is required.
 8. **Target parity**: The `Signal`/`Memo`/`Effect` surface SHALL compile to both the native target (the LLVM target pathway) and the JavaScript target (the JSIR target pathway) from the same source, with reactive callbacks lowering to region-allocated closures and JavaScript closures respectively. LLVM and JSIR are peer target pathways off the portable middle end (as is CIRCT for FPGA); the middle end commits to no target, and each pathway realizes the flat closure through its own mechanism.
 

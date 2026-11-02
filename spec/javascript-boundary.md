@@ -172,9 +172,9 @@ Clef has no exception control flow ([Error Handling](error-handling.md)). The ho
 
 ## 7. Binding Generation Contract
 
-This section defines normative requirements for Xantham and other JavaScript binding generation tools, parallel to the Farscape contract of [FFI Boundary Semantics §5](ffi-boundary.md).
+This section defines normative requirements for tools that generate Clef bindings for the JavaScript Substrate profile, parallel to the Farscape contract of [FFI Boundary Semantics §5](ffi-boundary.md).
 
-> *Informative.* Xantham ingests TypeScript declarations through the TypeScript compiler API and emits a target-neutral structural analysis that the binding generator consumes. The tooling pipeline is a build-time concern; this section binds the mapping, not the tool's architecture.
+> *Informative.* [Xantham](https://github.com/shayanhabibi/Xantham) generates F# bindings from TypeScript declarations using the TypeScript compiler's API server. Its `Xantham.TypeScript.Wire` package supplies the compiler protocol, and `Xantham.Generator` exposes the binding-generation pipeline. This is useful groundwork for a Clef binding path. A Clef integration must establish how the declaration information reaches Clef and satisfies the requirements below. The contract applies to the resulting Clef bindings regardless of the generator's internal architecture.
 
 ### 7.1 Declared-Surface Mapping
 
