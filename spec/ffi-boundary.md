@@ -78,6 +78,13 @@ The FFI boundary is the interface between Clef code and external C functions. At
 
 A `CHandle<'T>` carries a C pointer across the boundary but exposes no pointer operations in Clef source: no arithmetic, no dereference, no conversion to an integer. Its only role is to be handed back to another C binding. These types have no null representation, and attempting to construct a null value is a compile-time error.
 
+A matching layout, including a BAREWire `StructDescriptor` or a measured
+record or buffer layout, SHALL NOT authorize dereferencing a `CHandle<'T>` or
+converting it to a `Ptr<'T, 'Region, 'Access>` or any interior pointer or
+reference. Such a layout supplies schema and byte-offset facts only; sharing
+memory with C or C++ code without copying requires the separate admission
+obligations of §5.6.
+
 ### 2.2 Nullable Handles (FFI Only)
 
 | Clef Type | C Equivalent | Semantics |
@@ -280,10 +287,17 @@ payloads use it as specified in
 5. **No implicit C layout.** Interior record byte placement covers its data,
    selectors and any ordinary closure environment views under the settled Clef
    layout. Foreign code SHALL NOT read or write this interior form as a C
-   structure, buffer, byte view or region. A native listener table requires a
-   separately declared and admitted projection, including layout, target
-   realization, entry contracts and retention obligations (§5.6). Without that
-   projection the crossing is rejected.
+   structure, buffer, byte view or region. A native listener or callback table
+   requires a separately declared and admitted projection (`REC-TABLE-PROJECTION`,
+   `CCS8418`), including measured target layout (`REC-TABLE-LAYOUT`, `CCS8419`),
+   per-field entry contracts and absence evidence (`REC-TABLE-CONTRACT`,
+   `CCS8420`), initialization-only writes and immutable snapshot reads
+   (`REC-TABLE-WRITE`, `CCS8421`), table storage and environment residence and
+   retirement obligations (`REC-TABLE-RESIDENCE`, `CCS8422`), and any declared
+   discriminant selecting between alternative callback fields
+   (`REC-TABLE-DISCRIMINANT`, `CCS8423`) (§5.3, §5.5, §5.6). Without that
+   projection, or through a pointer hop or reinterpretation, the crossing is
+   rejected.
 6. **Absence and freshness.** An inhabited `FnPtr` component always denotes an
    admitted entry; it is never zero-filled or defaulted. Optional entries use
    §3.5. Every aggregate row, including formation, slot, selection, contract and
@@ -292,11 +306,13 @@ payloads use it as specified in
    selections and proof receipts before witnessing, even when the resulting
    function or observable value is unchanged.
 
-Implementations SHALL diagnose unsupported aggregate forms at the commitment
-boundary rather than introduce a raw code carrier or manufacture a contract.
-Interior optional components and C-boundary absence conversions are independent
-admission questions. The compiler diagnostic allocations for these obligations
-are given in [Error Handling](error-handling.md#callable-aggregate-and-ordinary-demand-diagnostics).
+Implementations SHALL diagnose unsupported aggregate forms and native callback
+table violations at the commitment boundary rather than introduce a raw code
+carrier or manufacture a contract. Interior optional components and C-boundary
+absence conversions are independent admission questions. The compiler diagnostic
+allocations for interior callable components (`CCS8410`–`CCS8415`) and native
+callback tables (`REC-TABLE`, `CCS8418`–`CCS8423`) are given in
+[Error Handling](error-handling.md#callable-aggregate-and-ordinary-demand-diagnostics).
 
 ## 4. Option↔NULL Marshalling
 
@@ -403,6 +419,14 @@ Source signatures use Clef value kinds and opaque carriers. Native integer width
 
 The binding owns native marshaling, callback adaptation and resource lifecycle. Its application-facing operations SHALL establish those obligations before invoking an application handler or admitting an application value. A native entry record or a descriptor placed in a binding package does not itself discharge them.
 
+For an operation sharing memory with a C or C++ library without copying, the
+binding SHALL identify the actual shared region and allocation, the accessed
+fields or elements, and the foreign retention class and retirement event. A
+matching BAREWire `StructDescriptor` or measured record or buffer layout
+supplies schema and byte-offset facts only. It SHALL NOT by itself discharge
+any of the four **Shared-memory obligations** in §5.6 or authorize a handle
+dereference or conversion prohibited by §2.1.
+
 A binding whose operation invokes a supplied callback only within its own
 activation and retires every use of it before returning MAY declare that scope
 ([Platform Bindings](platform-bindings.md), Quotation Structure Requirements,
@@ -436,9 +460,11 @@ For C functions accepting callbacks, Farscape MUST:
 
 1. Generate `FnPtr<'F>` for non-null callback parameters
 2. Generate `Option<FnPtr<'F>>` for nullable callback parameters
-3. Document that callbacks must be top-level functions (no closures)
+3. Admit a captured closure as a native callback only through an admitted callback adapter under the **Callback environments** obligations of §5.6 (associating the `void*` userdata slot with one declared environment type and its actual producer, callback entry and release/retirement operation; retaining the flat environment across registration and every possible invocation; releasing that retained environment exactly once via a native destroy hook after the last possible invocation, undoing retention on registration failure, or establishing explicit retirement and release when no destroy hook exists), while preserving the restriction that `FnPtr.ofFunction` (§3.4) applies only to closed module-level functions without captures and that a native callback slot without an associated userdata context argument admits closed entries only
 
-The complete callback signature includes the nullability of every native input and result, independently of whether the callback slot itself is optional. A narrower API may require a supplied nonnull entry where the C API also permits an absent slot; it SHALL document that restriction. Native values arriving through the entry still require their own admission evidence or adapter. Where the implementation cannot convert an optional slot or a nullable incoming value, it MUST reject that contract; a bare `FnPtr` or `CHandle` is not a substitute for the missing conversion.
+The complete callback signature includes the nullability of every native input and result, independently of whether the callback slot itself is optional. A narrower API may require a supplied nonnull entry where the C API also permits an absent slot; it SHALL document that restriction. Native values arriving through the entry still require their own admission evidence or adapter. Where the implementation cannot convert an optional slot, a nullable incoming value, or a captured callback environment, it MUST reject that contract; a bare `FnPtr`, `CHandle`, or closed-only entry is not a substitute for the missing adapter or obligation.
+
+When a C API accepts or retains a struct of callback function pointers as a native callback or listener table, Farscape and the compiler MUST enforce the table projection and contract obligations of §3.6 (items 2, 3, 5 and 6), §5.3 and §5.6 and refuse any violation with its `REC-TABLE` diagnostic code ([Error Handling](error-handling.md#callable-aggregate-and-ordinary-demand-diagnostics)): a crossing without a separately declared and admitted table projection or via a pointer hop (`REC-TABLE-PROJECTION`, `CCS8418`), a projection whose layout disagrees with the target's measured `StructDescriptor` (`REC-TABLE-LAYOUT`, `CCS8419`), a field lacking its declared `CallbackDescriptor` or receiving contract identity, mismatching a parameter or result representation or calling convention, or supplying `None` or narrowing nullability without established absence evidence (`REC-TABLE-CONTRACT`, `CCS8420`), a post-initialization entry write, zero-filled entry or non-snapshot read (`REC-TABLE-WRITE`, `CCS8421`), table storage or a captured environment that is borrowed beyond the call, fails to outlive every foreign read or invocation interval, or lacks required environment retirement or release (`REC-TABLE-RESIDENCE`, `CCS8422`), or a projection that selects between alternative callback fields without a declared discriminant (`REC-TABLE-DISCRIMINANT`, `CCS8423`).
 
 ### 5.6 Boundary Proof Obligations
 
@@ -453,6 +479,49 @@ For their application to a callback completing a stateful-service request, see [
 **Retirement and aliases.** Release or ownership transfer SHALL retire the caller's right to use every affected alias. Subsequent calls with a retired handle SHALL be excluded by an established graph lifetime/resource obligation or prevented by a binding-owned checked retirement mechanism. A reusable copy of the opaque word does not preserve validity after `free`, destruction, disconnect or library unload. These obligations use the lifetime/coeffect discipline of [Memory Regions](memory-regions.md#lifetime-constraints), without adding ownership or borrowing annotations to Clef source.
 
 **Spatial admission.** A buffer crossing SHALL establish its element representation, byte extent, alignment, access mode and permitted retention. Native length arguments SHALL be related to the actual Clef bound; a count or stride alone is not an extent proof. A NUL-terminated operation also requires a terminator within the admitted extent. `strlen` receiving a nonnull `CHandle` does not establish any of these facts. A mapped native result may become a `Ptr<'T, 'Region, 'Access>` only through an admitted boundary projection that establishes its bounds, region lifetime and access obligations; no generic handle reinterpretation is permitted.
+
+**Shared-memory obligations.** Sharing memory across the FFI boundary with a
+C or C++ library without copying SHALL require all four obligations below to
+be established on the PSG before emission. A matching layout, including a
+BAREWire `StructDescriptor` or measured record or buffer layout, supplies
+schema and byte-offset facts only and SHALL NOT suffice for admission.
+
+1. **Bounded extent.** The byte bound SHALL derive from the actual allocation
+   or region capacity, or an admitted boundary extent proof tied to that
+   storage. The element count and stride, including field offsets and access
+   sizes, SHALL be related to that byte bound so that every accessed byte lies
+   within the admitted extent under the actual arithmetic and conversion
+   semantics. A count, stride or layout size alone SHALL NOT constitute an
+   extent proof.
+2. **Alignment and byte order.** The shared region and every accessed field or
+   element SHALL have alignment and byte order compatible with the selected
+   target's measured or declared ABI and the applicable BAREWire descriptor
+   requirements. Matching offsets alone SHALL NOT establish either property.
+3. **Lifetime and retention.** An established lifetime SHALL cover the foreign
+   retention class. Call-bounded sharing SHALL retire every foreign access
+   before the call returns. If the library retains memory after a call
+   returns, the backing region and allocation SHALL outlive every interval in
+   which the library or asynchronous or device work may read or write the
+   storage, until an admitted release, unregister or completion event retires
+   foreign access. Return from the registering call alone SHALL NOT retire
+   retained access or authorize reclamation or reuse of the storage.
+4. **Access discipline.** The shared interval SHALL enforce the admitted
+   `ReadOnly` or `ReadWrite` access kind for each participant, together with
+   volatility and ordering requirements where applicable. `ReadOnly` SHALL
+   exclude writes through that access; `ReadWrite` SHALL NOT by itself
+   establish exclusive access. The discipline SHALL exclude conflicting use,
+   including concurrent or aliased mutation between Clef and foreign code
+   during the shared interval. Any transfer or synchronization permitting a
+   change of access SHALL be established before the affected use.
+
+These obligations SHALL remain tied to the actual storage, accesses and
+retirement participants under **PSG settlement and preservation** and
+**Identity and dependent code** below. A missing obligation SHALL remain
+unresolved and prevent emission of the sharing operation. Even a matching
+layout SHALL NOT authorize dereferencing a `CHandle<'T>` or converting it to
+a `Ptr<'T, 'Region, 'Access>` or any interior pointer or reference; an admitted
+boundary projection establishes a separate memory view under the obligations
+above, never a generic reinterpretation of the opaque handle.
 
 **Callback environments.** A `void*` userdata slot SHALL be associated with one declared environment type and its actual producer, callback entry and release/retirement operation. Matching the native word size does not establish that association. A binding SHALL NOT retype userdata as an integer or recover a captured environment through an unchecked cast. The native adapter SHALL declare and preserve the complete C arity and result convention while converting values before invoking the interior Clef handler.
 
@@ -665,3 +734,5 @@ The ordinary application handler receives values converted by the binding. The n
 7. This chapter applies wherever a host C runtime is linked, whether dynamically (hosted) or statically (freestanding with static libc); a bare target with no C runtime has no FFI boundary, and its interior memory follows the lifetime lattice of `closure-representation.md` §3.3
 8. Unannotated foreign pointers are nullable; nonnull admission requires explicit contract evidence or a checked conversion. Unsupported required conversions SHALL be diagnosed rather than replaced by a nonnull carrier
 9. Non-nullness does not discharge resource validity, ownership, alias retirement, spatial extent or callback-environment lifetime. CCS/Baker SHALL carry and settle the applicable obligations on the PSG, and lowering SHALL preserve or recheck them under Conformance §6
+10. Sharing memory with C or C++ code without copying SHALL establish all four §5.6 shared-memory obligations on the PSG before emission: bounded extent, compatible alignment and byte order, lifetime covering the foreign retention class, and access excluding conflicting use. Retained sharing SHALL keep the backing region and allocation live through all foreign, asynchronous and device access until admitted retirement
+11. A matching layout supplies schema and byte-offset facts only and SHALL NOT suffice for zero-copy sharing, authorize dereferencing a `CHandle<'T>`, or authorize converting it to a `Ptr<'T, 'Region, 'Access>` or any interior pointer or reference

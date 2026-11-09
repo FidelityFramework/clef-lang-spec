@@ -380,6 +380,12 @@ Every diagnostic the compiler service reports carries a code in the CCS series. 
 | CCS8415 | Error | A commitment relies on an ordinary-execution exclusion whose required activation, use, ownership or dependency evidence is absent, ambiguous or stale |
 | CCS8416 | Error | A retained library declaration exposes a native callable value in its checked public interface without an admitted host loading contract; source retention and program-image code lifetime do not establish that contract ([FFI Boundary Semantics §5.6](ffi-boundary.md)) |
 | CCS8417 | Error | An owned source declaration explicitly marked `EntryPoint` conflicts with library output; reported at that declaration's name ([Program Structure and Execution](program-structure-and-execution.md)) |
+| CCS8418 | Error | `REC-TABLE-PROJECTION`: An interior record containing callable components crosses the FFI boundary as a native callback table without a separately declared and admitted table projection, or through a pointer hop or reinterpretation ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.5](ffi-boundary.md#55-callback-function-types)) |
+| CCS8419 | Error | `REC-TABLE-LAYOUT`: A declared native callback table projection disagrees with the selected target's measured `StructDescriptor` layout in size, alignment, field count or field byte offsets ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.3](ffi-boundary.md#53-generated-binding-structure)) |
+| CCS8420 | Error | `REC-TABLE-CONTRACT`: A native callback table field lacks its declared `CallbackDescriptor` or receiving contract identity, mismatches a parameter or result representation or calling convention, or supplies `None` or narrows nullability without established absence evidence ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.5](ffi-boundary.md#55-callback-function-types)) |
+| CCS8421 | Error | `REC-TABLE-WRITE`: A native callback table entry is mutated after initialization, initialized from a non-admitted or zero-filled entry, or read other than as an immutable snapshot ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components)) |
+| CCS8422 | Error | `REC-TABLE-RESIDENCE`: A native callback table's storage or an entry's captured environment is borrowed beyond the call, placed in a region that does not outlive every interval in which foreign code may read the table or invoke an entry, or lacks its required environment retirement or release obligation ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
+| CCS8423 | Error | `REC-TABLE-DISCRIMINANT`: A native callback table projection selects between alternative callback fields without a declared discriminant establishing which field is active ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.5](ffi-boundary.md#55-callback-function-types)) |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
 | CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |
@@ -439,6 +445,51 @@ inactive callable illegal. `CCS8415` applies only when a commitment relies on
 an exclusion without current evidence establishing it. The exclusion SHALL be
 withdrawn when its supporting activation, use, capture or ownership facts
 change; any commitments still required follow their existing diagnostics.
+
+`CCS8418`–`CCS8423` are the `REC-TABLE` diagnostics allocated for native
+callback and listener table projections under
+[FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components),
+[§5.3](ffi-boundary.md#53-generated-binding-structure),
+[§5.5](ffi-boundary.md#55-callback-function-types) and
+[§5.6](ffi-boundary.md#56-boundary-proof-obligations):
+
+- `CCS8418` (`REC-TABLE-PROJECTION`) enforces §3.6 item 5 and §5.5 when an
+  interior record containing callable components crosses the FFI boundary as a
+  C callback or listener struct without a separately declared and admitted table
+  projection, or when a crossing attempts a pointer hop or reinterpretation
+  through the table.
+- `CCS8419` (`REC-TABLE-LAYOUT`) enforces §3.6 item 5 and §5.3 when a declared
+  native callback table projection disagrees with the selected target's
+  measured `StructDescriptor` layout in total byte size, alignment, field count
+  or any field's byte offset.
+- `CCS8420` (`REC-TABLE-CONTRACT`) enforces §3.6 items 2 and 6 and §5.5 when a
+  table field lacks its declared `CallbackDescriptor` or receiving contract
+  identity, when two fields or alternatives with equal machine signatures are
+  treated as interchangeable across distinct contract identities, when a
+  parameter or result representation or calling convention mismatches the
+  declared contract, or when a field supplies `None` or narrows nullability
+  without established absence evidence.
+- `CCS8421` (`REC-TABLE-WRITE`) enforces §3.6 items 3 and 6 when a native
+  callback table field is mutated after initialization, initialized from a
+  non-admitted or zero-filled entry, or read other than as an immutable
+  snapshot.
+- `CCS8422` (`REC-TABLE-RESIDENCE`) enforces §3.6 item 5 and §5.6 when a native
+  callback table's storage or an entry's captured environment is borrowed beyond
+  the call, placed in a stack or region allocation that does not outlive every
+  interval in which foreign code may read the table or invoke an entry, or lacks
+  its required environment release or retirement obligation (including
+  exactly-once destroy-hook release, failed-registration undo, or explicit
+  retirement when no hook exists).
+- `CCS8423` (`REC-TABLE-DISCRIMINANT`) enforces §3.6 items 3 and 5 and §5.5 when
+  a native callback table projection selects between alternative callback fields
+  (such as `sa_handler` and `sa_sigaction`) without a declared discriminant
+  establishing which field is active.
+
+At a source commitment or contract-row check, a `REC-TABLE` diagnostic SHALL
+identify the table projection, C struct and field or operation that violates the
+rule, together with its source provenance when available. Changed measured
+layout, field descriptor or nullability evidence SHALL invalidate dependent
+table construction regions and discharges under §3.6 item 6 and §5.6.
 
 #### Native callable components in Alex
 

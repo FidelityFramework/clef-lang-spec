@@ -77,14 +77,52 @@ identity SHALL remain separately identifiable. A timestamp or content match
 alone SHALL NOT authorize a result for the accepted revision.
 
 The source analysis SHALL determine the affected semantic region from the
-changed facts and their complete dependencies. These dependencies SHALL include
-the participants of joint constraints, consumed rule and declaration identities,
-and any collection membership or absence on which a judgment relies. Adding a
-previously absent participant SHALL invalidate dependent conclusions. Where
-precise support is unavailable, the compiler SHALL conservatively re-evaluate
-the complete owning analysis region. Dependency propagation SHALL account for
-effects, captures, inferred type and dimension instances, representations,
-layout and proof premises whenever they support the affected judgment.
+changed facts and their complete dependencies by computing a **causal delta
+cone** between the prior accepted hypergraph $G_0 = (V_0, F_0, \alpha_0, \beta_0)$
+and the candidate hypergraph $G_1 = (V_1, F_1, \alpha_1, \beta_1)$:
+
+1. **Reachability partition**: Let $R_0 \subseteq V_0$ and $R_1 \subseteq V_1$ denote
+   the reachable node sets of $G_0$ and $G_1$. The reachability transition sets are
+   $\text{NewlyLitNodes} = R_1 \setminus R_0$ (nodes newly activated in $G_1$,
+   whether in application modules, libraries, or platform bindings) and
+   $\text{ExtinguishedNodes} = R_0 \setminus R_1$ (nodes no longer reachable in $G_1$).
+2. **Seed roots**: $\text{SeedRoots}$ SHALL include $\text{NewlyLitNodes}$,
+   $\text{ExtinguishedNodes}$, every node $v \in V_0 \cap V_1$ whose local
+   structural, type, or intrinsic annotation $\alpha_1(v)$ differs from $\alpha_0(v)$,
+   every target node $v \in V_0 \cap V_1$ whose incoming hyperedge multiset
+   $\{f \mid t_f = v\}$ in $(F_1, \beta_1)$ differs from $(F_0, \beta_0)$ (targets of
+   added, removed, or modified hyperedges), every node $u \in V_0 \cap V_1$ whose
+   local structural links or outgoing referenced definitions differ between $G_0$
+   and $G_1$, and any declaration root added to or removed from the root set.
+3. **Directed causal closure ($\text{AffectedCone}$)**: Invalidation SHALL propagate
+   forward from $\text{SeedRoots} \cap V_1$ through $G_1$ along directed causal
+   dependencies:
+   - for each active hyperedge $f = (I_f, t_f, \lambda_f) \in F_1$ with source set
+     $S_f$, from every premise or input participant $s \in S_f$ to the constrained
+     target or obligation subject $t_f$ ($s \to t_f$);
+   - for each cross-declaration value, type, intrinsic, or binding reference, from
+     the referenced definition $d$ to the referencing site $u$ ($d \to u$); and
+   - within a single non-container declaration, across structural parent–child
+     containment.
+   This directed closure captures type and numeric-carrier cascades (for example,
+   changing a binding's type from an integer to a floating-point representation
+   invalidating its `NumericCarrier` edge and cascading into downstream arithmetic
+   and conversion sites), range and escape cascades, proof-premise invalidation,
+   and newly reachable subgraphs ($\text{NewlyLitNodes}$). Because causal
+   propagation is directed ($s \to t_f$ and $d \to u$), an unchanged shared
+   definition or platform representation descriptor SHALL NOT propagate invalidation
+   backward from one modified consumer into unrelated consumers.
+4. **Retained reachable complement**: $\text{RetainedReachable} = R_1 \setminus \text{AffectedCone}$
+   comprises all reachable nodes in $G_1$ outside the causal delta cone.
+
+These dependencies SHALL include the participants of joint constraints, consumed
+rule and declaration identities, and any collection membership or absence on
+which a judgment relies. Adding a previously absent participant SHALL invalidate
+dependent conclusions. Where precise support is unavailable, the compiler SHALL
+conservatively re-evaluate the complete owning analysis region. Dependency
+propagation SHALL account for effects, captures, inferred type and dimension
+instances, representations, layout and proof premises whenever they support the
+affected judgment.
 
 After the required elaboration and saturation, the source analysis SHALL supply
 the witness with an authorized collection of scopes. Each scope SHALL identify

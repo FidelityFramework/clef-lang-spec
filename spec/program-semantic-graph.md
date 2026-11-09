@@ -286,6 +286,27 @@ Reachability flows from entry points through structural and semantic edges:
 3. Definitions referenced by reachable `VarRef` nodes are reachable
 4. Type definitions used by reachable nodes are reachable
 
+### 8.3 Causal Shadow Pass across Revisions
+
+When comparing a prior saturated graph $G_0$ with a candidate revision $G_1$,
+a pure shadow pass computes the causal delta cone specified in
+[Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization):
+
+```fsharp
+type ReachableDeltaCone = {
+    SeedRoots: Set<NodeId>
+    NewlyLitNodes: Set<NodeId>
+    ExtinguishedNodes: Set<NodeId>
+    AffectedCone: Set<NodeId>
+    RetainedReachable: Set<NodeId>
+}
+```
+
+**NORMATIVE**:
+1. `NewlyLitNodes` SHALL contain every node reachable in $G_1$ that was not reachable in $G_0$ (in user modules, libraries, or platform bindings).
+2. `ExtinguishedNodes` SHALL contain every node reachable in $G_0$ that is no longer reachable in $G_1$.
+3. `AffectedCone` and `RetainedReachable` SHALL partition the reachable nodes of $G_1$. `AffectedCone` SHALL be the directed causal closure in $G_1$ of `SeedRoots` along structural containment within a declaration, definition-to-use references ($d \to u$), and hyperedge premise-to-target incidence ($s \to t_f$). Changes to a node's type, numeric carrier, range bound, escape class, or proof premise SHALL cascade forward into `AffectedCone` without propagating backward through unchanged shared definitions or platform representation descriptors into `RetainedReachable`.
+
 ## 9. Platform Context
 
 The platform context carries target-specific information. Width dimensions are resolved via a `Dimensions` map rather than discrete `WordSize`/`PointerSize` fields, aligning with the parameterized width model in NTU types (see [ntu-types.md](ntu-types.md)):
@@ -643,9 +664,9 @@ Where a coeffect carries a property this specification requires, proof obligatio
 
 The research account in [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5 and 6.5, connects these carried facts to automatic procedure dispatch and reuse of checked theorem instances. Reuse depends on the actual participants, semantic interpretation and surviving premises; a stored result does not establish its applicability to a changed graph.
 
-### 14.4 Demand-Driven Computation
+### 14.4 Demand-Driven and Cone-Scoped Computation
 
-**NORMATIVE**: Coeffect analyses SHOULD be demand-driven.
+**NORMATIVE**: Coeffect analyses SHOULD be demand-driven, and across differential revisions ($G_0 \to G_1$) saturation analyses SHALL be pure functions of the semantic graph and the active `ReachableDeltaCone` ([§8.3](#83-causal-shadow-pass-across-revisions)). Saturation passes SHALL evaluate over `AffectedCone` while preserving validated facts on `RetainedReachable`, and SHALL NOT retain cross-revision mutable state that bypasses hyperedge incidence.
 
 | PSG Contains | Required Analysis |
 |--------------|-------------------|

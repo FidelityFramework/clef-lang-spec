@@ -151,6 +151,30 @@ Lattice and other clients present those facts through versioned projections
 with the source, compiler-generation and target identities of the underlying
 observations.
 
+When a source edit advances an interactive or design-time session from accepted
+revision $G_0$ to candidate revision $G_1$:
+
+1. **Causal Delta Cone**: The compiler SHALL determine the `ReachableDeltaCone`
+   ([Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization),
+   [Program Semantic Graph §8.3](program-semantic-graph.md#83-causal-shadow-pass-across-revisions)),
+   identifying `SeedRoots`, `NewlyLitNodes`, `ExtinguishedNodes`, `AffectedCone`,
+   and `RetainedReachable`.
+2. **Cone-Scoped Re-evaluation**: Saturation and proof-discharge analyses SHALL
+   re-evaluate affected judgments over `AffectedCone`, retaining previously
+   established judgments and proof certificates on `RetainedReachable` only
+   where their complete support remains valid in $G_1$.
+3. **Revision-Authorized Projections**: Client and execution projections SHALL
+   publish updated semantic facts, diagnostics, proof statuses, and executable
+   replacements for `AffectedCone` and retire observations for `ExtinguishedNodes`
+   under the revision identity of $G_1$.
+
+> **Note**: In the Fidelity toolchain, editor edits settled across a debounce
+> interval trigger the causal shadow pass in CCS/Baker, update design-time hover
+> and proof projections in `ClefAutoComplete` and Lattice over `AffectedCone`,
+> and—when execution or hot module replacement is demanded—witness only the
+> affected scopes through Alex and link them against retained realization
+> segments in Composer.
+
 ## Package Management Integration
 
 Interactive dependencies must participate in the ordinary project/dependency
