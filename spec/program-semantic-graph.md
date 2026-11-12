@@ -7,7 +7,7 @@ status: normative
 
 ## 1. Overview
 
-The [Program Semantic Graph (PSG)](https://arxiv.org/abs/2603.17627) is the unified intermediate representation produced by CCS (Clef Compiler Service). It carries semantic information from type checking through to code generation, preserving the meaning of F# programs in a form suitable for native compilation.
+The [Program Semantic Graph (PSG)](https://arxiv.org/abs/2603.17627) is the unified intermediate representation produced by CCS (Clef Compiler Service). It carries semantic information from type checking through to code generation, preserving the meaning of Clef programs in a form suitable for native compilation.
 
 The PSG's binary edges generalize to directed hyperedges of arbitrary source arity in the [Program Hypergraph](program-hypergraph.md); every valid PSG is a valid PHG under the single-source embedding, and every discipline of this chapter applies unchanged to binary hyperedges. Constraints that are genuinely multi-way are specified there.
 
@@ -66,6 +66,34 @@ premises described in [Program Hypergraph §5.1](program-hypergraph.md#51-scoped
 
 Alex observes these settled facts through its Huet position. Observing codata
 does not authorize analysis, inference or repair in the witness.
+
+### 2.3 Cutoff Integrity
+
+Cross-revision region, participant, and obligation-support identities SHALL use
+canonical declaration addresses, such as `module:M/binding:f/ordinal`, rather
+than graph-local `NodeId`s, elaboration identifiers, or source offsets. The
+`CallableInterfaceDigest`, `SemanticRealizationDigest`, and
+`CanonicalProofSupportDigest` SHALL remain distinct and SHALL satisfy cutoff
+soundness, structured proof-support coverage, mutual-reference SCC coupling, and
+`PremiseBreak = 0` as specified in [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+
+### 2.4 Design-Time Observation and Authority Revocation
+
+Under `EDITOR-PLAIN-SNAPSHOT`, design-time and language-server hosts SHALL project
+settled `SemanticGraph` revisions into immutable plain-data snapshots containing
+diagnostics, hover views, canonical-address symbol-use intervals, and obligation
+summaries. At rest, hosts SHALL release live `SemanticGraph` nodes, union-find
+cells, and mutable elaboration structures. Documentation hover text from `///`
+comments MAY be projected directly from parsed syntax without semantic
+re-saturation.
+
+A superseding source edit SHALL immediately revoke proof and execution authority
+for the superseded revision under [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+During an in-flight check, read-only `hover`, `definition`, and `references`
+queries MAY map positions across unchanged declarations only through a fail-closed
+`PositionMap`. It SHALL refuse mapping for any edited declaration, indentation
+change, module-header shift, `#if` directive change, or lexical carry-state change.
+Mapped navigation SHALL NOT confer proof or execution authority.
 
 ## 3. SemanticNode Structure
 

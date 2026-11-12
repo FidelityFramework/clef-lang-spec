@@ -124,6 +124,72 @@ propagation SHALL account for effects, captures, inferred type and dimension
 instances, representations, layout and proof premises whenever they support the
 affected judgment.
 
+**Cutoff soundness (`CUTOFF-SOUNDNESS-D1`).** Every value used as a compilation
+or proof cutoff SHALL be computed from and account for every dependency of the
+exact state its downstream readers consume. Cross-revision region, participant,
+and obligation-support identities SHALL use deterministic canonical declaration
+addresses, such as `module:M/binding:f/ordinal`; per-check `NodeId`s, elaboration
+identifiers, and source line or column offsets SHALL NOT serve as those identities.
+
+The following distinct digests SHALL account for their respective consumed state:
+
+1. `CallableInterfaceDigest` covers signature `TypeIdentity`, parameter and return
+   `ValueRepresentation`, `PassBy` ABI and alignment, escape and arena summaries,
+   and the callable contract boundary. Cross-declaration callers depend on this
+   digest. A body-only edit of a non-inlined, non-specialized callee with an
+   unchanged digest SHALL cut off downstream caller re-elaboration and
+   re-witnessing; changes to representation, `PassBy`, escape, or contract premises
+   SHALL propagate along $d \to u$ to their consumers.
+2. `SemanticRealizationDigest` covers the region body, referenced
+   `CallableInterfaceDigest`s, and scoped `TypeIdentity` representations. It is
+   invariant under shifts of `SourceRange` diagnostic coordinates and documentation
+   trivia. This invariance excludes literals or values in the region body produced
+   by any construct whose expanded value depends on its source location (such as
+   `__LINE__`, `__SOURCE_FILE__`, or `__SOURCE_DIRECTORY__`); changes to those
+   expanded values are semantic edits
+   that update this digest and, when participating in an obligation,
+   `CanonicalProofSupportDigest`. It governs selective Baker cone saturation and
+   Alex witnessing on every target leg
+   (`DIFFERENTIAL-EVERY-TARGET`).
+3. `CanonicalProofSupportDigest` covers the normalized proof support described by
+   structured `ProofSupportCoverage`. Coverage SHALL classify support as `Local`,
+   `Shared`, `Global`, or `Unclassified`, over canonical participants and the
+   relevant closed-world censuses, including `NumericInterface`, `PlatformLayout`,
+   `PlatformSpace`, `BoundaryAbsence`, and `DomainUniqueness`. `Unclassified`
+   SHALL NOT claim empty support; unavailable precise support SHALL cause
+   conservative re-evaluation. This digest governs proof-verdict reuse across
+   design time, build time, and artifact validation. Non-vacuity (`SAT(H)`) SHALL
+   remain distinct from discharge (`UNSAT(H /\ not C)`).
+
+Equal `CanonicalProofSupportDigest`s or equal `SemanticRealizationDigest`s across
+revisions SHALL require byte-identical normalized obligation premises, participant
+bindings, selected carrier representations, and solver queries (`PremiseBreak = 0`)
+for the corresponding consumed state. A discrepancy SHALL be diagnosed as a
+compiler integrity violation; stale state SHALL NOT be reused.
+
+Mutual-reference cutoff units SHALL couple each strongly connected component (SCC)
+of mutually referencing module, type, or value declarations resolved by CCS's
+syntactic dependency analysis. As specified in [Namespaces and Modules](namespaces-and-modules.md),
+this analysis requires no `let rec`, `and`, `module rec`, or `namespace rec`
+keywords. The declarations in such a component SHALL be invalidated and evaluated
+together when their coupled premises change.
+
+Under `TERMS-DIFFERENTIAL-INCREMENTAL`, differential compilation comprises compiler
+and language-server delta-cone propagation, region segmentation, selective witnessing, ThinLTO and backend
+artifact reuse, and persisted proof reuse across all backend targets. The
+`Incremental<'T>` intrinsic specifies runtime and host demand-driven reactive
+dataflow lowered into target execution plans; it does not define these compiler
+mechanics. Design time, build time, and artifact validation are verification
+**phases**, distinct from Framework **Tiers 1–4**.
+
+`SemanticNode`s and Baker saturation nanopasses (`EdgeClass.Range`,
+`NumericCarrier`, `Escape`, `Obligation`, and `Boundary`) SHALL evaluate joint
+multi-source hyperedges as pure, stateless functions scoped to one revision's
+reachable `AffectedCone`. They SHALL NOT be wrapped in stateful per-declaration
+`RowCheck` or `EnvNode` reactive cells, or in cross-revision node-level
+`shareCache`. Cross-revision reuse SHALL occur exclusively at fingerprinted region
+and canonical proof-support boundaries under this section.
+
 After the required elaboration and saturation, the source analysis SHALL supply
 the witness with an authorized collection of scopes. Each scope SHALL identify
 its checked revision, actual source occurrences and traversal context, settled
@@ -181,6 +247,7 @@ The rows below identify hyperedge kinds and the chapters that define their requi
 7. **Emission transport**: A hyperedge's consequence SHALL reach emission only as saturated node-local codata or as a reified annotation (an attribute set on emitted operations); the emission traversal SHALL NOT query the hyperedge set; a backend pass SHALL consume reified annotations only.
 8. **Diagnosis**: A contradiction or a required unresolved obligation at commitment SHALL be diagnosed under [Conformance §5](conformance.md). An admitted dynamic check SHALL retain its specified runtime success and failure behavior.
 9. **Scoped preservation**: Reuse and scoped witnessing across source revisions SHALL obey §5.1's dependency, authorization, replacement and provenance requirements.
+10. **Cutoff integrity and purity**: Cutoffs, canonical addresses, digest separation, mutual-reference SCC coupling, `PremiseBreak = 0`, and the exclusion of reactive cells and cross-revision node caches SHALL obey §5.1.
 
 ## 8. Related Chapters
 

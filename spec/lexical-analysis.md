@@ -103,6 +103,34 @@ the text between any corresponding `else-directive` and the `endif-directive`.
 - In skipped text, `#if ident /#else/#endif` sections can be nested.
 - Strings and comments are not treated as special
 
+## Semantic Invariance of Trivia and Source Offsets
+
+Edits to `whitespace-or-newline` and comment tokens between tokens, outside
+string, character, and byte-array literals, are non-semantic trivia when they
+leave indentation structure, enclosing module headers, `#if` evaluations, and
+multi-line string and comment lexical carry states unchanged, leave the token
+stream produced by lexical filtering unchanged apart from source positions, and
+do not change the expanded value of any construct whose expanded value depends on
+its source location (such as `__LINE__`, `__SOURCE_FILE__`, or `__SOURCE_DIRECTORY__`).
+The token stream condition includes high-precedence application `$app` and
+type-application `$tyapp` insertion (see [Lexical Filtering](lexical-filtering.md#high-precedence-application)
+and [type applications](lexical-filtering.md#lexical-analysis-of-type-applications)),
+`ADJACENT_PREFIX_OP` marking and `-` numeric-literal merging (see
+[post-filtering of adjacent prefix tokens](#post-filtering-of-adjacent-prefix-tokens)),
+and offside-rule token insertion. Any edit that alters the post-filtering token
+stream apart from source positions is a semantic edit. Such trivia edits MAY
+shift `SourceRange` diagnostic coordinates and SHALL update syntax-derived
+documentation projections as applicable. They SHALL NOT change resolved types,
+Baker semantic elaboration, `SemanticRealizationDigest`, or
+`CanonicalProofSupportDigest` (see [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization)).
+
+An edit that changes the expanded value of any construct whose expanded value
+depends on its source location (such as `__LINE__`, `__SOURCE_FILE__`, or
+`__SOURCE_DIRECTORY__`) changes the expanded literal or value in the region body
+and is therefore a semantic edit.
+It SHALL update `SemanticRealizationDigest` and, when that value participates in
+an obligation, `CanonicalProofSupportDigest`.
+
 ## Identifiers and Keywords
 
 Identifiers follow the specification in this section.

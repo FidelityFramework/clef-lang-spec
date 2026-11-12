@@ -113,6 +113,13 @@ The all-or-none rules in [§](#signature-conformance) govern partial revelation:
 type is either fully abstract (name only) or fully revealed (all fields or cases, in declaration
 order); it cannot expose a subset.
 
+For an abstract signature such as `type Handle` without `=`, source type checking
+SHALL conceal the implementation's constructors and fields. Native callers and
+layouts SHALL nevertheless use the lowered `ValueRepresentation`, `PassBy`, and
+alignment facts carried by `CallableInterfaceDigest`. A physical representation
+change SHALL propagate to ABI and layout consumers without exposing source-level
+implementation details, subject to `PremiseBreak = 0` in [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+
 Signature declarations, like module declarations, are processed in dependency order computed by CCS
 (see [§](program-structure.md#compilation-pipeline)). The following inline signature is well-formed
 regardless of the textual order of the two namespaces:
@@ -128,6 +135,17 @@ namespace Utilities.Part2
 type StorageCache =
     new : unit -> unit
 ```
+
+### Differential Interface Cutoff
+
+When an edit changes a signature-constrained module's implementation body but
+preserves its immediately preceding inline `signature ... end` surface and the
+`CallableInterfaceDigest` of each exposed declaration, downstream modules and
+`.fidproj` packages SHALL be cut off from re-elaboration, subject to the complete
+dependency and specialization requirements of [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+The digest includes `ValueRepresentation`, `PassBy`, alignment, escape and arena
+boundaries, and exported contract premises. This cutoff SHALL NOT require a
+separate interface file or an on-disk intermediate build artifact.
 
 ## Signature Elements
 

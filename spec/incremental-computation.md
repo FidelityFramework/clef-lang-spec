@@ -73,6 +73,25 @@ Library composition alone does not establish compiler-visible dependency, cutoff
 
 This is the same justification that applies to `MailboxProcessor<'Msg>`: the underlying mechanics (delimited continuations, mutable state, concurrent queues) exist at a lower level, but the named type provides compositional identity that enables compiler-directed optimization.
 
+### 1.4 Boundary with Differential Compilation
+
+Under `TERMS-DIFFERENTIAL-INCREMENTAL`, `Incremental<'T>` specifies demand-driven
+reactive dataflow for runtime and host computations, lowered into target execution
+plans. Differential compilation
+denotes the compiler and language-server mechanics of delta-cone propagation,
+region segmentation, selective witnessing, ThinLTO and backend artifact reuse,
+and persisted proof reuse across all backend targets. Design time, build time,
+and artifact validation are verification **phases**; Framework **Tiers 1–4**
+denote a separate classification.
+
+`SemanticNode`s and Baker saturation nanopasses (`EdgeClass.Range`,
+`NumericCarrier`, `Escape`, `Obligation`, and `Boundary`) SHALL evaluate joint
+multi-source hyperedges as pure, stateless functions scoped to one revision's
+reachable `AffectedCone`. They SHALL NOT be wrapped in stateful per-declaration
+`RowCheck` or `EnvNode` reactive cells, or in cross-revision node-level
+`shareCache`. Cross-revision reuse SHALL occur exclusively at fingerprinted region
+and canonical proof-support boundaries as specified in [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+
 ## 2. Type Definition
 
 ### 2.1 Core Type

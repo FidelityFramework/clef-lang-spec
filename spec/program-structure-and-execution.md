@@ -47,6 +47,24 @@ The set of implementation files is checked as follows.
 
 > **NORMATIVE**: There is no concept of "compilation order" that the developer SHALL declare. CCS computes the order from the syntactic dependency graph. Mutually-recursive groups are processed as a single unit; CCS exposes the strongly-connected component structure for inspection and policy enforcement.
 
+### Differential Interface Cutoff
+
+An implementation-body edit to a module constrained by its immediately preceding
+inline `signature ... end` block SHALL cut off downstream module and `.fidproj`
+package re-elaboration when the signature surface and the `CallableInterfaceDigest`
+of each exposed declaration remain unchanged, subject to the complete dependency
+and specialization requirements of [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+The digest includes `ValueRepresentation`, `PassBy`, alignment, escape and arena
+boundaries, and exported contract premises. No separate interface file or on-disk
+intermediate build artifact SHALL be required for this cutoff.
+
+An [abstract type signature](namespace-and-module-signatures.md#abstract-type-signatures)
+such as `type Handle` without `=` SHALL conceal source constructors and fields.
+Its lowered `ValueRepresentation`, `PassBy`, and alignment SHALL nevertheless
+be included in `CallableInterfaceDigest`; physical changes SHALL propagate to
+native ABI and layout consumers without exposing source-level implementation
+details, and SHALL satisfy `PremiseBreak = 0` under [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+
 ## Implementation Files
 
 Implementation files consist of one or more namespace declaration groups. For example:
