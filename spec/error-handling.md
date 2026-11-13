@@ -386,6 +386,10 @@ Every diagnostic the compiler service reports carries a code in the CCS series. 
 | CCS8421 | Error | `REC-TABLE-WRITE`: A native callback table entry is mutated after initialization, initialized from a non-admitted or zero-filled entry, or read other than as an immutable snapshot ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components)) |
 | CCS8422 | Error | `REC-TABLE-RESIDENCE`: A native callback table's storage or an entry's captured environment is borrowed beyond the call, placed in a region that does not outlive every interval in which foreign code may read the table or invoke an entry, or lacks its required environment retirement or release obligation ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
 | CCS8423 | Error | `REC-TABLE-DISCRIMINANT`: A native callback table projection selects between alternative callback fields without a declared discriminant establishing which field is active ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.5](ffi-boundary.md#55-callback-function-types)) |
+| CCS8424 | Error | `BUF-EXTENT`: A foreign buffer or string crossing lacks an established spatial extent proof (`0 <= count <= extent`), loses precision or sign under target integer-width conversion, or contains an interior `0x00` byte on a NUL-terminated path ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
+| CCS8425 | Error | `BUF-RETENTION`: Storage backing a zero-copy foreign buffer, `EntrySentinel` retention (`SQLITE_STATIC`), or borrowed result view fails to dominate every retained interval or invalidation frontier (`OwnerCall`/`AnyOwnerCall`), or outlives its region ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
+| CCS8426 | Error | `BUF-ACCESS`: A foreign buffer crossing violates `ReadOnly` vs `ReadWrite` access exclusivity, aliases conflicting Clef or foreign mutation during the shared interval, or writes through `ReadOnly` storage ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
+| CCS8427 | Error | `BUF-ABSENCE`: An optional foreign buffer parameter supplies `None` without an admitted `BufferAbsenceContract`, conflicts with declared nonnull evidence, or attempts to lower a null pointer outside the immediate foreign boundary ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [Platform Bindings](platform-bindings.md#buffer-absence-contracts)) |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
 | CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |
@@ -490,6 +494,45 @@ identify the table projection, C struct and field or operation that violates the
 rule, together with its source provenance when available. Changed measured
 layout, field descriptor or nullability evidence SHALL invalidate dependent
 table construction regions and discharges under §3.6 item 6 and §5.6.
+
+#### Zero-copy buffer and sentinel marshaling diagnostics
+
+`CCS8424`–`CCS8427` are the `BUF` diagnostics allocated for zero-copy
+fat-pointer buffer marshaling, `EntrySentinel` retention, borrowed result views,
+and explicit buffer absence under
+[FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling),
+[§5.6](ffi-boundary.md#56-boundary-proof-obligations), and
+[Platform Bindings](platform-bindings.md#buffer-parameter-contracts):
+
+- `CCS8424` (`BUF-EXTENT`) enforces §2.4 items 2 and 5 and §5.6 when a
+  positional `ReadOnlyBufferDescriptor` or `WritableBufferDescriptor` crossing
+  lacks a non-vacuous (`SAT(H)` and `UNSAT(H ∧ ¬C)`) proof of
+  `0 <= count <= extent`, encounters signedness or truncation loss under target
+  integer-width conversion, or contains an interior `0x00` byte on an uncounted
+  NUL-terminated legacy C path (`StaticStringPool` literal or call-scoped
+  `[len + 1]` staging).
+- `CCS8425` (`BUF-RETENTION`) enforces §2.4 items 3 and 4 and §5.6 when storage
+  backing a zero-copy `ReadOnlyBufferDescriptor`, an `EntrySentinel` static
+  retention sentinel (`SQLITE_STATIC = 0`), or an inbound
+  `BorrowedResultViewDescriptor` / `CountedEntryArrayDescriptor` fails to
+  dominate every retained interval until admitted retirement or crosses an
+  `OwnerCall` / `AnyOwnerCall` invalidation frontier.
+- `CCS8426` (`BUF-ACCESS`) enforces §2.4 item 2 and §5.6 when a buffer crossing
+  violates `ReadOnly` vs `ReadWrite` exclusivity, aliases conflicting Clef or
+  foreign mutation during the shared interval, or writes through read-only
+  storage.
+- `CCS8427` (`BUF-ABSENCE`) enforces §2.4 item 5 and
+  [Buffer Absence Contracts](platform-bindings.md#buffer-absence-contracts)
+  when an optional buffer parameter supplies `None` without an admitted
+  `BufferAbsenceContract`, conflicts with nonnull evidence, or attempts to
+  preserve `NULL` into interior Clef rather than converting strictly at the
+  foreign boundary.
+
+At a commitment or obligation check, each `BUF` diagnostic SHALL identify the
+binding declaration, positional parameter ordinals and supporting storage region
+or hypothesis whose evidence is missing or violated. Changed descriptor,
+hypothesis, storage-lifetime or extent facts SHALL invalidate dependent buffer
+crossings and derived view discharges under §5.6.
 
 #### Native callable components in Alex
 

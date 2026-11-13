@@ -209,9 +209,19 @@ let mallocFirstResourceDescriptor : Expr<ResourceDescriptor> = <@
 `Binding` identifies the fully qualified Clef release declaration, not its C
 symbol. `Parameter` is its zero-based native receiving ordinal. This first
 protocol requires a single matching nonnull handle parameter at ordinal zero
-and a raw `Void` release result, with no other arguments or integer status
-convention. Its only permitted foreign operation is that exact release;
-foreign retention and ownership transfer are excluded.
+and a release result of either raw `Void` or a signed 32-bit `int` status
+convention, with no other arguments. For unconditionally-retiring releases
+(such as `close`, `fclose`, `dlclose`, `sqlite3_close_v2`, or
+`sqlite3_finalize`), invoking the release SHALL retire the owned handle and
+every affected alias immediately, and any signed 32-bit `int` status SHALL cross
+as an ordinary scalar result without re-admitting the handle. For checked
+fallible close operations that preserve an unclosed handle upon nonzero error
+status (such as `sqlite3_close` returning `SQLITE_BUSY` when unfinalized
+statements remain), the resource protocol SHALL require all dependent child
+resources to be retired beforehand (or explicit failure handling that preserves
+ownership for subsequent retry) rather than silently discarding an unclosed
+handle. Its only permitted foreign operation is that exact release; foreign
+retention and ownership transfer are excluded.
 
 Native null SHALL convert to `None`, creating no owned resource and permitting
 no release. A nonnull result SHALL convert to `Some` of a nonnull opaque
@@ -447,6 +457,168 @@ Native absence conversion still requires its own source and selected-target
 obligation under [FFI Boundary §4](ffi-boundary.md#4-optionnull-marshalling).
 An inhabited interior `FnPtr` is never null, and the interior `Option` remains
 an ordinary tagged value.
+
+### Buffer Parameter Contracts
+
+Foreign C operations that read or write fat-pointer data (`string`,
+`array<'T>`, `ReadOnlyView<'T>`, `View<'T>`) cross Layer 2 via canonical
+positional `BAREWire.Descriptors` contracts rather than hardcoded parameter
+positions or NUL-only C-string assumptions:
+
+```fsharp
+type BorrowedContent =
+    | Utf8Text
+    | RawBytes
+
+type RetentionRelease =
+    | Redefinition of key: int array
+    | OwnerRelease of ResourceRelease
+
+type ReadOnlyBufferExtent =
+    | ExplicitCount of countParameter: int
+    | UncountedNulTerminated
+
+type BufferRetention =
+    | DuringCall
+    | RetainedUntil of owner: int * releases: RetentionRelease array
+
+type ReadOnlyBufferDescriptor = {
+    Binding: string
+    Parameter: int
+    Extent: ReadOnlyBufferExtent
+    Content: BorrowedContent
+    Retention: BufferRetention
+    Hypothesis: ExternalExecutionHypothesis
+}
+
+type WritableBufferDescriptor = {
+    Binding: string
+    Parameter: int
+    CountParameter: int
+    Hypothesis: ExternalExecutionHypothesis
+}
+```
+
+1. **Positional generalization.** `ReadOnlyBufferDescriptor` (when
+   `Extent = ExplicitCount c`) and `WritableBufferDescriptor` identify the
+   buffer pointer ordinal `Parameter` and companion integer extent ordinal `c`
+   or `CountParameter` by zero-based native signature position (`0 <= Parameter,
+   c < Parameters.Length`, with `Parameter <> c`). Bindings SHALL NOT hardcode
+   fixed two- or three-parameter shapes.
+2. **Zero-copy split `(ptr, count)` mode.** Both `ReadOnlyBufferDescriptor` with
+   `Extent = ExplicitCount c` (such as `write`, `send`, `sendto`,
+   `sqlite3_prepare_v2`, `sqlite3_prepare_v3`, `sqlite3_bind_text`,
+   `sqlite3_bind_blob`, `sqlite3_result_text`, `sqlite3_result_blob`) and
+   `WritableBufferDescriptor` with `CountParameter = c` (always split
+   `(ptr, count)`, such as `read` and `recv`) SHALL cross zero-copy
+   (`copies = 0`) from an interior fat pointer, SHALL NOT scan for or append a
+   `0x00` byte, and SHALL preserve embedded `0x00` bytes. CCS/Baker SHALL
+   discharge `0 <= count <= extent`, target integer-width compatibility
+   (`CCS8424`, `BUF-EXTENT`), retention domination (`CCS8425`, `BUF-RETENTION`),
+   and `ReadOnly` vs `ReadWrite` exclusivity (`CCS8426`, `BUF-ACCESS`) under
+   non-vacuous `SAT(H)` and `UNSAT(H ∧ ¬C)`, with companion BAREWire
+   shared-buffer solver diagnostics `FS9220`–`FS9223`.
+3. **Uncounted legacy C path mode.** When `Extent = UncountedNulTerminated`
+   (such as `open`, `fopen`, `sqlite3_open_v2`), static `StaticStringPool`
+   (`rodata`/`Flash`) literals proven free of interior `0x00` and emitted with
+   a trailing `0x00` byte immediately beyond `memref.dim` SHALL borrow their
+   base pointer zero-copy; dynamic strings and `memref.subview` slices SHALL
+   stage a call-scoped stack or region buffer of capacity `len + 1` with
+   trailing `0x00`, refusing any interior `0x00` (`CCS8424`).
+
+### Borrowed Result Views and Counted Entry Arrays
+
+A C binding that returns a borrowed foreign byte span or NUL-terminated text, or
+that passes a counted pointer-to-pointer array to a callback entry, MAY project
+zero-copy into an interior `Option<ReadOnlyView<'T>>`, `Option<string>`, or
+callback view via the canonical quoted `BorrowedResultViewDescriptor` or
+`CountedEntryArrayDescriptor` records in `BAREWire.Descriptors`:
+
+```fsharp
+type BorrowedExtent =
+    | CompanionCall of binding: string * arguments: int array
+    | NulTerminated
+
+type BorrowInvalidation =
+    | OwnerCall of ResourceRelease
+    | AnyOwnerCall
+
+type BorrowedResultViewDescriptor = {
+    Binding: string
+    Content: BorrowedContent
+    Extent: BorrowedExtent
+    Owner: int
+    InvalidatedBy: BorrowInvalidation array
+    Hypothesis: ExternalExecutionHypothesis
+}
+
+type CountedElement =
+    | Text
+    | NullableText
+    | Handle of marker: string
+    | NullableHandle of marker: string
+
+type CountedEntryArrayDescriptor = {
+    Binding: string
+    Parameter: int
+    Argument: int
+    CountArgument: int
+    Element: CountedElement
+}
+```
+
+Native `NULL` SHALL convert to `None` strictly at the foreign boundary (`copies = 0`
+for `Some`), never exposing a nullable handle or raw pointer to interior Clef.
+On `BorrowedResultViewDescriptor`, CCS/Baker SHALL enforce every declared
+`InvalidatedBy` frontier (`OwnerCall` or `AnyOwnerCall` on `Owner`) so that all
+reads or uses of the derived view strictly precede any invalidating call on that
+owning handle (`CCS8425`, `BUF-RETENTION`). On `CountedEntryArrayDescriptor`,
+`Parameter` identifies the receiving extern's callback function-pointer ordinal
+and `Argument` and `CountArgument` identify the zero-based callback entry
+ordinals (such as `sqlite3_exec` row values and column names or `sqlite3_value`
+argument vectors); every element and the outer array are strictly borrowed until
+that callback entry returns, never written and never retained past entry return.
+
+### Entry Sentinel Retention Contracts
+
+A function-pointer parameter fixed by `PassBy = Fixed (EntrySentinel (name, value))`
+(such as SQLite's destructor parameter `xDel` on `sqlite3_bind_text` or
+`sqlite3_bind_blob`) participates in `ReadOnlyBufferDescriptor.Retention`
+governance:
+
+1. Zero-copy bindings SHALL NOT hardcode heap-copying `SQLITE_TRANSIENT`
+   (`-1`) where `SQLITE_STATIC` (`0`) zero-copy retention applies.
+2. When a binding fixes `EntrySentinel ("SQLITE_STATIC", 0)`, its companion
+   `ReadOnlyBufferDescriptor` SHALL declare `Retention = RetainedUntil (owner, releases)`
+   (for example `owner = 0` for `stmt`, `Redefinition [| 0; 1 |]` for rebinding
+   `(stmt, index)`, and `OwnerRelease` naming `sqlite3_clear_bindings` and
+   `sqlite3_finalize`; `sqlite3_reset` preserves existing parameter bindings and
+   SHALL NOT retire `SQLITE_STATIC` retention). CCS/Baker SHALL require the
+   backing storage lifetime (`StaticStringPool` `rodata`/`Flash`, dominating
+   `Stack` frame, `Arena`, or BAREWire `Region`/`mmap`) to dominate every
+   retained interval until an admitted `RetentionRelease`, diagnosing
+   insufficient lifetime or missing retirement with `CCS8425` (`BUF-RETENTION`).
+
+### Buffer Absence Contracts
+
+Parallel to `CallbackAbsenceContract`, an explicit promise that a foreign
+buffer or string parameter permits `None` (`0` / `NULL`) MAY be declared by a
+sibling quoted `BufferAbsenceContract`:
+
+```fsharp
+type BufferAbsenceContract = {
+    Binding: string
+    Parameter: int
+    Hypothesis: ExternalExecutionHypothesis
+}
+```
+
+`Binding` identifies the fully qualified Clef extern declaration and `Parameter`
+is its zero-based native ordinal. Passing `None` at an optional buffer parameter
+without an admitted `BufferAbsenceContract`, or conflicting with declared nonnull
+evidence, SHALL remain unresolved and be diagnosed with `CCS8427` (`BUF-ABSENCE`).
+When admitted, `None` SHALL lower to `0` (`NULL`) strictly at the foreign call
+site; `Some` gains no extent or retention premise from absence-only evidence.
 
 ### Why Quotations, Not Attributes?
 
