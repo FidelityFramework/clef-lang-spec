@@ -372,6 +372,7 @@ Every diagnostic the compiler service reports carries a code in the CCS series. 
 | CCS8400 | Error | Code generation error |
 | CCS8401 | Error | Unsupported construct in code generation |
 | CCS8403 | Error | A settlement obligation the compiler committed to could not be established from current source premises (program initialization order, ordinary binding demand); reported at that commitment, never discharged by a default ([Conformance §6.1](conformance.md)) |
+| CCS8407 | Error | More than one admissible baseline identity claims the same retained occurrence during differential SSA assignment. The compiler refuses the revision before assigning identities. |
 | CCS8410 | Error | A callable aggregate component is assigned ordinary data placement, including an address or integer slot for its code value |
 | CCS8411 | Error | A callable aggregate component lacks an established finite alternative family, or its selector domain does not correspond exactly to that family's alternatives |
 | CCS8412 | Error | A callable aggregate selection does not pair its code with the environment instance belonging to the same formation, including unestablished environment absence for a closed component |
