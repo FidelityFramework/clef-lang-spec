@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -154,7 +154,19 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFWidthSuffix = ObligationElisionSoundness.RejectWidthSuffix /\
    ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFRetiredPtr = ObligationElisionSoundness.RejectRetiredPtr /\
    ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFInt = ObligationElisionSoundness.AdmitOk /\
-   Z.ltb (ObligationElisionSoundness.u64_view (-5)) (ObligationElisionSoundness.u64_view 0) = false).
+   Z.ltb (ObligationElisionSoundness.u64_view (-5)) (ObligationElisionSoundness.u64_view 0) = false) /\
+  (* 9. NumericWidthInference: strict narrowing, intermediate capacity, octet i8 array, real selection & CCS8012 *)
+  (NumericWidthInference.select_native_carrier (NumericWidthInference.mkIv 0 255) = (NumericWidthInference.CW8, false) /\
+   NumericWidthInference.select_native_carrier (NumericWidthInference.mkIv (-128) 127) = (NumericWidthInference.CW8, true) /\
+   NumericWidthInference.select_native_carrier
+     (NumericWidthInference.iv_add (NumericWidthInference.mkIv 0 255) (NumericWidthInference.mkIv 0 255)) =
+     (NumericWidthInference.CW16, false) /\
+   NumericWidthInference.select_array_elem_carrier (NumericWidthInference.mkIv 0 255) = (NumericWidthInference.CW8, false) /\
+   NumericWidthInference.select_real_format NumericWidthInference.PolNativeOnly
+     (fun f => match f with NumericWidthInference.RF_IEEE_F32 | NumericWidthInference.RF_IEEE_F64 => NumericWidthInference.CapNative | _ => NumericWidthInference.CapUnavailable end)
+     400 [NumericWidthInference.RF_IEEE_F32; NumericWidthInference.RF_IEEE_F64] = None /\
+   NumericWidthInference.supports_outward_rounding NumericWidthInference.RF_IEEE_F64 false = true /\
+   NumericWidthInference.supports_outward_rounding NumericWidthInference.RF_Posit32 false = false).
 Proof.
   repeat split; reflexivity.
 Qed.
