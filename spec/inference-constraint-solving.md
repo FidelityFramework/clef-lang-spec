@@ -144,24 +144,17 @@ themselves constrained to be equal.
 
 #### Simulation of Solutions for Member Constraints
 
-Certain types are assumed to implicitly define static members even though no explicit member
-definition exists in the type declaration. This mechanism is used to implement the extensible
-conversion and math functions of the F# library including `sin`, `cos`, `int`, `float`, `(+)`, and `(-)`. The
-following table shows the static members that are implicitly defined for various types.
+The intrinsic numeric kinds (`int`, `float`) and `string` provide built-in static operator witnesses resolved directly by CCS under [NTU Types](ntu-types.md) and [Width Inference](width-inference.md). There are no width-named numeric types (`CCS8706`) and no `op_Explicit` width conversions (`CCS8017` retired). The following table lists the intrinsic static operations resolved for each primitive kind:
 
-| Type | Implicitly defined static members |
+| Kind | Intrinsic static operations |
 | --- | --- |
-| Integral types:<br> `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `nativeint`, `unativeint` | `op_BitwiseAnd`, `op_BitwiseOr`, `op_ExclusiveOr`, `op_LeftShift`, `op_RightShift`, `op_UnaryPlus`, `op_UnaryNegation`, `op_Increment`, `op_Decrement`, `op_LogicalNot`, `op_OnesComplement`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`<br>`op_Explicit`: takes the type as an argument and returns `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float`, `decimal`, `nativeint`, or `unativeint` |
-| Signed integral types:<br> `sbyte`, `int16`, `int32`, `int64` and `nativeint` | `op_UnaryNegation`, `Sign`, `Abs` |
-| Floating-point types:<br>`float32` and `float` | `Sin`, `Cos`, `Tan`, `Sinh`, `Cosh`, `Tanh`, `Atan`, `Acos`, `Asin`, `Exp`, `Ceiling`, `Floor`, `Round`, `Log10`, `Log`, `Sqrt`, `Atan2`, `Pow`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`, `op_UnaryNegation`, `Sign`, `Abs` <br> `op_Explicit`: takes the type as an argument and returns `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float`, `decimal`, `nativeint`, or `unativeint` |
-| decimal type <br>**Note** : The decimal type is included only for the Sign static member. | `Sign` |
-| String type `string` | `op_Addition` <br> `op_Explicit`: takes the type as an argument and return `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float` or `decimal`. |
+| Integer kind: `int` (and dimensioned `int<'u>`) | `op_BitwiseAnd`, `op_BitwiseOr`, `op_ExclusiveOr`, `op_LeftShift`, `op_RightShift`, `op_UnaryPlus`, `op_UnaryNegation`, `op_LogicalNot`, `op_OnesComplement`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `Sign`, `Abs` |
+| Real kind: `float` (and dimensioned `float<'u>`) | `Sin`, `Cos`, `Tan`, `Sinh`, `Cosh`, `Tanh`, `Atan`, `Acos`, `Asin`, `Exp`, `Ceiling`, `Floor`, `Round`, `Log10`, `Log`, `Sqrt`, `Atan2`, `Pow`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`, `op_UnaryNegation`, `Sign`, `Abs` |
+| String type: `string` | `op_Addition` |
 
 ### Over-constrained User Type Annotations
 
-An implementation of F# must give a warning if a type inference variable that results from a user
-type annotation is constrained to be a type other than another type inference variable. For example,
-the following results in a warning because `'T` has been constrained to be precisely `string`:
+A conforming Clef implementation SHALL emit a warning if a type inference variable resulting from a user type annotation is constrained to a concrete type other than another type inference variable. For example, the following produces a warning because `'T` is constrained to `string`:
 
 ```fsharp
 let f (x:'T) = (x:string)

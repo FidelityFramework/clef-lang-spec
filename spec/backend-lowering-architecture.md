@@ -173,7 +173,7 @@ The JSIR pathway has no `_start` analog. Its artifact is a module, and its entry
 
 ## 6. Platform Configuration
 
-The project file specifies the target platform. The values below are one target; the M33 freestanding pathway sets `target = "thumbv8m.main-none-eabi"` and `word_size = 32`, and the same fields drive its layout and word size.
+The project file specifies the target platform and establishes the platform boundary for hypergraph bitwidth and range proofs. When a `.fidproj` declares `word_size`, it bounds the hypergraph's word-width and address-width obligations for that target (for example, `word_size = 32` for the M33 freestanding pathway vs. `word_size = 64` for x86-64). Any hypergraph width or range proof that cannot pass under the declared `word_size` boundary SHALL be diagnosed explicitly, establishing that the program cannot be supported at that platform's word width without changing the program or target.
 
 ```toml
 [compilation]
@@ -184,11 +184,11 @@ word_size = 64
 endianness = "little"
 ```
 
-The word size is a platform property resolved from this configuration, not a constant baked into the middle end. Pointer and word width in every layout ([type layouts](type-representation-architecture.md)) come from `word_size` for the selected target, so the same IR yields a four-byte word on the M33 and an eight-byte word on x86-64. This configuration flows through:
-1. `Fidelity.Platform` selects the appropriate `PlatformDescriptor`
-2. CCS uses platform info for [type layouts](type-representation-architecture.md) and intrinsic typing
-3. Alex emits portable IR parameterized by the platform word
-4. The target pathway for the selected target commits and receives correctly-lowered IR
+The word size is a platform boundary fact established by the project and platform description, never a constant baked into the middle end. Pointer and register widths in layouts ([type layouts](type-representation-architecture.md)) and width-dependent operations are informed by the settled hypergraph ranges bounded by `word_size`, so the same portable middle-end IR yields a four-byte word on M33 and an eight-byte word on x86-64. This configuration flows through:
+1. `Fidelity.Platform` supplies the target's `PlatformDescriptor`, checked for consistency against `.fidproj` `word_size` (`CCS8205` on conflict)
+2. CCS/Baker settles hypergraph ranges, widths, [type layouts](type-representation-architecture.md), and intrinsic typing against that boundary, rejecting any unproven or out-of-range obligation
+3. Alex emits thin, completely generalisable portable MLIR whose width-dependent operations carry the settled hypergraph widths
+4. The target pathway mechanically realizes that portable IR for the selected target
 
 The JSIR pathway takes no `word_size`: it realizes no byte layouts (§4.5), and its integer realization is specified in [Width Inference §8](width-inference.md). Its platform configuration specifies a host environment in place of an architecture triple, described by the managed-substrate descriptor of [Platform Bindings](platform-bindings.md).
 

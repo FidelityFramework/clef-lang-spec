@@ -361,8 +361,8 @@ Every diagnostic the compiler service reports carries a code in the CCS series. 
 | CCS8201 | Error | Unsupported platform operation |
 | CCS8202 | Error | Platform binding undefined |
 | CCS8203 | Error | A site needs a width dimension the platform description does not declare ([Platform Bindings](platform-bindings.md), [NTU Dimensional Architecture §7.1](ntu-dimensional-architecture.md)); never a default |
-| CCS8204 | Error | A sealed value's representation is not offered by the platform description, absent or declared unavailable ([Numeric Selection §7](numeric-selection.md)) |
-| CCS8205 | Info | A `[platform]` key the project file carries that the compiler does not read (`word_size`): width dimensions and representations come from the platform description |
+| CCS8204 | Error | A declared boundary representation is not offered by the platform description, absent, or declared unavailable ([Numeric Selection §7](numeric-selection.md)) |
+| CCS8205 | Error | `.fidproj` `[platform]` `word_size` boundary conflicts with the platform description or is exceeded by a hypergraph bitwidth/range proof ([Backend Lowering Architecture §6](backend-lowering-architecture.md), [Platform Bindings](platform-bindings.md)) |
 | CCS8206 | Error | An element of the platform description the compiler cannot read (a field that is not a literal, an element that is not the record its list is declared over, a `Core` that is neither `Some core` nor `None`), reported at the declaration |
 | CCS8207 | Error | An element of the platform description outside its vocabulary (a capability, family or boundary tag not in its closed set, a width or representation of no bits, a name declared twice, a Register width disagreeing with the word size), reported at the declaration |
 | CCS8208 | Error | A second platform description of one form among the platform binding's sources; the first is read, each other is reported at its declaration |

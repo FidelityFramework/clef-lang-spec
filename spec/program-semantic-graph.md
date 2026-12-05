@@ -19,16 +19,16 @@ This heritage distinguishes Clef from the F# Compiler Services (FCS) design. FCS
 
 **Key insight**: Traversal information is itself semantic information. The classification of what executes during module initialization versus what constitutes a definition versus what serves as an entry point: these are semantic facts about the program that flow through the pipeline as first-class data.
 
-### 1.2 Relationship to FCS
+### 1.2 Construction from CCS Native Frontend
 
-The PSG consumes both the syntax tree (`SynExpr`) and typed tree (`FSharpExpr`) from FCS:
+CCS constructs the PSG (and its directed hyperedges under [Program Hypergraph](program-hypergraph.md)) directly from its own native parser, type checker, and Baker nanopasses — it does **not** consume FCS syntax trees or `FSharpExpr`:
 
-| FCS Output | PSG Usage |
-|------------|-----------|
-| `SynExpr` | Structural skeleton, source ranges |
-| `FSharpExpr` | Resolved types, SRTP resolution, semantic edges |
+| CCS Stage | PSG / PHG Contribution |
+|-----------|------------------------|
+| Native Parser | Structural skeleton, canonical declaration addresses, source ranges |
+| Type Inference & Baker Nanopasses | Resolved NTU types, width/range coeffects, SRTP witnesses, lifetime/escape classes, `ClefExpr` projections, and directed hyperedges |
 
-The typed tree overlay via zipper captures information that exists only after type inference and constraint solving, particularly SRTP (Statically Resolved Type Parameter) resolution, which the syntax tree cannot express.
+All semantic facts — including SRTP resolution, range intervals, proof obligations, and reachability — are attached directly to the graph and settled prior to witnessing.
 
 ## 2. SemanticGraph Structure
 

@@ -386,6 +386,8 @@ For details about the associativity and precedence of symbolic operators in expr
 
 ## Numeric Literals
 
+Numeric literals denote values of the bare integer kind (`int`) or bare real kind (`float`) at dimensionless measure `1` with point range `[v, v]`. Width and representation are derived from hypergraph range analysis and platform boundaries, never written as literal suffixes ([Width Inference §7](width-inference.md), [NTU Types §2.2](ntu-types.md)); width-bearing suffixes (`y`, `uy`, `s`, `us`, `l`, `ul`, `u`, `n`, `un`, `L`, `UL`, `uL`, `f`, `F`, `lf`, `LF`, `M`, `m`, `I`, `Q`, `R`, `Z`, `N`, `G`) are rejected with `CCS8018`.
+
 The lexical specification of numeric literals is as follows:
 
 ```fsgrammar
@@ -415,34 +417,11 @@ regexp xint =
     | 0 (o|O) octalint                           For example, 0o42
     | 0 (b|B) bitint                             For example, 0b10010
 
-token sbyte = ( int | xint ) 'y'                 For example, 34y
-token byte = ( int | xint ) ' uy'                For example, 34uy
-token int16 = ( int | xint ) 's'                 For example, 34s
-token uint16 = ( int | xint ) 'us'               For example, 34us
-token int32 = ( int | xint ) 'l'                 For example, 34l
-token uint32 = ( int | xint ) 'ul'               For example, 34ul
-             | ( int | xint ) 'u'                For example, 34u
-token nativeint = ( int | xint ) 'n'             For example, 34n
-token unativeint = ( int | xint ) 'un'           For example, 34un
-token int64 = ( int | xint ) 'L'                 For example, 34L
-token uint64 = ( int | xint ) 'UL'               For example, 34UL
-             | ( int | xint ) 'uL'               For example, 34uL
+token int-literal = int | xint
 
-token float =
-    int . int?
-    int (. int?)? (e|E) (+|-)? int
-
-token ieee32 =
-    | (float | int) [Ff]                         For example, 3.0F, 3.0f or 3f
-    | xint 'lf'                                  For example, 0x00000000lf
-token ieee64 =
-    | float                                      For example, 3.0
-    | xint 'LF'                                  For example, 0x0000000000000000LF
-
-token bignum = int ('Q' | ' R' | 'Z' | 'I' | 'N' | 'G')
-                                                 For example, 34742626263193832612536171N
-
-token decimal = ( float | int ) [Mm]
+token float-literal =
+    | int . int?
+    | int (. int?)? (e|E) (+|-)? int
 ```
 
 ### Post-filtering of Adjacent Prefix Tokens
