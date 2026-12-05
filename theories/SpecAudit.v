@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -226,7 +226,24 @@ Theorem clef_workspace_non_vacuity_witnesses :
    Phase4Substrates.attenuate_capability (Phase4Substrates.mkCredCapability 7%N 10 true) 3%N 5 false =
      Some (Phase4Substrates.mkCredCapability 3%N 5 false) /\
    Phase4Substrates.attenuate_capability (Phase4Substrates.mkCredCapability 3%N 10 true) 7%N 5 false = None /\
-   Phase4Substrates.middle_end_dialect_admitted Phase4Substrates.DF_Llvm = false).
+   Phase4Substrates.middle_end_dialect_admitted Phase4Substrates.DF_Llvm = false) /\
+  (* 15. Phase5InteractiveAndConcurrency: Observable<'T>, Actor RPC Wait-Class, Ariel, Inline Signatures & clefx *)
+  (Phase5InteractiveAndConcurrency.broadcast_recipients
+     (Phase5InteractiveAndConcurrency.unsubscribe_one 1
+       [Phase5InteractiveAndConcurrency.mkObsSub 1 10 true; Phase5InteractiveAndConcurrency.mkObsSub 2 10 true]) = [2] /\
+   snd (Phase5InteractiveAndConcurrency.distinct_step (Some 42%Z) 42%Z) = false /\
+   snd (Phase5InteractiveAndConcurrency.check_rpc_site true 0%Z false 0 0 false true) =
+     Phase5InteractiveAndConcurrency.RpcBadTimeout_CCS8033 /\
+   snd (Phase5InteractiveAndConcurrency.check_rpc_site false 100%Z true 5 3 false true) =
+     Phase5InteractiveAndConcurrency.RpcPriorityContradicted_CCS8032 /\
+   Phase5InteractiveAndConcurrency.can_run_control_plane
+     (Phase5InteractiveAndConcurrency.mkArielState 0 4 None 16 0) = true /\
+   Phase5InteractiveAndConcurrency.separate_signature_file_admitted = false /\
+   Phase5InteractiveAndConcurrency.client_can_access_fields Phase5InteractiveAndConcurrency.TR_Abstract = false /\
+   Phase5InteractiveAndConcurrency.differential_cutoff_applies 7 7 11 12 = false /\
+   Phase5InteractiveAndConcurrency.cs_executed_rev
+     (Phase5InteractiveAndConcurrency.clefx_check
+       (Phase5InteractiveAndConcurrency.mkClefxSession 0 1 false None) true) = None).
 Proof.
   repeat split; reflexivity.
 Qed.
