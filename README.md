@@ -112,10 +112,11 @@ let numbers = [| 1; 2; 3 |]
 
 ### Access Kinds
 
-Views, arena sentinels, FFI shared buffers, and hardware device grants carry static access permissions (`CCS8020`–`CCS8022`):
+Access permissions are inferred and checked on the Program Hypergraph (`used ⊆ permitted` in 2-bit `QF_BV`, `CCS8020`–`CCS8022`), with explicit conversion nodes when narrowing or forwarding restricted capabilities at boundaries and explicit contracts for Farscape/BAREWire FFI and `Mmio` device grants:
 
 | Kind | Read | Write | CMSIS |
 |------|------|-------|-------|
+| `Neither` | No | No | — |
 | `ReadOnly` | Yes | No | `__I` |
 | `WriteOnly` | No | Yes | `__O` |
 | `ReadWrite` | Yes | Yes | `__IO` |

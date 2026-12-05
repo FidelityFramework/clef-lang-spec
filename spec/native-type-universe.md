@@ -1075,32 +1075,25 @@ backend realizes those forms without reconstructing source layout or ownership.
 
 ### 8.2 Access Kinds
 
-Access kinds are also intrinsic - they determine what operations are legal AND affect code generation:
+Access kinds are tracked on the Program Hypergraph as a 2-bit permission lattice (`Neither = 00`, `ReadOnly = 01`, `WriteOnly = 10`, `ReadWrite = 11`, discharged via `used ⊆ permitted` in `QF_BV`) with explicit conversion nodes when binding or forwarding restricted capabilities ([Access Kinds](access-kinds.md)):
 
-| Kind | Read | Write | CMSIS | Code Generation Effect |
-|------|------|-------|-------|------------------------|
-| `ReadOnly` | Yes | No | `__I` | No store instructions generated |
-| `WriteOnly` | No | Yes | `__O` | No load instructions generated |
-| `ReadWrite` | Yes | Yes | `__IO` | Both permitted |
+| Kind | Bitmask | Read | Write | CMSIS | Code Generation Effect |
+|------|---------|------|-------|-------|------------------------|
+| `Neither` | `00` | No | No | — | Forwarding only; no load or store emitted |
+| `ReadOnly` | `01` | Yes | No | `__I` | No store instructions generated |
+| `WriteOnly` | `10` | No | Yes | `__O` | No load instructions generated |
+| `ReadWrite` | `11` | Yes | Yes | `__IO` | Both permitted |
 
-```fsharp
-// Intrinsic access kind types
-type ReadOnly   // Input registers, flash, const data
-type WriteOnly  // Output registers, write-only buffers
-type ReadWrite  // General mutable access
- 
-```
+### 8.3 Hypergraph Region and Access Coeffects
 
-### 8.3 Views, Device Grants, and Region Coeffects
-
-Clef does not expose raw pointers or a `Ptr.*` arithmetic module in source or portable MLIR. Instead, region and access coeffects attach directly to bounded views (`ReadOnlyView<'T>`, `View<'T>`), arrays, arenas, and declared hardware grants (`Mmio.bind8/16/32`):
+Clef does not expose raw pointers or a `Ptr.*` arithmetic module in source or portable MLIR. Interior values use ordinary Clef syntax (`int`, `array<'T>`, `v <- 5`, `buf.[i] <- 5`) while CCS tracks region and access coeffects on the hypergraph, requiring explicit permission conversions only at binding/forwarding boundaries and explicit contracts at `Mmio` / Farscape / BAREWire external boundaries:
 
 ```fsharp
-// Read-only view over immutable storage (e.g., Flash or static data)
-let readFlash (view: ReadOnlyView<int>) (i: int) : int =
-    View.get view i  // OK: ReadOnly permits loads
+// Program-lifetime immutable data lives in Flash with ReadOnly coeffect (ordinary int/array)
+let lookupTable = [| 0; 1; 4; 9; 16 |]
+let readFlash (i: int) : int = lookupTable.[i]  // OK: ReadOnly permits loads
 
-// Hardware register bound from a declared Peripheral DeviceGrant
+// Hardware register bound from a declared Peripheral DeviceGrant (volatile bus width)
 let toggleOutput (mask: int) =
     let odr = Mmio.bind32 "gpio" "odr"
     let current = Mmio.read32 odr

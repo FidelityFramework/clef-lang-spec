@@ -448,15 +448,15 @@ let maybeValue: int option = None   // Stack-allocated, NOT null
 
 ### Memory Regions and Access Kinds
 
-Clef tracks memory regions and access kinds as compile-time coeffects on views, arenas, and declared hardware device grants (with zero raw pointer math in source or portable MLIR):
+Clef tracks memory regions and access kinds as compile-time coeffects on the Program Hypergraph (with ordinary `int` / `<-` in interior code, explicit permission conversions at binding/forwarding boundaries, and declared contracts at `Mmio` / Farscape / BAREWire external boundaries):
 
 ```fsharp
+// Immutable program-lifetime table -> Flash region, ReadOnly access coeffect
+let lookupTable = [| 0; 1; 4; 9; 16 |]
+
 // Memory-mapped I/O bound from a declared Peripheral DeviceGrant
 let gpioModer = Mmio.bind32 "gpio" "moder"
 let current = Mmio.read32 gpioModer
-
-// Borrowed read-only view over immutable storage (e.g., Flash)
-let inspect (flashData: ReadOnlyView<int>) (i: int) = View.get flashData i
 ```
 
 > **See**: [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md) for complete specifications.

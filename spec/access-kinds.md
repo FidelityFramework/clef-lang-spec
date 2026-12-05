@@ -5,103 +5,133 @@ category: Representation
 status: normative
 ---
 
-Access kinds define the compile-time read/write permission coeffect on [memory regions](memory-regions.md), borrowed views (`ReadOnlyView<'T>`, `View<'T>`), arena sentinels, FFI shared buffers, and hardware device grants ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)). They are enforced statically by CCS and guide lowering without exposing raw pointer arithmetic in Clef source or portable MLIR.
+Access kinds define the compile-time read/write permission coeffect on [memory regions](memory-regions.md), mutable and immutable bindings, arrays and borrowed views, arena sentinels, FFI shared buffers, and hardware device grants ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)). They are inferred and checked on the [Program Hypergraph](program-hypergraph.md) without exposing raw pointer arithmetic in Clef source or portable MLIR.
 
 ## Overview
 
-Clef has **no user-denotable raw pointer type and no `Ptr.*` pointer-arithmetic module**. Pointers exist strictly below the portable MLIR witness boundary inside target backends ([Backend Lowering Architecture](backend-lowering-architecture.md)). Instead, access discipline is carried as a compile-time coeffect on sanctioned memory abstractions:
+Clef has **no user-denotable raw pointer type and no `Ptr.*` pointer-arithmetic module**. Pointers exist strictly below the portable MLIR witness boundary inside target backends ([Backend Lowering Architecture](backend-lowering-architecture.md)).
 
-- **Views and strings**: `ReadOnlyView<'T>` and `string` carry `ReadOnly` access; `View<'T>` and mutable `array<'T>` carry `ReadWrite` access.
-- **Arena and collection sentinels**: The floor sentinel slot of `List`, `Map`, and `Set` arenas resides `ReadOnly` (`VC-RO`; see [List Operations](list-operations-representation.md), [Map Representation](map-representation.md), [Set Representation](set-representation.md)).
-- **Device and MMIO grants**: Hardware registers declared under `DeviceRegister` / `DeviceGrant` and bound via opaque `Mmio.bind8/16/32` handles carry explicit `ReadOnly`, `WriteOnly`, or `ReadWrite` permissions verified against both the hardware descriptor and workload grant ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)).
-- **FFI shared buffers**: Zero-copy crossings enforce `ReadOnly` vs `ReadWrite` exclusivity across `ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, and `BorrowedResultViewDescriptor` ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
+Inside Clef, access discipline follows **hypergraph-inferred permissions with explicit conversions at binding and forwarding boundaries**:
+
+1. **Ordinary source syntax in interior code.** Authors write ordinary Clef types and expressions — a non-volatile read-only scalar in `Flash`, `Stack`, or `Sram` is simply `int`, and writing a writable cell or buffer slot uses `v <- 5` or `buf.[i] <- 5` rather than manually selecting a write verb or wrapping every value in an access-kind container.
+2. **Hypergraph coeffect lattice (`QF_BV`).** CCS tracks both **permitted** and **used** access masks on every PHG node (outside Hindley-Milner generalization, following the same coeffect discipline as [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect) and [Grade Discipline §3.6 & §4.1](grade-discipline.md#36-support-is-a-coeffect-not-a-type-parameter)), and surfaces the settled permissions live in editor tooling (Lattice / LSP).
+3. **Explicit permission conversions for binding and forwarding.** Narrowing a capability when binding to a stricter permission or forwarding a restricted capability across a function or module boundary uses an explicit conversion node in the hypergraph, keeping permission handoffs auditable in both source and graph.
+4. **Explicit external boundary contracts.** Opaque boundaries where the compiler cannot inspect foreign code or silicon — **Farscape / BAREWire** FFI descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `BorrowedResultViewDescriptor`, `CHandle<'T>`) and **`DeviceRegion` / `DeviceRegister` / `DeviceGrant`** (`Mmio`) hardware declarations — carry explicit access contracts.
 
 Access kinds prevent:
-- Writing to read-only storage (`Flash`, immutable strings, `ReadOnlyView<'T>`, arena floor sentinels, input registers).
-- Reading from write-only storage (write-only hardware registers, write-only device buffers).
+- Writing to read-only storage (`Flash`, immutable bindings and strings, arena floor sentinels, `ReadOnly` containers and nested mutable fields projected through them, input registers).
+- Reading from write-only storage (write-only cells, buffers, or hardware registers).
 - Conflicting mutation across shared FFI or device-buffer intervals.
 
-## Access Kind Values
+## The Access Lattice
 
-| Kind | Read | Write | CMSIS Equivalent | Use Case |
-|------|------|-------|------------------|----------|
-| `ReadOnly` | Yes | No | `__I` | Input registers, `Flash`, immutable `string`, `ReadOnlyView<'T>`, arena floor sentinels |
-| `WriteOnly` | No | Yes | `__O` | Output/set-reset registers, write-only device buffers |
-| `ReadWrite` | Yes | Yes | `__IO` | Mutable `View<'T>`, `array<'T>`, `Sram`/`Stack`/`Arena` storage, bidirectional registers |
+Access permissions form a 2-bit bounded lattice over `{Read, Write}` discharged in `QF_BV` ([Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)):
+
+```text
+        ReadWrite (11 = {R, W})
+           /             \
+  ReadOnly (01 = {R})   WriteOnly (10 = {W})
+           \             /
+           Neither (00 = ∅)
+```
+
+| Kind | Bitmask | Read | Write | CMSIS Equivalent | Use Case |
+|------|---------|------|-------|------------------|----------|
+| `Neither` | `00` | No | No | — | Pure pass-through / forwarding use (neither loads nor stores) |
+| `ReadOnly` | `01` | Yes | No | `__I` | Input registers, `Flash`, immutable values & strings, arena floor sentinels |
+| `WriteOnly` | `10` | No | Yes | `__O` | Output/set-reset registers, write-only cells & buffers |
+| `ReadWrite` | `11` | Yes | Yes | `__IO` | Mutable bindings, `array<'T>`, `View<'T>`, `Sram`/`Stack`/`Arena` storage, bidirectional registers |
+
+### Permitted vs. Used Coeffects
+
+For every storage-backed node in the Program Hypergraph:
+- **`permitted`** flows forward from the storage root (`Flash` constant → `01`, mutable `Stack`/`Sram`/`Arena` cell → `11`, `DeviceGrant` / FFI buffer contract → declared mask, or an explicit narrowing conversion).
+- **`used`** flows backward by bitwise OR (`⊔`) across all actual operations on that node: a load contributes `01`, a store (`<-`) contributes `10`, and pure forwarding contributes `00`.
+- At elaboration, CCS verifies the 2-bit containment check **`used ⊆ permitted`** (`(used &&& ~~~permitted) = 0`):
+  - `used` contains `Write` (`10`) where `permitted` lacks `Write` → **`CCS8020`**.
+  - `used` contains `Read` (`01`) where `permitted` lacks `Read` → **`CCS8021`**.
+  - A binding or forwarding handoff attempts to widen or switch incompatible permissions → **`CCS8022`**.
+
+### Transitive Read-Only Propagation and Aliasing
+
+Every projection edge in the hypergraph (record field access, array/view indexing, subview slicing) inherits its parent's `permitted` mask transitively:
+
+```text
+child.permitted = parent.permitted &&& child.intrinsicPermitted
+```
+
+If a `ReadOnly` container holds a record containing a `mutable` field or an `array<'T>`, writes through that projection (`c.mutableField <- 5`, `c.items.[i] <- 5`) still violate `used ⊆ permitted` and are rejected with `CCS8020`. Where a `ReadOnly` view borrows from writable backing storage (`Stack`, `Sram`, `Arena`, or shared FFI buffer), the hypergraph additionally enforces aliasing exclusion so no conflicting mutable alias can write during the active read-only interval ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
+
+## Interior Usage Semantics
 
 ### ReadOnly
 
-`ReadOnly` storage and handles permit load operations only. Any write or mutable projection targeting `ReadOnly` storage is rejected at compile time with `CCS8020`.
+Non-volatile `ReadOnly` scalars are ordinary Clef values (e.g., `int`, `string`), with `permitted = ReadOnly` recorded on the hypergraph. No store operations are emitted against `ReadOnly` storage, sentinels, or register grants.
 
 ```fsharp
-// Read-only view over immutable storage (e.g., Flash or static data)
-let inspect (view: ReadOnlyView<int>) (i: int) : int =
-    View.get view i              // OK: load permitted on ReadOnlyView
+// Program-lifetime immutable values live in Flash with permitted = ReadOnly
+let threshold = 1024
+let lookupTable = [| 0; 1; 4; 9; 16 |]
 
-// Device input register bound from a ReadOnly grant
-let sampleInput () =
-    let idr = Mmio.bind32 "gpio" "idr"
-    Mmio.read32 idr              // OK: register and grant permit read
-    // Mmio.write32 idr 0        // ERROR CCS8020 / CCS8210: cannot write to ReadOnly register
+let readEntry (i: int) : int =
+    lookupTable.[i]        // OK: used = Read (01) <= ReadOnly (01)
+    // lookupTable.[i] <- 0 // ERROR CCS8020: used = Write (10) not in ReadOnly (01)
 ```
-
-**Lowering Guarantee**: No store operations are emitted against `ReadOnly` views, sentinels, or register grants.
 
 ### WriteOnly
 
-`WriteOnly` handles permit store operations only. Any load targeting a `WriteOnly` register or buffer is rejected at compile time with `CCS8021`.
+`WriteOnly` targets permit store operations (`v <- 5`, `buf.[i] <- 5`, or `Mmio.write*`) only. CCS infers `used = Write (10)` and emits no load instructions. Any read (`let x = v`, `v <- v + 1`) contributes `Read (01)` and is rejected with `CCS8021`.
 
 ```fsharp
-// Write-only set/reset register bound from a WriteOnly grant
-let pulseOutput (mask: int) =
-    let bsrr = Mmio.bind32 "gpio" "bsrr"
-    Mmio.write32 bsrr mask       // OK: store permitted on WriteOnly register
-    // Mmio.read32 bsrr          // ERROR CCS8021 / CCS8210: cannot read from WriteOnly register
+// Writing uses ordinary assignment; CCS checks used = Write (10) <= WriteOnly (10)
+let writePulse (output: byref<int>) =
+    output <- 5             // OK: store only (no load emitted)
+    // output <- output + 1 // ERROR CCS8021: RHS reads a WriteOnly location
 ```
-
-**Lowering Guarantee**: No load operations are emitted against `WriteOnly` grants.
 
 ### ReadWrite
 
-`ReadWrite` storage and handles permit both load and store operations.
+`ReadWrite` storage permits both loads and stores (`used = ReadWrite (11) <= ReadWrite (11)`).
+
+## Explicit Permission Conversions for Binding and Forwarding
+
+Within a function body, CCS infers `used` automatically without source annotations. When **binding** a value to a narrower permission contract or **forwarding** a restricted capability across a function or module boundary, Clef requires an explicit permission-conversion node in the hypergraph:
+
+| From (`permitted`) | To (`permitted`) | Explicit Conversion Allowed |
+|--------------------|------------------|-----------------------------|
+| `ReadWrite` (`11`) | `ReadOnly` (`01`) | Yes (drops `Write` capability) |
+| `ReadWrite` (`11`) | `WriteOnly` (`10`) | Yes (drops `Read` capability) |
+| `ReadOnly` (`01`) | `ReadWrite` (`11`) | No (`CCS8022`) |
+| `WriteOnly` (`10`) | `ReadWrite` (`11`) | No (`CCS8022`) |
+| `ReadOnly` (`01`) | `WriteOnly` (`10`) | No (`CCS8022`) |
+| `WriteOnly` (`10`) | `ReadOnly` (`01`) | No (`CCS8022`) |
+
+Explicit conversion nodes serve two roles:
+1. **Auditability at boundaries:** Handoffs that narrow `ReadWrite` to `ReadOnly` or forward a `WriteOnly` capability appear as explicit graph nodes rather than silent implicit coercions ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)).
+2. **Zero spurious loads on `WriteOnly` forwarding:** Forwarding a `WriteOnly` location through an explicit forwarding binding preserves `used = Neither (00)` at the handoff site, so no value load is emitted until an actual read site (which is diagnosed as `CCS8021`).
 
 ```fsharp
-let updateControl (mask: int) =
-    let moder = Mmio.bind32 "gpio" "moder"
-    let current = Mmio.read32 moder   // OK
-    Mmio.write32 moder (current ||| mask) // OK
-```
-
-## Compile-Time Enforcement and Invariance
-
-Access kinds are **invariant** in the dimensional type system ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)). There is no implicit subtyping between access kinds.
-
-Narrowing a less restrictive capability (`ReadWrite`) to a more restrictive capability (`ReadOnly`) requires an explicit graph operation (`View.asReadOnly`), while widening (`ReadOnly` → `ReadWrite`, `WriteOnly` → `ReadWrite`) or switching disjoint permissions (`ReadOnly` ↔ `WriteOnly`) is forbidden (`CCS8022`):
-
-| From | To | Explicit Narrowing Allowed |
-|------|----|----------------------------|
-| `ReadWrite` | `ReadOnly` | Yes (`View.asReadOnly`, drops write capability) |
-| `ReadWrite` | `WriteOnly` | Yes (at grant/descriptor projection, drops read capability) |
-| `ReadOnly` | `ReadWrite` | No (`CCS8022`) |
-| `WriteOnly` | `ReadWrite` | No (`CCS8022`) |
-| `ReadOnly` | `WriteOnly` | No (`CCS8022`) |
-| `WriteOnly` | `ReadOnly` | No (`CCS8022`) |
-
-```fsharp
+// Explicit narrowing at binding / forwarding boundary
 let summarize (buf: View<int>) =
-    let ro : ReadOnlyView<int> = View.asReadOnly buf  // OK: explicit ReadWrite -> ReadOnly narrowing
+    let ro = View.asReadOnly buf   // Explicit ReadWrite (11) -> ReadOnly (01) graph node
     View.length ro
 ```
 
-## Device Register Permissions
+## External Boundaries: Hardware MMIO and FFI
 
-Hardware register access combines static `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` declarations checked under [Platform Predicates §4](platform-predicates.md#4-device-access-consumer). A register's hardware `AccessKind` (`ReadOnly`, `WriteOnly`, or `ReadWrite`) and the workload's grant permission must both admit every `Mmio.read*` or `Mmio.write*` operation before lowering:
+### Device Register Permissions (`Peripheral`)
 
-- A `ReadOnly` register (e.g., GPIO input data `IDR`) admits `Mmio.read*` only.
-- A `WriteOnly` register (e.g., GPIO bit set/reset `BSRR`) admits `Mmio.write*` only.
-- A `ReadWrite` register (e.g., GPIO mode/output `MODER`/`ODR`) admits reads and writes only to the extent permitted by the workload's `DeviceGrant`.
+Hardware register access combines static `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` declarations checked under [Platform Predicates §4](platform-predicates.md#4-device-access-consumer). Unlike non-volatile `int` values in `Flash`/`Sram`, `Peripheral` accesses are **volatile bus transactions**:
+
+- Reads may be side-effecting (clearing status flags or popping FIFOs) and SHALL NOT be deduplicated, hoisted, or elided as pure `int` values.
+- Writes SHALL emit the exact `TransactionBits` declared on `DeviceRegister` (never shrunk to a narrower width even if the written literal fits in fewer bits); CCS checks range coverage of the written value against that declared transaction width.
+- Both the register's hardware `AccessKind` (`ReadOnly`, `WriteOnly`, `ReadWrite`) and the workload's `DeviceGrant` permission SHALL admit every `Mmio.read*` or `Mmio.write*` operation before lowering (`CCS8020`/`CCS8021`/`CCS8210`).
 
 Raw numeric addresses and pointer casts are never used to construct register handles.
+
+### Farscape and BAREWire FFI Boundaries
+
+At C FFI boundaries, CCS cannot inspect foreign implementations. Access permissions are therefore declared explicitly through Farscape and BAREWire boundary descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `BorrowedResultViewDescriptor`, and opaque `CHandle<'T>`), and enforced against interior hypergraph coeffects under [FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations) (`CCS8426`).
 
 ## Grammar
 
@@ -116,6 +146,6 @@ access-kind :=
 
 | Code | Message |
 |------|---------|
-| CCS8020 | Cannot write to `ReadOnly` storage, view, sentinel, or register |
-| CCS8021 | Cannot read from `WriteOnly` storage or register |
-| CCS8022 | Access kind mismatch (widening or incompatible access capability) |
+| CCS8020 | Cannot write to `ReadOnly` storage, view, projection, sentinel, or register |
+| CCS8021 | Cannot read from `WriteOnly` storage, location, or register |
+| CCS8022 | Access kind mismatch (widening or incompatible permission at binding/forwarding boundary) |

@@ -150,15 +150,15 @@ let lookupTable : array<int> = [| 0; 1; 4; 9; 16; 25 |]  // Program-lifetime imm
 
 ## Region and Access Coeffects
 
-Storage regions and [access kinds](access-kinds.md) are tracked as compile-time coeffects on views (`ReadOnlyView<'T>`, `View<'T>`), arrays, arenas, and `Mmio` register grants rather than through user-denotable raw pointers:
+Storage regions and [access kinds](access-kinds.md) are tracked as compile-time coeffects on the Program Hypergraph — ordinary interior bindings (`int`, `array<'T>`, `string`) require no pointer wrappers, while binding/forwarding a narrower permission uses an explicit conversion node and external hardware/FFI boundaries use declared `Mmio` / BAREWire contracts:
 
-| Construct | Region Coeffect | Access Coeffect |
-|-----------|-----------------|-----------------|
+| Construct | Region Coeffect | Access Coeffect (`permitted`) |
+|-----------|-----------------|-------------------------------|
 | `Mmio.bind*` handle | `Peripheral` | Register & grant `AccessKind` (`ReadOnly` / `WriteOnly` / `ReadWrite`) |
-| Immutable program-lifetime table / `string` literal | `Flash` | `ReadOnly` |
-| Scope-bounded array / `View<'T>` | `Stack` | `ReadWrite` (or `ReadOnly` via `View.asReadOnly`) |
-| Arena-allocated `View<'T>` | `Arena` | `ReadWrite` (floor sentinel slot is `ReadOnly`) |
-| Mutable program-lifetime state | `Sram` | `ReadWrite` |
+| Immutable program-lifetime value / table / `string` | `Flash` | `ReadOnly` (`01`, propagated transitively through projections) |
+| Scope-bounded value / array / `View<'T>` | `Stack` | `ReadWrite` (`11`; explicit conversion to `ReadOnly` at binding/forwarding) |
+| Arena-allocated `View<'T>` | `Arena` | `ReadWrite` (`11`; floor sentinel slot is `ReadOnly`) |
+| Mutable program-lifetime state | `Sram` | `ReadWrite` (`11`) |
 
 ## Compile-Time Enforcement
 

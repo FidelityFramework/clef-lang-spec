@@ -289,10 +289,11 @@ A width dimension is a name the platform description declares, not a closed enum
 
 ### 7.2 Dimensional Type Identity
 
-Identity is exact on every dimensional component: unit, memory space, region and access kind. No component is subtyped. Width and representation are not components: they are coeffects beside the type ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md)), selected from the analysed range; two integers of different selected widths meeting at an operator are one kind, and their result's width is selected from the result's range. There are no seals and no conversion sites.
+Identity is exact on every dimensional component: unit, memory space, and region. No dimensional component is subtyped. Width, representation, and access permissions are coeffects beside the type ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md), [Access Kinds](access-kinds.md), [Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)):
 
-- `int` at `Stack` and `int` at `Global` are different types; a value crosses memory spaces only through an explicit transfer.
-- Access is invariant. Passing a `ReadWrite` view (`View<'T>`) where a `ReadOnly` view (`ReadOnlyView<'T>`) is required passes only through `View.asReadOnly` ([Access Kinds](access-kinds.md)), an explicit node in the graph; passing a `ReadOnly` view or handle where `ReadWrite` is required is `CCS8022`.
+- Two integers of different selected widths meeting at an operator are one kind, and their result's width is selected from the result's range. There are no seals and no conversion sites.
+- `int` at `Stack` and `int` at `Global` are different storage spaces; a value crosses memory spaces only through an explicit transfer.
+- Access permissions (`Neither`, `ReadOnly`, `WriteOnly`, `ReadWrite`) are tracked on the Program Hypergraph as a 2-bit `QF_BV` coeffect lattice (`used ⊆ permitted`) rather than as wrapper type parameters on ordinary interior values; narrowing or forwarding a restricted capability across a binding or call boundary requires an explicit permission-conversion node in the graph ([Access Kinds](access-kinds.md)), and attempting to widen or mismatch permissions is `CCS8022`.
 
 The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
 
