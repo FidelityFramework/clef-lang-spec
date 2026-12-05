@@ -1,0 +1,226 @@
+(** * ClefSpec.Phg.ObligationElisionSoundness: Non-Vacuous SMT Discharge, Signed RangeBounds & Per-Kind Site-Mask Non-Aliasing
+
+    Formal invariants backing:
+      - [Fidelity.PHG/PhgBehavioralStores.fs] ([PhgSmtEmitter], signed [0x100] [AuxBits] flag)
+      - [clef/src/Compiler/BehavioralLowering.fs] & [BoundaryChecker.fs] ([RangeBounds] signedness)
+      - [Alex/src/Alex/SmtElisionGate.fs] & [Composer/src/Core/ProofDispatch.fs]
+        ([isDecidableModeledObligation], per-kind [DivisorSiteMask]/[ArrayBoundsSiteMask]/[RangeSiteMask])
+
+    Zero axioms. Verified via [rocqchk -norec -o] through [build.ps1].
+*)
+
+From Stdlib Require Import Arith Bool List Lia ZArith.
+Import ListNotations.
+
+Module ObligationElisionSoundness.
+
+(* ============================================================================ *)
+(* 1. Obligation Kinds, Decidable Modeling & Non-Vacuous Promotion              *)
+(* ============================================================================ *)
+
+Inductive OblKind : Type :=
+| OKDivisorNonZero
+| OKArrayIndexBounds
+| OKRangeBounds
+| OKMatchExhaustive
+| OKRegionLifetime.
+
+Definition obl_kind_eqb (a b : OblKind) : bool :=
+  match a, b with
+  | OKDivisorNonZero, OKDivisorNonZero => true
+  | OKArrayIndexBounds, OKArrayIndexBounds => true
+  | OKRangeBounds, OKRangeBounds => true
+  | OKMatchExhaustive, OKMatchExhaustive => true
+  | OKRegionLifetime, OKRegionLifetime => true
+  | _, _ => false
+  end.
+
+Lemma obl_kind_eqb_refl : forall k, obl_kind_eqb k k = true.
+Proof. destruct k; reflexivity. Qed.
+
+Lemma obl_kind_eqb_eq : forall a b, obl_kind_eqb a b = true <-> a = b.
+Proof.
+  destruct a, b; split; intro H; try reflexivity; try discriminate; try inversion H.
+Qed.
+
+Inductive SmtVerdict : Type :=
+| VUnsat
+| VSat
+| VUnknown.
+
+(** Only obligations whose negated safety condition is faithfully encoded in
+    [PhgSmtEmitter] are eligible for SMT-backed guard elision. *)
+Definition is_decidable_modeled (k : OblKind) : bool :=
+  match k with
+  | OKDivisorNonZero => true
+  | OKArrayIndexBounds => true
+  | OKRangeBounds => true
+  | OKMatchExhaustive => false
+  | OKRegionLifetime => false
+  end.
+
+Definition promote_to_elided (k : OblKind) (v : SmtVerdict) : bool :=
+  is_decidable_modeled k &&
+  match v with
+  | VUnsat => true
+  | VSat => false
+  | VUnknown => false
+  end.
+
+Theorem unmodeled_never_promoted :
+  forall k v,
+    is_decidable_modeled k = false ->
+    promote_to_elided k v = false.
+Proof.
+  intros k v H. unfold promote_to_elided. rewrite H. reflexivity.
+Qed.
+
+Theorem non_unsat_never_promoted :
+  forall k v,
+    v <> VUnsat ->
+    promote_to_elided k v = false.
+Proof.
+  intros k v H. unfold promote_to_elided.
+  destruct v; [exfalso; apply H; reflexivity | rewrite andb_false_r; reflexivity | rewrite andb_false_r; reflexivity].
+Qed.
+
+(* ============================================================================ *)
+(* 2. Signed vs Unsigned RangeBounds AuxBits (0x100 Flag) & Containment         *)
+(* ============================================================================ *)
+
+Definition encode_range_aux (bits : nat) (signed : bool) : nat :=
+  bits + if signed then 256 else 0.
+
+Definition decode_range_bits (aux : nat) : nat :=
+  aux mod 256.
+
+Definition decode_range_signed (aux : nat) : bool :=
+  Nat.leb 256 aux.
+
+Theorem range_aux_roundtrip :
+  forall bits signed,
+    bits < 256 ->
+    decode_range_bits (encode_range_aux bits signed) = bits /\
+    decode_range_signed (encode_range_aux bits signed) = signed.
+Proof.
+  intros bits signed Hlt.
+  unfold encode_range_aux, decode_range_bits, decode_range_signed.
+  destruct signed.
+  - split.
+    + replace (bits + 256) with (bits + 1 * 256) by lia.
+      rewrite Nat.Div0.mod_add.
+      apply Nat.mod_small. exact Hlt.
+    + apply Nat.leb_le. lia.
+  - rewrite Nat.add_0_r. split.
+    + apply Nat.mod_small. exact Hlt.
+    + apply Nat.leb_gt. lia.
+Qed.
+
+Definition range_min (bits : nat) (signed : bool) : Z :=
+  if signed then
+    match bits with
+    | 0 => 0%Z
+    | S b' => (- Z.pow 2 (Z.of_nat b'))%Z
+    end
+  else 0%Z.
+
+Definition range_max (bits : nat) (signed : bool) : Z :=
+  if signed then
+    match bits with
+    | 0 => 0%Z
+    | S b' => (Z.pow 2 (Z.of_nat b') - 1)%Z
+    end
+  else (Z.pow 2 (Z.of_nat bits) - 1)%Z.
+
+Definition range_fits_b (lo hi : Z) (bits : nat) (signed : bool) : bool :=
+  Z.leb (range_min bits signed) lo && Z.leb hi (range_max bits signed).
+
+Theorem range_fits_b_sound :
+  forall lo hi bits signed x,
+    range_fits_b lo hi bits signed = true ->
+    (lo <= x <= hi)%Z ->
+    (range_min bits signed <= x <= range_max bits signed)%Z.
+Proof.
+  intros lo hi bits signed x Hfit [Hlo Hhi].
+  unfold range_fits_b in Hfit.
+  apply andb_prop in Hfit. destruct Hfit as [H1 H2].
+  apply Z.leb_le in H1. apply Z.leb_le in H2. lia.
+Qed.
+
+Theorem signed_unsigned_range_distinguished :
+  range_fits_b 0 200 8 false = true /\
+  range_fits_b 0 200 8 true = false /\
+  range_fits_b (-100) 100 8 true = true /\
+  range_fits_b (-100) 100 8 false = false.
+Proof.
+  repeat split; reflexivity.
+Qed.
+
+(* ============================================================================ *)
+(* 3. Per-Kind Site-Mask Disjointness & Non-Aliasing                            *)
+(* ============================================================================ *)
+
+Record SiteMasks : Type := mkSiteMasks {
+  sm_div : nat -> bool;
+  sm_arr : nat -> bool;
+  sm_rng : nat -> bool
+}.
+
+Definition empty_site_masks : SiteMasks :=
+  mkSiteMasks (fun _ => false) (fun _ => false) (fun _ => false).
+
+Definition is_site_kind_discharged (m : SiteMasks) (site : nat) (k : OblKind) : bool :=
+  match k with
+  | OKDivisorNonZero => sm_div m site
+  | OKArrayIndexBounds => sm_arr m site
+  | OKRangeBounds => sm_rng m site
+  | OKMatchExhaustive => false
+  | OKRegionLifetime => false
+  end.
+
+Definition record_site_discharged (m : SiteMasks) (site : nat) (k : OblKind) (v : SmtVerdict) : SiteMasks :=
+  if promote_to_elided k v then
+    match k with
+    | OKDivisorNonZero =>
+        mkSiteMasks (fun s => if Nat.eqb s site then true else sm_div m s) (sm_arr m) (sm_rng m)
+    | OKArrayIndexBounds =>
+        mkSiteMasks (sm_div m) (fun s => if Nat.eqb s site then true else sm_arr m s) (sm_rng m)
+    | OKRangeBounds =>
+        mkSiteMasks (sm_div m) (sm_arr m) (fun s => if Nat.eqb s site then true else sm_rng m s)
+    | OKMatchExhaustive | OKRegionLifetime => m
+    end
+  else m.
+
+Theorem site_mask_non_aliasing :
+  forall m site k1 k2 v s,
+    k1 <> k2 ->
+    is_site_kind_discharged (record_site_discharged m site k1 v) s k2 =
+    is_site_kind_discharged m s k2.
+Proof.
+  intros m site k1 k2 v s Hneq.
+  unfold record_site_discharged, promote_to_elided.
+  destruct k1, v, k2; simpl; try reflexivity; exfalso; apply Hneq; reflexivity.
+Qed.
+
+Theorem site_mask_records_matching_kind :
+  forall m site k,
+    is_decidable_modeled k = true ->
+    is_site_kind_discharged (record_site_discharged m site k VUnsat) site k = true.
+Proof.
+  intros m site k Hmod.
+  destruct k; simpl in *; try discriminate; rewrite Nat.eqb_refl; reflexivity.
+Qed.
+
+Theorem site_mask_unmodeled_noop :
+  forall m site k v s k',
+    is_decidable_modeled k = false ->
+    is_site_kind_discharged (record_site_discharged m site k v) s k' =
+    is_site_kind_discharged m s k'.
+Proof.
+  intros m site k v s k' Hnot.
+  unfold record_site_discharged.
+  rewrite unmodeled_never_promoted by exact Hnot.
+  reflexivity.
+Qed.
+
+End ObligationElisionSoundness.

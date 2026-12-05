@@ -66,6 +66,7 @@
         "ffi-boundary",
         "barewire-representation",
         "interactive-development",
-        "javascript-boundary"
+        "javascript-boundary",
+        "obligation-elision-and-bootstrap"
     ]
 }

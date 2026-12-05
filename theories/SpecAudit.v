@@ -25,8 +25,8 @@ From ClefSpec.Parsing Require Import
 (* Layer 2: Compact 16-Byte Indexed Arena Plan *)
 From ClefSpec.Arena Require Import ClefArenaPlan.
 
-(* Layer 3: Program HyperGraph (PHG), Storage/CSR/FPHGIDX1/Delta, Saturation & Editor Revision Meta-Theory *)
-From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants EditorRevision.
+(* Layer 3: Program HyperGraph (PHG), Storage/CSR/FPHGIDX1/Delta, Saturation, Obligation Elision & Editor Revision Meta-Theory *)
+From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
 From ClefSpec.Semantics Require Import AccessLattice.
@@ -134,7 +134,22 @@ Theorem clef_workspace_non_vacuity_witnesses :
        (EditorRevision.on_edit (EditorRevision.mkEditorState 0 (Some (0, 42)))))) =
      EditorRevision.QOk 99 /\
    EditorRevision.classify_verdict EditorRevision.CcsVacuousPremises = EditorRevision.DispVacuous /\
-   EditorRevision.classify_verdict EditorRevision.CcsProved = EditorRevision.DispProved).
+   EditorRevision.classify_verdict EditorRevision.CcsProved = EditorRevision.DispProved) /\
+  (* 8. ObligationElisionSoundness: non-vacuous promotion, signed/unsigned RangeBounds, site-mask non-aliasing *)
+  (ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat = true /\
+   ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKMatchExhaustive ObligationElisionSoundness.VUnsat = false /\
+   ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKRegionLifetime ObligationElisionSoundness.VUnsat = false /\
+   ObligationElisionSoundness.range_fits_b 0 200 8 false = true /\
+   ObligationElisionSoundness.range_fits_b 0 200 8 true = false /\
+   ObligationElisionSoundness.range_fits_b (-100) 100 8 true = true /\
+   ObligationElisionSoundness.is_site_kind_discharged
+     (ObligationElisionSoundness.record_site_discharged
+        ObligationElisionSoundness.empty_site_masks 7 ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat)
+     7 ObligationElisionSoundness.OKDivisorNonZero = true /\
+   ObligationElisionSoundness.is_site_kind_discharged
+     (ObligationElisionSoundness.record_site_discharged
+        ObligationElisionSoundness.empty_site_masks 7 ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat)
+     7 ObligationElisionSoundness.OKArrayIndexBounds = false).
 Proof.
   repeat split; reflexivity.
 Qed.

@@ -270,6 +270,7 @@
         "Phg.PhgInvariants",
         "Phg.PhgStorageAndDelta",
         "Phg.SaturationInvariants",
+        "Phg.ObligationElisionSoundness",
         "Boundary.FarscapeBoundary",
         "EndToEnd.WorkspaceBridge"
       ],
@@ -310,6 +311,78 @@
       "workingDir": "C:/wk/ClefWorkspace/BAREWire",
       "watchPaths": [
         "C:/wk/ClefWorkspace/BAREWire/src"
+      ]
+    },
+    {
+      "name": "farscape-suite",
+      "description": "Verify FarscapeBoundary + BareWireCodec + AccessLattice proofs and run the full Farscape.Tests FFI suite",
+      "enabled": true,
+      "modules": [
+        "Boundary.FarscapeBoundary",
+        "Boundary.BareWireCodec",
+        "Semantics.AccessLattice"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "tests/Farscape.Tests.fsproj"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Farscape",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Farscape/src",
+        "C:/wk/ClefWorkspace/Farscape/overlays"
+      ]
+    },
+    {
+      "name": "clef-arena-stress-obligations",
+      "description": "Verify ObligationElisionSoundness + SaturationInvariants proofs and run the large-project obligation/discharge/witnessing stress benchmark",
+      "enabled": true,
+      "modules": [
+        "Phg.ObligationElisionSoundness",
+        "Phg.SaturationInvariants"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "benchmarks/clef_arena/ClefArenaBench.fsproj",
+        "--",
+        "--stress-obligations"
+      ],
+      "workingDir": "C:/wk/RelationalParsing",
+      "watchPaths": [
+        "C:/wk/RelationalParsing/src/ClefCompilerService",
+        "C:/wk/RelationalParsing/src/Fidelity.PHG.Mlir"
+      ]
+    },
+    {
+      "name": "clef-selfhost-diff-suite",
+      "description": "Verify PHG + BAREWire + ObligationElisionSoundness proofs and run ClefSelfHost differential verification & 3-stage bootstrap fixed-point suite",
+      "enabled": true,
+      "modules": [
+        "Phg.PhgStorageAndDelta",
+        "Boundary.BareWireCodec",
+        "Phg.ObligationElisionSoundness"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "tests/SelfHostDiff.Tests.fsproj"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/ClefSelfHost",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/ClefSelfHost/src"
       ]
     }
   ]
