@@ -270,18 +270,16 @@ elsewhere in the table.
 | `**OP` | Right | |
 | `*OP` `/OP` `%OP` | Left |  |
 | `-OP` `+OP` | Left | Applies to infix uses of these symbols |
-| `:?` | Not associative |  |
 | `::` | Right | |
 | `^OP` `@OP` | Right | |
 | `!=OP` `<OP` `>OP` `=OP` `\|OP` `&OP` `$` | Left |  |
-| `:>` `:?>` | Right |  |
 | `&` `&&` | Left |  |
 | `or` `\|\|` | Left |  |
 | `,` | Not associative |  |
 | `:=` | Right |  |
 | `->` | Right |  |
 | `if` | Not associative |  |
-| `function`, `fun`, `match`, `try` | Not associative |  |
+| `function`, `fun`, `match` | Not associative |  |
 | `let` | Not associative |  |
 | `;` | Right |  |
 | `\|` | Left |  |

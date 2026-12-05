@@ -12,12 +12,8 @@ type-defn :=
     abbrev-type-defn
     record-type-defn
     union-type-defn
-    anon-type-defn
-    class-type-defn
     struct-type-defn
-    interface-type-defn
     enum-type-defn
-    delegate-type-defn
     type-extension
 
 type-name :=
@@ -41,7 +37,7 @@ union-type-case-data :=
     ident : uncurried-sig -- n-ary union case
 
 union-type-field :=
-    type -- unnamed union fiels
+    type -- unnamed union field
     ident : type -- named union field
 
 record-type-defn :=
@@ -53,36 +49,12 @@ record-fields :=
 record-field :=
     attributes~opt mutable~opt access~opt ident : type
 
-anon-type-defn :=
-    type-name primary-constr-args~opt object-val~opt '=' begin class-type-body end
-
-class-type-defn :=
-    type-name primary-constr-args~opt object-val~opt '=' class class-type-body end
-
 as-defn := as ident
-
-class-type-body :=
-    class-inherits-decl~opt class-function-or-value-defns~opt type-defn-elements~opt
-
-class-inherits-decl := inherit type expr~opt
-
-class-function-or-value-defn :=
-    attributes~opt static~opt let rec~opt function-or-value-defns
-    attributes~opt static~opt do expr
 
 struct-type-defn :=
     type-name primary-constr-args~opt as-defn~opt '=' struct struct-type-body end
 
 struct-type-body := type-defn-elements
-
-interface-type-defn :=
-    type-name '=' interface interface-type-body end
-
-interface-type-body := type-defn-elements
-
-exception-defn :=
-    attributes~opt exception union-type-case-data -- exception definition
-    attributes~opt exception ident = long-ident -- exception abbreviation
 
 enum-type-defn :=
     type-name '=' enum-type-cases
@@ -93,12 +65,6 @@ enum-type-cases =
 enum-type-case :=
     ident '=' const -- enum constant definition
 
-delegate-type-defn :=
-    type-name '=' delegate-sig
-
-delegate-sig :=
-    delegate of uncurried-sig -- delegate type definition
-
 type-extension :=
     type-name type-extension-elements
 
@@ -106,8 +72,6 @@ type-extension-elements := with type-defn-elements end
 
 type-defn-element :=
     member-defn
-    interface-impl
-    interface-spec
 
 type-defn-elements := type-defn-element ... type-defn-element
 
@@ -129,16 +93,13 @@ additional-constr-expr :=
     additional-constr-init-expr
 
 additional-constr-init-expr :=
-    '{' class-inherits-decl field-initializers '}' -- explicit construction
+    '{' field-initializers '}' -- explicit struct construction
     new type expr -- delegated construction
 
 member-defn :=
     attributes~opt static~opt member access~opt method-or-prop-defn -- concrete member
-    attributes~opt abstract member~opt access~opt member-sig -- abstract member
-    attributes~opt override access~opt method-or-prop-defn -- override member
-    attributes~opt default access~opt method-or-prop-defn -- override member
     attributes~opt static~opt val mutable~opt access~opt ident : type -- value member
-    additional-constr-defn -- additional constructor
+    additional-constr-defn -- additional struct constructor
 
 method-or-prop-defn :=
     ident.~opt function-defn -- method definition
@@ -158,10 +119,10 @@ member-sig :=
     ident typar-defns~opt : curried-sig with set,get -- property signature
 
 curried-sig :=
-    args-spec - > ... - > args-spec - > type
+    args-spec -> ... -> args-spec -> type
 
 uncurried-sig :=
-    args-spec - > type
+    args-spec -> type
 
 args-spec :=
     arg-spec * ... * arg-spec
@@ -171,9 +132,6 @@ arg-spec :=
 
 arg-name-spec :=
     ?~opt ident :
-
-interface-spec :=
-    interface type
 ```
 
 For example:
@@ -189,87 +147,67 @@ Type definitions can be declared in:
 - Module definitions
 - Namespace declaration groups
 
-F# supports the following kinds of type definitions:
+Clef supports the following kinds of type definitions:
 
 - Type abbreviations ([§](type-definitions.md#type-abbreviations))
 - Record type definitions ([§](type-definitions.md#record-type-definitions))
 - Union type definitions ([§](type-definitions.md#union-type-definitions))
-- Class type definitions ([§](type-definitions.md#class-type-definitions))
-- Interface type definitions ([§](type-definitions.md#interface-type-definitions))
 - Struct type definitions ([§](type-definitions.md#struct-type-definitions))
 - Enum type definitions ([§](type-definitions.md#enum-type-definitions))
-- Delegate type definitions ([§](type-definitions.md#delegate-type-definitions))
-- Exception type definitions ([§](type-definitions.md#exception-definitions))
 - Type extension definitions ([§](type-definitions.md#type-extensions))
 - Measure type definitions ([§](units-of-measure.md#measure-definitions))
 
 With the exception of type abbreviations and type extension definitions, type definitions define
 fresh, named types that are distinct from other types.
 
-A _type definition group_ defines several type definitions or extensions simultaneously:
-
-```fsgrammar
-type ... and ...
-```
-
-For example:
+Mutual type references across type definitions in the same module or namespace are resolved
+automatically by CCS's syntactic dependency analysis (see [§](program-structure.md#compilation-pipeline)):
 
 ```fsharp
-type RowVector(entries: seq<int>) =
-    let entries = Seq.toArray entries
-    member x.Length = entries.Length
-    member x.Permute = ColumnVector(entries)
-and ColumnVector(entries: seq<int>) =
-    let entries = Seq.toArray entries
-    member x.Length = entries.Length
-    member x.Permute = RowVector(entries)
+type RowVector =
+    { Entries: int[] }
+    member x.Length = x.Entries.Length
+    member x.Permute() = { ColumnVector.Entries = x.Entries }
+
+type ColumnVector =
+    { Entries: int[] }
+    member x.Length = x.Entries.Length
+    member x.Permute() = { RowVector.Entries = x.Entries }
 ```
 
-A type definition group can include any type definitions except for exception type definitions and
-module definitions.
-
-Most forms of type definitions may contain both _static_ elements and _instance_ elements. Static
+Type definitions may contain both _static_ elements and _instance_ elements. Static
 elements are accessed by using the type definition. Within a `static` definition, only the `static`
-elements are in scope. Most forms of type definitions may contain _members_ ([§](type-definitions.md#members)).
+elements are in scope. Record, union, and struct definitions may contain _members_ ([§](type-definitions.md#members)).
 
-Custom attributes may be placed immediately before a type definition group, in which case they
-apply to the first type definition, or immediately before the name of the type definition:
+Custom attributes may be placed immediately before a type definition or immediately before the name of the type definition:
 
 ```fsharp
-[<Obsolete>] type X1() = class end
+[<Struct>] type X1 = { Value: int }
 
-type [<Obsolete>] X2() = class end
-and [<Obsolete>] Y2() = class end
+type [<Struct>] X2 = { Value: int }
 ```
 
 ## Type Definition Group Checking and Elaboration
 
-F# checks type definition groups by determining the basic shape of the definitions and then filling in
-the details. In overview, a type definition group is checked as follows:
+CCS checks a dependency-ordered strongly connected component of type definitions by determining the basic shape of the definitions and then filling in the details. In overview, a type definition group is checked as follows:
 
 1. For each type definition:
-    - Determine the generic arguments, accessibility and kind of the type definition
-    - Determine whether the type definition supports equality and/or comparison
+    - Determine the generic arguments, accessibility, and kind of the type definition.
+    - Determine whether the type definition supports structural equality and/or comparison.
     - Elaborate the explicit constraints for the generic parameters.
 2. For each type definition:
-    - Establish type abbreviations
-    - Determine the base types and implemented interfaces of each new type definition
-    - Detect any cyclic abbreviations
-    - Verify the consistency of types in fields, union cases, and base types.
+    - Establish type abbreviations.
+    - Detect any cyclic abbreviations.
+    - Verify the consistency of types in fields and union cases.
 3. For each type definition:
-    - Determine the union cases, fields, and abstract members ([§](type-definitions.md#abstract-members-and-interface-implementations)) of each new type
-definition.
-    - Check the union cases, fields, and abstract members themselves, as described in the
-corresponding sections of this chapter.
-4. For each member, add items that represent the members to the environment as a recursive
-group.
-5. Check the members, function, and value definitions in order and apply incremental
-generalization.
+    - Determine the union cases and fields of each new type definition.
+    - Check the union cases and fields as described in the corresponding sections of this chapter.
+4. For each member, add items that represent the members to the environment as a recursive group.
+5. Check the members, function, and value definitions in order and apply incremental generalization.
 
 In the context in which type definitions are checked, the type definition itself is in scope, as are all
 members and other accessible functionality of the type. This context enables recursive references to
-the accessible static content of a type. It also enables recursive references to the accessible
-properties of any object that has the same type as the type definition or a related type.
+the accessible static content and members of a type.
 
 In more detail, given an initial environment `env`, a type definition group is checked as described in
 the following paragraphs.
@@ -280,107 +218,53 @@ First, check the individual type definitions. For each type definition:
     - For each generic argument, if a `Measure` attribute is present, mark the generic argument as a
        measure parameter. The generic arguments are initially inference parameters, and
        additional constraints may be inferred for these parameters.
-    - For each type definition `T` , the subsequent steps use an environment `envT` that is produced
+    - For each type definition `T`, the subsequent steps use an environment `envT` that is produced
        by adding the type definitions themselves and the generic arguments for `T` to `env`.
 2. Determine the accessibility of the type definition.
-3. Determine and check the basic kind of the type definition, using _Type Kind Inference_ if necessary
-    ([§](type-definitions.md#type-kind-inference)).
+3. Determine and check the basic kind of the type definition ([§](type-definitions.md#type-kind-inference)).
 4. Mark the type definition as a measure type definition if a `Measure` attribute is present.
-
-5. If the type definition is generic, infer whether the type definition supports equality and/or
-comparison.
-
+5. If the type definition is generic, infer whether the type definition supports structural equality and/or comparison.
 6. Elaborate and add the explicit constraints for the generic parameters of the type definition, and
     then generalize the generic parameters. Inference of additional constraints is not permitted.
 7. If the type definition is a type abbreviation, elaborate and establish the type being abbreviated.
-8. Check and elaborate any base types and implemented interfaces.
-9. If the type definition is a type abbreviation, check that the type abbreviation is not cyclic.
-10. Check whether the type definition has a single, zero-argument constructor, and hence forms a
-    type that satisfies the default constructor constraint.
-11. Recheck the following to ensure that constraints are consist:
+8. If the type definition is a type abbreviation, check that the type abbreviation is not cyclic.
+9. Check whether the type definition supports zero-initialized default construction.
+10. Recheck the following to ensure that constraints are consistent:
     - The type being abbreviated, if any.
     - The explicit constraints for any generic parameters, if any.
-    - The types and constraints occurring in the base types and implemented interfaces, if any.
-12. Determine the union cases, fields, and abstract members, if any, of the type definition. Check
-    and elaborate the types that the union cases, fields, and abstract members include.
-13. Make additional checks as defined elsewhere in this chapter. For example, check that the
-    `AbstractClass` attribute does not appear on a union type.
-14. For each type definition that is a struct, class, or interface, check that the inheritance graph and
-    the struct-inclusion graph are not cyclic. This check ensures that a struct does not contain itself
-    and that a class or interface does not inherit from itself. This check includes the following steps:
+11. Determine the union cases and fields, if any, of the type definition. Check and elaborate the types that the union cases and fields include.
+12. For each type definition that is a struct (including `[<Struct>]` records and unions), check that the struct-inclusion graph is not cyclic. This check ensures that a value-layout struct does not contain itself by value without indirection:
 
     a) Create a graph with one node for each type definition.
 
-    b) Close the graph under edges.
-
-    - (T, base-type-definition)
-    - (T, interface-type-definition)
-    - (T 1 , T 2 ) where T 1 is a struct and T 2 is a type that would store a value of type T 1 <...> for
-        some instantiation. Here “X storing Y” means that X is Y or is a struct type with an
-        instance field that stores Y.
+    b) Close the graph under edges `(T1, T2)` where `T1` is a struct and `T2` is a type that stores a value of type `T1<...>` inline for some instantiation.
 
     c) Check for cycles.
 
-    The special case of a struct `S<typars>` storing a static field of type `S<typars>` is allowed.
-15. Collectively add the elaborated member items that represent the members for all new type
-    definitions to the environment as a recursive group ([§](type-definitions.md#members)), excluding interface implementation
-    members.
-
-16. If the type definition has a primary constructor, create a member item to represent the primary
-    constructor.
+    A struct `S<typars>` storing a static field of type `S<typars>` is allowed.
+13. Collectively add the elaborated member items that represent the members for all new type definitions to the environment as a recursive group ([§](type-definitions.md#members)).
+14. If a struct type definition has a primary constructor, create a member item to represent the primary constructor.
 
 After these steps are complete for each type definition, check the members. For each member:
 
-1. If the member is in a generic type, create a copy of the type parameters for the generic type and
-    add the copy to the environment for that member.
-2. If the member has explicit type parameters, elaborate these type parameters and any explicit
-    constraints.
-3. If the member is an override, default, or interface implementation member, apply dispatch-slot
-    inference.
-4. If the member has syntactic parameters, assign an initial type to the elaborated member item
-    based on the patterns that specify arguments for the members.
-5. If the member is an instance member, assign a type to the instance variable.
+1. If the member is in a generic type, create a copy of the type parameters for the generic type and add the copy to the environment for that member.
+2. If the member has explicit type parameters, elaborate these type parameters and any explicit constraints.
+3. If the member has syntactic parameters, assign an initial type to the elaborated member item based on the patterns that specify arguments for the members.
+4. If the member is an instance member, assign a type to the instance variable.
 
-Finally, check the function, value, and member definitions of each new type definition in order as a
-recursive group.
+Finally, check the function, value, and member definitions of each new type definition in order as a recursive group.
 
 ## Type Kind Inference
 
-A type that is specified in one of the following ways has an anonymous type kind:
+In Clef, every named type definition has an explicit syntactic kind:
 
-- By using `begin` and `end` on the right-hand side of the = token.
-- In lightweight syntax, with an implicit `begin`/`end`.
+- `{ ... }` defines a record type (or a value-layout struct record when annotated with `[<Struct>]`).
+- `| Case ...` defines a discriminated union (or a value-layout struct union when annotated with `[<Struct>]`).
+- `| Name = const` defines an enumeration type.
+- `struct ... end` or `[<Struct>]` with `val` fields / primary constructor defines a struct type.
+- `type Name = existing-type` defines a type abbreviation.
 
-F# infers the kind of an anonymous type by applying the following rules, in order:
-
-1. If the type has a `Class` attribute, `Interface` attribute, or `Struct` attribute, this attribute identifies
-    the kind of the type.
-2. If the type has any concrete elements, the type is a class. Concrete elements are primary
-    constructors, additional object constructors, function definitions, value definitions, non-abstract
-    members, and any `inherit` declarations that have arguments.
-3. Otherwise, the type is an interface type.
-
-For example:
-
-```fsharp
-// This is implicitly an interface
-type IName =
-    abstract Name : string
-
-// This is implicitly a class, because it has a constructor
-type ConstantName(n:string) =
-    member x.Name = n
-
-// This is implicitly a class, because it has a constructor
-type AbstractName(n:string) =
-    abstract Name : string
-    default x.Name = "<no-name>"
-```
-
-If a type is not an anonymous type, any use of the `Class` attribute, `Interface` attribute, or `Struct`
-attribute must match the `class`/`end`, `interface`/`end`, and `struct`/`end` tokens, if such tokens are
-present. These attributes cannot be used with other kinds of type definitions such as type
-abbreviations, record, union, or enum types.
+The `[<Struct>]` attribute may appear on explicit `struct`/`end` definitions, record definitions, and union definitions. It may not be applied to type abbreviations or enumeration types.
 
 ## Type Abbreviations
 
@@ -391,7 +275,7 @@ type PairOfInt = int * int
 ```
 
 Type abbreviations are expanded and erased during compilation and do not appear in the
-elaborated form of F# declarations, nor can they be referred to or accessed at runtime.
+elaborated form of Clef declarations, nor can they be referred to or accessed at runtime.
 
 The process of repeatedly eliminating type abbreviations in favor of their equivalent types must not
 result in an infinite type derivation. For example, the following are not valid type definitions:
@@ -400,42 +284,34 @@ result in an infinite type derivation. For example, the following are not valid 
 type X = option<X>
 
 type Identity<'T> = 'T
-and Y = Identity<Y>
+type Y = Identity<Y>
 ```
 
 The constraints on a type abbreviation must satisfy any constraints that the abbreviated type
 requires.
 
-For example, assuming the following declarations:
+For example, assuming the following declaration:
 
 ```fsharp
-type IA =
-    abstract AbstractMember : int -> int
-
-type IB =
-    abstract AbstractMember : int -> int
-
-type C<'T when 'T :> IB>() =
-    static member StaticMember(x : 'a) = x.AbstractMember(1)
+type Keyed<'T when 'T : equality> = { Key: 'T; Count: int }
 ```
 
 the following is permitted:
 
 ```fsharp
-type D<'T when 'T :> IB> = C<'T>
+type KeyedEntry<'T when 'T : equality> = Keyed<'T>
 ```
 
 whereas the following is not permitted:
 
 ```fsharp
-type E<'T> = C<'T> // invalid: missing constraint
- 
+type BadKeyed<'T> = Keyed<'T> // invalid: missing 'T : equality constraint
 ```
 
 Type abbreviations can define additional constraints, so the following is permitted:
 
 ```fsharp
-type F<'T when 'T :> IA and 'T :> IB> = C<'T>
+type OrderedKeyed<'T when 'T : comparison> = Keyed<'T>
 ```
 
 The right side of a type abbreviation must use all the declared type variables that appear on the left
@@ -446,19 +322,9 @@ For example, the following is not a valid type abbreviation.
 
 ```fsharp
 type Drop<'T,'U> = 'T * 'T // invalid: dropped type variable
- 
 ```
 
 > Note: This restriction simplifies the process of guaranteeing a stable and consistent compilation to generic native code.
-
-Flexible type constraints # _type_ may not be used on the right side of a type abbreviation, because
-they expand to a type variable that has not been named in the type arguments of the type
-abbreviation. For example, the following type is disallowed:
-
-```fsharp
-type BadType = #Exception -> int // disallowed
- 
-```
 
 Type abbreviations may be declared `internal` or `private`.
 
@@ -668,466 +534,6 @@ type Message =
 member x.Name = match x with Result(nm) -> nm | Request(_,nm) -> nm
 ```
 
-## Class Type Definitions
-
-A _class type definition_ encapsulates values that are constructed by using one or more object
-constructors. Class types have the form:
-
-```fsgrammar
-type type-name pat~opt as-defn~opt =
-    class
-        class-inherits-decl~opt
-        class-function-or-value-defns~opt
-        type-defn-elements
-    end
-```
-
-The `class`/`end` tokens can be omitted, in which case _Type Kind Inference_ ([§](type-definitions.md#type-kind-inference)) is used to determine
-the kind of the type.
-
-### Primary Constructors in Classes
-
-An _object constructor_ represents a way of initializing an object. Object constructors can create values
-of the type and can partially initialize an object from a subclass. A class can have an optional _primary
-constructor_ and zero or more _additional object constructors_.
-
-If a type definition has a pattern immediately after the `type-name` and any accessibility annotation,
-then it has a _primary constructor_. For example, the following type has a primary constructor:
-
-```fsharp
-type Vector2D(dx : float, dy : float) =
-    let length = sqrt(dx*x + dy*dy)
-    member v.Length = length
-    member v.DX = dx
-    member v.DY = dy
-```
-
-Class definitions that have a primary constructor may contain function and value definitions,
-including those that use `let rec`.
-
-The pattern for a primary constructor must have zero or more patterns of the following form:
-
-```fsgrammar
-( simple-pat , ..., simple-pat )
-```
-
-Each `simple-pat` has this form:
-
-```fsgrammar
-simple-pat :=
-    | ident
-    | simple-pat : type
-```
-
-Specifically, nested patterns may not be used in the primary constructor arguments. For example,
-the following is not permitted because the primary constructor arguments contain a nested tuple
-pattern:
-
-```fsharp
-type TwoVectors((px, py), (qx, qy)) =
-    member v.Length = sqrt((qx-px)*(qx-px) + (qy-py)*(qy-py))
-```
-
-Instead, one or more value definitions should be used to accomplish the same effect:
-
-```fsharp
-type TwoVectors(pv, qv) =
-    let (px, py) = pv
-    let (qx, qy) = qv
-    member v.Length = sqrt((qx-px)*(qx-px) + (qy-py)*(qy-py))
-```
-
-When a primary constructor is evaluated, the inheritance and function and value definitions are
-evaluated in order.
-
-#### Object References in Primary Constructors
-
-For types that have a primary constructor, the name of the object parameter can be bound and used
-in the non-static function, value, and member definitions of the type definition as follows:
-
-```fsharp
-type X(a:int) as x =
-    let mutable currentA = a
-    let mutable currentB = 0
-    do x.B <- x.A + 3
-    member self.GetResult()= currentA + currentB
-    member self.A with get() = currentA and set v = currentA <- v
-    member self.B with get() = currentB and set v = currentB <- v
-```
-
-During construction, no member on the type may be called before the last value or function
-definition in the type has completed; such a call results in an `InvalidOperationException`. For
-example, the following code raises this exception:
-
-```fsharp
-type C() as self =
-    let f = (fun (x:C) -> x.F())
-    let y = f self
-    do printfn "construct"
-    member this.F() = printfn "hi, y = %A" y
-
-let r = new C() // raises InvalidOperationException
- 
-```
-
-The exception is raised because an attempt may be made to access the value of the field `y` before
-initialization is complete.
-
-#### Inheritance Declarations in Primary Constructors
-
-An `inherit` declaration specifies that the type being defined is an extension of an existing type. Such
-declarations have the following form:
-
-```fsgrammar
-class-inherits-decl := inherit type expr~opt
-```
-
-For example:
-
-```fsharp
-type MyDerived(...) =
-    inherit MyBase(...)
-```
-
-If a class definition does not contain an `inherit` declaration, the class has no base type.
-
-> **Clef Note**: In Clef, there is no universal base type `obj`. Classes without an explicit `inherit` declaration are standalone types. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
-
-The `inherit` declaration for a type must have arguments if and only if the type has a primary
-constructor.
-
-Unlike [§](type-definitions.md#object-references-in-primary-constructors), members of a base type can be accessed during construction of the derived class.
-For example, the following code does not raise an exception:
-
-```fsharp
-type B() =
-    member this.G() = printfn "hello "
-
-type C() as self =
-    inherit B()
-    let f = (fun (x:C) -> x.G())
-    let y = f self
-    do printfn "construct"
-    member this.F() = printfn "hi, y = %A" y
-
-let r = new C() // does not raise InvalidOperationException
- 
-```
-
-#### Instance Function and Value Definitions in Primary Constructors
-
-Classes that have primary constructors may include function definitions, value definitions, and “do”
-statements. The following rules apply to these definitions:
-
-- Each definition may be marked `static` (see [§](type-definitions.md#static-function-and-value-definitions-in-primary-constructors)). If the definition is not marked `static`, it is
-    called an instance definition.
-
-- The functions and values defined by instance definitions are lexically scoped (and thus implicitly
-    private) to the object being defined.
-- Each value definition may optionally be marked `mutable`.
-- A group of function and value definitions may optionally be marked `rec`.
-- Function and value definitions are generalized.
-- Value definitions that declared in classes are represented in compiled code as follows:
-  - If a value definition is not mutable, and is not used in any function or member, then the
-       value is represented as a local value in the object constructor.
-  - If a value definition is mutable, or used in any function or member, then the value is
-       represented as an instance field in the corresponding native type.
-- Function definitions are represented in compiled code as private members of the corresponding
-    native type.
-    For example, consider this type:
-
-    ```fsharp
-       type C(x:int,y:int) =
-           let z = x + y
-           let f w = x + w
-           member this.Z = z
-           member this.Add(w) = f w
-    ```
-
-The input `y` is used only during construction, and no field is stored for it. Likewise the function `f`
-is represented as a member rather than a field that is a function value.
-
-A value definition is considered a function definition if its immediate right-hand-side is an
-anonymous function, as in this example:
-
-```fsharp
-let f = (fun w -> x + w)
-```
-
-Function and value definitions may have attributes as follows:
-
-- Value definitions represented as fields may have attributes that target fields.
-- Value definitions represented as locals may have attributes that target fields, but these
-    attributes will not be attached to any construct in the resulting compiled output.
-- Function definitions represented as methods may have attributes that target methods.
-
-For example:
-
-```fsharp
-type C(x:int) =
-    [<Obsolete>]
-    let unused = x
-    member __.P = 1
-```
-
-In this example, no field is generated for `unused`, and no corresponding compiled attribute is
-generated.
-
-#### Static Function and Value Definitions in Primary Constructors
-
-Classes that have primary constructors may have function definitions, value definitions, and “do”
-statements that are marked as static:
-
-- The values that are defined by static function and value definitions are lexically scoped (and thus
-    implicitly private) to the type being defined.
-- Each value definition may optionally be marked `mutable`.
-- A group of function and value definitions may optionally be marked `rec`.
-- Static function and value definitions are generalized.
-- Static function and value definitions are computed once per generic instantiation.
-- Static function and value definitions are elaborated to a _static initializer_ associated with each
-    generic instantiation of the generated class. Static initializers are executed on demand in the
-    same way as static initializers for implementation files [§](program-structure-and-execution.md#program-execution).
-- The compiled representation for static value definitions is as follows:
-  - If the value is not used in any function or member then the value is represented as a local
-       value in the static initializer of the type.
-  - If the value is used in any function or member, then the value is represented as a static field
-       of the compiled type.
-- The compiled representation for a static function definition is a private static member of the
-    corresponding compiled type.
-
-Static function and value definitions may have attributes as follows:
-
-- Static function and value definitions represented as fields may have attributes that target fields.
-- Static function and value definitions represented as methods may have attributes that target
-    methods.
-
-For example:
-
-```fsharp
-type C<'T>() =
-    static let mutable v = 2 + 2
-    static do v <- 3
-
-    member x.P = v
-    static member P2 = v+v
-
-printfn "check: %d = 3" (new C<int>()).P
-printfn "check: %d = 3" (new C<int>()).P
-printfn "check: %d = 3" (new C<string>()).P
-printfn "check: %d = 6" (C<int>.P2)
-printfn "check: %d = 6" (C<string>.P2)
-```
-
-In this example, the value `v` is represented as a static field in the compiled type for `C`. One instance of this
-field exists for each generic instantiation of `C`. The output of the program is
-
-```fsother
-check: 3 = 3
-check: 3 = 3
-check: 3 = 3
-check: 6 = 6
-check: 6 = 6
-```
-
-### Members in Classes
-
-Class types may declare members ([§](type-definitions.md#members)), overrides, and interface implementations. As with all
-types that have overrides and interface implementations, such class types are subject to _Dispatch
-Slot Checking_ ([§](inference-supplementary.md#dispatch-slot-checking)).
-
-### Additional Object Constructors in Classes
-
-Although the use of primary object constructors is generally preferable, additional object
-constructors may also be specified. Additional object constructors are required in two situations:
-
-- To define classes that have more than one constructor.
-- To specify explicit `val` fields without the `DefaultValue` attribute.
-
-For example, the following statement adds a second constructor to a class that has a primary
-constructor:
-
-```fsharp
-type PairOfIntegers(x:int,y:int) =
-    new (x) = PairOfIntegers(x,x)
-```
-
-The next example declares a class without a primary constructor:
-
-```fsharp
-type PairOfStrings =
-    val s1 : string
-    val s2 : string
-    new (s) = { s1 = s; s2 = s }
-    new (s1,s2) = { s1 = s1; s2 = s2 }
-```
-
-If a primary constructor is present, additional object constructors must call another object
-constructor in the same type, which may be another additional constructor or the primary
-constructor.
-
-If no primary constructor is present, additional constructors must initialize any `val` fields of the
-object that do not have the `DefaultValue` attribute. They must also specify a call to a base class
-constructor for any inherited class type. A call to a base class constructor is not required if there is no base class.
-
-The use of additional object constructors and `val` fields is required if a class has multiple object
-constructors that must each call different base class constructors. For example:
-
-```fsharp
-type BaseClass =
-    val s1 : string
-    new (s) = { s1 = s }
-    new () = { s 1 = "default" }
-
-type SubClass =
-    inherit BaseClass
-    val s2 : string
-    new (s1,s2) = { inherit BaseClass(s1); s2 = s2 }
-    new (s2) = { inherit BaseClass(); s2 = s2 }
-```
-
-To implement additional object constructors, F# uses a restricted subset of expressions that ensure
-that the code generated for the constructor is valid according to the rules of object construction. Note that precisely one `additional-constr-init-expr` occurs for each branch of a
-construction expression.
-
-For classes without a primary constructor, side effects can be performed after the initialization of
-the fields of the object by using the `additional-constr-expr then stmt` form. For example:
-
-```fsharp
-type PairOfIntegers(x:int,y:int) =
-    // This additional constructor has a side effect after initialization.
-    new(x) =
-        PairOfIntegers(x, x)
-        then
-            printfn "Initialized with only one integer"
-```
-
-The name of the object parameter can be bound within additional constructors. For example:
-
-```fsharp
-type X =
-    val a : (unit -> string)
-    val mutable b : string
-    new() as x = { a = (fun () -> x.b); b = "b" }
-```
-
-A warning is given if x occurs syntactically in or before the `additional-constr-init-expr` of the
-construction expression. If any member is called before the completion of execution of the
-`additional-constr-init-expr` within the `additional-constr-expr` then an `InvalidOperationException`
-is thrown.
-
-### Additional Fields in Classes
-
-Additional field declarations indicate that a value is stored in an object. They are generally used only
-for classes without a primary constructor, or for mutable fields that use default initialization, and
-typically occur only in generated code. For example:
-
-```fsharp
-type PairOfIntegers =
-    val x : int
-    val y : int
-    new(x, y) = {x = x; y = y}
-```
-
-The following shows an additional field declaration as a static field in an explicit class type:
-
-```fsharp
-type TypeWithADefaultMutableBooleanField =
-    [<DefaultValue>]
-    static val mutable ready : bool
-```
-
-At runtime, such a field is initially assigned the zero value for its type ([§](expressions.md#zero-values)). For example:
-
-```fsharp
-type MyClass(name:string) =
-    // Keep a global count. It is initially zero.
-    [<DefaultValue>]
-    static val mutable count : int
-
-    // Increment the count each time an object is created
-    do MyClass.count <- MyClass.count + 1
-
-    static member NumCreatedObjects = MyClass.count
-
-    member x.Name = name
-```
-
-A `val` specification in a type that has a primary constructor must be marked mutable and must have
-the `DefaultValue` attribute. For example:
-
-```fsharp
-type X() =
-    [<DefaultValue>]
-    val mutable x : int
-```
-
-The `DefaultValue` attribute takes a check parameter, which indicates whether to ensure that the `val`
-specification does not create unexpected `null` values. The default value for `check` is `true`. If this
-parameter is `true`, the type of the field must permit default initialization ([§](types-and-type-constraints.md#nullness)). For example, the
-following type is rejected:
-
-```fsharp
-type MyClass<'T>() =
-    [<DefaultValue>]
-    static val mutable uninitialized : 'T
-```
-
-The reason is that the type `'T` does not admit default initialization. However, in compiler-generated
-and hand-optimized code it is sometimes essential to be able to emit fields that are completely
-uninitialized. In this case, `DefaultValue(false)` can be used. For example:
-
-```fsharp
-type MyNullable<'T>() =
-    [<DefaultValue>]
-    static val mutable ready : bool
-
-    [<DefaultValue(false)>]
-    static val mutable uninitialized : 'T
-```
-
-## Interface Type Definitions
-
-An _interface type definition_ represents a contract that an object may implement. Such a type
-definition containsonly abstract members. For example:
-
-```fsharp
-type IPair<'T,'U> =
-    interface
-        abstract First: 'T
-        abstract Second: 'U
-    end
-
-type IThinker<'Thought> =
-    abstract Think: ('Thought -> unit) -> unit
-    abstract StopThinking: (unit -> unit)
-```
-
->Note: The `interface`/`end` tokens can be omitted when lightweight syntax is used, in
-which case Type Kind Inference ([§](type-definitions.md#type-kind-inference)) is used to determine the kind of the type. The
-presence of any non-abstract members or constructors means a type is not an interface
-type.
-<br>
-By convention, interface type names start with `I`, as in `IEvent`. However, this convention
-is not enforced by the language.
-
-Interface types may be arranged hierarchically by specifying inherit declarations. For example:
-
-```fsharp
-type IA =
-    abstract One: int -> int
-
-type IB =
-    abstract Two: int -> int
-type IC =
-    inherit IA
-    inherit IB
-    abstract Three: int -> int
-```
-
-Each `inherit` declaration must itself be an interface type. Circular references are not allowed among
-`inherit` declarations. F# uses the named types of the inherited interface types to determine
-whether references are circular.
-
 ## Struct Type Definitions
 
 A _struct type definition_ is a type definition whose instances are stored inline inside the stack frame or
@@ -1191,28 +597,18 @@ type MutableComplex =
     new (r, i) = { real = r; imaginary = i }
 ```
 
-Struct types may declare members, overrides, and interface implementations. As for all types that
-declare overrides and interface implementations, struct types are subject to _Dispatch Slot Checking_
-([§](inference-supplementary.md#dispatch-slot-checking)).
+Struct types may declare instance and static members. Structs may not have `inherit` declarations.
 
-Structs may not have `inherit` declarations.
-
-Structs may not have “let” or “do” statements unless they are static. For example, the following is
+Structs may not have instance `let` or `do` statements. For example, the following is
 not valid:
 
 ```fsharp
 [<Struct>]
-type BadStruct1 (def : int) =
-    do Console.WriteLine("Structs cannot use 'do'!")
+type BadStruct1(def : int) =
+    do () // invalid: structs cannot use instance 'do'
 ```
 
-Structs may have static "let" or "do" statements. For example, the following is valid:
-
-```fsharp
-[<Struct>]
-type GoodStruct1 (def : int) =
-    static do Console.WriteLine("Structs can use 'static do'")
-```
+Structs may have static `let` or `do` bindings.
 
 A struct type must be valid according to the native compilation rules for structs; in particular, recursively
 constructed structs are not permitted. For example, the following type definition is not permitted,
@@ -1324,66 +720,6 @@ let unknownColor : Color = enum<Color>(7)
 
 This statement adds the value named `unknownColor`, equal to the constant `7`, to the `Color`
 enumeration.
-
-## Delegate Type Definitions
-
-Occasionally the need arises to represent a type that compiles as a delegate type. A _delegate
-type definition_ has as its values functions that are represented as delegate values. A delegate
-type definition is declared by using the `delegate` keyword with a member signature. For example:
-
-```fsharp
-type Handler<'T, 'Sender> = delegate of 'Sender * 'T -> unit
-```
-
-> **Clef Note**: In Clef, delegates are compiled to function pointer types. The sender parameter uses a specific type rather than `obj`. Platform operations use CCS (Clef Compiler Service) intrinsics rather than P/Invoke attributes. See [Platform Bindings](platform-bindings.md).
-
-## Exception Definitions
-
-An _exception definition_ defines a new way of constructing values of type `exn`. Exception definitions have the form:
-
-```fsgrammar
-exception ident of type1 * ... * typen
-```
-
-An exception definition has the following effect:
-
-- The identifier `ident` can be used to generate values of type `exn`.
-- The identifier `ident` can be used to pattern match on values of type `exn`.
-- The definition generates a type with name `ident` that derives from `exn`.
-
-For example:
-
-```fsharp
-exception Error of int * string
-raise (Error (3, "well that didn't work did it"))
-
-try
-    raise (Error (3, "well that didn't work did it"))
-with
-    | Error(sev, msg) -> printfn "severity = %d, message = %s" sev msg
-```
-
-The type that corresponds to the exception definition can be used as a type in F# code. For example:
-
-```fsharp
-let exn = Error (3, "well that didn't work did it")
-let checkException() =
-    if (exn :? Error) then printfn "It is of type Error"
-    if (exn.GetType() = typeof<Error>) then printfn "Yes, it really is of type Error"
-```
-
-Exception abbreviations may abbreviate existing exception constructors. For example:
-
-```fsharp
-exception ThatWentBadlyWrong of string * int
-exception ThatWentWrongBadly = ThatWentBadlyWrong
-
-let checkForBadDay() =
-    if Time.today().dayOfWeek = DayOfWeek.Monday then
-        raise (ThatWentWrongBadly("yes indeed",123))
-```
-
-Exception values may also be generated by defining and using classes that extend `exn`.
 
 ## Type Extensions
 
@@ -1941,7 +1277,7 @@ The resolution of calls that use optional arguments is specified in _Method Appl
 
 Optional arguments may not be used in member constraints.
 
-Marking an argument as optional is equivalent to adding the `FSharp.Core.OptionalArgument`
+Marking an argument as optional is equivalent to adding the `OptionalArgument`
 attribute ([§](special-attributes-and-types.md#custom-attributes-recognized-by-f)) to a required argument. This attribute is added implicitly for optional arguments.
 Adding the `[<OptionalArgument>]` attribute to a parameter of type `'a option` in a virtual method
 signature is equivalent to using the `(?x:'a)` syntax in a method definition. If the attribute is applied
@@ -1995,38 +1331,8 @@ It is possible to use these attributes in the following ways, though it is not s
 
 ### Type-directed Conversions at Member Invocations
 
-As described in _Method Application Resolution_ (see [§](inference-application-resolution.md#method-application-resolution)), three type-directed conversions are
+As described in _Method Application Resolution_ (see [§](inference-application-resolution.md#method-application-resolution)), two type-directed conversions are
 applied at method invocations.
-
-#### Conversion to Delegates
-
-The first type-directed conversion converts anonymous function expressions and other function-
-valued arguments to delegate types. Given:
-
-- A formal parameter of delegate type `D`
-- An actual argument `farg` of known type `ty1 -> ... -> tyn -> rty`
-- Precisely `n` arguments to the `Invoke` method of delegate type `D`
-
-Then:
-
-- The parameter is interpreted as if it were written:
-
-    ```fsgrammar
-    new D (fun arg1 ... argn -> farg arg1 ... argn)
-    ```
-
-If the type of the formal parameter is a variable type, then F# uses the known inferred type of the
-argument including instantiations to determine whether a formal parameter has delegate type. For
-example, if an explicit type instantiation is given that instantiates a generic type parameter to a
-delegate type, the following conversion can apply:
-
-```fsharp
-type GenericClass<'T>() =
-    static member M(arg: 'T) = ()
-
-GenericClass<Action>.M(fun () -> ()) // allowed
- 
-```
 
 #### Conversion to Reference Cells
 
@@ -2123,296 +1429,6 @@ A member in a record type may not have the same name as a record field in that t
 A member may not have the same name and signature as another method in the type. This check
 ignores return types except for members that are named `op_Implicit` or `op_Explicit`.
 
-## Abstract Members and Interface Implementations
-
-Abstract member definitions and interface declarations in a type definition represent promises that
-an object will provide an implementation for a corresponding contract.
-
-### Abstract Members
-
-An _abstract member definition_ in a type definition represents a promise that an object will provide
-an implementation for a dispatch slot. For example:
-
-```fsharp
-type IX =
-    abstract M : int -> int
-```
-
-The abstract member `M` indicates that an object of type `IX` will implement a displatch slot for a
-member that returns an `int`.
-
-A class definition may contain abstract member definitions, but the definition must be labeled with
-the `AbstractClass` attribute:
-
-```fsharp
-[<AbstractClass>]
-type X() =
-    abstract M : int -> int
-```
-
-An abstract member definition has the form
-
-```fsgrammar
-abstract access~opt member-sig
-```
-
-where a member signature has one of the following forms
-
-```fsgrammar
-ident typar-defns~opt : curried-sig
-ident typar-defns~opt : curried-sig with get
-ident typar-defns~opt : curried-sig with set
-ident typar-defns~opt : curried-sig with get, set
-ident typar-defns~opt : curried-sig with set, get
-```
-
-and the curried signature has the form
-
-```fsgrammar
-args-spec1 -> ... -> args-specn -> type
-```
-
-If `n` ≥ 2, then `args-spec2 ... args-specn` must all be patterns without attribute or optional argument
-specifications.
-
-If `get` or `set` is specified, the abstract member is a _property member_. If both `get` and `set` are
-specified, the abstract member is equivalent to two abstract members, one with `get` and one with
-`set`.
-
-### Members that Implement Abstract Members
-
-An _implementation member_ has the form:
-
-```fsgrammar
-override ident. ident pat 1 ... patn = expr
-default ident. ident pat 1 ... patn = expr
-```
-
-Implementation members implement dispatch slots. For example:
-
-```fsharp
-[<AbstractClass>]
-type BaseClass() =
-    abstract AbstractMethod : int -> int
-
-type SubClass(x: int) =
-    inherit BaseClass()
-    override this.AbstractMethod n = n + x
-
-let v1 = BaseClass() // not allowed: BaseClass is abstract
-let v2 = (SubClass(7) :> BaseClass)
-
-v2.AbstractMethod 6 // evaluates to 13
- 
-```
-
-In this example, `BaseClass()` declares the abstract slot `AbstractMethod` and the `SubClass` type
-supplies an implementation member `this.AbstractMethod`, which takes an argument `n` and returns
-the sum of `n` and the argument that was passed in the instantiation of `SubClass`. The `v2` object
-instantiates `SubClass` with the value `7`, so `v2.AbstractMethod 6` evaluates to `13`.
-
-The combination of an abstract slot declaration and a default implementation of that slot create the
-F# equivalent of a “virtual” method in some other languages, that is, an abstract member that is
-guaranteed to have an implementation. For example:
-
-```fsharp
-type BaseClass() =
-    abstract AbstractMethodWithDefaultImplementation : int -> int
-    default this.AbstractMethodWithDefaultImplementation n = n
-
-type SubClass1(x: int) =
-    inherit BaseClass()
-    override this.AbstractMethodWithDefaultImplementation n = n + x
-
-type SubClass2() =
-    inherit BaseClass()
-
-let v1 = BaseClass() // allowed -- BaseClass contains a default implementation
-let v2 = (SubClass1(7) :> BaseClass)
-let v3 = (SubClass2() :> BaseClass)
-
-v1.AbstractMethodWithDefaultImplementation 6 // evaluates to 6
-v2.AbstractMethodWithDefaultImplementation 6 // evaluates to 13
-v3.AbstractMethodWithDefaultImplementation 6 // evaluates to 6
- 
-```
-
-Here, the `BaseClass` type contains a default implementation, so F# allows the instantiation of `v1`. The
-instantiation of `v2` is the same as in the previous example. The instantiation of `v3` is similar to that of
-`v1`, because `SubClass2` inherits directly from `BaseClass` and does not override the `default` method.
-
-> Note: The keywords `override` and `default` are synonyms. However, it is recommended
-that `default` be used only when the implementation is in the same class as the
-corresponding abstract definition; `override` should be used in other cases. This records
-the intended role of the member implementation.
-
-Implementations may override methods from base classes:
-
-```fsharp
-[<AbstractClass>]
-type BaseClass() =
-    abstract member Format : unit -> string
-    default this.Format() = "BaseClass"
-
-type SubClass(x: int) =
-    inherit BaseClass()
-    override this.Format() = "SubClass with " + string x
-```
-
-In this example, `BaseClass` defines an abstract `Format` method with a default implementation. The `SubClass` inherits from `BaseClass` and overrides the `Format` method.
-
-> **Clef Note**: In Clef, there is no universal `obj` base type with `ToString`, `Equals`, or `GetHashCode` methods. Types that need string representation, equality, or hashing implement the appropriate interfaces or members explicitly.
-
-Implementations may include abstract property members:
-
-```fsharp
-[<AbstractClass>]
-type BaseClass() =
-    let mutable data1 = 0
-    let mutable data2 = 0
-    abstract AbstractProperty : int
-    abstract AbstractSettableProperty : int with get, set
-
-    abstract AbstractPropertyWithDefaultImplementation : int
-    default this.AbstractPropertyWithDefaultImplementation = 3
-
-    abstract AbstractSettablePropertyWithDefaultImplementation : int with get, set
-    default this.AbstractSettablePropertyWithDefaultImplementation
-        with get() = data2
-        and set v = data2 <- v
-
-type SubClass(x: int) =
-    inherit BaseClass()
-    let mutable data1b = 0
-    let mutable data2b = 0
-    override this.AbstractProperty = 3 + x
-    override this.AbstractSettableProperty
-        with get() = data1b + x
-        and set v = data1b <- v - x
-    override this.AbstractPropertyWithDefaultImplementation = 6 + x
-    override this.AbstractSettablePropertyWithDefaultImplementation
-        with get() = data2b + x
-        and set v = data2b <- v - x
-```
-
-The same rules apply to both property members and method members. In the preceding example,
-`BaseClass` includes abstract properties named `AbstractProperty`, `AbstractSettableProperty`,
-`AbstractPropertyWithDefaultImplementation`, and
-`AbstractSettablePropertyWithDefaultImplementation` and provides default implementations for the
-latter two. `SubClass` provides implementations for `AbstractProperty` and `AbstractSettableProperty`,
-and overrides the default implementations for `AbstractPropertyWithDefaultImplementation` and
-`AbstractSettablePropertyWithDefaultImplementation`.
-
-Implementation members may also implement events ([§](type-definitions.md#members-represented-as-events)). For example:
-
-```fsharp
-type ChannelChangedHandler<'Sender> = delegate of 'Sender * int -> unit
-
-[<AbstractClass>]
-type BaseClass() =
-    abstract ChannelChanged : IEvent<ChannelChangedHandler<BaseClass>, int>
-
-type SubClass() =
-    inherit BaseClass()
-    let mutable channel = 7
-    let channelChanged = new Event<ChannelChangedHandler<SubClass>, int>()
-
-    override self.ChannelChanged = channelChanged.Publish
-    member self.Channel
-        with get () = channel
-        and set v = channel <- v; channelChanged.Trigger(self, channel)
-```
-
-`BaseClass` includes an abstract event member `ChannelChanged`. `SubClass` provides an implementation of the abstract member.
-
-### Interface Implementations
-
-An _interface implementation_ specifies how objects of a given type support a particular interface. An
-interface in a type definition indicates that objects of the defined type support the interface. For
-example:
-
-```fsharp
-type IIncrement =
-    abstract M : int -> int
-
-type IDecrement =
-    abstract M : int -> int
-
-type C() =
-    interface IIncrement with
-        member x.M(n) = n + 1
-    interface IDecrement with
-        member x.M(n) = n - 1
-```
-
-The first two definitions in the example are implementations of the interfaces `IIncrement` and
-`IDecrement`. In the last definition,the type `C` supports these two interfaces.
-
-No type may implement multiple different instantiations of a generic interface, either directly or
-through inheritance. For example, the following is not permitted:
-
-```fsharp
-// This type definition is not permitted because it implements two instantiations
-// of the same generic interface
-type ClassThatTriesToImplemenTwoInstantiations() =
-    interface IComparable<int> with
-        member x.CompareTo(n : int) = 0
-    interface IComparable<string> with
-        member x.CompareTo(n : string) = 1
-```
-
-Each member of an interface implementation is checked as follows:
-
-- The member must be an instance member definition.
-- _Dispatch Slot Inference_ ([§](inference-supplementary.md#dispatch-slot-inference)) is applied.
-- The member is checked under the assumption that the “this” variable has the enclosing type.
-
-In the following example, the value `x` has type `C`.
-
-```fsharp
-type C() =
-    interface IIncrement with
-        member x.M(n) = n + 1
-    interface IDecrement with
-        member x.M(n) = n - 1
-```
-
-All interface implementations are made explicit. In its first implementation, every interface must be
-completely implemented, even in an abstract class. However, interface implementations may be
-inherited from a base class. In particular, if a class `C` implements interface `I`, and a base class of `C`
-implements interface `I`, then `C` is not required to implement all the methods of `I`; it can implement
-all, some, or none of the methods instead. For example:
-
-```fsharp
-type I1 =
-    abstract V1 : string
-    abstract V2 : string
-
-type I2 =
-    inherit I1
-    abstract V3 : string
-
-type C1() =
-    interface I1 with
-        member this.V1 = "C1"
-        member this.V2 = "C2"
-// This is OK
-type C2() =
-    inherit C1()
-
-// This is also OK; C3 implements I2 but not I1.
-type C3() =
-    inherit C1()
-    interface I2 with
-        member this.V3 = "C3"
-
-// This is also OK; C4 implements one method in I1.
-type C4() =
-    inherit C1()
-    interface I1 with
-        member this.V2 = "C2b"
-```
-
 ## Equality, Hashing, and Comparison
 
 Functional programming in F# frequently involves the use of structural equality, structural hashing,
@@ -2463,57 +1479,32 @@ R (1, 2) > R (1, 0)
 ```
 
 To facilitate this, by default, record, union, and struct type definitions, called _structural types_,
-implicitly include compiler-generated declarations for structural equality, hashing, and comparison.
-These implicit declarations consist of the following for structural equality and hashing:
+implicitly receive compiler-generated structural equality, hashing, and comparison witnesses resolved
+statically at compile time.
 
-```fsharp
-override x.GetHashCode() = ...
-override x.Equals(y: 'T) = ...  // where 'T is the type being defined
-interface IStructuralEquatable with
-    member x.Equals(y: 'T, comparer: IEqualityComparer) = ...
-    member x.GetHashCode(comparer: IEqualityComparer) = ...
-```
-
-The following declarations enable structural comparison:
-
-```fsharp
-interface IComparable with
-    member x.CompareTo(y: 'T) = ...  // where 'T is the type being defined
-interface IStructuralComparable with
-    member x.CompareTo(y: 'T, comparer: IComparer) = ...
-```
-
-> **Clef Note**: In Clef, equality and comparison methods use the specific type rather than `obj`. The compiler generates type-safe implementations resolved at compile time through SRTP constraints.
-
-For exception types, implicit declarations for structural equality and hashings are generated, but
-declarations for structural comparison are not generated. Implicit declarations are never generated
-for interface, delegate, class, or enum types. Enum types implicitly derive support for equality,
-hashing, and comparison through their underlying representation as integers.
+Enum types implicitly derive support for equality, hashing, and comparison through their underlying
+integral representation.
 
 ### Equality Attributes
 
 Several attributes affect the equality behavior of types:
 
-```fsharp
-FSharp.Core.NoEquality
-FSharp.Core.ReferenceEquality
-FSharp.Core.StructuralEquality
-FSharp.Core.CustomEquality
-```
+- `NoEquality`
+- `StructuralEquality`
+- `CustomEquality`
 
 The following table lists the effects of each attribute on a type:
 
 | Attribute | Effect |
 | --- | --- |
-| `NoEquality` | ▪ No equality or hashing is generated for the type.<br>▪ The type does not satisfy the `ty : equality` constraint. |
-| `ReferenceEquality` | ▪ No equality or hashing is generated for the type.<br> ▪ Pointer-based identity comparison is used. |
+| `NoEquality` | ▪ No structural equality or hashing is generated for the type.<br>▪ The type does not satisfy the `'T : equality` constraint. |
 | `StructuralEquality` | ▪ The type must be a structural type.<br>▪ All structural field types `ty` must satisfy `ty : equality`. |
-| `CustomEquality` | ▪ The type must have an explicit implementation of `override Equals(y: 'T)` where `'T` is the type. |
-| None |▪ For a non-structural type, the default is `ReferenceEquality`.<br>▪ For a structural type:<br>The default is `NoEquality` if any structural field type `F` fails `F : equality`.<br>The default is `StructuralEquality` if all structural field types `F` satisfy `F : equality`. |
+| `CustomEquality` | ▪ The type supplies explicit statically resolved equality (`Equals : 'T -> bool`) and hashing (`GetHashCode : unit -> int`) members. |
+| None | ▪ For a structural type, the default is `NoEquality` if any structural field type `F` fails `F : equality`, and `StructuralEquality` if all structural field types `F` satisfy `F : equality`. |
 
-Equality inference also determines the _constraint dependencies_ of a generic structural type. That is:
+Equality inference also determines the _constraint dependencies_ of a generic structural type:
 
-- If a structural type has a generic parameter `'T` and `T : equality` is necessary to make the type
+- If a structural type has a generic parameter `'T` and `'T : equality` is necessary to make the type
     default to `StructuralEquality`, then the `EqualityConditionalOn` constraint dependency is
     inferred for `'T`.
 
@@ -2521,24 +1512,22 @@ Equality inference also determines the _constraint dependencies_ of a generic st
 
 The comparison behavior of types can be affected by the following attributes:
 
-```fsharp
-FSharp.Core.NoComparison
-FSharp.Core.StructuralComparison
-FSharp.Core.CustomComparison
-```
+- `NoComparison`
+- `StructuralComparison`
+- `CustomComparison`
 
-The following table lists the effects of each attribute on a type.
+The following table lists the effects of each attribute on a type:
 
 | Attribute | Effect |
 | --- | --- |
-| `NoComparison` | ▪ No comparisons are generated for the type.<br>▪ The type does not satisfy the `ty : comparison` constraint. |
-| `StructuralComparison` | ▪ The type must be a structural type other than an exception type.<br>▪ All structural field types `ty` must satisfy `ty : comparison`.<br>▪ An exception type may not have the `StructuralComparison` attribute. |
-| `CustomComparison` | ▪ The type must have an explicit implementation of one or both of the following:<br>`interface IComparable`<br>`interface IStructuralComparable`<br>▪ A structural type that has an explicit implementation of one or both of these contracts must specify the `CustomComparison` attribute. |
-| None | ▪ For a non-structural or exception type, the default is `NoComparison`.<br>▪ For any other structural type:<br>The default is `NoComparison` if any structural field type `F` fails `F : comparison`.<br>The default is `StructuralComparison` if all structural field types `F` satisfy `F : comparison`. |
+| `NoComparison` | ▪ No structural comparison is generated for the type.<br>▪ The type does not satisfy the `'T : comparison` constraint. |
+| `StructuralComparison` | ▪ The type must be a structural type.<br>▪ All structural field types `ty` must satisfy `ty : comparison`. |
+| `CustomComparison` | ▪ The type supplies an explicit statically resolved `CompareTo : 'T -> int` member. |
+| None | ▪ For a structural type, the default is `NoComparison` if any structural field type `F` fails `F : comparison`, and `StructuralComparison` if all structural field types `F` satisfy `F : comparison`. |
 
-This check also determines the _constraint dependencies_ of a generic structural type. That is:
+This check also determines the _constraint dependencies_ of a generic structural type:
 
-- If a structural type has a generic parameter `'T` and `T` : comparison is necessary to make the type
+- If a structural type has a generic parameter `'T` and `'T : comparison` is necessary to make the type
     default to `StructuralComparison`, then the `ComparisonConditionalOn` constraint dependency is
     inferred for `'T`.
 
@@ -2549,181 +1538,45 @@ For example:
 type X = X of (int -> int)
 ```
 
-results in the following message:
+results in a compile-time error because the component type `int -> int` does not satisfy the `equality` constraint.
 
-```fsother
-The struct, record or union type 'X' has the 'StructuralEquality' attribute
-but the component type '(int -> int)' does not satisfy the 'equality' constraint
-```
-
-For example, given
-
-```fsharp
-type R1 =
-    { myData : int }
-    static member Create() = { myData = 0 }
-
-[<ReferenceEquality>]
-type R2 =
-    { mutable myState : int }
-    static member Fresh() = { myState = 0 }
-
-[<StructuralEquality; NoComparison >]
-type R3 =
-    { someField : int }
-    static member Make() = { someField = 42 }
-```
-
-then the following expressions all evaluate to `true`:
-
-```fsharp
-R1.Create() = R1.Create()
-not (R2.Fresh() = R2.Fresh())
-R3.Make() = R3.Make()
-```
-
-Combinations of `equality` and `comparion` attributes are restricted. If any of the following attributes
-are present, they may be used only in the following combinations:
+Combinations of equality and comparison attributes are restricted to:
 
 - No attributes
 - `[<NoComparison>]` on any type
 - `[<NoEquality; NoComparison>]` on any type
 - `[<CustomEquality; NoComparison>]` on a structural type
-- `[<ReferenceEquality>]` on a non-struct structural type
-- `[<ReferenceEquality; NoComparison>]` on a non-struct structural type
 - `[<StructuralEquality; NoComparison>]` on a structural type
 - `[<CustomEquality; CustomComparison>]` on a structural type
 - `[<StructuralEquality; CustomComparison>]` on a structural type
 - `[<StructuralEquality; StructuralComparison>]` on a structural type
 
-### Behavior of the Generated Equals Implementation
+### Behavior of Generated Structural Equality
 
-For a type definition `T`, the behavior of the generated `override x.Equals(y: T) = ...`
-implementation is as follows.
+For a structural type `T`, compiler-generated structural equality between values `x : T` and `y : T` is statically monomorphized as follows:
 
-1. If the interface `IComparable` has an explicit implementation, then just call
-    `IComparable.CompareTo`:
-
-    ```fsharp
-    override x.Equals(y: T) =
-        ((x :> IComparable).CompareTo(y) = 0)
-    ```
-
+1. If `T` supplies a custom `CompareTo` witness without custom equality, equality tests `CompareTo(x, y) = 0`.
 2. Otherwise:
-    - If `T` is a struct or record type, invoke `FSharp.Core.Operators.(=)` on each corresponding pair
-       of fields of `x` and `y` in declaration order. This method stops at the first `false` result and
-       returns `false`.
-    - If `T` is a union type, invoke `FSharp.Core.Operators.(=)` first on the index of the union cases
-       for the two values, then on each corresponding field pair of `x` and `y` for the data carried by
-       the union case. This method stops at the first `false` result and returns `false`.
-    - If `T` is an exception type, invoke `FSharp.Core.Operators.(=)` on the index of the tags for the
-       two values, then on each corresponding field pair for the data carried by the exception. This
-       method stops at the first `false` result and returns `false`.
+    - If `T` is a struct or record type, compare each corresponding pair of fields of `x` and `y` in declaration order using statically resolved `(=)`, short-circuiting on the first `false` result.
+    - If `T` is a union type, compare the union case tags of `x` and `y` first, then compare each corresponding payload field pair for the active case in declaration order, short-circuiting on the first `false` result.
 
-> **Clef Note**: In Clef, `Equals` takes a typed parameter `y: T` rather than `y: obj`. There is no runtime type conversion or null reference check since the type system enforces correctness at compile time.
+### Behavior of Generated Structural Comparison
 
-### Behavior of the Generated CompareTo Implementations
+For a structural type `T`, compiler-generated structural comparison between values `x : T` and `y : T` is statically monomorphized as follows:
 
-For a type `T`, the behavior of the generated `IComparable.CompareTo` implementation is as
-follows:
+- If `T` is a struct or record type, compare each corresponding pair of fields of `x` and `y` in declaration order using statically resolved `compare`, returning the first non-zero result (or `0` if all fields compare equal).
+- If `T` is a union type, compare the union case tags of `x` and `y` first (ordered by declaration index), then compare each corresponding payload field pair for the active case in declaration order, returning the first non-zero result.
 
-- If `T` is a struct or record type, invoke `FSharp.Core.Operators.compare` on each corresponding pair
-    of fields of `x` and `y` in declaration order, and return the first non-zero result.
-- If `T` is a union type, invoke `FSharp.Core.Operators.compare` first on the index of the union cases
-    for the two values, and then on each corresponding field pair of `x` and `y` for the data carried by
-    the union case. Return the first non-zero result.
+### Behavior of Generated Structural Hashing
 
-The implementation can be written:
-
-```fsharp
-interface IComparable with
-    member x.CompareTo(y: T) = ...
-```
-
-> **Clef Note**: In Clef, `CompareTo` takes a typed parameter `y: T` rather than `y: obj`. There is no runtime type conversion since the type system enforces type safety at compile time.
-
-### Behavior of the Generated GetHashCode Implementations
-
-For a type `T`, the generated `GetHashCode()` override implements a combination hash
-of the structural elements of a structural type.
+For a structural type `T`, compiler-generated structural hashing deterministically combines the hashes of the active tag (for union types) and constituent fields in declaration order, using statically resolved `hash` for each field type.
 
 ### Behavior of Hash, =, and Compare
 
-The generated equality, hashing, and comparison declarations that are described in sections [§](type-definitions.md#behavior-of-the-generated-objectequals-implementation),
-[§](type-definitions.md#behavior-of-the-generated-compareto-implementations), and [§](type-definitions.md#behavior-of-the-generated-gethashcode-implementations) use the `hash`, `=` and `compare` functions from the F# library. The behavior of these
-library functions is defined by the pseudocode later in this section. This code ensures:
+Generic `(=)`, `compare`, and `hash` are statically resolved per concrete type during monomorphization:
 
-- Ordinal comparison for strings
-- Structural comparison for arrays
-- Natural ordering for native integers (which do not support `IComparable`)
-
-#### Pseudocode for FSharp.Core.Operators.compare
-
-> Note: In practice, fast (but semantically equivalent) code is emitted for direct calls to
-(=), compare, and hash for all base types, and faster paths are used for comparing most
-arrays.
-
-```fsharp
-open System
-
-/// Pseudo code for code implementation of generic comparison.
-let rec compare x y =
-    let xobj = box x
-    let yobj = box y
-    match xobj, yobj with
-    | null, null -> 0
-    | null, _ -> - 1
-    | _, null -> 1
-
-    // Use Ordinal comparison for strings
-    | (:? string as x),(:? string as y) ->
-        String.CompareOrdinal(x, y)
-
-    // Special types not supporting IComparable
-    | (:? Array as arr1), (:? Array as arr2) ->
-        ... compare the arrays by rank, lengths and elements ...
-    | (:? nativeint as x),(:? nativeint as y) ->
-        ... compare the native integers x and y....
-    | (:? unativeint as x),(:? unativeint as y) ->
-        ... compare the unsigned integers x and y....
-
-    // Check for IComparable
-    | (:? IComparable as x),_ -> x.CompareTo(yobj)
-    | _,(:? IComparable as yc) -> -(sign(yc.CompareTo(xobj)))
-
-    // Otherwise raise a runtime error
-    | _ -> raise (new ArgumentException(...))
-```
-
-#### Pseudo code for FSharp.Core.Operators.(=)
-
-> Note: In practice, fast (but semantically equivalent) code is emitted for direct calls to
-(=), compare, and hash for all base types, and faster paths are used for comparing most
-arrays
-
-```fsharp
-open System
-/// Pseudo code for core implementation of generic equality.
-let rec (=) x y =
-    let xobj = box x
-    let yobj = box y
-    match xobj,yobj with
-    | null,null -> true
-    | null,_ -> false
-    | _,null -> false
-
-    // Special types not supporting IComparable
-    | (:? Array as arr1), (:? Array as arr2) ->
-        ... compare the arrays by rank, lengths and elements ...
-
-    // Ensure NaN semantics on recursive calls
-    | (:? float as f1), (:? float as f2) ->
-        ... IEEE equality on f1 and f2...
-    | (:? float32 as f1), (:? float32 as f2) ->
-        ... IEEE equality on f1 and f2...
-
-    // Otherwise use Object.Equals. This is reference equality
-    // for reference types unless an override is provided (implicitly
-    // or explicitly).
-    | _ -> xobj.Equals(yobj)
-```
+- Ordinal UTF-8 byte comparison for `string` values.
+- Lexicographic element-wise structural equality and comparison for arrays, tuples, lists, and options.
+- IEEE 754 floating-point equality and total comparison semantics for floating-point primitives.
+- Natural signed or unsigned ordering for integral primitives and enumerations.
+- No runtime boxing, dynamic type tests, or runtime exception throws: types that do not satisfy `'T : equality` or `'T : comparison` are rejected at compile time.

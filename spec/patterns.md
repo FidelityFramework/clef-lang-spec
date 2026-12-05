@@ -125,19 +125,13 @@ If `long-ident` is a single identifier that does not begin with an uppercase cha
 as a _variable pattern_. During checking, the variable is assigned the same value and type as the
 pattern input.
 
-If `long-ident` is more than one-character long or begins with an uppercase character (that is, if
-`System.Char.IsUpperInvariant` is `true` and `System.Char.IsLowerInvariant` is `false` on the first
-character), it is resolved by using _Name Resolution in Patterns_ ([§](inference-name-resolution.md#name-resolution-in-patterns)). This algorithm produces one
-of the following:
+If `long-ident` is more than one character long or begins with an uppercase Unicode character (Unicode category `Lu`), it is resolved by using _Name Resolution in Patterns_ ([§](inference-name-resolution.md#name-resolution-in-patterns)). This algorithm produces one of the following:
 
 - A union case
-- An exception label
 - An active pattern case name
 - A literal value
 
-Otherwise, `long-ident` must be a single uppercase identifier `ident`. In this case, `pat` is a variable
-pattern. An F# implementation may optionally generate a warning if the identifier is uppercase. Such
-a warning is recommended if the length of the identifier is greater than two.
+Otherwise, `long-ident` must be a single uppercase identifier `ident`. In this case, `pat` is a variable pattern. A conforming implementation MAY emit a warning if a variable pattern identifier is uppercase.
 
 After name resolution, the subsequent treatment of the named pattern is described in the following
 sections.
@@ -222,23 +216,22 @@ type.
 - `(| CaseName |_|) inp`
 
   Partial. The function accepts one argument (the value being matched) and must return a value
-of type `FSharp.Core.option<_>`
+  of type `option<_>`.
 
 - `(| CaseName1 | ...| CaseNamen |) inp`
 
   Multi-case. The function accepts one argument (the value being matched), and must return a
-value of type `FSharp.Core.Choice<_,...,_>` based on the number of case names. In F#, the
-limitation n ≤ 7 applies.
+  value of type `Choice<_,...,_>` based on the number of case names (up to `n <= 7`).
 
 - `(| CaseName |) arg1 ... argn inp`
 
   Single case with parameters. The function accepts `n+1` arguments, where the last argument (`inp`)
-is the value to match, and can return any type.
+  is the value to match, and can return any type.
 
 - `(| CaseName |_|) arg1 ... argn inp`
 
-  Partial with parameters. The function accepts n +1 arguments, where the last argument (`inp`) is
-the value to match, and must return a value of type `FSharp.Core.option<_>`.
+  Partial with parameters. The function accepts `n+1` arguments, where the last argument (`inp`) is
+  the value to match, and must return a value of type `option<_>`.
 
 Other active pattern functions are not permitted. In particular, multi-case, partial functions such as
 the following are not permitted:
@@ -457,63 +450,6 @@ In this example, the initial type of `h` is asserted to be equal to `int` before
 Through type inference, this in turn implies that `xs` and `t` have static type `int list`, and `sum` has
 static type
 `int list -> int`.
-
-## Dynamic Type-test Patterns
-
-_Dynamic type-test patterns_ have the following two forms:
-
-```fsgrammar
-:? type
-:? type as ident
-```
-
-A dynamic type-test pattern matches any value whose runtime type is `type` or a subtype of `type`. For
-example:
-
-```fsharp
-let message (x : System.Exception) =
-    match x with
-    | :? System.OperationCanceledException -> "cancelled"
-    | :? System.ArgumentException -> "invalid argument"
-    | _ -> "unknown error"
-```
-
-If the type-test pattern is of the form `:? type as ident`, then the value is coerced to the given type
-and `ident` is bound to the result. For example:
-
-```fsharp
-let findLength (x : obj) =
-match x with
-    | :? string as s -> s.Length
-    | _ -> 0
-```
-
-In the example, the identifier `s` is bound to the value `x` with type `string`.
-
-If the pattern input has type `tyin`, pattern checking uses the same conditions as both a dynamic type-
-test expression `e :? type` and a dynamic coercion expression `e :?> type` where `e` has type `tyin`. An
-error occurs if `type` cannot be statically determined to be a subtype of the type of the pattern input.
-A warning occurs if the type test will always succeed based on `type` and the static type of the pattern
-input.
-
-A warning is issued if an expression contains a redundant dynamic type-test pattern, after any
-coercion is applied. For example:
-
-```fsharp
-match box "3" with
-| :? string -> 1
-| :? string -> 1 // a warning is reported that this rule is "never matched"
-| _ -> 2
-
-match box "3" with
-| :? System.IComparable -> 1
-| :? string -> 1 // a warning is reported that this rule is "never matched"
-| _ -> 2
-```
-
-At runtime, a dynamic type-test pattern succeeds if and only if the corresponding dynamic type-test
-expression `e :? ty` would return true where `e` is the pattern input. The value of the pattern is bound
-to the results of a dynamic coercion expression `e :?> ty`.
 
 ## Record Patterns
 

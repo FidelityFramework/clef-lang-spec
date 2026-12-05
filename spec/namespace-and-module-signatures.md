@@ -52,12 +52,8 @@ type-signatures := type-signature ... and ... type-signature
 
 type-signature-element :=
     attributesopt access~opt new : uncurried-sig        -- constructor signature
-    attributesopt member acces~opt member-sig           -- member signature
-    attributesopt abstract access~opt member-sig        -- member signature
-    attributesopt override member-sig                   -- member signature
-    attributesopt default member-sig                    -- member signature
+    attributes~opt member access~opt member-sig         -- member signature
     attributes~opt static member access~opt member-sig  -- static member signature
-    interface type                                      -- interface signature
 
 abbrev-type-signature := type-name '=' type
 
@@ -67,17 +63,9 @@ union-type-signature := type-name '=' union-type-cases type-extension-elements-
 record-type-signature := type-name '=' '{' record-fields '}' type-extension-
     elements-signature~opt
 
-anon-type-signature := type-name '=' begin type-elements-signature end
-
-class-type-signature := type-name '=' class type-elements-signature end
-
 struct-type-signature := type-name '=' struct type-elements-signature end
 
-interface-type-signature := type-name '=' interface type-elements-signature end
-
-enum-type-signature := type-name ' =' enum-type-cases
-
-delegate-type-signature := type-name ' =' delegate-sig
+enum-type-signature := type-name '=' enum-type-cases
 
 type-extension-signature := type-name type-extension-elements-signature
 

@@ -18,20 +18,16 @@ Given a type inference environment, the _normalized form_ of constraints is a li
 primitive constraints where `typar` is a type inference variable:
 
 ```fsother
-typar :> type
-typar : null
 ( type or ... or type ) : ( member-sig )
-typar : (new : unit -> 'T)
 typar : struct
 typar : unmanaged
 typar : comparison
 typar : equality
 typar : not struct
 typar : enum< type >
-typar : delegate< type, type >
 ```
 
-Each newly introduced constraint is solved as described in the following sections.
+Null constraints (`typar : null`) are rejected with `CCS8710`; unsupported CLR OOP constraints (`delegate`, runtime subtype coercions) are rejected with `CCS8711`. Each newly introduced constraint is solved as described in the following sections.
 
 ### Solving Equational Constraints
 
@@ -42,80 +38,29 @@ constraints that are associated with `typar` are then no longer primitive and ar
 New equational constraints of the form `type<tyarg11,..., tyarg1n> = type<tyarg21, ..., tyarg2n>`
 are reduced to a series of constraints `tyarg1i = tyarg2i` on identical named types and solved again.
 
-### Solving Subtype Constraints
+### Solving Invariant Type Application Constraints
 
-Primitive constraints in the form `typar :> obj` are discarded.
+Clef generic types are invariant during constraint solving: array, record, union, and struct type
+constructors do not carry runtime covariance or contravariance. Constraints of the form
+`type<tyarg11, ..., tyarg1n> = type<tyarg21, ..., tyarg2n>` reduce directly to equational constraints
+`tyarg1i = tyarg2i`.
 
-New constraints in the form `type1 :> type2`, where `type2` is a sealed type, are reduced to the
-constraint `type1` = `type2` and solved again.
+### Solving Struct, Comparison, Equality, and Simple Constraints
 
-New constraints in either of these two forms are reduced to the constraints
-`tyarg11 = tyarg 21 ... tyarg1n = tyarg2n` and solved again:
-
-```fsother
-type<tyarg11, ..., tyarg1n> :> type<tyarg21, ..., tyarg2n>
-type<tyarg11, ..., tyarg1n> = type<tyarg21, ..., tyarg2n>
-```
-
-> Note: F# generic types do not support covariance or contravariance. F# treats array types
-as invariant during constraint solving. Likewise, F# considers delegate types as
-invariant and ignores any variance type annotations on generic interface types and
-generic delegate types.
-
-New constraints of the form `type1<tyarg11, ..., tyarg1n> :> type2<tyarg21, ..., tyarg2n>` where
-`type1` and `type2` are hierarchically related, are reduced to an equational constraint on two
-instantiations of `type2` according to the subtype relation between `type1` and `type2`, and solved again.
-
-For example, if `MySubClass<'T>` is derived from `MyBaseClass<list<'T>>`, then the constraint
+New constraints in any of the following forms, where `type` is not a variable type, are checked
+directly against the resolved type definition:
 
 ```fsother
-MySubClass<'T> :> MyBaseClass<int>
-```
-
-is reduced to the constraint
-
-```fsother
-MyBaseClass<list<'T>> :> MyBaseClass<list<int>>
-```
-
-and solved again, so that the constraint `'T = int` will eventually be derived.
-
-> Note : Subtype constraints on single-dimensional array types `ty[] :> ty` are reduced to
-residual constraints, because these types are considered to implement `IEnumerable<'T>`.
-Multidimensional array types `ty[,...,]` are also subtypes of the base array type.
-<br>A type may support multiple instantiations of the same interface type, such as
-`C : I<int>, I<string>`. Consequently, it is more difficult to solve a constraint such as
-`C :> I<'T>`. Such constraints are rarely used in practice in F# coding. To solve this
-constraint, the compiler reduces it to a constraint `C :> I<'T>`, where `I<'T>` is the first
-interface type that occurs in the tree of supported interface types, when the tree is
-ordered from most derived to least derived, and iterated left-to-right in the order of the
-interface declarations.
-
-> **Clef Note**: Clef does not inherit array subtyping from a managed runtime. Array types implement collection interfaces as defined by the native library.
-
-New constraints of the form `type :> 'b` are solved again as `type = 'b`.
-
-> Note : Such constraints typically occur in generic code where a method accepts a parameter
-of a "naked" variable type; for example, a function with a signature such as
-`T Choose<'T>(T x, T y)`.
-
-### Solving Nullness, Struct, and Other Simple Constraints
-
-New constraints in any of the following forms, where `type` is not a variable type, are reduced to
-further constraints:
-
-```fsother
-type : null
-type : (new : unit -> 'T)
 type : struct
 type : not struct
+type : comparison
+type : equality
 type : enum< type >
-type : delegate< type, type >
 type : unmanaged
 ```
 
-The compiler then resolves them according to the requirements for each kind of constraint listed in
-[§](types-and-type-constraints.md#type-constraints) and [§](types-and-type-constraints.md#nullness).
+The compiler resolves them according to the requirements listed in
+[§](types-and-type-constraints.md#type-constraints).
 
 ### Solving Member Constraints
 

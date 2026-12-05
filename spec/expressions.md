@@ -36,31 +36,20 @@ expr :=
     lazy expr                           -- delayed expression
     eager expr                          -- explicit shallow-demand expression
     expr : type                         -- type annotation
-    expr :> type                        -- static upcast coercion
-    expr :? type                        -- dynamic type test
-    expr :?> type                       -- dynamic downcast coercion
-    upcast expr                         -- static upcast expression
-    downcast expr                       -- dynamic downcast expression
     let function-defn in expr           -- function definition expression
     let value-defn in expr              -- value definition expression
-    let rec function-or-value-defns in expr -- recursive definition expression
     use ident = expr in expr            -- deterministic disposal expression
-    fun argument-pats - > expr          -- function expression
+    fun argument-pats -> expr           -- function expression
     function rules                      -- matching function expression
     expr ; expr                         -- sequential execution expression
     match expr with rules               -- match expression
-    try expr with rules                 -- try/with expression
-    try expr finally expr               -- try/finally expression
     if expr then expr elif-branches? else-branch? -- conditional expression
     while expr do expr done             -- while loop
     for ident = expr to expr do expr done -- simple for loop
-    for pat in expr - or-range-expr do expr done -- enumerable for loop
+    for pat in expr-or-range-expr do expr done -- sequence for loop
     assert expr                         -- assert expression
     <@ expr @>                          -- quoted expression
     <@@ expr @@>                        -- quoted expression
-
-    %expr                              -- expression splice
-    %%expr                              -- weakly typed expression splice
 
     (static-typars : (member-sig) expr) -- static member invocation
 ```
@@ -94,30 +83,12 @@ value-defn :=
 return-type :=
     : type
 
-function-or-value-defns :=
-    function-or-value-defn and ... and function-or-value-defn
-
 argument-pats := atomic-pat ... atomic-pat
 
 field-initializer :=
     long-ident = expr -- field initialization
 
 field-initializers := field-initializer ; ... ; field-initializer
-
-object-construction :=
-    type expr -- construction expression
-    type      -- interface construction expression
-
-base-call :=
-    object-construction          -- anonymous base construction
-    object-construction as ident -- named base construction
-
-interface-impls := interface-impl ... interface-impl
-
-interface-impl :=
-    interface type object-members? -- interface implementation
-
-object-members := with member-defns end
 
 member-defns := member-defn ... member-defn
 ```
@@ -141,16 +112,14 @@ comp-expr :=
     yield expr                      -- yield result
     return! expr                    -- return computation
     return expr                     -- return result
-    if expr then comp - expr        -- control flow or imperative action
+    if expr then comp-expr          -- control flow or imperative action
     if expr then expr else comp-expr
     match! expr with pat -> comp-expr | ... | pat -> comp-expr
     match expr with pat -> comp-expr | ... | pat -> comp-expr
-    try comp - expr with pat -> comp-expr | ... | pat -> comp-expr
-    try comp - expr finally expr
-    while expr do comp - expr done
-    for ident = expr to expr do comp - expr done
-    for pat in expr - or-range-expr do comp - expr done
-    comp - expr ; comp - expr
+    while expr do comp-expr done
+    for ident = expr to expr do comp-expr done
+    for pat in expr-or-range-expr do comp-expr done
+    comp-expr ; comp-expr
     expr
 
 short-comp-expr :=
@@ -183,12 +152,9 @@ following terminology:
 
 - The phrase “the type `ty1` is asserted to be equal to the type `ty2`” or simply “`ty1 = ty2` is asserted”
     indicates that the constraint “`ty1 = ty2`” is added to the current inference constraints.
-
-- The phrase “`ty1` is asserted to be a subtype of `ty2`” or simply “`ty1 :> ty2` is asserted” indicates
-    that the constraint `ty1 :> ty2` is added to the current inference constraints.
 - The phrase “type `ty` is known to ...” indicates that the initial type satisfies the given property
     given the current inference constraints.
-- The phrase “the expression `expr` has type `ty` ” means the initial type of the expression is asserted
+- The phrase “the expression `expr` has type `ty`” means the initial type of the expression is asserted
     to be equal to `ty`.
 
 Additionally:
@@ -201,9 +167,8 @@ Additionally:
 
 Checking an expression generates an _elaborated expression_ in a simpler, reduced language that
 effectively contains a fully resolved and annotated form of the expression. The elaborated
-expression provides more explicit information than the source form. For example, the elaborated
-form of `Console.WriteLine("Hello")` indicates exactly which overloaded method definition
-the call has resolved to.
+expression provides more explicit information than the source form, resolving all overloaded calls,
+field accesses, and static member witnesses.
 Except for this extra resolution information, elaborated forms are syntactically a subset of syntactic
 expressions, and in some cases (such as constants) the elaborated form is the same as the source
 form. This specification uses the following elaborated forms:
@@ -211,37 +176,28 @@ form. This specification uses the following elaborated forms:
 - Constants
 - Resolved value references: `path`
 - Lambda expressions: `(fun ident -> expr)`
-- Primitive object expressions
-- Data expressions (tuples, union cases, array creation, record creation)
+- Data expressions (tuples, union cases, array creation, record creation, struct creation)
 - Default initialization expressions
-- Local definitions of values: `let ident = expr in expr`
-- Local definitions of functions:
-    `let rec ident = expr and ... and ident = expr in expr`
+- Local definitions of values and functions: `let ident = expr in expr`
 - Applications of methods and functions (with static overloading resolved)
-- Dynamic type coercions: `expr :?> type`
-- Dynamic type tests: `expr :? type`
-- For-loops: `for ident in ident to ident do expr done`
+- For-loops: `for ident = expr to expr do expr done`
 - While-loops: `while expr do expr done`
 - Sequencing: `expr; expr`
-- Try-with: `try expr with expr`
-- Try-finally: `try expr finally expr`
-- The constructs required for the elaboration of pattern matching ([§](patterns.md#patterns)).
-  - Null tests
-  - Switches on integers and other types
+- The constructs required for the elaboration of pattern matching ([§](patterns.md#patterns)):
+  - Switches on integers and other scalar types
   - Switches on union cases
-  - Switches on the runtime types of objects
 
 The following constructs are used in the elaborated forms of expressions that make direct
-assignments to local variables and arrays and generate “byref” pointer values. The operations are
-These are low-level operations for pointer manipulation.
+assignments to local variables and arrays and generate “byref” pointer values. These are low-level
+operations for pointer manipulation:
 
 - Assigning to a byref-pointer: `expr <-stobj expr`
-- Generating a byref-pointer by taking the address of a mutable value: `&path`.
+- Generating a byref-pointer by taking the address of a mutable value: `&path`
 - Generating a byref-pointer by taking the address of a record field: `&(expr.field)`
 - Generating a byref-pointer by taking the address of an array element: `&(expr.[expr])`
 
-Elaborated expressions form the basis for evaluation (see [§](expressions.md#evaluation-of-elaborated-forms)) and for the expression trees that
-_quoted expressions_ return (see [§](expressions.md#quoted-expressions)).
+Elaborated expressions form the basis for evaluation (see [§](expressions.md#evaluation-of-elaborated-forms)) and for compile-time
+_quoted expressions_ (see [§](expressions.md#quoted-expressions)).
 
 By convention, when describing the process of elaborating compound expressions, we omit the
 process of recursively elaborating sub-expressions.
@@ -427,14 +383,15 @@ type R = {b : int; a : int }
 
 The expression on the last line elaborates to `let v = 1 + 1 in { b = 2; a = v }`.
 
-Records expressions are also used for object initializations in additional object constructor
-definitions ([§](type-definitions.md#additional-object-constructors-in-classes)). For example:
+Records expressions are also used for field initializations in additional struct constructor
+definitions ([§](type-definitions.md#struct-type-definitions)). For example:
 
 ```fsharp
-type C =
+[<Struct>]
+type Point =
     val x : int
     val y : int
-    new() = { x = 1; y = 2 }
+    new(x, y) = { x = x; y = y }
 ```
 
 ### Copy-and-update Record Expressions
@@ -519,95 +476,6 @@ unused binding of that result remains deferred:
 ```fsharp
 let z = g 3 // deferred until z is demanded
  
-```
-
-### Object Expressions
-
-An expression of the following form is an _object expression_ :
-
-```fsharp
-{ new ty0 args-expr? object-members
-  interface ty1 object-members1
-  ...
-  interface tyn object-membersn }
-```
-
-In the case of the interface declarations, the `object-members` are optional and are considered empty
-if absent. Each set of `object-members` has the form:
-
-```fsgrammar
-with member-defns end?
-```
-
-Lexical filtering inserts simulated `$end` tokens when lightweight syntax is used.
-
-Each member of an object expression members can use the keyword `member`, `override`, or `default`.
-The keyword `member` can be used even when overriding a member or implementing an interface.
-
-For example:
-
-```fsharp
-let obj1 =
-    { new IComparer<int> with
-        member x.Compare(a,b) = compare (a % 7) (b % 7) }
-
-let obj2 =
-    { new IDisposable with
-        member x.Dispose() = Console.WriteLine "Disposed" }
-
-let obj3 =
-    { new IComparer<int> with
-        member x.Compare(a,b) = compare (a % 7) (b % 7)
-      interface IDisposable with
-        member x.Dispose() = Console.WriteLine "Disposed" }
-```
-
-An object expression can specify additional interfaces beyond those required to fulfill the abstract
-slots of the type being implemented. For example, `obj3` in the preceding examples has static type
-`IComparer<int>` but the object additionally implements the interface `IDisposable`. The additional interfaces
-are not part of the static type of the overall expression, but can be revealed through type tests.
-
-> **Clef Note**: Object expressions in Clef MUST implement at least one interface type. The base type `obj` does not exist in native compilation, so object expressions of the form `{ new obj() with ... }` are not permitted. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
-
-Object expressions are statically checked as follows.
-
-1. First, `ty0` to `tyn` are checked to verify that they are named types. The overall type of the
-expression is `ty0` and is asserted to be equal to the initial type of the expression.
-
-2. The type `ty0` must be a class or interface type. The base construction argument `args-expr` must
-    appear if and only if `ty0` is a class type. The type must have one or more accessible constructors;
-    the call to these constructors is resolved and elaborated using _Method Application Resolution_
-    (see [§](inference-application-resolution.md#method-application-resolution)). Except for `ty0`, each `tyi` must be an interface type.
-3. The F# compiler attempts to associate each member with a unique _dispatch slot_ by using
-    _dispatch slot inference_ ([§](inference-supplementary.md#dispatch-slot-inference)). If a unique matching dispatch slot is found, then the argument
-    types and return type of the member are constrained to be precisely those of the dispatch slot.
-4. The arguments, patterns, and expressions that constitute the bodies of all implementing
-    members are next checked one by one to verify the following:
-    - For each member, the “this” value for the member is in scope and has type `ty0`.
-    - Each member of an object expression can initially access the protected members of `ty0`.
-    - If the variable `base-ident` appears, it must be named `base`, and in each member a base
-       variable with this name is in scope. Base variables can be used only in the member
-       implementations of an object expression, and are subject to the same limitations as byref
-       values described in [§](inference-supplementary.md#byref-safety-analysis).
-
-The object must satisfy _dispatch slot checking_ ([§](inference-supplementary.md#dispatch-slot-checking)) which ensures that a one-to-one mapping
-exists between dispatch slots and their implementations.
-
-Object expressions elaborate to a primitive form. At execution, each object expression creates an
-object whose runtime type is compatible with all of the `tyi` that have a dispatch map that is the
-result of _dispatch slot checking_ ([§](inference-supplementary.md#dispatch-slot-checking)).
-
-The following example shows how to implement an interface. The overall type of the expression is `INewIdentity`.
-
-```fsharp
-type public INewIdentity =
-    abstract IsAnonymous : bool
-    abstract Name : string
-
-let anon =
-    { new INewIdentity with
-        member i.IsAnonymous = true
-        member i.Name = "anonymous" }
 ```
 
 ### Delayed Expressions
@@ -1258,11 +1126,7 @@ type AsyncBuilder with
     member While : (unit -> bool) * Async<unit> -> Async<unit>
     member Return : 'T -> Async<'T>
     member Delay : (unit -> Async<'T>) -> Async<'T>
-    member Using: 'T * ('T -> Async<'U>) -> Async<'U>
-        when 'U :> IDisposable
     member Bind: Async<'T> * ('T -> Async<'U>) -> Async<'U>
-    member TryFinally: Async<'T> * (unit -> unit) -> Async<'T>
-    member TryWith: Async<'T> * (exn -> Async<'T>) -> Async<'T>
 ```
 
 The following example shows a common approach to implementing a new computation expression
@@ -1275,36 +1139,16 @@ type Eventually<'T> =
     | Done of 'T
     | NotYetDone of (unit -> Eventually<'T>)
 
-[<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
 module Eventually =
 
     /// The bind for the computations. Stitch 'k' on to the end of the computation.
-    /// Note combinators like this are usually written in the reverse way,
-    /// for example,
-    /// e |> bind k
-    let rec bind k e =
+    let bind k e =
         match e with
         | Done x -> NotYetDone (fun () -> k x)
         | NotYetDone work -> NotYetDone (fun () -> bind k (work()))
 
     /// The return for the computations.
     let result x = Done x
-
-    type OkOrException<'T> =
-        | Ok of 'T
-        | Exception of exn
-
-    /// The catch for the computations. Stitch try/with throughout
-    /// the computation and return the overall result as an OkOrException.
-    let rec catch e =
-        match e with
-        | Done x -> result (Ok x)
-        | NotYetDone work ->
-            NotYetDone (fun () ->
-                let res = try Ok(work()) with | e -> Exception e
-                match res with
-                | Ok cont -> catch cont // note, a tailcall
-                | Exception e -> result (Exception e))
 
     /// The delay operator.
     let delay f = NotYetDone (fun () -> f())
@@ -1315,52 +1159,21 @@ module Eventually =
         | Done _ -> c
         | NotYetDone f -> f ()
 
-    // The rest of the operations are boilerplate.
-
-    /// The tryFinally operator.
-    /// This is boilerplate in terms of "result", "catch" and "bind".
-    let tryFinally e compensation =
-        catch (e)
-        |> bind (fun res ->
-            compensation();
-            match res with
-            | Ok v -> result v
-            | Exception e -> raise e)
-
-    /// The tryWith operator.
-    /// This is boilerplate in terms of "result", "catch" and "bind".
-    let tryWith e handler =
-        catch e
-        |> bind (function Ok v -> result v | Exception e -> handler e)
-
     /// The whileLoop operator.
-    /// This is boilerplate in terms of "result" and "bind".
-    let rec whileLoop gd body =
-        if gd() then body |> bind (fun v -> whileLoop gd body)
+    let whileLoop gd body =
+        if gd() then body |> bind (fun () -> whileLoop gd body)
         else result ()
 
-    /// The sequential composition operator
-    /// This is boilerplate in terms of "result" and "bind".
+    /// The sequential composition operator.
     let combine e1 e2 =
         e1 |> bind (fun () -> e2)
 
-    /// The using operator.
-    let using (resource: #IDisposable) f =
-        tryFinally (f resource) (fun () -> resource.Dispose())
-
-    /// The forLoop operator.
-    /// This is boilerplate in terms of "catch", "result" and "bind".
-    let forLoop (e:seq<_>) f =
-        let ie = e.GetEnumerator()
-        tryFinally (whileLoop (fun () -> ie.MoveNext())
-                              (delay (fun () -> let v = ie.Current in f v)))
-                   (fun () -> ie.Dispose())
-
-// Give the mapping for F# computation expressions.
-type EventuallyBuilder() =
-    member x.Bind(e,k) = Eventually.bind k e
-    member x.Return(v) = Eventually.result v
-    member x.ReturnFrom(v) = v
+// Builder mapping for computation expressions.
+[<Struct>]
+type EventuallyBuilder =
+    member _.Bind(e, k) = Eventually.bind k e
+    member _.Return(v) = Eventually.result v
+    member _.ReturnFrom(v) = v
     member x.Combine(e1,e2) = Eventually.combine e1 e2
     member x.Delay(f) = Eventually.delay f
     member x.Zero() = Eventually.result ()
@@ -1469,11 +1282,7 @@ seq { e1 .. e2 } → ( .. ) e1 e2
 seq { e1 .. e2 .. e3 } → ( .. .. ) e1 e2 e3
 ```
 
-The default definition of these operators is in `FSharp.Core.Operators`. The ( `..` ) operator generates
-an `IEnumerable<_>` for the range of values between the start (`expr1`) and finish (`expr2`) values, using
-an increment of 1 (as defined by `FSharp.Core.LanguagePrimitives.GenericOne`). The `(.. ..)`
-operator generates an `IEnumerable<_>` for the range of values between the start (`expr1`) and finish
-(`expr3`) values, using an increment of `expr2`.
+The `(..)` operator generates a sequence (`seq<'T>`) for the range of values between the start (`expr1`) and finish (`expr2`) values, using an increment of `1`. The `(.. ..)` operator generates a sequence for the range of values between the start (`expr1`) and finish (`expr3`) values, using an increment of `expr2`.
 
 The `seq` keyword, which denotes the type of computation expression, can be omitted for simple
 range expressions.
@@ -1497,7 +1306,7 @@ A _list sequence expression_ is an expression in one of the following forms
 [ range-expr ]
 ```
 
-In all cases `[ cexpr ]` elaborates to `FSharp.Collections.Seq.toList(seq { cexpr })`.
+In all cases `[ cexpr ]` elaborates to `Seq.toList (seq { cexpr })`.
 
 For example:
 
@@ -1521,7 +1330,7 @@ An expression in one of the following forms is an _array sequence expression_ :
 [| range-expr |]
 ```
 
-In all cases `[| cexpr |]` elaborates to `FSharp.Collections.Seq.toArray(seq { cexpr })`.
+In all cases `[| cexpr |]` elaborates to `Seq.toArray (seq { cexpr })`.
 
 For example:
 
@@ -1535,14 +1344,13 @@ let x3 = [| yield 1
 ### 'printf' Formats
 
 Format strings are strings with `%` markers as format placeholders. Format strings are analyzed at
-compile time and annotated with static and runtime type information as a result of that analysis.
-They are typically used with one of the functions `printf`, `fprintf`, `sprintf`, or `bprintf` in the
-`FSharp.Core.Printf` module. Format strings receive special treatment in order to type check uses of
-these functions more precisely.
+compile time and statically typed as a result of that analysis.
+They are typically used with `printf`, `printfn`, `fprintf`, or `sprintf`. Format strings receive special treatment in order to type check uses of
+these functions precisely at compile time.
 
 More concretely, a constant string is interpreted as a printf-style format string if it is expected to
-have the type `FSharp.Core.PrintfFormat<'Printer,'State,'Residue,'Result,'Tuple>`. The string is
-statically analyzed to resolve the generic parameters of the `PrintfFormat type`, of which `'Printer`
+have the compiler-recognized format type `PrintfFormat<'Printer,'State,'Residue,'Result,'Tuple>`. The string is
+statically analyzed to resolve the generic parameters of `PrintfFormat`, of which `'Printer`
 and `'Tuple` are the most interesting:
 
 - `'Printer` is the function type that is generated by applying a printf-like function to the format
@@ -1670,45 +1478,8 @@ Additional constructs may be inserted when resolving method calls into simpler p
     the elaborated expression.
 
 For uses of active pattern results (see [§](namespaces-and-modules.md#active-pattern-definitions-in-modules)), for result `i` in an active pattern that has `N` possible
-results of types `types` , the elaborated expression form is a union case `ChoiceNOfi` of type
-`FSharp.Core.Choice<types>`.
-
-### Object Construction Expressions
-
-An expression of the following form is an _object construction expression_:
-
-```fsgrammar
-new ty ( e1 ... en )
-```
-
-An object construction expression constructs a new instance of a type, usually by calling a
-constructor method on the type. For example:
-
-```fsharp
-new MyClass()
-new Queue<int>()
-new ConfigOptions(Verbose=true)
-new 'T()
-```
-
-The initial type of the expression is first asserted to be equal to `ty`. The type `ty` must not be an array,
-record, union or tuple type. If `ty` is a named class or struct type:
-
-- `ty` must not be abstract.
-- If `ty` is a struct type, `n` is 0 , and `ty` does not have a constructor method that takes zero
-    arguments, the expression elaborates to the default “zero-bit pattern” value for `ty`.
-- Otherwise, the type must have one or more accessible constructors. The overloading between
-    these potential constructors is resolved and elaborated by using _Method Application Resolution_
-    (see [§](inference-application-resolution.md#method-application-resolution)).
-
-If `ty` is a type variable:
-
-- There must be no arguments (that is, `n = 0`).
-- The type variable is constrained as follows:
-
-    `ty : (new : unit -> ty )` -- default constructor constraint
-
-- The expression elaborates to a call to the parameterless constructor of the concrete type that `ty` is instantiated with.
+results of types `types`, the elaborated expression form is a native union case `ChoiceNOfi` of type
+`Choice<types>`.
 
 ### Operator Expressions
 
@@ -1722,36 +1493,32 @@ e1 infix-op e2 → (infix-op) e1 e2
 ```
 
 > Note: When an operator that may be used as either an infix or prefix operator is used in
-prefix position, a tilde character ~ is added to the name of the operator during the
+prefix position, a tilde character `~` is added to the name of the operator during the
 translation process.
-
-These rules are applied after applying the rules for dynamic operators ([§](expressions.md#dynamic-operator-expressions)).
 
 The parenthesized operator name is then treated as an identifier and the standard rules for
 unqualified name resolution ([§](inference-name-resolution.md#name-resolution)) in expressions are applied. The expression may resolve to a
-specific definition of a user-defined or library-defined operator. For example:
+specific definition of a user-defined or intrinsic operator. For example:
 
 ```fsharp
 let (+++) a b = (a,b)
 3 +++ 4
 ```
 
-In some cases, the operator name resolves to a standard definition of an operator from the F#
-library. For example, in the absence of an explicit definition of (+),
+In the absence of an explicit local definition of `(+)`,
 
 ```fsharp
 3 + 4
 ```
 
-resolves to a use of the infix operator FSharp.Core.Operators.(+).
+resolves to the built-in infix operator `(+)`.
 
-Some operators that are defined in the F# library receive special treatment in this specification. In
+Some intrinsic operators receive special treatment in this specification. In
 particular:
 
 - The `&expr` address-of operator ([§](expressions.md#the-addressof-operator))
 - The `expr && expr` and `expr || expr` shortcut control flow operators ([§](expressions.md#shortcut-operator-expressions))
-- The `%expr` and `%%expr` expression splice operators in quotations ([§](expressions.md#expression-splices))
-- The library-defined operators, such as `+`, `-`, `*`, `/`, `%`, `**`, `<<<`, `>>>`, `&&&`, `|||`, and `^^^`.
+- The intrinsic arithmetic, bitwise, and comparison operators, such as `+`, `-`, `*`, `/`, `%`, `**`, `<<<`, `>>>`, `&&&`, `|||`, and `^^^`.
 
 If the operator does not resolve to a user-defined or library-defined operator, the name resolution
 rules ([§](inference-name-resolution.md#name-resolution)) ensure that the operator resolves to an expression that implicitly uses a static member
@@ -1774,39 +1541,6 @@ let r = Receiver "no message"
 r <-- "Message One"
 
 "Message Two" --> r
-```
-
-### Dynamic Operator Expressions
-
-Expressions of the following forms are _dynamic operator expressions:_
-
-```fsgrammar
-expr1 ? expr2
-expr1 ? expr2 <- expr3
-```
-
-These expressions are defined by their syntactic translation:
-
-`expr ? ident` → `(?) expr "ident"`
-
-`expr1 ? (expr2)` → `(?) expr1 expr2`
-
-`expr1 ? ident <- expr2` → `(?<-) expr1 "ident" expr2`
-
-`expr1 ? (expr2) <- expr3` → `(?<-) expr1 expr2 expr3`
-
-Here `"ident"` is a string literal that contains the text of `ident`.
-
-> Note: The F# core library `FSharp.Core.dll` does not define the `(?)` and `(?<-)` operators.
-However, user code may define these operators. For example, it is common to define
-the operators to perform a dynamic lookup on the properties of an object by using
-reflection.
-
-This syntactic translation applies regardless of the definition of the `(?)` and `(?<-)` operators.
-However, it does not apply to uses of the parenthesized operator names, as in the following:
-
-```fsharp
-(?) x y
 ```
 
 ### The AddressOf Operator
@@ -1833,10 +1567,7 @@ In general, use of this operator is recommended only:
 
 Direct uses of `byref` types require careful attention to memory safety. In particular, `byref` types may NOT be used within named types such as tuples or function types.
 
-> Note: The rules in this section apply to the following prefix operator, which is defined
-in the F# core library for use with one argument.
-<br>`FSharp.Core.LanguagePrimitives.IntrinsicOperators.(~&)`
-<br>Other uses of this operator are not permitted.
+> Note: The rules in this section apply to the unary prefix address-of intrinsic `(~&)`. Other uses of this operator are not permitted.
 
 ### Lookup Expressions
 
@@ -2246,28 +1977,17 @@ for x, y in [(1, 2); (3, 4)] do
     printfn "x = %d, y = %d" x y
 ```
 
-The expression `expr1` is checked with a fresh initial type `tyexpr`, which is then asserted to be a subtype
-of type `IEnumerable<ty>`, for a fresh type `ty`. If the assertion succeeds, the expression elaborates to
-the following, where `v` is of type `IEnumerator<ty>` and `pat` is a pattern of type `ty` :
+The expression `expr1` is checked with a fresh initial type `tyexpr`. If `tyexpr` is a built-in iterable type (`array<'T>`, `list<'T>`, `seq<'T>`, `string`) or a static type satisfying the iteration protocol (an accessible `GetEnumerator : unit -> 'E` member whose return type `'E` provides `MoveNext : unit -> bool` and `Current : 'T`), the loop iterates deterministically without boxing or dynamic type tests:
 
 ```fsharp
 let v = expr1.GetEnumerator()
-try
-    while (v.MoveNext()) do
-        match v.Current with
-        | pat - > expr2
-        | _ -> ()
-finally
-    match box(v) with
-    | :? IDisposable as d -> d.Dispose()
+while v.MoveNext() do
+    match v.Current with
+    | pat -> expr2
     | _ -> ()
 ```
 
-If the assertion fails, the type `tyexpr` may also be of any static type that satisfies the "collection
-pattern" of the native library. If so, the _enumerable extraction_ process is used to enumerate the type. In
-particular, `tyexpr` may be any type that has an accessible GetEnumerator method that accepts zero
-arguments and returns a value that has accessible MoveNext and Current properties. The type of `pat`
-is the same as the return type of the Current property on the enumerator value.
+If `'E` exposes a statically resolved `Dispose : unit -> unit` member, the compiler emits a deterministic call to `v.Dispose()` upon loop exit.
 
 A sequence iteration of the form
 
@@ -2352,73 +2072,6 @@ while Time.today().dayOfWeek = DayOfWeek.Monday do
 The overall type of the expression is `unit`. The expression `expr1` is checked with initial type `bool`. A
 warning is reported if the body `expr2` of the while loop cannot be asserted to have type `unit`.
 
-### Try-with Expressions
-
-A _try-with expression_ has the following form:
-
-```fsgrammar
-try expr with rules
-```
-
-For example:
-
-```fsharp
-try "1" with _ -> "2"
-
-try
-    failwith "fail"
-with
-    | Failure msg -> "caught"
-    | :? InvalidOperationException -> "unexpected"
-```
-
-Expression `expr` is checked with the same initial type as the overall expression. The pattern matching
-clauses are then checked with the same initial type and with input type `exn`.
-
-Try-with expressions are a primitive elaborated form.
-
-### Reraise Expressions
-
-A _reraise expression_ is an application of the `reraise` F# library function. This function must be
-applied to an argument and can be used only on the immediate right-hand side of `rules` in a try-with
-expression.
-
-```fsharp
-try
-    failwith "fail"
-with e -> printfn "Failing"; reraise()
-```
-
-> Note: The rules in this section apply to any use of the function
-  `FSharp.Core.Operators.reraise`, which is defined in the F# core library.
-
-When executed, `reraise()` continues exception processing with the original exception information.
-
-### Try-finally Expressions
-
-A _try-finally expression_ has the following form:
-
-```fsgrammar
-try expr1 finally expr2
-```
-
-For example:
-
-```fsharp
-try "1" finally printfn "Finally!"
-
-try
-    failwith "fail"
-finally
-    printfn "Finally block"
-```
-
-Expression `expr1` is checked with the initial type of the overall expression. Expression `expr2` is
-checked with arbitrary initial type, and a warning occurs if this type cannot then be asserted to be
-equal to `unit`.
-
-Try-finally expressions are a primitive elaborated form.
-
 ### Assertion Expressions
 
 An _assertion expression_ has the following form:
@@ -2482,8 +2135,7 @@ and
 let K x y = x in List.map (K 3) [ 1; 2; 3; 4 ]
 ```
 
-Function and value definitions in expressions are similar to function and value definitions in class
-definitions ([§](type-definitions.md#class-type-definitions)), modules ([§](namespaces-and-modules.md#function-and-value-definitions-in-modules)), and computation expressions ([§](expressions.md#computation-expressions)), with the following
+Function and value definitions in expressions are similar to function and value definitions in modules ([§](namespaces-and-modules.md#function-and-value-definitions-in-modules)) and computation expressions ([§](expressions.md#computation-expressions)), with the following
 exceptions:
 
 - Function and value definitions in expressions may not define explicit generic parameters ([§](types-and-type-constraints.md#type-parameter-definitions)).
@@ -2679,15 +2331,19 @@ let ident1 : ty1 = expr1 in expr2.
 ```
 
 Only one value may be defined by a deterministic disposal expression, and the definition is not
-generalized ([§](inference-constraint-solving.md#generalization)). The type `ty1` , is then asserted to be a subtype of `IDisposable`. The `Dispose` method is called on the value when the value goes out of scope. Thus the overall expression elaborates to this:
+generalized ([§](inference-constraint-solving.md#generalization)). The type `ty1` must resolve a
+statically known `Dispose : unit -> unit` member (or compiler-tracked region/resource cleanup hook).
+When control exits the lexical scope of `expr2`, the cleanup action is emitted deterministically along
+every scope exit path without exception unwinding or null checks:
 
 ```fsgrammar
 let ident1 : ty1 = expr1
-try expr2
-finally (ident :> IDisposable).Dispose()
+let result = expr2
+ident1.Dispose()
+result
 ```
 
-> **Clef Note**: In Clef, `use` bindings provide deterministic resource cleanup. Clef is null-free by construction, so disposal code requires no null checks.
+> **Clef Note**: In Clef, `use` bindings provide deterministic, compile-time-verified resource cleanup. Clef has no exceptions and is null-free by construction, so disposal requires neither `try/finally` unwinding nor null checks.
 
 ## Type-related Expressions
 
@@ -2709,79 +2365,6 @@ let f x = (x : string) + x
 When checked, the initial type of the overall expression is asserted to be equal to `ty`. Expression `expr`
 is then checked with initial type `ty`. The expression elaborates to the elaborated form of `expr`. This
 ensures that information from the annotation is used during the analysis of `expr` itself.
-
-### Static Coercion Expressions
-
-A _static coercion expression_, also called a flexible type constraint, has the following form:
-
-```fsgrammar
-expr :> ty
-```
-
-The expression `upcast expr` is equivalent to `expr :> _`, so the target type is the same as the initial
-type of the overall expression. For example:
-
-```fsharp
-([1;2;3] :> seq<int>).GetEnumerator()
-(upcast [1;2;3] : seq<int>)
-```
-
-> **Clef Note**: Static coercion is valid for upcasting to implemented interfaces or base class types. The expression `(x :> obj)` is not valid because `obj` does not exist in Clef. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
-
-The initial type of the overall expression is `ty`. Expression `expr` is checked using a fresh initial type
-`tye`, with constraint `tye :> ty`. Static coercions are a primitive elaborated form.
-
-### Dynamic Type-Test Expressions
-
-A type-test expression has the following form:
-
-```fsgrammar
-expr :? ty
-```
-
-The expression has type `bool`. The compiler must determine the relationship
-between the static type of `expr` and `ty` at compile time. If that relationship
-cannot be determined, the expression is a compile-time error
-([§](types-and-type-constraints.md#type-conversions)). No runtime type inspection
-is performed.
-
-To distinguish cases of a discriminated union, use pattern matching:
-
-```fsharp
-type Shape = Circle of float | Rectangle of float * float
-
-let isCircle (s: Shape) =
-    match s with
-    | Circle _ -> true
-    | Rectangle _ -> false
-```
-
-### Dynamic Coercion Expressions
-
-A coercion expression using `:?>` has the following form:
-
-```fsgrammar
-expr :?> ty
-```
-
-The expression `downcast expr` is equivalent to `expr :?> _`, so the target type is the same as the initial
-type of the overall expression.
-
-The expression has type `ty`. The compiler must verify the conversion from the
-static type of `expr` to `ty` at compile time. A conversion that requires runtime
-type information is a compile-time error
-([§](types-and-type-constraints.md#type-conversions)).
-
-Pattern matching extracts values from discriminated unions:
-
-```fsharp
-type Value = IntVal of int | StrVal of string
-
-let extractInt (v: Value) : int option =
-    match v with
-    | IntVal i -> Some i
-    | StrVal _ -> None
-```
 
 ## Quoted Expressions
 
@@ -3077,27 +2660,6 @@ At runtime, an elaborated function expression `(fun v1 ... vn -> expr)` is evalu
   not reconstructed by replaying their initializers. Physical representation
   follows [Closure Representation](closure-representation.md).
 
-### Evaluating Object Expressions
-
-At runtime, elaborated object expressions
-
-```fsgrammar
-{ new ty0 args-expr? object-members
-      interface ty1 object-members1
-      interface tyn object-membersn }
-```
-
-is evaluated as follows:
-
-- The expression evaluates to an object whose runtime type is compatible with all of the `tyi` and
-    which has the corresponding dispatch map ([§](inference-supplementary.md#dispatch-slot-checking)). If present, the base construction expression
-    `ty0 (args-expr)` is executed as the first step in the construction of the object.
-- The object's admitted capture environment retains the source identities
-  required by its members, under [Closure Representation](closure-representation.md).
-  Immutable captures preserve established values or shared deferred computations;
-  mutable captures preserve their original cells. Capturing a binding does not
-  force its initializer or snapshot a mutable cell's current contents.
-
 ### Evaluating Definition Expressions
 
 An ordinary value definition `pat = expr` establishes one shared deferred
@@ -3142,55 +2704,12 @@ As runtime, while-loops `while expr1 do expr2 done` are evaluated as follows:
     evaluated again.
 - If `v1` is `false`, the loop terminates and the result is the unit value `()`.
 
-### Evaluating Static Coercion Expressions
-
-At runtime, a static coercion expression `expr :> ty` evaluates `expr` to a value
-`v` and returns that value through the statically verified target type `ty`.
-The coercion does not box the value onto a heap.
-
-### Evaluating Dynamic Type-Test Expressions
-
-A type-test expression `expr :? ty` evaluates `expr` and returns the Boolean
-result established at compile time
-([§](#dynamic-type-test-expressions)). It does not inspect a runtime type.
-
-### Evaluating Dynamic Coercion Expressions
-
-A coercion expression `expr :?> ty` evaluates `expr` and applies the conversion
-verified at compile time ([§](#dynamic-coercion-expressions)). It performs no
-runtime type test, boxing, or unboxing.
-
 ### Evaluating Sequential Execution Expressions
 
 At runtime, elaborated sequential expressions `expr1 ; expr2` are evaluated as follows:
 
 - The expression `expr1` is evaluated for its side effects and the result is discarded.
 - The expression `expr2` is evaluated to a value `v2` and the result of the overall expression is `v2`.
-
-### Evaluating Try-with Expressions
-
-The syntax `try expr1 with rules` is retained for tooling compatibility as
-specified in [Try/With Syntax Compatibility](error-handling.md#trywith-syntax-compatibility).
-Native recoverable handling uses explicit `Result` values and pattern matching;
-exception-style source receives `CCS8300`. This compatibility form does not
-authorize a hidden native throw/rethrow mechanism or interception of an
-always-active requirement failure. A native elaboration must express its
-actual success/error value and ordered handler selection in the settled graph.
-
-### Evaluating Try-finally Expressions
-
-The cleanup ordering of `try expr1 finally expr2` is independent of recoverable
-failure representation. Once this computation is activated, `expr1` is
-evaluated first. Before its value `v` leaves the protected scope, `expr2` is
-evaluated exactly once for cleanup; successful cleanup preserves `v`. An
-explicit `Error` is a value and does not bypass this cleanup. Other admitted
-scope-exit paths must retain the cleanup obligations established for that
-scope. If cleanup itself terminates execution, no normal result is produced.
-
-These rules require explicit scoped cleanup in native elaboration. They do not
-specify a managed exception stack, native throw/rethrow, or recovery from an
-always-active requirement failure. Target termination behavior must not be
-advertised as an exception-unwinding guarantee.
 
 ### Evaluating AddressOf Expressions
 
@@ -3217,7 +2736,5 @@ Physical identity is not guaranteed for values of the following types:
 - Union types
 
 For two values of such types, the compiler may produce semantically equivalent
-but physically distinct values. Equality and hashing are resolved through static
-type constraints. Value comparison uses structural equality through the `=`
-operator or `IEquatable<'T>` constraint. The `System.Object` operations
-`ReferenceEquals`, `GetType()`, and `GetHashCode()` are not available.
+but physically distinct values. Equality and hashing are resolved statically at
+compile time through the `=` operator and `'T : equality` constraint.

@@ -24,7 +24,7 @@ type :=
     typar                          -- variable type
     long-ident                     -- named type, such as int
     long-ident <type-args>         -- named type, such as list<int>
-    long-ident < >                 -- named type, such as IEnumerable< >
+    long-ident < >                 -- named type, such as Option< >
     type long-ident                -- named type, such as int list
     type [ , ... , ]               -- array type
     type typar-defns               -- type with constraints
@@ -545,7 +545,7 @@ let processOrdered<'T when 'T : comparison and 'T :> ICloseable> (x: 'T, y: 'T) 
     if compare x y < 0 then x.Close() else y.Close()
 ```
 
-> **Clef Note**: Interface constraints like `:> IDisposable` from managed F# are typically resolved through SRTP member constraints in Clef. The native library provides trait-like patterns for common capabilities.
+> **Clef Note**: Member capabilities such as deterministic cleanup are resolved statically through SRTP member constraints in Clef. The native library provides trait-like patterns for common capabilities.
 
 Explicit type parameter definitions can declare custom attributes on type parameter definitions (see [§](special-attributes-and-types.md)).
 
@@ -668,30 +668,22 @@ Here, `'a` represents a generic type parameter that is inferred by applying type
 generalization to the original source code (see [§](inference-constraint-solving.md#generalization)), and the annotation represents the definition site
 of the type variable.
 
-### Base Type of a Type
+### Structural Category of a Type
 
-> **Clef Note**: The concept of "base type" in Clef differs from managed F#. There is no universal `System.Object` base type. Instead, types are organized by their _structural category_ which determines memory layout and available operations.
+Clef has no class inheritance hierarchy and no universal base type. Every type belongs to a compile-time _structural category_ that determines its memory layout and permitted operations:
 
 | **Static Type** | **Structural Category** | **Notes** |
 |-----------------|------------------------|-----------|
-| Abstract types  | Abstract | Must be inherited; no direct instantiation |
-| All array types | `memref<?xT>` view | buffer and extent; no header |
-| Class types     | Reference | Pointer to allocated data; may have declared base type |
-| Enum types      | Integral | Same representation as underlying type |
-| Exception types | Record-like | Structured error information |
-| Interface types | Abstract | Compile-time contract only |
+| Array types     | `memref<?xT>` view | Buffer and extent; no runtime header |
+| Enum types      | Integral | Underlying integer representation |
 | Record types    | Product | Contiguous field layout |
 | Struct types    | Value | Direct (non-pointer) representation |
 | Union types     | Sum | Tagged payload layout |
-| Variable types  | Polymorphic | Resolved at instantiation |
+| Variable types  | Polymorphic | Monomorphized at instantiation |
 
-The inheritance hierarchy of class types works as in managed F#, with the declared base type determining inherited members. However, there is no universal base type that all types inherit from.
+### Static Member Witnesses
 
-### Interface Types of a Type
-
-The _interface types_ of a named type `C<type-inst>` are defined by the transitive closure of the interface declarations of `C` and the interface types of the base type of `C`, where formal generic parameters are substituted for the actual type instantiation `type-inst`.
-
-> **Clef Note**: Interface implementation in Clef is verified at compile time through SRTP resolution against the native witness hierarchy. Arrays support iteration through the `seq<'T>` pattern.
+Polymorphic operations across types are resolved statically at compile time through SRTP member constraints and intrinsic witnesses rather than runtime interface dispatch tables.
 
 ### Type Equivalence
 

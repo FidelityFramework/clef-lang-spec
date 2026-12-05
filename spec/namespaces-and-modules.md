@@ -35,7 +35,6 @@ module-defn-body :=
 module-elem :=
     module-function-or-value-defn           -- function or value definitions
     type-defns                              -- type definitions
-    exception-defn                          -- exception definitions
     module-defn                             -- module definitions
     module-abbrev                           -- module abbreviations
     import-decl                             -- import declarations
@@ -273,8 +272,7 @@ Function and value definitions in modules may declare explicit type variables an
 
 ```fsharp
 let pair<'T>(x : 'T) = (x, x)
-let dispose<'T when 'T :> IDisposable>(x : 'T) = x.Dispose()
-let convert<'T, 'U>(x) = unbox<'U>(box<'T>(x))
+let same<'T when 'T : equality>(x : 'T) (y : 'T) = x = y
 ```
 
 A value definition that has explicit type variables is called a type function ([§](namespaces-and-modules.md#type-function-definitions-in-modules)).
@@ -550,17 +548,14 @@ modules, and on members in types. The table lists the accessibilities that can a
 
 The default accessibilities are `public`. Specifically:
 
-- Function definitions, value definitions, type definitions, and exception definitions in modules are
-    public.
-- Modules, type definitions, and exception definitions in namespaces are public.
+- Function definitions, value definitions, and type definitions in modules are public.
+- Modules and type definitions in namespaces are public.
 - Members in type definitions are public.
 
-Some function and value definitions may not be given an accessibility and, by their nature, have
+Some definitions may not be given an accessibility and, by their nature, have
 restricted lexical scope. In particular:
 
-- Function and value definitions in classes are lexically available only within the class being
-    defined, and only from the point of their definition onward.
-- Module type abbreviations are lexically available only within the module or namespace
+- Module abbreviations are lexically available only within the module or namespace
     declaration group being defined, and only from their point of their definition onward.
 
 Note that:
@@ -574,18 +569,14 @@ Non-public entities are not accessible from outside their defining scope.
 
 > **Clef Note**: Accessibility is enforced at compile time. Non-public symbols are not exported in the native binary's symbol table.
 
-The `family` and `protected` accessibility modifiers are not supported.
-
 Accessibility modifiers can appear only in the locations summarized in the following table.
 
 | Component | Location | Example |
 | --- | --- | --- |
-| Function or value <br>definition in module |Precedes identifier |  `let private x = 1`<br>`let inline private f x = 1`<br>`let mutable private x = 1` |
+| Function or value <br>definition in module | Precedes identifier | `let private x = 1`<br>`let inline private f x = 1`<br>`let mutable private x = 1` |
 | Module definition | Precedes identifier | `module private M =`<br>`let x = 1` |
 | Type definition | Precedes identifier | `type private C = A \| B`<br>`type private C<'T> = A \| B` |
-| `val` definition in a class | Precedes identifier | `val private x : int` |
-| Explicit constructor | Precedes identifier | `private new () = { inherit Base }` |
-| Implicit constructor | Precedes identifier | `type C private() = ...` |
-| Member definition | Precedes identifier, but cannot appear on <br>`inherit` definitions, <br>`interface` definitions, <br>`abstract` definitions, <br>individual union cases. <br>Accessibility for <br>`inherit`, `interface`, <br>and `abstract` definitions is <br>always the same as that of <br>the enclosing class. | `member private x.X = 1` |
-| Explicit property get <br>or set in a class | Precedes identifier | `member __.Item`<br> `with private get i = 1` <br>`and private set i v = ()` |
+| Struct constructor | Precedes identifier | `type [<Struct>] C private(x: int) = ...` |
+| Member definition | Precedes identifier (cannot appear on individual union cases) | `member private x.X = 1` |
+| Explicit property get or set | Precedes identifier | `member __.Item`<br> `with private get i = 1` <br>`and private set i v = ()` |
 | Type representation | Precedes identifier | `type Cases = private \| A \| B` |
