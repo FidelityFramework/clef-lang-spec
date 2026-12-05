@@ -149,7 +149,12 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ObligationElisionSoundness.is_site_kind_discharged
      (ObligationElisionSoundness.record_site_discharged
         ObligationElisionSoundness.empty_site_masks 7 ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat)
-     7 ObligationElisionSoundness.OKArrayIndexBounds = false).
+     7 ObligationElisionSoundness.OKArrayIndexBounds = false /\
+   ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFWidthNamedType = ObligationElisionSoundness.RejectWidthType /\
+   ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFWidthSuffix = ObligationElisionSoundness.RejectWidthSuffix /\
+   ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFRetiredPtr = ObligationElisionSoundness.RejectRetiredPtr /\
+   ObligationElisionSoundness.check_source_surface ObligationElisionSoundness.SFInt = ObligationElisionSoundness.AdmitOk /\
+   Z.ltb (ObligationElisionSoundness.u64_view (-5)) (ObligationElisionSoundness.u64_view 0) = false).
 Proof.
   repeat split; reflexivity.
 Qed.
