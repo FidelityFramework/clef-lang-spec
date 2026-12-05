@@ -25,8 +25,8 @@ From ClefSpec.Parsing Require Import
 (* Layer 2: Compact 16-Byte Indexed Arena Plan *)
 From ClefSpec.Arena Require Import ClefArenaPlan.
 
-(* Layer 3: Program HyperGraph (PHG), Storage/CSR/FPHGIDX1/Delta & Saturation Meta-Theory *)
-From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants.
+(* Layer 3: Program HyperGraph (PHG), Storage/CSR/FPHGIDX1/Delta, Saturation & Editor Revision Meta-Theory *)
+From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
 From ClefSpec.Semantics Require Import AccessLattice.

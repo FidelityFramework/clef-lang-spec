@@ -18,7 +18,7 @@ Import ListNotations.
 
 From ClefSpec.Parsing Require Import SimdLanes TierArena.
 From ClefSpec.Arena Require Import ClefArenaPlan.
-From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants.
+From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants EditorRevision.
 From ClefSpec.Semantics Require Import AccessLattice.
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
 
@@ -429,6 +429,39 @@ Proof.
       destruct (BareWireCodec.view_subslice_bounds_and_perm_safe backing v rel_off sub_len child_perm v' Hwf Hsub)
         as [Hwf' [_ [_ [_ Hnostore]]]].
       split; [exact Hwf' | exact (Hnostore Hro)].
+Qed.
+
+(* ============================================================================ *)
+(* Bridge 8: Design-Time Editor Revision & Single-Authority Proof-View Bridge   *)
+(* ============================================================================ *)
+
+(** Connects [EditorRevision] snapshot invalidation and single-authority proof
+    classification directly to [PhgInvariants.DischargeVerdict]:
+      1. After any edit, stale queries return [QContentModified] (-32801) and
+         superseded commits cannot overwrite the editor state.
+      2. A design-time proof status displays [DispProved] iff CCS discharged
+         [VProved] at [PhaseSource] (vacuous/pending/undecided never promote). *)
+Theorem editor_revision_and_proof_view_sound :
+  (forall (Snap A : Type) (proj : Snap -> A) (st : EditorRevision.EditorState Snap),
+    EditorRevision.serve_query (EditorRevision.es_gen st) proj (EditorRevision.on_edit st) =
+      EditorRevision.QContentModified /\
+    forall snap,
+      EditorRevision.commit_check (EditorRevision.es_gen st) snap (EditorRevision.on_edit st) =
+        (false, EditorRevision.on_edit st)) /\
+  (forall v,
+    EditorRevision.classify_verdict v = EditorRevision.DispProved <->
+    EditorRevision.to_discharge_verdict v = PhgInvariants.VProved) /\
+  (forall v,
+    EditorRevision.pvs_phase (EditorRevision.project_source_status v) = EditorRevision.PhaseSource).
+Proof.
+  destruct EditorRevision.editor_proof_verdict_sound as [_ [Hpr [_ Hph]]].
+  split.
+  - intros Snap A proj st. split.
+    + exact (proj1 (EditorRevision.edit_invalidates_old_and_new_queries Snap A proj st)).
+    + intros snap. apply EditorRevision.superseded_commit_rejected.
+      unfold EditorRevision.on_edit. simpl. lia.
+  - split; [exact Hpr |].
+    intros v. exact (proj1 (Hph v)).
 Qed.
 
 End WorkspaceBridge.

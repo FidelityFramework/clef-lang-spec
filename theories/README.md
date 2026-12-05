@@ -33,7 +33,7 @@ Add or edit external parser/PHG fuzzers and Rocq extraction scripts declarativel
 - **`command` / `args` / `workingDir`**: external fuzzer or oracle command (receives `CLEF_SPEC_ROOT` and `CLEF_SPEC_PROOFS_DIGEST`).
 - **`watchPaths`**: external source folders monitored alongside `theories/**/*.v` in `runners watch`.
 
-## Layered Module Architecture (`92` modules, `663` theorems/lemmas, `0` axioms)
+## Layered Module Architecture (`93` modules, `670` theorems/lemmas, `0` axioms)
 
 ```text
   ClefSpec.Parsing.*                   (83 modules — relational grammar, forest, layout, incremental repair, Clef syntax, arenas, SIMD)
@@ -42,14 +42,14 @@ Add or edit external parser/PHG fuzzers and Rocq extraction scripts declarativel
   ClefSpec.Arena.ClefArenaPlan         (16-byte indexed AST arena, AVX2 pair/quad stores, 11 Clef precedence tiers, offside stack)
          │
          ▼
-  ClefSpec.Phg.*                       (3 modules: PhgInvariants, PhgStorageAndDelta [CSR/FPHGIDX1/ScopeDelta], SaturationInvariants [S4/S5])
+  ClefSpec.Phg.*                       (4 modules: PhgInvariants, PhgStorageAndDelta [CSR/FPHGIDX1/ScopeDelta], SaturationInvariants [S4/S5], EditorRevision)
          │
          ├──► ClefSpec.Semantics.AccessLattice   (Option 3 hypergraph-inferred 2-bit QF_BV access lattice, narrowing, transitive ReadOnly)
          │
          ├──► ClefSpec.Boundary.*                (2 modules: FarscapeBoundary [5-primitive C ABI], BareWireCodec [ULEB128/ZigZag/MemView])
          │
          ▼
-  ClefSpec.EndToEnd.WorkspaceBridge    (7 cross-layer E2E composition bridges linking all 5 layers)
+  ClefSpec.EndToEnd.WorkspaceBridge    (8 cross-layer E2E composition bridges linking all 5 layers)
          │
          ▼
   ClefSpec.SpecAudit                   (Global workspace proof root & consolidated audit hub)
