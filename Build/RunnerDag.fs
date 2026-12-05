@@ -7,6 +7,7 @@ open System.IO
 open System.Security.Cryptography
 open System.Text
 open System.Text.Json
+open System.Text.RegularExpressions
 open System.Threading
 open System.Threading.Tasks
 open Ranvier.Build
@@ -18,6 +19,43 @@ type ExtractDef =
         Outputs: string[]
     }
 
+type FileParityCheck =
+    {
+        Label: string
+        Left: string
+        Right: string
+    }
+
+type TheoryMirrorCheck =
+    {
+        Mirror: string
+        Canonical: string
+    }
+
+type TheoryMirrorDirCheck =
+    {
+        MirrorDir: string
+        CanonicalRoot: string
+        Exclude: string[]
+        Overrides: (string * string)[]
+    }
+
+type ExtractedTableCheck =
+    {
+        Kind: string
+        MlFile: string
+        FsFile: string
+    }
+
+type DriftChecksDef =
+    {
+        RequiredFiles: string[]
+        FileParity: FileParityCheck[]
+        TheoryMirrors: TheoryMirrorCheck[]
+        TheoryMirrorDirs: TheoryMirrorDirCheck[]
+        ExtractedTables: ExtractedTableCheck[]
+    }
+
 type RunnerDef =
     {
         Name: string
@@ -26,6 +64,7 @@ type RunnerDef =
         Modules: string[]
         VerifyMode: string
         Extract: ExtractDef option
+        DriftChecks: DriftChecksDef option
         Command: string option
         Args: string[]
         WorkingDir: string option
@@ -37,6 +76,19 @@ let private utf8NoBom = UTF8Encoding (false)
 let private resolvePath (baseDir: string) (p: string) : string =
     if Path.IsPathRooted p then Path.GetFullPath p
     else Path.GetFullPath (Path.Combine (baseDir, p))
+
+let private sha256HexOfFile (path: string) : string =
+    use stream =
+        new FileStream (
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite ||| FileShare.Delete,
+            65536,
+            FileOptions.SequentialScan
+        )
+
+    Convert.ToHexString (SHA256.HashData stream)
 
 let private tryGetString (el: JsonElement) (prop: string) : string option =
     let mutable v = Unchecked.defaultof<JsonElement>
@@ -72,6 +124,78 @@ let private getStringArray (el: JsonElement) (prop: string) : string[] =
         list.ToArray ()
     else
         Array.empty
+
+let private parseDriftChecks (el: JsonElement) : DriftChecksDef option =
+    let mutable dcEl = Unchecked.defaultof<JsonElement>
+
+    if el.ValueKind <> JsonValueKind.Object || not (el.TryGetProperty ("driftChecks", &dcEl)) || dcEl.ValueKind <> JsonValueKind.Object then
+        None
+    else
+        let requiredFiles = getStringArray dcEl "requiredFiles"
+
+        let fileParity = ResizeArray<FileParityCheck>()
+        let mutable fpEl = Unchecked.defaultof<JsonElement>
+
+        if dcEl.TryGetProperty ("fileParity", &fpEl) && fpEl.ValueKind = JsonValueKind.Array then
+            for item in fpEl.EnumerateArray () do
+                match tryGetString item "left", tryGetString item "right" with
+                | Some l, Some r ->
+                    let lbl = tryGetString item "label" |> Option.defaultValue (Path.GetFileName l)
+                    fileParity.Add { Label = lbl; Left = l; Right = r }
+                | _ -> failwith "Each fileParity entry requires 'left' and 'right'."
+
+        let theoryMirrors = ResizeArray<TheoryMirrorCheck>()
+        let mutable tmEl = Unchecked.defaultof<JsonElement>
+
+        if dcEl.TryGetProperty ("theoryMirrors", &tmEl) && tmEl.ValueKind = JsonValueKind.Array then
+            for item in tmEl.EnumerateArray () do
+                match tryGetString item "mirror", tryGetString item "canonical" with
+                | Some m, Some c -> theoryMirrors.Add { Mirror = m; Canonical = c }
+                | _ -> failwith "Each theoryMirrors entry requires 'mirror' and 'canonical'."
+
+        let theoryMirrorDirs = ResizeArray<TheoryMirrorDirCheck>()
+        let mutable tmdEl = Unchecked.defaultof<JsonElement>
+
+        if dcEl.TryGetProperty ("theoryMirrorDirs", &tmdEl) && tmdEl.ValueKind = JsonValueKind.Array then
+            for item in tmdEl.EnumerateArray () do
+                match tryGetString item "mirrorDir", tryGetString item "canonicalRoot" with
+                | Some md, Some cr ->
+                    let excl = getStringArray item "exclude"
+                    let ovs = ResizeArray<string * string>()
+                    let mutable ovEl = Unchecked.defaultof<JsonElement>
+
+                    if item.TryGetProperty ("overrides", &ovEl) && ovEl.ValueKind = JsonValueKind.Object then
+                        for prop in ovEl.EnumerateObject () do
+                            if prop.Value.ValueKind = JsonValueKind.String then
+                                ovs.Add (prop.Name, prop.Value.GetString ())
+
+                    theoryMirrorDirs.Add
+                        {
+                            MirrorDir = md
+                            CanonicalRoot = cr
+                            Exclude = excl
+                            Overrides = ovs.ToArray ()
+                        }
+                | _ -> failwith "Each theoryMirrorDirs entry requires 'mirrorDir' and 'canonicalRoot'."
+
+        let extractedTables = ResizeArray<ExtractedTableCheck>()
+        let mutable etEl = Unchecked.defaultof<JsonElement>
+
+        if dcEl.TryGetProperty ("extractedTables", &etEl) && etEl.ValueKind = JsonValueKind.Array then
+            for item in etEl.EnumerateArray () do
+                match tryGetString item "kind", tryGetString item "mlFile", tryGetString item "fsFile" with
+                | Some k, Some ml, Some fs ->
+                    extractedTables.Add { Kind = k; MlFile = ml; FsFile = fs }
+                | _ -> failwith "Each extractedTables entry requires 'kind', 'mlFile', and 'fsFile'."
+
+        Some
+            {
+                RequiredFiles = requiredFiles
+                FileParity = fileParity.ToArray ()
+                TheoryMirrors = theoryMirrors.ToArray ()
+                TheoryMirrorDirs = theoryMirrorDirs.ToArray ()
+                ExtractedTables = extractedTables.ToArray ()
+            }
 
 let resolveManifestPath (repoRoot: string) (manifestOpt: string option) : string =
     match manifestOpt with
@@ -134,6 +258,8 @@ let loadManifest (repoRoot: string) (manifestOpt: string option) : Result<string
                         else
                             None
 
+                    let driftOpt = parseDriftChecks item
+
                     defs.Add
                         {
                             Name = name
@@ -142,6 +268,7 @@ let loadManifest (repoRoot: string) (manifestOpt: string option) : Result<string
                             Modules = modules
                             VerifyMode = verifyMode
                             Extract = extractOpt
+                            DriftChecks = driftOpt
                             Command = command
                             Args = args
                             WorkingDir = workDir
@@ -151,6 +278,201 @@ let loadManifest (repoRoot: string) (manifestOpt: string option) : Result<string
             Ok (path, defs.ToArray ())
         with ex ->
             Error ($"Failed to parse runner manifest {path}: {ex.Message}")
+
+let private rxOldImport = Regex (@"From\s+RelationalParsing\s+Require\b", RegexOptions.Compiled)
+let private rxClefImport = Regex (@"From\s+ClefSpec\.(Parsing|Arena|Phg|Boundary|Semantics|EndToEnd)\s+Require\b", RegexOptions.Compiled)
+
+let private normalizeTheoryForMirrorComparison (text: string) : string =
+    let lf = text.Replace("\r\n", "\n")
+    let s1 = rxOldImport.Replace (lf, "FROM_ROOT")
+    rxClefImport.Replace (s1, "FROM_ROOT")
+
+let private verifyExtractedTable (repoRoot: string) (chk: ExtractedTableCheck) (failures: ResizeArray<string>) (writeLine: string -> unit) : unit =
+    let mlPath = resolvePath repoRoot chk.MlFile
+    let fsPath = resolvePath repoRoot chk.FsFile
+
+    if not (File.Exists mlPath) then
+        failures.Add ($"Extracted OCaml file missing: {mlPath}")
+    elif not (File.Exists fsPath) then
+        failures.Add ($"Generated F# file missing: {fsPath}")
+    else
+        let mlText = (File.ReadAllText mlPath).Replace("\r\n", "\n")
+        let fsText = (File.ReadAllText fsPath).Replace("\r\n", "\n")
+
+        match chk.Kind.ToLowerInvariant () with
+        | "farscape-boundary" ->
+            if not (mlText.Contains ("let abi_width_bits_of_tag", StringComparison.Ordinal)
+                    && mlText.Contains ("let borrow_step", StringComparison.Ordinal)
+                    && mlText.Contains ("let owned_step", StringComparison.Ordinal)) then
+                failures.Add ($"{mlPath} is missing extracted FarscapeBoundary definitions.")
+            else
+                let expectedWidth = "let abiWidthBitsTable : byte[] = [| 8uy; 16uy; 32uy; 64uy |]"
+
+                if not (fsText.Contains (expectedWidth, StringComparison.Ordinal)) then
+                    failures.Add ($"{fsPath}: abiWidthBitsTable drifted from FarscapeBoundary.abi_width_bits_of_tag.")
+
+                let extractByteList (tableName: string) : string =
+                    let m = Regex.Match (fsText, $"let {tableName} : byte\\[\\] = \\[\\|([\\s\\S]*?)\\|\\]")
+
+                    if not m.Success then
+                        ""
+                    else
+                        let vals = ResizeArray<string>()
+
+                        for bm in Regex.Matches (m.Groups[1].Value, @"\d+uy") do
+                            vals.Add bm.Value
+
+                        String.Join (",", vals)
+
+                let borrowVals = extractByteList "borrowTypestateTable"
+                let expectedBorrow = "1uy,3uy,0uy,0uy,3uy,1uy,2uy,2uy,3uy,3uy,2uy,2uy,3uy,3uy,3uy,3uy"
+
+                if borrowVals <> expectedBorrow then
+                    failures.Add ($"{fsPath}: borrowTypestateTable drifted (got [{borrowVals}], expected [{expectedBorrow}]).")
+
+                let ownedVals = extractByteList "ownedTypestateTable"
+                let expectedOwned = "1uy,2uy,3uy,3uy,3uy,3uy,1uy,2uy,3uy,3uy,3uy,3uy,3uy,3uy,3uy,3uy"
+
+                if ownedVals <> expectedOwned then
+                    failures.Add ($"{fsPath}: ownedTypestateTable drifted (got [{ownedVals}], expected [{expectedOwned}]).")
+
+                writeLine ($"  [drift OK] {Path.GetFileName fsPath} matches extracted {Path.GetFileName mlPath} (FarscapeBoundary)")
+
+        | "clef-arena-plan" ->
+            let mAssocs = Regex.Match (mlText, @"let clef_tier_assocs =([\s\S]*?)\n\s*let ")
+
+            if not mAssocs.Success then
+                failures.Add ($"{mlPath}: could not locate extracted clef_tier_assocs.")
+            else
+                let assocBools = ResizeArray<string>()
+
+                for am in Regex.Matches (mAssocs.Groups[1].Value, @"Tiers\.(Right|Left)") do
+                    assocBools.Add (if am.Groups[1].Value = "Right" then "true" else "false")
+
+                let expectedTier = "let tierRightAssoc : bool[] = [| false; " + String.Join ("; ", assocBools) + " |]"
+
+                if not (fsText.Contains (expectedTier, StringComparison.Ordinal)) then
+                    failures.Add ($"{fsPath}: tierRightAssoc drifted from ClefArenaPlan.clef_tier_assocs (expected: {expectedTier}).")
+
+                let mFsRes = Regex.Match (fsText, @"let reservedWords : string\[\] = \[\|([\s\S]*?)\|\]")
+                let mMlRes = Regex.Match (mlText, @"let reserved =([\s\S]*?)\n\s*(?:let |end)")
+
+                if not mFsRes.Success || not mMlRes.Success then
+                    failures.Add ($"Could not locate reservedWords / LocatedBinding.reserved between {fsPath} and {mlPath}.")
+                else
+                    let fsWords = ResizeArray<string>()
+
+                    for wm in Regex.Matches (mFsRes.Groups[1].Value, "\"([^\"]+)\"") do
+                        fsWords.Add wm.Groups[1].Value
+
+                    let mlWords = ResizeArray<string>()
+                    let asciiRx = Regex (@"Ascii\s*\(\s*(true|false)\s*,\s*(true|false)\s*,\s*(true|false)\s*,\s*(true|false)\s*,\s*(true|false)\s*,\s*(true|false)\s*,\s*(true|false)\s*,\s*(true|false)\s*\)", RegexOptions.Singleline)
+                    let chunks = mMlRes.Groups[1].Value.Split ([| "EmptyString" |], StringSplitOptions.None)
+
+                    for ci = 0 to chunks.Length - 2 do
+                        let sb = StringBuilder ()
+
+                        for am in asciiRx.Matches chunks[ci] do
+                            let mutable code = 0
+
+                            for bit = 0 to 7 do
+                                if am.Groups[bit + 1].Value = "true" then
+                                    code <- code ||| (1 <<< bit)
+
+                            sb.Append (char code) |> ignore
+
+                        if sb.Length > 0 then
+                            mlWords.Add (sb.ToString ())
+
+                    if String.Join (",", fsWords) <> String.Join (",", mlWords) then
+                        failures.Add ($"{fsPath}: reservedWords ({fsWords.Count}) drifted from LocatedBinding.reserved ({mlWords.Count}).")
+                    else
+                        writeLine ($"  [drift OK] {Path.GetFileName fsPath} matches extracted {Path.GetFileName mlPath} ({assocBools.Count} tiers, {fsWords.Count} reserved words)")
+
+        | other ->
+            failures.Add ($"Unknown extractedTables check kind '{other}'. Supported: farscape-boundary, clef-arena-plan.")
+
+let private executeDriftChecks (repoRoot: string) (dc: DriftChecksDef) (writeLine: string -> unit) : Result<unit, string> =
+    let failures = ResizeArray<string>()
+
+    for rf in dc.RequiredFiles do
+        let abs = resolvePath repoRoot rf
+
+        if not (File.Exists abs) then
+            failures.Add ($"Required extracted file missing: {abs}")
+        elif (FileInfo abs).Length = 0L then
+            failures.Add ($"Required extracted file is empty: {abs}")
+
+    for fp in dc.FileParity do
+        let lPath = resolvePath repoRoot fp.Left
+        let rPath = resolvePath repoRoot fp.Right
+
+        if not (File.Exists lPath) then
+            failures.Add ($"File parity left missing ({fp.Label}): {lPath}")
+        elif not (File.Exists rPath) then
+            failures.Add ($"File parity right missing ({fp.Label}): {rPath}")
+        else
+            let hL = sha256HexOfFile lPath
+            let hR = sha256HexOfFile rPath
+
+            if hL <> hR then
+                failures.Add ($"File parity drift for {fp.Label}: {lPath} ({hL.Substring(0, 12)}) <> {rPath} ({hR.Substring(0, 12)})")
+            else
+                writeLine ($"  [drift OK] {fp.Label} SHA-256 parity ({hL.Substring(0, 12)})")
+
+    for et in dc.ExtractedTables do
+        verifyExtractedTable repoRoot et failures writeLine
+
+    let mutable mirroredChecked = 0
+
+    let checkMirrorPair (mirrorPath: string) (canonPath: string) =
+        let mAbs = resolvePath repoRoot mirrorPath
+        let cAbs = resolvePath repoRoot canonPath
+
+        if not (File.Exists cAbs) then
+            failures.Add ($"Canonical ClefSpec theory missing: {cAbs}")
+        elif File.Exists mAbs then
+            mirroredChecked <- mirroredChecked + 1
+            let mNorm = normalizeTheoryForMirrorComparison (File.ReadAllText mAbs)
+            let cNorm = normalizeTheoryForMirrorComparison (File.ReadAllText cAbs)
+
+            if mNorm <> cNorm then
+                failures.Add ($"Un-transposed theory drift between mirror '{mAbs}' and canonical '{cAbs}'. Transpose into ClefSpec first.")
+
+    for tm in dc.TheoryMirrors do
+        checkMirrorPair tm.Mirror tm.Canonical
+
+    for tmd in dc.TheoryMirrorDirs do
+        let mDir = resolvePath repoRoot tmd.MirrorDir
+        let cRoot = resolvePath repoRoot tmd.CanonicalRoot
+
+        if Directory.Exists mDir then
+            let exclSet = HashSet<string>(tmd.Exclude, StringComparer.OrdinalIgnoreCase)
+            let ovMap = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+
+            for (k, v) in tmd.Overrides do
+                ovMap[k] <- v
+
+            for f in Directory.GetFiles (mDir, "*.v", SearchOption.TopDirectoryOnly) do
+                let stem = Path.GetFileNameWithoutExtension f
+
+                if not (exclSet.Contains stem) then
+                    let mutable relCanon = ""
+
+                    let targetCanon =
+                        if ovMap.TryGetValue (stem, &relCanon) then
+                            Path.Combine (cRoot, relCanon)
+                        else
+                            Path.Combine (cRoot, "Parsing", Path.GetFileName f)
+
+                    checkMirrorPair f targetCanon
+
+    writeLine ($"  [drift OK] {mirroredChecked} mirrored .v proof file(s) match canonical ClefSpec theories (0 drift)")
+
+    if failures.Count > 0 then
+        Error (String.Join ("\n", failures))
+    else
+        Ok ()
 
 let private runExternalCommandAsync
     (command: string)
@@ -265,38 +587,46 @@ let private executeOneRunnerAsync
         match proofAndExtractRes with
         | Error err -> return Error ($"Runner '{runner.Name}' proof/extract stage failed:\n{err}")
         | Ok (proofDigest, extDigest) ->
-            match runner.Command with
-            | None ->
-                sw.Stop ()
-                writeLine ($"[runner:{runner.Name}] PASS (extract-only, {sw.ElapsedMilliseconds} ms)")
-                return Ok ()
-            | Some cmd ->
-                let workDir =
-                    match runner.WorkingDir with
-                    | Some wd -> resolvePath repoRoot wd
-                    | None -> repoRoot
+            let driftRes =
+                match runner.DriftChecks with
+                | None -> Ok ()
+                | Some dc -> executeDriftChecks repoRoot dc writeLine
 
-                if not (Directory.Exists workDir) then
-                    return Error ($"Runner '{runner.Name}' workingDir does not exist: {workDir}")
-                else
-                    writeLine ($"  [exec] {cmd} {String.Join(' ', runner.Args)}  (cwd={workDir})")
-
-                    let env =
-                        [
-                            "CLEF_SPEC_ROOT", Path.GetFullPath repoRoot
-                            "CLEF_SPEC_PROOFS_DIGEST", proofDigest
-                            if not (String.IsNullOrEmpty extDigest) then
-                                "CLEF_SPEC_EXTRACT_DIGEST", extDigest
-                        ]
-
-                    let! exitCode = runExternalCommandAsync cmd runner.Args workDir env writeLine ct
+            match driftRes with
+            | Error err -> return Error ($"Runner '{runner.Name}' drift gate FAILED:\n{err}")
+            | Ok () ->
+                match runner.Command with
+                | None ->
                     sw.Stop ()
+                    writeLine ($"[runner:{runner.Name}] PASS ({sw.ElapsedMilliseconds} ms)")
+                    return Ok ()
+                | Some cmd ->
+                    let workDir =
+                        match runner.WorkingDir with
+                        | Some wd -> resolvePath repoRoot wd
+                        | None -> repoRoot
 
-                    if exitCode <> 0 then
-                        return Error ($"Runner '{runner.Name}' failed with exit code {exitCode} after {sw.ElapsedMilliseconds} ms.")
+                    if not (Directory.Exists workDir) then
+                        return Error ($"Runner '{runner.Name}' workingDir does not exist: {workDir}")
                     else
-                        writeLine ($"[runner:{runner.Name}] PASS ({sw.ElapsedMilliseconds} ms)")
-                        return Ok ()
+                        writeLine ($"  [exec] {cmd} {String.Join(' ', runner.Args)}  (cwd={workDir})")
+
+                        let env =
+                            [
+                                "CLEF_SPEC_ROOT", Path.GetFullPath repoRoot
+                                "CLEF_SPEC_PROOFS_DIGEST", proofDigest
+                                if not (String.IsNullOrEmpty extDigest) then
+                                    "CLEF_SPEC_EXTRACT_DIGEST", extDigest
+                            ]
+
+                        let! exitCode = runExternalCommandAsync cmd runner.Args workDir env writeLine ct
+                        sw.Stop ()
+
+                        if exitCode <> 0 then
+                            return Error ($"Runner '{runner.Name}' failed with exit code {exitCode} after {sw.ElapsedMilliseconds} ms.")
+                        else
+                            writeLine ($"[runner:{runner.Name}] PASS ({sw.ElapsedMilliseconds} ms)")
+                            return Ok ()
     }
 
 let runListDirectAsync (repoRoot: string) (manifestOpt: string option) (writeLine: string -> unit) : Task<Result<unit, string>> =

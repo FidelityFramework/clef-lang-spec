@@ -55,8 +55,78 @@
       }
     },
     {
+      "name": "extraction-drift-gate",
+      "description": "Zero-drift gate verifying GeneratedPlan.fs, GeneratedBoundaryPlan.fs, and all mirrored .v theories across ClefWorkspace & RelationalParsing match ClefSpec",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants",
+        "Boundary.FarscapeBoundary",
+        "Semantics.AccessLattice",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "driftChecks": {
+        "requiredFiles": [
+          ".artifacts/extracted/access_lattice.ml",
+          ".artifacts/extracted/plan_desc.ml",
+          ".artifacts/extracted/boundary_desc.ml"
+        ],
+        "fileParity": [
+          {
+            "label": "GeneratedPlan.fs (clef vs RelationalParsing)",
+            "left": "C:/wk/ClefWorkspace/clef/src/Clef.Arena/GeneratedPlan.fs",
+            "right": "C:/wk/RelationalParsing/src/ClefArena/GeneratedPlan.fs"
+          },
+          {
+            "label": "GeneratedBoundaryPlan.fs (Fidelity.PSG vs RelationalParsing)",
+            "left": "C:/wk/ClefWorkspace/Fidelity.PSG/src/Fidelity.PSG/GeneratedBoundaryPlan.fs",
+            "right": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
+          }
+        ],
+        "extractedTables": [
+          {
+            "kind": "farscape-boundary",
+            "mlFile": ".artifacts/extracted/boundary_desc.ml",
+            "fsFile": "C:/wk/ClefWorkspace/Fidelity.PSG/src/Fidelity.PSG/GeneratedBoundaryPlan.fs"
+          },
+          {
+            "kind": "clef-arena-plan",
+            "mlFile": ".artifacts/extracted/plan_desc.ml",
+            "fsFile": "C:/wk/ClefWorkspace/clef/src/Clef.Arena/GeneratedPlan.fs"
+          }
+        ],
+        "theoryMirrors": [
+          {
+            "mirror": "C:/wk/ClefWorkspace/clef/theories/ClefArenaPlan.v",
+            "canonical": "theories/Arena/ClefArenaPlan.v"
+          },
+          {
+            "mirror": "C:/wk/ClefWorkspace/Fidelity.PSG/theories/PhgInvariants.v",
+            "canonical": "theories/Phg/PhgInvariants.v"
+          },
+          {
+            "mirror": "C:/wk/ClefWorkspace/Fidelity.PSG/theories/FarscapeBoundary.v",
+            "canonical": "theories/Boundary/FarscapeBoundary.v"
+          }
+        ],
+        "theoryMirrorDirs": [
+          {
+            "mirrorDir": "C:/wk/RelationalParsing/theories",
+            "canonicalRoot": "theories",
+            "exclude": ["Audit", "Roadmap"],
+            "overrides": {
+              "ClefArenaPlan": "Arena/ClefArenaPlan.v",
+              "PhgInvariants": "Phg/PhgInvariants.v",
+              "FarscapeBoundary": "Boundary/FarscapeBoundary.v"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "clef-arena-diff-fuzzer",
-      "description": "Verify Arena/PHG/Boundary proofs on the hot Ranvier.Dag engine, then run ClefArena + Fidelity.PHG differential invariant fuzzer",
+      "description": "Verify Arena/PHG/Storage/Saturation/Boundary proofs, then run 1,000+2,000 differential fuzz iterations covering arena_wf, PhgIntegrity, CSR, FPHGIDX1, Saturation S4/S5, Incremental, ScopeDelta, and Boundary Calculus",
       "enabled": true,
       "modules": [
         "Arena.ClefArenaPlan",
@@ -77,20 +147,46 @@
         "benchmarks/clef_arena/ClefArenaBench.fsproj",
         "--",
         "--fuzz",
-        "200"
+        "1000"
       ],
       "workingDir": "C:/wk/RelationalParsing",
       "watchPaths": [
         "C:/wk/RelationalParsing/src/ClefArena",
-        "C:/wk/RelationalParsing/src/Fidelity.PHG"
+        "C:/wk/RelationalParsing/src/Fidelity.PHG",
+        "C:/wk/RelationalParsing/src/ClefCompilerService"
+      ]
+    },
+    {
+      "name": "clef-arena-syntax-suite",
+      "description": "Verify ClefArenaPlan + SimdLanes proofs and execute the full Clef syntax/precedence/rejection test suite",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Parsing.SimdLanes"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "benchmarks/clef_arena/ClefArenaBench.fsproj",
+        "--",
+        "--check-syntax-suite"
+      ],
+      "workingDir": "C:/wk/RelationalParsing",
+      "watchPaths": [
+        "C:/wk/RelationalParsing/src/ClefArena"
       ]
     },
     {
       "name": "clef-arena-compiler-suite",
       "description": "Verify PHG + Saturation + Boundary proofs and execute the ClefCompilerService end-to-end compiler suite",
-      "enabled": false,
+      "enabled": true,
       "modules": [
         "Phg.PhgInvariants",
+        "Phg.PhgStorageAndDelta",
         "Phg.SaturationInvariants",
         "Boundary.FarscapeBoundary",
         "EndToEnd.WorkspaceBridge"
@@ -113,27 +209,25 @@
       ]
     },
     {
-      "name": "clef-arena-syntax-suite",
-      "description": "Verify ClefArenaPlan proofs and execute the full Clef syntax/precedence/rejection test suite",
-      "enabled": false,
+      "name": "barewire-suite",
+      "description": "Verify BareWireCodec + AccessLattice proofs and run the full BAREWire test suite",
+      "enabled": true,
       "modules": [
-        "Arena.ClefArenaPlan",
-        "Parsing.SimdLanes"
+        "Boundary.BareWireCodec",
+        "Semantics.AccessLattice",
+        "EndToEnd.WorkspaceBridge"
       ],
       "verifyMode": "verify",
       "command": "dotnet",
       "args": [
-        "run",
+        "test",
         "-c",
         "Release",
-        "--project",
-        "benchmarks/clef_arena/ClefArenaBench.fsproj",
-        "--",
-        "--check-syntax-suite"
+        "tests/BAREWire.Tests.fsproj"
       ],
-      "workingDir": "C:/wk/RelationalParsing",
+      "workingDir": "C:/wk/ClefWorkspace/BAREWire",
       "watchPaths": [
-        "C:/wk/RelationalParsing/src/ClefArena"
+        "C:/wk/ClefWorkspace/BAREWire/src"
       ]
     }
   ]
