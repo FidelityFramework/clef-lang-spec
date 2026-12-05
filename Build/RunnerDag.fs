@@ -47,6 +47,21 @@ type ExtractedTableCheck =
         FsFile: string
     }
 
+type SourceHygieneRule =
+    {
+        Name: string
+        Pattern: string
+        IgnoreCase: bool
+        StripLineComments: bool
+    }
+
+type SourceHygieneCheck =
+    {
+        Roots: string[]
+        Extensions: string[]
+        Rules: SourceHygieneRule[]
+    }
+
 type DriftChecksDef =
     {
         RequiredFiles: string[]
@@ -54,6 +69,7 @@ type DriftChecksDef =
         TheoryMirrors: TheoryMirrorCheck[]
         TheoryMirrorDirs: TheoryMirrorDirCheck[]
         ExtractedTables: ExtractedTableCheck[]
+        SourceHygiene: SourceHygieneCheck[]
     }
 
 type RunnerDef =
@@ -188,6 +204,31 @@ let private parseDriftChecks (el: JsonElement) : DriftChecksDef option =
                     extractedTables.Add { Kind = k; MlFile = ml; FsFile = fs }
                 | _ -> failwith "Each extractedTables entry requires 'kind', 'mlFile', and 'fsFile'."
 
+        let sourceHygiene = ResizeArray<SourceHygieneCheck>()
+        let mutable shEl = Unchecked.defaultof<JsonElement>
+
+        if dcEl.TryGetProperty ("sourceHygiene", &shEl) && shEl.ValueKind = JsonValueKind.Array then
+            for item in shEl.EnumerateArray () do
+                let roots = getStringArray item "roots"
+                let exts = getStringArray item "extensions"
+                let rules = ResizeArray<SourceHygieneRule>()
+                let mutable rulesEl = Unchecked.defaultof<JsonElement>
+
+                if item.TryGetProperty ("rules", &rulesEl) && rulesEl.ValueKind = JsonValueKind.Array then
+                    for rItem in rulesEl.EnumerateArray () do
+                        match tryGetString rItem "name", tryGetString rItem "pattern" with
+                        | Some nm, Some pat ->
+                            rules.Add
+                                {
+                                    Name = nm
+                                    Pattern = pat
+                                    IgnoreCase = tryGetBool rItem "ignoreCase" false
+                                    StripLineComments = tryGetBool rItem "stripLineComments" false
+                                }
+                        | _ -> failwith "Each sourceHygiene rule requires 'name' and 'pattern'."
+
+                sourceHygiene.Add { Roots = roots; Extensions = exts; Rules = rules.ToArray () }
+
         Some
             {
                 RequiredFiles = requiredFiles
@@ -195,6 +236,7 @@ let private parseDriftChecks (el: JsonElement) : DriftChecksDef option =
                 TheoryMirrors = theoryMirrors.ToArray ()
                 TheoryMirrorDirs = theoryMirrorDirs.ToArray ()
                 ExtractedTables = extractedTables.ToArray ()
+                SourceHygiene = sourceHygiene.ToArray ()
             }
 
 let resolveManifestPath (repoRoot: string) (manifestOpt: string option) : string =
@@ -389,8 +431,47 @@ let private verifyExtractedTable (repoRoot: string) (chk: ExtractedTableCheck) (
                     else
                         writeLine ($"  [drift OK] {Path.GetFileName fsPath} matches extracted {Path.GetFileName mlPath} ({assocBools.Count} tiers, {fsWords.Count} reserved words)")
 
+        | "access-lattice" ->
+            if not (mlText.Contains ("let accLe", StringComparison.Ordinal)
+                    && mlText.Contains ("let canConvert", StringComparison.Ordinal)
+                    && mlText.Contains ("let projectPerm", StringComparison.Ordinal)) then
+                failures.Add ($"{mlPath} is missing extracted AccessLattice definitions.")
+            else
+                let extractByteList (tableName: string) : string =
+                    let m = Regex.Match (fsText, $"let {tableName} : byte\\[\\] = \\[\\|([\\s\\S]*?)\\|\\]")
+
+                    if not m.Success then
+                        ""
+                    else
+                        let vals = ResizeArray<string>()
+
+                        for bm in Regex.Matches (m.Groups[1].Value, @"\d+uy") do
+                            vals.Add bm.Value
+
+                        String.Join (",", vals)
+
+                let canConvVals = extractByteList "accessCanConvertTable"
+                let expectedCanConv = "1uy,0uy,0uy,0uy,1uy,1uy,0uy,0uy,1uy,0uy,1uy,0uy,1uy,1uy,1uy,1uy"
+
+                if canConvVals <> expectedCanConv then
+                    failures.Add ($"{fsPath}: accessCanConvertTable drifted from AccessLattice.canConvert (got [{canConvVals}], expected [{expectedCanConv}]).")
+
+                let projVals = extractByteList "accessProjectPermTable"
+                let expectedProj = "0uy,0uy,0uy,0uy,0uy,1uy,0uy,1uy,0uy,0uy,2uy,2uy,0uy,1uy,2uy,3uy"
+
+                if projVals <> expectedProj then
+                    failures.Add ($"{fsPath}: accessProjectPermTable drifted from AccessLattice.projectPerm (got [{projVals}], expected [{expectedProj}]).")
+
+                let tagMapVals = extractByteList "boundaryAccessToMaskTable"
+                let expectedTagMap = "1uy,2uy,3uy"
+
+                if tagMapVals <> expectedTagMap then
+                    failures.Add ($"{fsPath}: boundaryAccessToMaskTable drifted from WorkspaceBridge.boundaryAccessToMask (got [{tagMapVals}], expected [{expectedTagMap}]).")
+
+                writeLine ($"  [drift OK] {Path.GetFileName fsPath} matches extracted {Path.GetFileName mlPath} (AccessLattice 2-bit QF_BV)")
+
         | other ->
-            failures.Add ($"Unknown extractedTables check kind '{other}'. Supported: farscape-boundary, clef-arena-plan.")
+            failures.Add ($"Unknown extractedTables check kind '{other}'. Supported: farscape-boundary, clef-arena-plan, access-lattice.")
 
 let private executeDriftChecks (repoRoot: string) (dc: DriftChecksDef) (writeLine: string -> unit) : Result<unit, string> =
     let failures = ResizeArray<string>()
@@ -468,6 +549,56 @@ let private executeDriftChecks (repoRoot: string) (dc: DriftChecksDef) (writeLin
                     checkMirrorPair f targetCanon
 
     writeLine ($"  [drift OK] {mirroredChecked} mirrored .v proof file(s) match canonical ClefSpec theories (0 drift)")
+
+    for sh in dc.SourceHygiene do
+        let extSet = HashSet<string>(sh.Extensions, StringComparer.OrdinalIgnoreCase)
+        let compiledRules =
+            sh.Rules
+            |> Array.map (fun r ->
+                let opts = if r.IgnoreCase then RegexOptions.IgnoreCase ||| RegexOptions.Compiled else RegexOptions.Compiled
+                r, Regex (r.Pattern, opts))
+
+        let mutable filesScanned = 0
+        let mutable ruleHits = 0
+
+        for root in sh.Roots do
+            let absRoot = resolvePath repoRoot root
+
+            if not (Directory.Exists absRoot) then
+                failures.Add ($"Source hygiene root missing: {absRoot}")
+            else
+                for file in Directory.EnumerateFiles (absRoot, "*", SearchOption.AllDirectories) do
+                    let normPath = file.Replace('\\', '/')
+
+                    if not (normPath.Contains ("/bin/", StringComparison.OrdinalIgnoreCase)
+                            || normPath.Contains ("/obj/", StringComparison.OrdinalIgnoreCase)
+                            || normPath.Contains ("/.git/", StringComparison.OrdinalIgnoreCase)) then
+                        let ext = Path.GetExtension file
+
+                        if extSet.Count = 0 || extSet.Contains ext then
+                            filesScanned <- filesScanned + 1
+                            let lines = File.ReadAllLines file
+
+                            for li = 0 to lines.Length - 1 do
+                                let rawLine = lines[li]
+
+                                for (rule, rx) in compiledRules do
+                                    let targetLine =
+                                        if rule.StripLineComments then
+                                            let cIdx = rawLine.IndexOf ("//", StringComparison.Ordinal)
+                                            if cIdx >= 0 then rawLine.Substring (0, cIdx) else rawLine
+                                        else
+                                            rawLine
+
+                                    if rx.IsMatch targetLine then
+                                        ruleHits <- ruleHits + 1
+
+                                        if ruleHits <= 20 then
+                                            let preview = if rawLine.Length > 100 then rawLine.Substring (0, 100) else rawLine
+                                            failures.Add ($"[source-hygiene:{rule.Name}] {normPath}:{li + 1}: {preview.Trim()}")
+
+        if ruleHits = 0 then
+            writeLine ($"  [drift OK] Source hygiene: {compiledRules.Length} zero-hit rule(s) across {filesScanned} source file(s)")
 
     if failures.Count > 0 then
         Error (String.Join ("\n", failures))
