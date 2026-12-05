@@ -152,7 +152,7 @@ type WitnessResolution = {
 }
 ```
 
-This information comes from the typed tree (`FSharpExpr.TraitCall`) and is not available in the syntax tree. The PSG captures it during the typed tree overlay phase.
+This information comes from CCS's typed representation ([`ClefExpr`](clef-expr.md)) during static member resolution and is not available in the untyped syntax tree. The PSG captures it directly during elaboration.
 
 ## 4. SemanticKind
 

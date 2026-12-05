@@ -27,7 +27,7 @@ typar : not struct
 typar : enum< type >
 ```
 
-Null constraints (`typar : null`) are rejected with `CCS8710`; unsupported CLR OOP constraints (`delegate`, runtime subtype coercions) are rejected with `CCS8711`. Each newly introduced constraint is solved as described in the following sections.
+Null constraints are rejected with `CCS8010`; unsupported CLR OOP constraints (`delegate`, runtime subtype coercions) are rejected at compile time. Each newly introduced constraint is solved as described in the following sections.
 
 ### Solving Equational Constraints
 

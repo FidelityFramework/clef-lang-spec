@@ -1278,7 +1278,7 @@ The resolution of calls that use optional arguments is specified in _Method Appl
 Optional arguments may not be used in member constraints.
 
 Marking an argument as optional is equivalent to adding the `OptionalArgument`
-attribute ([§](special-attributes-and-types.md#custom-attributes-recognized-by-f)) to a required argument. This attribute is added implicitly for optional arguments.
+attribute ([§](special-attributes-and-types.md#custom-attributes-recognized-by-clef)) to a required argument. This attribute is added implicitly for optional arguments.
 Adding the `[<OptionalArgument>]` attribute to a parameter of type `'a option` in a virtual method
 signature is equivalent to using the `(?x:'a)` syntax in a method definition. If the attribute is applied
 to an argument of a method, it should also be applied to all subsequent arguments of the method.

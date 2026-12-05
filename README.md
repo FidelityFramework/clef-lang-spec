@@ -143,7 +143,7 @@ type GPIO_TypeDef = {
 
 Clef defines its core types (`int`, `float`, `bool`, `char`, `string`, `option<'T>`, `Result<'T, 'E>`, `array<'T>`, `list<'T>`, `seq<'T>`) **intrinsically** inside CCS rather than discovering them from external managed assemblies:
 
-- Type resolution requires no external `.NET` assemblies or `FSharp.Core` metadata.
+- Type resolution requires no external managed assemblies or runtime metadata.
 - SRTP constraints resolve statically against built-in and declared witnesses.
 - All diagnostics carry `CCS`-prefixed codes.
 

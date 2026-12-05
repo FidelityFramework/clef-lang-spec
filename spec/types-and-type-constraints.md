@@ -48,8 +48,6 @@ typar :=
     ^ ident                        -- static head-type type variable
 
 constraint :=
-    typar :> type                  -- coercion constraint
-    typar : null                   -- nullness constraint (see note below)
     static-typars : ( member-sig ) -- member "trait" constraint
     typar : (new : unit -> 'T)     -- default constructor constraint
     typar : struct                 -- value type constraint
@@ -304,25 +302,17 @@ an error occurs when the type instantiations are constrained to be equal. This l
 specifically necessary to simplify type inference, reduce the size of types shown to users, and help
 ensure the reporting of useful error messages.
 
-### Nullness Constraints
+### Null-Freedom
 
-> **Clef Note**: Clef enforces **absolute null-freedom**. The nullness constraint `typar : null` is NOT SUPPORTED in Clef. All types are non-nullable by construction - there is no `null` literal and no null values at runtime.
->
-> This is the most significant semantic difference from managed F#. See [§](#nullness) for the complete null-freedom model.
+Clef enforces **absolute null-freedom**. All types are non-nullable by construction — there is no `null` literal and no nullness constraint. Any use of `null` or a nullness constraint is rejected at compile time with `CCS8010`. See [§](#nullness) for the complete null-freedom model.
 
-```fsgrammar
-typar : null    -- NOT SUPPORTED in Clef
-```
-
-The nullness constraint syntax is accepted for source compatibility but produces a compile-time error (CCS8010) indicating that null is not permitted in Clef code.
-
-Code that requires optional values MUST use the native `option<'T>` algebra:
+Code that represents optional values MUST use the native `option<'T>` algebra:
 
 ```fsharp
-// Managed F# pattern (NOT supported):
-let maybeNull : string = null  // ERROR: null literal not permitted
+// Compile-time error (CCS8010):
+let maybeNull : string = null
 
-// Clef pattern (correct):
+// Clef pattern:
 let maybeValue : string option = None  // OK: explicit optionality
  
 ```
