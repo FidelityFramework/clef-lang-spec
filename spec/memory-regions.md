@@ -9,7 +9,7 @@ Memory region types define where memory lives and how it behaves. They are intri
 
 ## Overview
 
-Clef extends the type system with memory region information. Every pointer type carries region semantics that determine:
+Clef extends the type system and Program Hypergraph with memory region coeffects. Every allocated buffer, view, and device grant carries region semantics that determine:
 
 - Allocation strategy
 - Access patterns (volatile, cached)
@@ -39,10 +39,10 @@ Stack-allocated values have automatic lifetime bounded by their lexical scope.
 ```fsharp
 let example () =
     // Fixed-size stack array; storage is allocated in the Stack region
-    let buffer : array<byte, 1024, Stack> = [| 0uy; ... |]
-    // A region-typed handle to the buffer's storage, valid until the function returns
-    let handle : Ptr<byte, Stack, ReadWrite> = Ptr.ofArray buffer
-    use handle
+    let buffer : array<int> = Array.zeroCreate 1024
+    // Borrowed writable view into the stack buffer, valid until the function returns
+    let view : View<int> = View.ofArray buffer
+    View.length view
 ```
 
 **Properties**:
@@ -76,26 +76,25 @@ actual backing region and its admitted lifetime.
 **Explicit Allocation**:
 ```fsharp
 // Create arena from a bounded stack array as backing memory
-let arenaMem : array<byte, 4096, Stack> = [| 0uy; ... |]
+let arenaMem : array<int> = Array.zeroCreate 4096
 let mutable arena = Arena.fromArray arenaMem  // capacity taken from the array bound
 
-// Allocate from arena (note: byref parameter for mutation)
-let buffer = Arena.alloc &arena 256  // Returns a Ptr<byte, Arena, ReadWrite> handle
-let aligned = Arena.allocAligned &arena 64 16  // 64 bytes, 16-byte aligned
+// Allocate a bounded writable view from the arena (byref parameter updates position in place)
+let buffer : View<int> = Arena.alloc &arena 256
+let aligned : View<int> = Arena.allocAligned &arena 64 16  // 64 elements, 16-byte aligned
 
 // Query and reset
 let remaining = Arena.remaining arena
 Arena.reset &arena  // Position back to the arena's floor (0, or the sentinel slot; see Floor below)
- 
 ```
 
 **Arena Operations** (CCS Intrinsics):
 
 | Operation | Type | Description |
 |-----------|------|-------------|
-| `fromArray` | `array<byte, 'n, Stack> -> Arena<'lifetime>` | Create arena from a bounded stack-array backing |
-| `alloc` | `Arena<'lifetime> byref -> int -> Ptr<byte, Arena, ReadWrite>` | Bump allocate bytes |
-| `allocAligned` | `Arena<'lifetime> byref -> int -> int -> Ptr<byte, Arena, ReadWrite>` | Aligned allocation |
+| `fromArray` | `array<'T> -> Arena<'lifetime>` | Create arena from a bounded backing array |
+| `alloc` | `Arena<'lifetime> byref -> int -> View<'T>` | Bump allocate a bounded writable view in the `Arena` region |
+| `allocAligned` | `Arena<'lifetime> byref -> int -> int -> View<'T>` | Aligned bump allocation returning a `View<'T>` |
 | `remaining` | `Arena<'lifetime> -> int` | Query remaining capacity |
 | `reset` | `Arena<'lifetime> byref -> unit` | Reset position to the arena's floor (see Floor below) |
 
@@ -114,10 +113,12 @@ The `{ Base, Capacity, Position }` layout states the allocation discipline as ch
 
 ### Peripheral
 
-Peripheral regions represent memory-mapped I/O with volatile semantics.
+Peripheral regions represent memory-mapped I/O with volatile semantics, bound exclusively through declared `DeviceRegion` / `DeviceGrant` contracts and opaque `Mmio` handles ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)):
 
 ```fsharp
-let gpioReg : Ptr<uint32, Peripheral, ReadWrite> = Ptr.ofAddress 0x48000000UL
+let gpioModer = Mmio.bind32 "gpio" "moder"
+let current = Mmio.read32 gpioModer
+Mmio.write32 gpioModer (current ||| 1)
 ```
 
 **Properties**:
@@ -133,56 +134,45 @@ General-purpose RAM with standard memory semantics.
 **Properties**:
 - Cacheable
 - Standard load/store semantics
-- May be reordered by optimizer
 
 ### Flash
 
-Read-only program memory, typically for embedded systems.
+Read-only program memory, typically for embedded systems and immutable program-lifetime constants (`ReadOnly` access coeffect):
 
 ```fsharp
-let lookupTable : Ptr<int, Flash, ReadOnly> = ...
+let lookupTable : array<int> = [| 0; 1; 4; 9; 16; 25 |]  // Program-lifetime immutable -> Flash (ReadOnly)
 ```
 
 **Properties**:
-- Read-only access enforced
-- Link-time placement
+- Read-only access enforced (`CCS8020` on any write)
+- Link-time placement in `.rodata` / `Flash`
 - Cacheable
 
-## Region-Typed Pointers
+## Region and Access Coeffects
 
-Pointers carry region and [access information](access-kinds.md) in their type:
+Storage regions and [access kinds](access-kinds.md) are tracked as compile-time coeffects on views (`ReadOnlyView<'T>`, `View<'T>`), arrays, arenas, and `Mmio` register grants rather than through user-denotable raw pointers:
 
-```fsharp
-type Ptr<'T, 'Region, 'Access>
-```
-
-**Examples**:
-```fsharp
-Ptr<uint32, Peripheral, ReadWrite>  // GPIO register
-Ptr<byte, Flash, ReadOnly>          // Constant data
-Ptr<int, Stack, ReadWrite>          // Stack buffer
-Ptr<float, Arena, ReadWrite>        // Arena-allocated array
- 
-```
+| Construct | Region Coeffect | Access Coeffect |
+|-----------|-----------------|-----------------|
+| `Mmio.bind*` handle | `Peripheral` | Register & grant `AccessKind` (`ReadOnly` / `WriteOnly` / `ReadWrite`) |
+| Immutable program-lifetime table / `string` literal | `Flash` | `ReadOnly` |
+| Scope-bounded array / `View<'T>` | `Stack` | `ReadWrite` (or `ReadOnly` via `View.asReadOnly`) |
+| Arena-allocated `View<'T>` | `Arena` | `ReadWrite` (floor sentinel slot is `ReadOnly`) |
+| Mutable program-lifetime state | `Sram` | `ReadWrite` |
 
 ## Compile-Time Enforcement
 
-Region mismatches are type errors:
-
-```fsharp
-// ERROR: Cannot assign Peripheral pointer to Stack pointer
-let wrong : Ptr<int, Stack, ReadWrite> = peripheralPtr
-```
+Region and access mismatches are compile-time errors: a view or storage handle cannot escape its backing region's lifetime, a `ReadOnly` region or view rejects writes (`CCS8020`), and a cross-space transfer requires an explicit copy or admitted boundary contract.
 
 ## Code Generation Effects
 
 | Region | Generated Code |
 |--------|---------------|
-| `Stack` | Stack pointer arithmetic |
-| `Arena` | Arena allocator calls |
-| `Peripheral` | Volatile loads/stores, memory barriers |
-| `Sram` | Standard memory access |
-| `Flash` | Read-only access patterns |
+| `Stack` | `memref.alloca` in current frame |
+| `Arena` | Bump-allocated `memref.subview` from arena buffer |
+| `Peripheral` | Typed volatile `Mmio` ops lowered at target serialization |
+| `Sram` | Mutable `memref.global` / standard memory access |
+| `Flash` | Immutable `memref.global constant` / read-only access |
 
 ## Lifetime Constraints
 
@@ -196,7 +186,7 @@ A region SHALL outlive every value placed in it, and every use of a value SHALL 
 
 The region types of this chapter name storage a target provides, and the platform descriptor lists the regions each target has ([Platform Bindings](platform-bindings.md)). A construct whose region the selected target does not provide SHALL be diagnosed at compile time when compiled for that target; reachability is carried as a lattice-family coeffect alongside escape classification ([Grade Discipline §4.1](grade-discipline.md)).
 
-On the JSIR pathway, no region of this chapter exists: the host garbage collector owns placement, every lifetime class of the [lifetime lattice](closure-representation.md) has a home, and `Ptr`, `Arena`, `Mmio`, and every region-typed construct SHALL be diagnosed as unavailable for the target (the CCS8030 pattern of [Platform Bindings](platform-bindings.md)). The lifetime lattice itself still classifies every value at design time on that pathway; only the storage classes of this chapter are absent.
+On the JSIR pathway, no region of this chapter exists: the host garbage collector owns placement, every lifetime class of the [lifetime lattice](closure-representation.md) has a home, and `Arena`, `Mmio`, and every region-typed storage construct SHALL be diagnosed as unavailable for the target (the CCS8030 pattern of [Platform Bindings](platform-bindings.md)). The lifetime lattice itself still classifies every value at design time on that pathway; only the storage classes of this chapter are absent.
 
 ## Grammar
 
@@ -207,6 +197,4 @@ region-type :=
     Peripheral
     Sram
     Flash
-
-region-typed-ptr := Ptr < type , region-type , access-kind >
 ```

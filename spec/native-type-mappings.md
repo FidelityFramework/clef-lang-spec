@@ -115,12 +115,12 @@ F# quotations carry full type information through transformations. OCaml's PPX s
 Quotations encode constraints and metadata as compile-time data that the compiler can inspect:
 
 ```fsharp
-// Peripheral descriptor carried as typed quotation
-let gpioDescriptor: Expr<PeripheralDescriptor> = <@
-    { Name = "GPIO"
-      BaseAddress = 0x48000000un
-      MemoryRegion = Peripheral }
-@>
+// Device-access predicate carried as a compile-time typed quotation
+let pwmTicks: ClefPredicate = {
+    Name = "whole-pwm-clock-ticks"
+    Condition = <@ pwmInterruptHz > 0 && applicationIclkHz % pwmInterruptHz = 0 @>
+    Source = "Application clock and SysTick plan"
+}
 ```
 
 The compiler extracts semantic information from quotations during [PSG construction](program-semantic-graph.md). No runtime reflection is needed - the information is available at compile time and can guide code generation (e.g., emitting volatile loads for peripheral access).
@@ -312,9 +312,9 @@ Misaligned vector loads may incur penalties or faults depending on the instructi
 
 NORMATIVE: Stack-allocated aligned types SHALL be placed at appropriately aligned addresses.
 
-NORMATIVE: Arena allocators SHALL provide an alignment-aware allocation function:
+NORMATIVE: Arena allocators SHALL provide an alignment-aware allocation function returning a bounded writable view:
 ```fsharp
-Arena.allocAligned<'T> : Arena -> alignment:int -> count:int -> Ptr<'T, Arena, ReadWrite>
+Arena.allocAligned<'T> : Arena<'lifetime> byref -> alignment:int -> count:int -> View<'T>
 ```
 
 ## Intrinsic Operations

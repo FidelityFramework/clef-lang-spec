@@ -79,7 +79,7 @@ orthogonal: a global memory location can be read-only or read-write.
 | ReadWrite | Mutable access | Compile-time (mutable bindings) |
 | Volatile | Access must not be reordered or eliminated | Code generation |
 
-**BAREWire relationship**: BAREWire's `PeripheralDescriptor` already carries
+**BAREWire relationship**: BAREWire's hardware `DeviceRegister` and `MemorySpace` descriptors carry
 access qualifiers. This dimension formalizes them in the NTU.
 
 ### 2.4 Alignment Dimension
@@ -292,7 +292,7 @@ A width dimension is a name the platform description declares, not a closed enum
 Identity is exact on every dimensional component: unit, memory space, region and access kind. No component is subtyped. Width and representation are not components: they are coeffects beside the type ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md)), selected from the analysed range; two integers of different selected widths meeting at an operator are one kind, and their result's width is selected from the result's range. There are no seals and no conversion sites.
 
 - `int` at `Stack` and `int` at `Global` are different types; a value crosses memory spaces only through an explicit transfer.
-- Access is invariant. A `ReadWrite` handle where `ReadOnly` is required passes only through `Ptr.asReadOnly` ([Access Kinds](access-kinds.md)), a node in the graph; a `ReadOnly` handle where `ReadWrite` is required is `CCS8022`.
+- Access is invariant. Passing a `ReadWrite` view (`View<'T>`) where a `ReadOnly` view (`ReadOnlyView<'T>`) is required passes only through `View.asReadOnly` ([Access Kinds](access-kinds.md)), an explicit node in the graph; passing a `ReadOnly` view or handle where `ReadWrite` is required is `CCS8022`.
 
 The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
 

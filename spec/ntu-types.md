@@ -53,7 +53,7 @@ The spellings `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`, `u
 | `NTUsize` | Size type (unsigned, pointer-width) | Pointer dimension |
 | `NTUdiff` | Pointer difference (signed, pointer-width) | Pointer dimension |
 
-An address is not an integer the program does arithmetic on ([FFI Boundary §1](ffi-boundary.md)): it lives in `Ptr<'T, Region, Access>`, `Mmio` or `CHandle<'T>`. An integer of the platform's pointer width crossing an ABI is `int` at a boundary whose declared representation is the description's `Pointer` width.
+An address is not an integer the program does arithmetic on ([FFI Boundary §1](ffi-boundary.md)): it exists only behind opaque handles (`Mmio`, `CHandle<'T>`) and `memref`-backed views (`View<'T>`, `ReadOnlyView<'T>`), with raw pointers materializing strictly below the portable witness boundary in target backends. An integer of the platform's pointer width crossing an ABI is `int` at a boundary whose declared representation is the description's `Pointer` width.
 
 ## 3. Type Identity, Range and Width
 
@@ -96,7 +96,7 @@ associations required by emitted debug metadata SHALL also be retained.
 |-------------|-------------------------|
 | `int`, `int<m>` | `NTUint`; width the range's |
 | `float`, `float<m>` | `NTUfloat`; representation selected from the range |
-| `Ptr<'T, Region, Access>`, `Mmio`, `CHandle<'T>` | `NTUptr` |
+| `Mmio`, `CHandle<'T>` | `NTUptr` (opaque handle; no pointer arithmetic) |
 | `bool`, `char`, `string`, `unit`, `decimal` | the non-numeric primitives |
 
 F#'s raw pointer type is not a Clef source type and never appears in user code; the compiler reaches `NTUptr` through its own internal plumbing.

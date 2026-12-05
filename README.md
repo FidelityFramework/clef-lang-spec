@@ -112,7 +112,7 @@ let numbers = [| 1; 2; 3 |]
 
 ### Access Kinds
 
-Pointers carry static access permissions:
+Views, arena sentinels, FFI shared buffers, and hardware device grants carry static access permissions (`CCS8020`–`CCS8022`):
 
 | Kind | Read | Write | CMSIS |
 |------|------|-------|-------|
@@ -124,19 +124,15 @@ Pointers carry static access permissions:
 
 Resources are released deterministically at lexical or region scope exit without exceptions or garbage collection.
 
-### Peripheral Descriptors
+### Device Grants and MMIO
 
-Farscape generates type-safe hardware bindings as compile-time descriptors:
+Hardware registers are declared via `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` contracts and accessed through opaque `Mmio.bind8/16/32` handles — zero raw addresses and zero pointer arithmetic:
 
 ```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000)>]
-type GPIO_TypeDef = {
-    [<Register("MODER", 0x00, "rw")>]
-    MODER: Ptr<int, peripheral, readWrite>
-
-    [<Register("IDR", 0x10, "r")>]
-    IDR: Ptr<int, peripheral, readOnly>
-}
+let status = Mmio.bind32 "gpio" "idr"    // ReadOnly grant
+let control = Mmio.bind32 "gpio" "moder" // ReadWrite grant
+let current = Mmio.read32 status
+Mmio.write32 control (current ||| 1)
 ```
 
 ## The Absorption Model

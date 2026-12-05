@@ -74,13 +74,15 @@ Total ordering across all sequentially consistent operations:
 
 ```fsharp
 // Full fence, total order with all other SeqCst operations
-let value = Atomic.SeqCst.load ptr
-Atomic.SeqCst.store ptr newValue
+let value = Atomic.SeqCst.load &cell
+Atomic.SeqCst.store &cell newValue
 ```
 
 Use case: Default choice when ordering requirements are unclear.
 
 ## The Atomic Module
+
+Atomic operations operate on mutable storage cells passed by reference (`byref<'T>`) whose backing storage carries `ReadWrite` [access discipline](access-kinds.md) (`CCS8020` rejects atomic mutation of `ReadOnly` storage).
 
 ### Atomic.SeqCst (Default)
 
@@ -89,32 +91,32 @@ Sequential consistency is the default and recommended ordering:
 ```fsharp
 module Atomic.SeqCst =
     /// Atomically load a value
-    val load<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> 'T
+    val load<'T when 'T : unmanaged> : cell:byref<'T> -> 'T
 
     /// Atomically store a value
-    val store<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> unit
+    val store<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> unit
 
     /// Atomically exchange values, return old value
-    val exchange<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val exchange<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
 
     /// Compare and swap, return success and old value
     val compareExchange<'T when 'T : unmanaged> :
-        cell:Ptr<'T, 'Region, ReadWrite> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
 
     /// Atomically add, return old value
-    val fetchAdd<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val fetchAdd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
 
     /// Atomically subtract, return old value
-    val fetchSub<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val fetchSub<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
 
     /// Atomically AND, return old value
-    val fetchAnd<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val fetchAnd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
 
     /// Atomically OR, return old value
-    val fetchOr<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val fetchOr<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
 
     /// Atomically XOR, return old value
-    val fetchXor<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val fetchXor<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
 ```
 
 ### Atomic.Relaxed
@@ -123,14 +125,13 @@ For operations where only atomicity matters:
 
 ```fsharp
 module Atomic.Relaxed =
-    val load<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> 'T
-    val store<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> unit
-    val exchange<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val load<'T when 'T : unmanaged> : cell:byref<'T> -> 'T
+    val store<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> unit
+    val exchange<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     val compareExchange<'T when 'T : unmanaged> :
-        cell:Ptr<'T, 'Region, ReadWrite> -> expected:'T -> desired:'T -> struct ('T * bool)
-    val fetchAdd<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+    val fetchAdd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     // ... other operations
- 
 ```
 
 ### Atomic.Acquire / Atomic.Release
@@ -139,22 +140,21 @@ For synchronization patterns:
 
 ```fsharp
 module Atomic.Acquire =
-    val load<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> 'T
+    val load<'T when 'T : unmanaged> : cell:byref<'T> -> 'T
     val compareExchange<'T when 'T : unmanaged> :
-        cell:Ptr<'T, 'Region, ReadWrite> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
 
 module Atomic.Release =
-    val store<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> unit
+    val store<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> unit
     val compareExchange<'T when 'T : unmanaged> :
-        cell:Ptr<'T, 'Region, ReadWrite> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
 
 module Atomic.AcquireRelease =
-    val exchange<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+    val exchange<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     val compareExchange<'T when 'T : unmanaged> :
-        cell:Ptr<'T, 'Region, ReadWrite> -> expected:'T -> desired:'T -> struct ('T * bool)
-    val fetchAdd<'T when 'T : unmanaged> : cell:Ptr<'T, 'Region, ReadWrite> -> value:'T -> 'T
+        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+    val fetchAdd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     // ... other operations
- 
 ```
 
 ## Memory Fences
@@ -229,65 +229,55 @@ Atomic.SeqCst.load<LargeStruct> cell  // Compile error
 ### Spinlock
 
 ```fsharp
-type Spinlock = { mutable locked: int32 }
+type Spinlock = { mutable locked: int }
 
-// The atomic cell is a region-typed handle to the `locked` field.
-// For a program-lifetime lock this handle points into static storage (Sram);
-// `Ptr.field` projects the field handle from a handle to the record.
-let acquire (lock: Ptr<Spinlock, 'Region, ReadWrite>) =
-    let locked = Ptr.field lock (fun s -> s.locked)  // Ptr<int32, 'Region, ReadWrite>
-    while Atomic.AcquireRelease.compareExchange locked 0 1
+let acquire (lock: byref<Spinlock>) =
+    while Atomic.AcquireRelease.compareExchange &lock.locked 0 1
           |> snd |> not do
         // Spin
         ()
 
-let release (lock: Ptr<Spinlock, 'Region, ReadWrite>) =
-    let locked = Ptr.field lock (fun s -> s.locked)
-    Atomic.Release.store locked 0
+let release (lock: byref<Spinlock>) =
+    Atomic.Release.store &lock.locked 0
 ```
 
 ### Reference Counting
 
 ```fsharp
 type RefCounted<'T> = {
-    mutable refCount: int32
+    mutable refCount: int
     value: 'T
 }
 
-let retain (obj: Ptr<RefCounted<'T>, 'Region, ReadWrite>) =
-    let refCount = Ptr.field obj (fun o -> o.refCount)  // Ptr<int32, 'Region, ReadWrite>
-    Atomic.Relaxed.fetchAdd refCount 1 |> ignore
+let retain (entry: byref<RefCounted<'T>>) =
+    Atomic.Relaxed.fetchAdd &entry.refCount 1 |> ignore
 
-let release (obj: Ptr<RefCounted<'T>, 'Region, ReadWrite>) =
-    let refCount = Ptr.field obj (fun o -> o.refCount)
-    let oldCount = Atomic.AcquireRelease.fetchSub refCount 1
+let release (entry: byref<RefCounted<'T>>) =
+    let oldCount = Atomic.AcquireRelease.fetchSub &entry.refCount 1
     if oldCount = 1 then
         Atomic.fenceAcquire ()
-        // Reclaim obj's storage
- 
+        // Reclaim storage
 ```
 
 ### Single-Producer Single-Consumer Queue
 
 ```fsharp
-// `Capacity` is a compile-time bound; the buffer is a bounded array whose
-// storage lives in the region 'Region (Stack for a scope-bounded queue,
-// Sram for a program-lifetime one). No raw element pointer is exposed.
-type SPSCQueue<'T, 'Capacity, 'Region> = {
-    buffer: array<'T, 'Capacity, 'Region>
+// The buffer is a bounded array whose storage lives in its settled region
+// (Stack for a scope-bounded queue, Sram for a program-lifetime one).
+// No raw element pointer is exposed.
+type SPSCQueue<'T> = {
+    buffer: array<'T>
     mutable head: int  // Written by consumer, read by producer
     mutable tail: int  // Written by producer, read by consumer
 }
 
-let enqueue (q: Ptr<SPSCQueue<'T, 'Capacity, 'Region>, 'QRegion, ReadWrite>) (item: 'T) =
-    let tailCell = Ptr.field q (fun s -> s.tail)  // Ptr<int, 'QRegion, ReadWrite>
-    let headCell = Ptr.field q (fun s -> s.head)
-    let tail = Atomic.Relaxed.load tailCell
-    let head = Atomic.Acquire.load headCell
+let enqueue (q: byref<SPSCQueue<'T>>) (item: 'T) =
+    let capacity = q.buffer.Length
+    let tail = Atomic.Relaxed.load &q.tail
+    let head = Atomic.Acquire.load &q.head
     if tail - head < capacity then
-        let slot = Ptr.field q (fun s -> s.buffer.[tail % capacity])
-        Ptr.write slot item
-        Atomic.Release.store tailCell (tail + 1)
+        q.buffer.[tail % capacity] <- item
+        Atomic.Release.store &q.tail (tail + 1)
         true
     else
         false

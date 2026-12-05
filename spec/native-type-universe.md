@@ -121,7 +121,7 @@ There is one integer kind, `int`, with a dimension (`int<m>`, [Units of Measure]
    | F# (.NET) | 32 bits | None (boxed separately) |
    | **Clef** | **the width its range requires; the platform's declared word at an ABI boundary** | **None** |
 
-3. **An address is not an integer.** `nativeint`-as-pointer is not denotable ([FFI Boundary §1](ffi-boundary.md)); addresses live in `Ptr<'T, Region, Access>`, `Mmio` and `CHandle<'T>`, which realise as `index`. An integer of the platform's pointer width (a size, an offset handed across a C ABI) is `int` at a boundary whose declared representation is the description's `Pointer` width.
+3. **An address is not an integer.** `nativeint`-as-pointer is not denotable ([FFI Boundary §1](ffi-boundary.md)); addresses exist only inside opaque handles (`Mmio`, `CHandle<'T>`) and `memref`-backed views (`View<'T>`, `ReadOnlyView<'T>`), which realize as `index` or backend pointers strictly below the portable witness boundary. An integer of the platform's pointer width (a size, an offset handed across a C ABI) is `int` at a boundary whose declared representation is the description's `Pointer` width.
 
 4. **Overflow does not occur on analysed ranges.** Arithmetic's result has an analysed range and a representation selected to cover it. An intended reduction or saturation is written as arithmetic, `x % 2^n` or `clamp lo hi x`, with the range that arithmetic gives it ([Width Inference §7](width-inference.md)). A range a boundary's declared representation does not cover SHALL produce the hard coverage error CCS8012 at design time ([Numeric Selection §5](numeric-selection.md#5-boundaries-and-reverse-selection)). Warning policy SHALL NOT authorize failed coverage.
 
@@ -1091,32 +1091,23 @@ type ReadWrite  // General mutable access
  
 ```
 
-### 8.3 Region-Typed Pointers
+### 8.3 Views, Device Grants, and Region Coeffects
 
-Pointers carry region and access information as part of their type:
+Clef does not expose raw pointers or a `Ptr.*` arithmetic module in source or portable MLIR. Instead, region and access coeffects attach directly to bounded views (`ReadOnlyView<'T>`, `View<'T>`), arrays, arenas, and declared hardware grants (`Mmio.bind8/16/32`):
 
 ```fsharp
-type Ptr<'T, 'Region, 'Access>
+// Read-only view over immutable storage (e.g., Flash or static data)
+let readFlash (view: ReadOnlyView<int>) (i: int) : int =
+    View.get view i  // OK: ReadOnly permits loads
 
-// Examples - region and access are part of the type, not annotations
-let gpioReg : Ptr<uint32, Peripheral, ReadWrite> = ...
-let flashData : Ptr<byte, Flash, ReadOnly> = ...
-let stackBuffer : Ptr<int, Stack, ReadWrite> = ...
+// Hardware register bound from a declared Peripheral DeviceGrant
+let toggleOutput (mask: int) =
+    let odr = Mmio.bind32 "gpio" "odr"
+    let current = Mmio.read32 odr
+    Mmio.write32 odr (current ^^^ mask)
 ```
 
-**Compile-Time Safety**:
-```fsharp
-// ERROR: Cannot write to readOnly pointer
-let writeFlash (p: Ptr<byte, Flash, ReadOnly>) =
-    Ptr.write p 0uy  // Compile error!
-
-// OK: Can read from readOnly
-let readFlash (p: Ptr<byte, Flash, ReadOnly>) =
-    Ptr.read p  // OK
- 
-```
-
-**Cache Behavior**: `Stack`, `Arena`, `Sram`, and `Flash` regions are cacheable with normal load/store semantics. `Peripheral` access bypasses cache and uses memory barriers - essential for hardware registers where timing and order matter.
+**Cache Behavior**: `Stack`, `Arena`, `Sram`, and `Flash` regions are cacheable with standard load/store semantics. `Peripheral` access via `Mmio` bypasses cache and uses volatile memory semantics with required ordering barriers.
 
 ### 8.4 Arena as CCS Intrinsic Type
 
@@ -1150,52 +1141,37 @@ Arena<'lifetime>
 | **CCS Type** | Intrinsic with NTUCompound(3) |
 | **Lifetime identity** | Inferred coeffect with region and use-lifetime ordering obligations |
 | **Allocation** | Stack-backed, static-backed (the platform's declared program-lifetime space: data/rodata on an ELF target, SRAM/flash on an MCU), or heap-backed where a heap exists |
-| **MLIR** | Three-word struct with InsertValue/ExtractValue |
+| **MLIR** | Three-word struct over `memref` + `index` fields |
 
 **CCS Intrinsic Operations**:
 
 | Operation | Type Signature |
 |-----------|----------------|
-| `Arena.fromBuffer` | `array<byte> -> Arena<'lifetime>` |
-| `Arena.alloc` | `Arena<'lifetime> byref -> int -> Ptr<byte, Arena, ReadWrite>` |
-| `Arena.allocAligned` | `Arena<'lifetime> byref -> int -> int -> Ptr<byte, Arena, ReadWrite>` |
+| `Arena.fromArray` | `array<'T> -> Arena<'lifetime>` |
+| `Arena.alloc` | `Arena<'lifetime> byref -> int -> View<'T>` |
+| `Arena.allocAligned` | `Arena<'lifetime> byref -> int -> int -> View<'T>` |
 | `Arena.remaining` | `Arena<'lifetime> -> int` |
 | `Arena.reset` | `Arena<'lifetime> byref -> unit` |
 
 **Usage Pattern**:
 ```fsharp
 // Arena backed by a bounded stack array
-let arenaMem : array<byte> = Array.zeroCreate 4096
-let mutable arena = Arena.fromBuffer arenaMem
+let arenaMem : array<int> = Array.zeroCreate 4096
+let mutable arena = Arena.fromArray arenaMem
 
-// Allocate from arena
-let buffer = Arena.alloc &arena 256
+// Allocate a bounded writable view from the arena
+let buffer : View<int> = Arena.alloc &arena 256
 
 // Arena freed when stack frame exits
- 
 ```
 
-**Byref Parameter**: Operations that mutate arena state (alloc, reset) take `Arena<'lifetime> byref` to enable in-place position updates without copying the three-word struct (24 bytes on x86-64, 12 bytes on thumbv8m/M33).
+**Byref Parameter**: Operations that mutate arena state (`alloc`, `reset`) take `Arena<'lifetime> byref` to enable in-place position updates without copying the three-word struct (24 bytes on x86-64, 12 bytes on thumbv8m/M33).
 
 > **See**: [memory-regions.md](memory-regions.md#arena) for detailed Arena semantics.
 
-### 8.5 Hardware Peripheral Descriptors
+### 8.5 Hardware Device Regions and Grants
 
-> **See**: Farscape documentation for peripheral binding generation.
-
-```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000UL)>]
-type GPIO_TypeDef = {
-    [<Register("MODER", 0x00u, "rw")>]
-    MODER: Ptr<uint32, peripheral, readWrite>
-    
-    [<Register("IDR", 0x10u, "r")>]
-    IDR: Ptr<uint32, peripheral, readOnly>
-    
-    [<Register("ODR", 0x14u, "rw")>]
-    ODR: Ptr<uint32, peripheral, readWrite>
-}
-```
+Memory-mapped peripherals are declared via compile-time `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` contracts and accessed exclusively through opaque `Mmio.bind8/16/32` handles verified against both hardware register permissions and workload grants. See [Platform Predicates §4](platform-predicates.md#4-device-access-consumer) and [Access Kinds](access-kinds.md).
 
 ---
 
@@ -1384,7 +1360,7 @@ Rust's ownership model provides valuable guideposts, adapted to F#'s functional 
 
 | Rust Concept | Fidelity Adaptation | Implementation |
 |--------------|---------------------|----------------|
-| **Ownership** | Memory region types + coeffects | `Ptr<'T, 'Region, 'Access>` carries placement semantics |
+| **Ownership** | Memory region types + coeffects | Views, arenas, and `Mmio` grants carry placement and access semantics |
 | **Borrow checker** | Type-guided analysis | Less invasive than Rust's explicit lifetimes |
 | **Drop semantics** | Continuation-bounded resources | RAII via delimited continuation completion |
 | **Deterministic cleanup** | Arena/scope-bounded lifetimes | Resources released at scope exit, not GC |

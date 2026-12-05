@@ -133,30 +133,9 @@ This pattern is common in platform libraries (e.g., `Console.readln`) where the 
 
 > **Clef Note**: Clef does not use `DllImport` or P/Invoke. Platform operations use **CCS intrinsics** (`Sys.write`, `Mmio.store`, etc.) which are recognized by module pattern and compiled to platform-specific code. Register access uses the width-typed `Mmio` handle; there is no user-facing raw-pointer store. External library bindings use **quotation semantic carriers**. See [Platform Bindings](platform-bindings.md).
 
-### Memory Region Attributes
+### Device Access and Memory Region Contracts
 
-These attributes control memory placement in Clef:
-
-| Attribute | Description |
-| --- | --- |
-| `[<PeripheralDescriptor(name, baseAddress)>]` | Marks a record type as describing memory-mapped peripheral registers. The compiler ensures appropriate volatile access semantics. |
-| `[<Register(name, offset, access)>]` | Within a peripheral descriptor, specifies register metadata including offset from base address and access kind ("r", "w", or "rw"). |
-
-Example of peripheral descriptor usage:
-
-```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000)>]
-type GPIO_TypeDef = {
-    [<Register("MODER", 0x00, "rw")>]
-    MODER: Ptr<int, peripheral, readWrite>
-
-    [<Register("IDR", 0x10, "r")>]
-    IDR: Ptr<int, peripheral, readOnly>
-
-    [<Register("ODR", 0x14, "rw")>]
-    ODR: Ptr<int, peripheral, readWrite>
-}
-```
+Memory-mapped hardware registers are declared via compile-time `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` descriptors and bound through opaque `Mmio.bind8/16/32` handles rather than pointer-typed struct attributes. See [Platform Predicates §4](platform-predicates.md#4-device-access-consumer), [Memory Regions](memory-regions.md), and [Access Kinds](access-kinds.md).
 
 ## Custom Attributes Emitted by Clef
 
@@ -213,19 +192,15 @@ Clef provides the following types for platform interaction:
 | `nativeint` | Platform-sized signed integer (32 bits on 32-bit platforms, 64 bits on 64-bit platforms). Numeric type only; not a user-facing pointer. |
 | `unativeint` | Platform-sized unsigned integer. Numeric type only; not a user-facing pointer. |
 
-> **Clef Note**: Clef has no user-denotable raw-pointer surface. `nativeptr<'T>`, `voidptr`, `NativePtr.*`, and the `fixed`/`stackalloc`/`&&` forms are not available in Clef source, neither in interior code nor at a binding boundary. Raw-pointer kinds exist only as internal, non-user-denotable compiler plumbing. Use the sanctioned surface instead: a bounded stack array for a buffer, the width-typed `Mmio` handle for a register, `Ptr<'T, 'Region, 'Access>` or an opaque `CHandle` for a pointer returned from a C binding, and the flat closure as the interior pointer mechanism. On a freestanding no-heap target there is no FFI boundary (no libc, no `malloc`), so no binding-boundary pointer arises there at all.
+> **Clef Note**: Clef has no user-denotable raw-pointer surface and no `Ptr.*` pointer-arithmetic module. `nativeptr<'T>`, `voidptr`, `NativePtr.*`, and the `fixed`/`stackalloc`/`&&` forms are not available in Clef source, neither in interior code nor at a binding boundary. Pointers exist strictly below the portable MLIR witness boundary inside target backends. Use the sanctioned surface instead: bounded arrays and views (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`) for buffers, opaque `Mmio.bind8/16/32` handles for hardware registers, opaque `CHandle<'T>` for pointers returned from C bindings, and flat closures for callables. On a freestanding no-heap target there is no FFI boundary (no libc, no `malloc`), so no binding-boundary handle arises there at all.
 
-### Pointer Types with Access Kinds
+### Sanctioned Views and Access Coeffects
 
-Clef expresses a memory reference with region and access annotations rather than a raw pointer:
+Memory references carry region and access coeffects without exposing raw pointer arithmetic:
 
-```fsharp
-type Ptr<'T, 'Region, 'Access> = ...
-```
+- `ReadOnlyView<'T>` — borrowed read-only view (`ReadOnly` access; `memref<?xT>`).
+- `View<'T>` — borrowed writable view (`ReadWrite` access; `memref<?xT>`).
+- `Mmio` handles (`Mmio.bind8/16/32`) — opaque register handles checked against `DeviceRegister` and `DeviceGrant` permissions (`ReadOnly`, `WriteOnly`, `ReadWrite`).
+- `CHandle<'T>` — opaque, non-arithmetic, non-dereferenceable foreign handle at C FFI boundaries.
 
-Where:
-- `'T` is the pointed-to type
-- `'Region` is a phantom type indicating memory region (`stack`, `arena`, `peripheral`, `sram`, `flash`)
-- `'Access` is a phantom type indicating access permissions (`readOnly`, `writeOnly`, `readWrite`)
-
-See [Access Kinds](access-kinds.md) for details on access annotations.
+See [Access Kinds](access-kinds.md) and [Memory Regions](memory-regions.md) for details.

@@ -5,123 +5,103 @@ category: Representation
 status: normative
 ---
 
-Access kinds define the permitted operations on pointers and [memory regions](memory-regions.md). They are enforced at compile time and affect code generation.
+Access kinds define the compile-time read/write permission coeffect on [memory regions](memory-regions.md), borrowed views (`ReadOnlyView<'T>`, `View<'T>`), arena sentinels, FFI shared buffers, and hardware device grants ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)). They are enforced statically by CCS and guide lowering without exposing raw pointer arithmetic in Clef source or portable MLIR.
 
 ## Overview
 
-Every pointer in Clef carries an access kind that specifies what operations are legal:
+Clef has **no user-denotable raw pointer type and no `Ptr.*` pointer-arithmetic module**. Pointers exist strictly below the portable MLIR witness boundary inside target backends ([Backend Lowering Architecture](backend-lowering-architecture.md)). Instead, access discipline is carried as a compile-time coeffect on sanctioned memory abstractions:
 
-```fsharp
-type Ptr<'T, 'Region, 'Access>
-//                     ^^^^^^^ Access kind
- 
-```
+- **Views and strings**: `ReadOnlyView<'T>` and `string` carry `ReadOnly` access; `View<'T>` and mutable `array<'T>` carry `ReadWrite` access.
+- **Arena and collection sentinels**: The floor sentinel slot of `List`, `Map`, and `Set` arenas resides `ReadOnly` (`VC-RO`; see [List Operations](list-operations-representation.md), [Map Representation](map-representation.md), [Set Representation](set-representation.md)).
+- **Device and MMIO grants**: Hardware registers declared under `DeviceRegister` / `DeviceGrant` and bound via opaque `Mmio.bind8/16/32` handles carry explicit `ReadOnly`, `WriteOnly`, or `ReadWrite` permissions verified against both the hardware descriptor and workload grant ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)).
+- **FFI shared buffers**: Zero-copy crossings enforce `ReadOnly` vs `ReadWrite` exclusivity across `ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, and `BorrowedResultViewDescriptor` ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
 
 Access kinds prevent:
-- Writing to read-only memory (flash, input registers)
-- Reading from write-only memory (output registers)
-- Accidental modification of constants
+- Writing to read-only storage (`Flash`, immutable strings, `ReadOnlyView<'T>`, arena floor sentinels, input registers).
+- Reading from write-only storage (write-only hardware registers, write-only device buffers).
+- Conflicting mutation across shared FFI or device-buffer intervals.
 
-## Access Kind Types
+## Access Kind Values
 
 | Kind | Read | Write | CMSIS Equivalent | Use Case |
 |------|------|-------|------------------|----------|
-| `ReadOnly` | Yes | No | `__I` | Input registers, flash, constants |
-| `WriteOnly` | No | Yes | `__O` | Output registers, write-only buffers |
-| `ReadWrite` | Yes | Yes | `__IO` | General mutable access |
+| `ReadOnly` | Yes | No | `__I` | Input registers, `Flash`, immutable `string`, `ReadOnlyView<'T>`, arena floor sentinels |
+| `WriteOnly` | No | Yes | `__O` | Output/set-reset registers, write-only device buffers |
+| `ReadWrite` | Yes | Yes | `__IO` | Mutable `View<'T>`, `array<'T>`, `Sram`/`Stack`/`Arena` storage, bidirectional registers |
 
 ### ReadOnly
 
-Read-only pointers permit load operations only.
+`ReadOnly` storage and handles permit load operations only. Any write or mutable projection targeting `ReadOnly` storage is rejected at compile time with `CCS8020`.
 
 ```fsharp
-let flashData : Ptr<byte, Flash, ReadOnly> = ...
-let value = Ptr.read flashData      // OK
-Ptr.write flashData 0uy             // ERROR: Cannot write to ReadOnly
- 
+// Read-only view over immutable storage (e.g., Flash or static data)
+let inspect (view: ReadOnlyView<int>) (i: int) : int =
+    View.get view i              // OK: load permitted on ReadOnlyView
+
+// Device input register bound from a ReadOnly grant
+let sampleInput () =
+    let idr = Mmio.bind32 "gpio" "idr"
+    Mmio.read32 idr              // OK: register and grant permit read
+    // Mmio.write32 idr 0        // ERROR CCS8020 / CCS8210: cannot write to ReadOnly register
 ```
 
-**Code Generation**: No store instructions generated for ReadOnly pointers.
+**Lowering Guarantee**: No store operations are emitted against `ReadOnly` views, sentinels, or register grants.
 
 ### WriteOnly
 
-Write-only pointers permit store operations only.
+`WriteOnly` handles permit store operations only. Any load targeting a `WriteOnly` register or buffer is rejected at compile time with `CCS8021`.
 
 ```fsharp
-let outputReg : Ptr<uint32, Peripheral, WriteOnly> = ...
-Ptr.write outputReg 0x1234u         // OK
-let value = Ptr.read outputReg      // ERROR: Cannot read from WriteOnly
- 
+// Write-only set/reset register bound from a WriteOnly grant
+let pulseOutput (mask: int) =
+    let bsrr = Mmio.bind32 "gpio" "bsrr"
+    Mmio.write32 bsrr mask       // OK: store permitted on WriteOnly register
+    // Mmio.read32 bsrr          // ERROR CCS8021 / CCS8210: cannot read from WriteOnly register
 ```
 
-**Code Generation**: No load instructions generated for WriteOnly pointers.
+**Lowering Guarantee**: No load operations are emitted against `WriteOnly` grants.
 
 ### ReadWrite
 
-Read-write pointers permit both load and store operations.
+`ReadWrite` storage and handles permit both load and store operations.
 
 ```fsharp
-let gpioReg : Ptr<uint32, Peripheral, ReadWrite> = ...
-let current = Ptr.read gpioReg      // OK
-Ptr.write gpioReg (current ||| 0x1u) // OK
- 
+let updateControl (mask: int) =
+    let moder = Mmio.bind32 "gpio" "moder"
+    let current = Mmio.read32 moder   // OK
+    Mmio.write32 moder (current ||| mask) // OK
 ```
 
-## Compile-Time Enforcement
+## Compile-Time Enforcement and Invariance
 
-Access kind violations are type errors:
+Access kinds are **invariant** in the dimensional type system ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)). There is no implicit subtyping between access kinds.
+
+Narrowing a less restrictive capability (`ReadWrite`) to a more restrictive capability (`ReadOnly`) requires an explicit graph operation (`View.asReadOnly`), while widening (`ReadOnly` → `ReadWrite`, `WriteOnly` → `ReadWrite`) or switching disjoint permissions (`ReadOnly` ↔ `WriteOnly`) is forbidden (`CCS8022`):
+
+| From | To | Explicit Narrowing Allowed |
+|------|----|----------------------------|
+| `ReadWrite` | `ReadOnly` | Yes (`View.asReadOnly`, drops write capability) |
+| `ReadWrite` | `WriteOnly` | Yes (at grant/descriptor projection, drops read capability) |
+| `ReadOnly` | `ReadWrite` | No (`CCS8022`) |
+| `WriteOnly` | `ReadWrite` | No (`CCS8022`) |
+| `ReadOnly` | `WriteOnly` | No (`CCS8022`) |
+| `WriteOnly` | `ReadOnly` | No (`CCS8022`) |
 
 ```fsharp
-// ERROR: Cannot write to ReadOnly pointer
-let writeFlash (p: Ptr<byte, Flash, ReadOnly>) =
-    Ptr.write p 0uy  // Compile error
-
-// ERROR: Cannot read from WriteOnly pointer
-let readOutput (p: Ptr<uint32, Peripheral, WriteOnly>) =
-    Ptr.read p  // Compile error
- 
+let summarize (buf: View<int>) =
+    let ro : ReadOnlyView<int> = View.asReadOnly buf  // OK: explicit ReadWrite -> ReadOnly narrowing
+    View.length ro
 ```
 
-## Access Kind Coercion
+## Device Register Permissions
 
-More restrictive access kinds can be coerced to less restrictive:
+Hardware register access combines static `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` declarations checked under [Platform Predicates §4](platform-predicates.md#4-device-access-consumer). A register's hardware `AccessKind` (`ReadOnly`, `WriteOnly`, or `ReadWrite`) and the workload's grant permission must both admit every `Mmio.read*` or `Mmio.write*` operation before lowering:
 
-| From | To | Allowed |
-|------|-----|---------|
-| `ReadWrite` | `ReadOnly` | Yes (drop write) |
-| `ReadWrite` | `WriteOnly` | Yes (drop read) |
-| `ReadOnly` | `ReadWrite` | No |
-| `WriteOnly` | `ReadWrite` | No |
-| `ReadOnly` | `WriteOnly` | No |
-| `WriteOnly` | `ReadOnly` | No |
+- A `ReadOnly` register (e.g., GPIO input data `IDR`) admits `Mmio.read*` only.
+- A `WriteOnly` register (e.g., GPIO bit set/reset `BSRR`) admits `Mmio.write*` only.
+- A `ReadWrite` register (e.g., GPIO mode/output `MODER`/`ODR`) admits reads and writes only to the extent permitted by the workload's `DeviceGrant`.
 
-```fsharp
-let rw : Ptr<int, Stack, ReadWrite> = ...
-let ro : Ptr<int, Stack, ReadOnly> = Ptr.asReadOnly rw  // OK
-let wo : Ptr<int, Stack, WriteOnly> = Ptr.asWriteOnly rw // OK
- 
-```
-
-## Hardware Register Patterns
-
-Access kinds enable type-safe [hardware register access](special-attributes-and-types.md):
-
-```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000UL)>]
-type GPIO_TypeDef = {
-    [<Register("MODER", 0x00u, "rw")>]
-    MODER: Ptr<uint32, Peripheral, ReadWrite>
-    
-    [<Register("IDR", 0x10u, "r")>]
-    IDR: Ptr<uint32, Peripheral, ReadOnly>
-    
-    [<Register("ODR", 0x14u, "rw")>]
-    ODR: Ptr<uint32, Peripheral, ReadWrite>
-    
-    [<Register("BSRR", 0x18u, "w")>]
-    BSRR: Ptr<uint32, Peripheral, WriteOnly>
-}
-```
+Raw numeric addresses and pointer casts are never used to construct register handles.
 
 ## Grammar
 
@@ -130,14 +110,12 @@ access-kind :=
     ReadOnly
     WriteOnly
     ReadWrite
-
-ptr-type := Ptr < type , region-type , access-kind >
 ```
 
 ## Diagnostics
 
 | Code | Message |
 |------|---------|
-| CCS8020 | Cannot write to ReadOnly pointer |
-| CCS8021 | Cannot read from WriteOnly pointer |
-| CCS8022 | Access kind mismatch in assignment |
+| CCS8020 | Cannot write to `ReadOnly` storage, view, sentinel, or register |
+| CCS8021 | Cannot read from `WriteOnly` storage or register |
+| CCS8022 | Access kind mismatch (widening or incompatible access capability) |
