@@ -31,7 +31,7 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 **Alex** — Composer's passive witness component: it observes CCS/Baker-settled facts through the Huet zipper and composes Elements, Patterns and Witnesses. Source analysis and settlement belong to CCS/Baker; target-specific lowering belongs to Composer's backend. Introduced in [Backend Lowering Architecture](backend-lowering-architecture.md).
 
-**Baker** — the source-owned elaboration and saturation engine whose nanopass ingredients and recipes settle semantics, numeric representations, declarations/ABI and proof premises in the PSG, retaining joint constraints, scope and the intermediate rewrite record.
+**Baker** — the source-owned elaboration and saturation engine whose nanopass ingredients and recipes settle semantics, numeric representations, declarations/ABI and proof premises in the PHG, retaining joint constraints, scope and the intermediate rewrite record.
 
 **nanopass** — a pass of small, single-purpose scope. CCS/Baker nanopasses own source analysis, elaboration and settlement; target-specific lowering passes belong to Composer's backend.
 
@@ -39,9 +39,9 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 ## Program structure carriage
 
-**Program Semantic Graph (PSG)** — the graph carrying a program's structure and its design-time facts (dimensions, ranges, grades, coeffects, escape classes) as annotations, preserved through lowering. Defined in [Program Semantic Graph](program-semantic-graph.md).
+**Program Hypergraph (PHG)** — the unified intermediate representation carrying a program's structural/semantic spine together with explicit directed hyperedges over ordered participant occurrences, retaining design-time facts (dimensions, ranges, grades, coeffects, escape classes), joint premises, provenance, and conclusions through lowering. Defined in [Program Hypergraph](program-hypergraph.md).
 
-**Program Hypergraph (PHG)** — the PSG extended with explicit relations over ordered participant occurrences, retaining joint premises, provenance, and conclusions alongside the computational spine. Hyperedges directly represent relationships such as a shared capacity budget or an ordered geometric operation; equivalent binary encodings require the corresponding relation structure. Defined in [Program Hypergraph](program-hypergraph.md).
+**Program Semantic Graph (PSG)** — the single-source ($|I_f| = 1$) structural and semantic spine of the Program Hypergraph: nodes, structural containment, lexical references, attached types, and node-local codata. Not a separate or retired representation; defined as the binary spine in [Program Hypergraph §0–§1](program-hypergraph.md).
 
 **coeffect** — context a computation requires, carried as codata on the graph beside the value (as distinct from an effect a computation produces). Representation selection, memory residency, and the quire allocation are carried as coeffects.
 

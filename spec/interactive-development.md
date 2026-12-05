@@ -155,8 +155,7 @@ When a source edit advances an interactive or design-time session from accepted
 revision $G_0$ to candidate revision $G_1$:
 
 1. **Causal Delta Cone**: The compiler SHALL determine the `ReachableDeltaCone`
-   ([Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization),
-   [Program Semantic Graph §8.3](program-semantic-graph.md#83-causal-shadow-pass-across-revisions)),
+   ([Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization)),
    identifying `SeedRoots`, `NewlyLitNodes`, `ExtinguishedNodes`, `AffectedCone`,
    and `RetainedReachable`.
 2. **Cone-Scoped Re-evaluation**: Saturation and proof-discharge analyses SHALL

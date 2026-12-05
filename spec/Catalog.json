@@ -27,7 +27,6 @@
         "namespaces-and-modules",
         "namespace-and-module-signatures",
         "error-handling",
-        "program-semantic-graph",
         "program-hypergraph",
         "closure-representation",
         "lazy-representation",

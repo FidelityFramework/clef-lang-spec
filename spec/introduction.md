@@ -11,20 +11,20 @@ Clef's type system resolves types to native representations at compile time rath
 
 ## Clef Compiler Service (CCS)
 
-The Clef Compiler Service (CCS) is the compiler frontend that implements this specification. CCS originated from the F# Compiler Services (FCS) codebase but has diverged substantially, with native type semantics, a nanopass compilation architecture, and [Program Semantic Graph](program-semantic-graph.md) (PSG) construction that has no FCS counterpart.
+The Clef Compiler Service (CCS) is the compiler frontend that implements this specification. CCS originated from the F# Compiler Services (FCS) codebase but has diverged substantially, with native type semantics, a nanopass compilation architecture, and [Program Hypergraph](program-hypergraph.md) (PHG) construction that has no FCS counterpart.
 
 ### What CCS Provides
 
-CCS constitutes the front end of the Composer compiler pipeline. It performs parsing, type inference, constraint resolution, and Program Semantic Graph (PSG) construction for Clef programs:
+CCS constitutes the front end of the Composer compiler pipeline. It performs parsing, type inference, constraint resolution, and Program Hypergraph (PHG) construction for Clef programs:
 
 | Capability | Description |
 |------------|-------------|
 | **Parsing** | Clef syntax analysis producing syntax trees |
 | **Type Checking** | Type inference with native type resolution |
 | **SRTP Resolution** | Statically resolved type parameters against native witnesses |
-| **PSG Construction** | Program Semantic Graph with fully resolved types and concurrency annotations |
+| **PHG Construction** | Program Hypergraph with fully resolved types and concurrency annotations |
 
-CCS outputs a PSG with native types attached. This graph flows to downstream stages of the Composer pipeline for code generation targeting CPUs, GPUs, and other accelerators.
+CCS outputs a PHG with native types attached. This graph flows to downstream stages of the Composer pipeline for code generation targeting CPUs, GPUs, and other accelerators.
 
 ### Distinction from FCS
 
@@ -37,7 +37,7 @@ CCS is not an extension or plugin to FCS. It is a separate compiler frontend wit
 | **Option Types** | Reference type, nullable | `option<'T>` with value semantics, stack-allocated, non-nullable |
 | **SRTP Resolution** | .NET method tables | Native witness hierarchy |
 | **Base Type** | `System.Object` (`obj`) | None - no universal base type |
-| **Output** | IL generation | Program Semantic Graph (PSG) for Composer pipeline |
+| **Output** | IL generation | Program Hypergraph (PHG) for Composer pipeline |
 
 ### Architectural Principles
 
@@ -51,7 +51,7 @@ CCS adheres to these principles:
 
 **SRTP Against Native Witnesses**: Statically resolved type parameters resolve against the native witness hierarchy. This enables compile-time polymorphism without runtime overhead.
 
-**PSG Fidelity**: CCS produces a Program Semantic Graph that preserves full type information, constraint resolutions, SRTP witness selections, and concurrency annotations. Downstream stages of the Composer pipeline consume this graph directly. The typed representation is defined by [`ClefExpr`](clef-expr.md), CCS's native expression type that replaces FCS's `FSharpExpr`.
+**PHG Fidelity**: CCS produces a Program Hypergraph that preserves full type information, constraint resolutions, SRTP witness selections, and concurrency annotations. Downstream stages of the Composer pipeline consume this graph directly. The typed representation is defined by [`ClefExpr`](clef-expr.md), CCS's native expression type that replaces FCS's `FSharpExpr`.
 
 ### Layer Separation
 
@@ -59,10 +59,10 @@ CCS has a focused responsibility within the Composer pipeline:
 
 | Component | Responsibility |
 |-----------|---------------|
-| **CCS** | Type universe, literal typing, type inference, SRTP resolution, PSG construction, editor services |
-| **Composer** | PSG consumption, nanopass transformations, platform-aware MLIR generation, native code output |
+| **CCS** | Type universe, literal typing, type inference, SRTP resolution, PHG construction, editor services |
+| **Composer** | PHG consumption, nanopass transformations, platform-aware MLIR generation, native code output |
 
-CCS produces a PSG with native types attached and full symbol information preserved for design-time tooling. Composer consumes the PSG as "correct by construction" and applies a series of nanopass transformations before generating platform-specific code.
+CCS produces a PHG with native types attached and full symbol information preserved for design-time tooling. Composer consumes the PHG as "correct by construction" and applies a series of nanopass transformations before generating platform-specific code.
 
 ### Normative Requirements
 
@@ -291,7 +291,7 @@ module Sys =
 ```
 
 CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`). CCS/Baker settles
-their semantic, platform and ABI contracts in the PSG; Alex passively witnesses
+their semantic, platform and ABI contracts in the PHG; Alex passively witnesses
 the admitted operations, and Composer's backend realizes them for each target.
 
 > **See**: [Platform Bindings](platform-bindings.md) for the three-layer binding architecture including Sys intrinsics and quotation-based bindings for external libraries.

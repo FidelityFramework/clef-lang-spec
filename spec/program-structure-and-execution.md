@@ -204,7 +204,7 @@ closure before startup. Type references and platform descriptor inspection alone
 do not establish executable demand. A dependency unit's unknown initializer
 effects cannot be discarded once that unit is active.
 
-The PSG retains the compilation-unit roots, activation dependencies, ordered
+The PHG retains the compilation-unit roots, activation dependencies, ordered
 initializer occurrences, and the call to the source entry. These are available
 to design-time tooling, including when native prerequisites remain pending.
 Alex witnesses the settled startup body. Storage authority, layout, capacity and

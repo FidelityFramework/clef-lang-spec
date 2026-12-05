@@ -67,10 +67,10 @@ CCS recognizes intrinsics by module path pattern during type checking. When code
 1. Matches the module path `Sys`
 2. Matches the member name `write`
 3. Returns the intrinsic's native type signature
-4. Marks the call as `SemanticKind.Intrinsic` in the [SemanticGraph](program-semantic-graph.md)
+4. Marks the call as `SemanticKind.Intrinsic` in the [SemanticGraph](program-hypergraph.md)
 
 CCS/Baker settles the intrinsic's demand, platform, storage and ABI obligations
-on the PSG. Alex witnesses the admitted portable form; Composer's backend
+on the PHG. Alex witnesses the admitted portable form; Composer's backend
 provides its target-specific implementation.
 
 ---
@@ -321,7 +321,7 @@ with the correct ABI and ownership tracking (LLVM being one such pathway)
 
 ### Active Patterns for Recognition
 
-Binding libraries also provide active patterns for PSG traversal:
+Binding libraries also provide active patterns for PHG traversal:
 
 ```fsharp
 /// Active pattern for matching GTK window creation
@@ -713,7 +713,7 @@ CCS intrinsics have restrictions:
 The **Platform Descriptor** is a quotation-based structure that defines
 platform-specific characteristics. CCS/Baker reads it from `Fidelity.Platform`
 and settles the required platform facts, widths, representations and boundary
-contracts on the PSG. Alex observes that publication; Composer's backend
+contracts on the PHG. Alex observes that publication; Composer's backend
 realizes the admitted form for the selected target.
 
 The descriptor is a quotation and stays one: the record inside it is typed, while the facts it is assembled from (vendor documents, board packs, project files) are stringly typed or not typed at all, and the quotation is what carries the type over them. The compiler never evaluates the quotation. At saturation it reads the typed record structurally, by type name and field name, into the platform context: the width dimensions by their declared names and the representations the target offers. When `.fidproj` declares `word_size`, that value establishes the platform word-width boundary for hypergraph range and bitwidth proofs and SHALL agree with the platform description (`CCS8205` on conflict); any proof that cannot satisfy the declared `word_size` boundary is rejected explicitly rather than defaulted. Every width or representation a program needs is answered from the platform context and never defaulted. A boundary representation declared by name or through a width dimension resolves to the offered representation of its family at the dimension's declared width, whatever the descriptor names it. A site the declaration does not answer is `CCS8203` (undeclared dimension) or `CCS8204` (unoffered representation). A defect of the declaration itself is reported at the declaration, never at a program site: `CCS8206` (an element the compiler cannot read), `CCS8207` (a tag outside its vocabulary, a width of no bits, a name declared twice, a Register width disagreeing with the word size), `CCS8208` (a second description of one form among the binding's sources). See [Error Handling](error-handling.md).

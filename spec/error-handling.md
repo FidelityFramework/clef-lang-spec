@@ -407,7 +407,7 @@ At a source commitment requiring the property, the diagnostic SHALL identify
 the aggregate construction, assignment, projection or invocation that requires
 the missing property, or the ordinary binding or callable whose exclusion is
 being used. It SHALL name the relevant slot and failed premise where applicable.
-A standalone PSG integrity check SHALL reject invalid rows and identify their
+A standalone PHG integrity check SHALL reject invalid rows and identify their
 participants; it SHALL NOT fabricate a source location when none is available.
 When source provenance is available, the source diagnostic SHALL retain it.
 

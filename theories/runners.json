@@ -79,8 +79,8 @@
             "right": "C:/wk/RelationalParsing/src/ClefArena/GeneratedPlan.fs"
           },
           {
-            "label": "GeneratedBoundaryPlan.fs (Fidelity.PSG vs RelationalParsing)",
-            "left": "C:/wk/ClefWorkspace/Fidelity.PSG/src/Fidelity.PSG/GeneratedBoundaryPlan.fs",
+            "label": "GeneratedBoundaryPlan.fs (Fidelity.PHG vs RelationalParsing)",
+            "left": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedBoundaryPlan.fs",
             "right": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
           }
         ],
@@ -88,7 +88,7 @@
           {
             "kind": "farscape-boundary",
             "mlFile": ".artifacts/extracted/boundary_desc.ml",
-            "fsFile": "C:/wk/ClefWorkspace/Fidelity.PSG/src/Fidelity.PSG/GeneratedBoundaryPlan.fs"
+            "fsFile": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
           },
           {
             "kind": "clef-arena-plan",
@@ -102,11 +102,11 @@
             "canonical": "theories/Arena/ClefArenaPlan.v"
           },
           {
-            "mirror": "C:/wk/ClefWorkspace/Fidelity.PSG/theories/PhgInvariants.v",
+            "mirror": "C:/wk/ClefWorkspace/Fidelity.PHG/theories/PhgInvariants.v",
             "canonical": "theories/Phg/PhgInvariants.v"
           },
           {
-            "mirror": "C:/wk/ClefWorkspace/Fidelity.PSG/theories/FarscapeBoundary.v",
+            "mirror": "C:/wk/ClefWorkspace/Fidelity.PHG/theories/FarscapeBoundary.v",
             "canonical": "theories/Boundary/FarscapeBoundary.v"
           }
         ],

@@ -120,7 +120,7 @@ Four widths arise in connection with a multivector, at four nested stages. Confo
 | MLIR | $\lvert\beta\rvert$ values at portable dialect types, carrying inferred widths | [Width Inference](width-inference.md), §5.2 |
 | Target pathway | The physical realization of each width | The pathway, §5.5 |
 
-$\beta$ is present on the Program Semantic Graph, is read by CCS during inference and by Alex during lowering, and is absent from the emitted MLIR. The boundary holds because §3.7 makes an unresolvable support an error and not a runtime fallback, so every $\beta$ is statically determined and nothing carries it past emission.
+$\beta$ is present on the Program Hypergraph, is read by CCS during inference and by Alex during lowering, and is absent from the emitted MLIR. The boundary holds because §3.7 makes an unresolvable support an error and not a runtime fallback, so every $\beta$ is statically determined and nothing carries it past emission.
 
 A specification statement about $\beta$ SHALL NOT be expressed in terms of a host type, an MLIR type, or a device resource.
 
@@ -170,11 +170,11 @@ is the popcount image of $\beta$. It is the vocabulary of the user-facing constr
 
 ### 3.6 Support is a coeffect, not a type parameter
 
-Blade support follows the discipline established by [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect). It is a requirement settled during design-time analysis, carried on the Program Semantic Graph, and read without recomputation by every later lowering pass.
+Blade support follows the discipline established by [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect). It is a requirement settled during design-time analysis, carried on the Program Hypergraph, and read without recomputation by every later lowering pass.
 
 Three consequences.
 
-**It stays out of generalization.** A function polymorphic in blade support is annotated with the join of the masks at its call sites. The mask is a field on the PSG node, outside the unifier's input.
+**It stays out of generalization.** A function polymorphic in blade support is annotated with the join of the masks at its call sites. The mask is a field on the PHG node, outside the unifier's input.
 
 **It reports at elaboration.** The solver resolves support constraints by join and by containment check. Where a required support exceeds an inferred support, the compiler reports `CLEF9621` at the elaboration boundary, after constraint solving has completed.
 
@@ -259,7 +259,7 @@ A formal negative grade SHALL cancel before elaboration completes. A residual ne
 1. **Optionality.** A compilation unit that declares no algebra SHALL be unaffected by this chapter.
 2. **Parity exactness.** Parity constraints SHALL be solved as equational constraints in the measure algebra and SHALL fail at the point of constraint violation.
 3. **Support soundness.** An inferred blade support SHALL contain every basis blade at which the annotated value may have a non-zero coefficient.
-4. **Support carriage.** Blade support SHALL be recorded as a coeffect on the PSG and preserved through lowering without recomputation.
+4. **Support carriage.** Blade support SHALL be recorded as a coeffect on the PHG and preserved through lowering without recomputation.
 5. **No silent default.** An unresolvable blade support SHALL be reported as an error requesting annotation. The compiler SHALL NOT default to the full support.
 6. **Packed layout.** A multivector SHALL lower to a representation whose component count is the cardinality of its blade support.
 7. **Grade view derivation.** Where a grade support is required, it SHALL be computed as the popcount image of the blade support. An implementation SHALL NOT carry a grade support as an independent annotation.

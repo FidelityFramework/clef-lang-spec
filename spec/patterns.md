@@ -558,7 +558,7 @@ high-level pattern constructs into decision trees composed of conditionals and v
 
 ### Decision Tree Structure
 
-Baker elaborates pattern tests, selected bindings, guards and fallthrough into explicit PSG
+Baker elaborates pattern tests, selected bindings, guards and fallthrough into explicit PHG
 decisions. A shallow `CaseElimination` selects a constructor. A constant pattern uses
 ordinary typed equality and boolean selection; source guards also use `IfThenElse`.
 Nested patterns introduce further decisions inside the selected branch. The scrutinee

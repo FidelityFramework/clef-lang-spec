@@ -9,7 +9,7 @@ status: normative
 
 Sequence operations compose deferred producers and demand-driven consumers over Clef
 `seq<'T>`. They preserve source NTU types, dimensions, evaluation order, capture
-identity and admitted storage lifetime through the PSG and its proof obligations.
+identity and admitted storage lifetime through the PHG and its proof obligations.
 
 This chapter specifies operation behavior and the representation obligations of
 composition. It extends [Sequence Representation](seq-representation.md) and

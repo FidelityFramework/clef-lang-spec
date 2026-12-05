@@ -27,7 +27,7 @@ Acyclicity of a sound may-wait relation is sufficient to exclude circular synchr
 
 A finite sound summary can resolve the possible callees of a value-carried reference. Classification SHALL use the established dependency information rather than treating value carriage itself as a proof of undecidability. The analysis must account for all possible blocking dependencies within the region for which it claims the static guarantee.
 
-The relation is carried on the joint-constraint axis of the [Program Semantic Graph](program-semantic-graph.md): each synchronous RPC node contributes a blocking-wait hyperedge whose source is the caller's suspended continuation and whose target is the callee's reply obligation.
+The relation is carried on the joint-constraint axis of the [Program Hypergraph](program-hypergraph.md): each synchronous RPC node contributes a blocking-wait hyperedge whose source is the caller's suspended continuation and whose target is the callee's reply obligation.
 
 ## Wait Classification
 
@@ -78,7 +78,7 @@ An explicit request for supervised execution records `RequestedSupervision`. A c
 
 ## Compile-Time Behavior
 
-Classification runs over the resolved Program Semantic Graph using sound actor-reference summaries. A strongly-connected-component pass detects candidate cycles in \(W\), and a topological ordering constructs priorities for an acyclic action-dependency graph. These are graph algorithms and do not require an SMT query. Establishing the summaries or proving that candidate blocking edges cannot occur together can require additional evidence. A completed graph check can establish a cycle in the analyzed relation while leaving its runtime feasibility unresolved. Failure to compute or validate a rank discharges no static guarantee.
+Classification runs over the resolved Program Hypergraph using sound actor-reference summaries. A strongly-connected-component pass detects candidate cycles in \(W\), and a topological ordering constructs priorities for an acyclic action-dependency graph. These are graph algorithms and do not require an SMT query. Establishing the summaries or proving that candidate blocking edges cannot occur together can require additional evidence. A completed graph check can establish a cycle in the analyzed relation while leaving its runtime feasibility unresolved. Failure to compute or validate a rank discharges no static guarantee.
 
 The ordering obligation is a Tier 2 obligation in the verification architecture. Where it depends on a library actor property, such as a pool never calling back into its caller, an applicable library lemma can supply that fact through a mode interface. The implementation SHALL establish the lemma's premises and retain the correspondence that makes its conclusion applicable to the wait relation.
 

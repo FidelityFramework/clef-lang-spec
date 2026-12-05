@@ -9,7 +9,7 @@ status: normative
 
 ## 1. Overview
 
-Clef specifies `Observable<'T>` as a compiler-known intrinsic type for push-based, producer-driven reactive observation. Its subscription and delivery plan is preserved in the [Program Semantic Graph](program-semantic-graph.md) through lowering. Active subscriptions, observer closures and dynamically created sources remain runtime instances with owned state. The compiler can specialize their representation and fuse an observable into the demand-driven computation it feeds; intrinsic status does not eliminate that runtime state or require a separate reactive package.
+Clef specifies `Observable<'T>` as a compiler-known intrinsic type for push-based, producer-driven reactive observation. Its subscription and delivery plan is preserved in the [Program Hypergraph](program-hypergraph.md) through lowering. Active subscriptions, observer closures and dynamically created sources remain runtime instances with owned state. The compiler can specialize their representation and fuse an observable into the demand-driven computation it feeds; intrinsic status does not eliminate that runtime state or require a separate reactive package.
 
 `Observable<'T>` specifies producer-driven delivery within the independent
 activation, delivery and reuse contracts also listed in
@@ -114,7 +114,7 @@ type NativeType =
 
 ### 3.1 Logical Fields
 
-Each `Observable<'T>` node in the PSG describes the following logical roles. These are a compile-time plan, not a complete enumeration of every active runtime registration or a fixed runtime struct. Dynamic source instances and subscription changes require corresponding runtime state, represented by the selected target.
+Each `Observable<'T>` node in the PHG describes the following logical roles. These are a compile-time plan, not a complete enumeration of every active runtime registration or a fixed runtime struct. Dynamic source instances and subscription changes require corresponding runtime state, represented by the selected target.
 
 | Field | Type | Semantics |
 |-------|------|-----------|
@@ -268,11 +268,11 @@ recomputed input once both are validated for the required dependency context.
 These rules refine composition rather than prescribe new source syntax or a
 generic task carrier. Existing direct subscriptions retain §4.2 delivery.
 Implementations of joins must make their selection and lifetime behavior
-explicit in the operator contract and its PSG realization; these obligations
+explicit in the operator contract and its PHG realization; these obligations
 do not require additional programmer annotations. No particular join operator
 is introduced by this chapter.
 
-## 6. SemanticKind in the PSG
+## 6. SemanticKind in the PHG
 
 ```fsharp
 type SemanticKind =
@@ -287,7 +287,7 @@ and ObserverEdge = {
 }
 ```
 
-The PSG node references the producer and observer-registration plan. Repeated or conditional execution can realize multiple instances or different active registrations. When an `ObservableExpr` feeds an `IncrementalExpr`, fusion (§7) can realize the corresponding `ObserverEdge` as an incremental invalidation edge where delivery and effect semantics are preserved.
+The PHG node references the producer and observer-registration plan. Repeated or conditional execution can realize multiple instances or different active registrations. When an `ObservableExpr` feeds an `IncrementalExpr`, fusion (§7) can realize the corresponding `ObserverEdge` as an incremental invalidation edge where delivery and effect semantics are preserved.
 
 ## 7. Target-Specific Lowering
 

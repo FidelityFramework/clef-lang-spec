@@ -278,7 +278,7 @@ CCS/Baker admits one of two cryptography strategies from the declared
 configuration and its required capability, storage and boundary premises:
 
 1. **Inline elaboration** (preferred for freestanding):
-   - Baker recipes elaborate the SHA-1/Base64 algorithms into the PSG; Alex witnesses the settled operations in portable dialects and the backend realizes them for its target
+   - Baker recipes elaborate the SHA-1/Base64 algorithms into the PHG; Alex witnesses the settled operations in portable dialects and the backend realizes them for its target
    - No external dependencies
    - Larger binary size
    - Complete self-containment
@@ -313,9 +313,9 @@ CCS Type Checking (Expressions/Intrinsics.fs, Expressions/Coordinator.fs)
     - Recognizes "Cryptography.sha1" pattern
     - Creates IntrinsicInfo { Module=Cryptography, Operation="sha1", Category=Pure }
     - Assigns type: byte[] -> byte[]
-    - Creates PSG node with SemanticKind.Intrinsic(info)
+    - Creates PHG node with SemanticKind.Intrinsic(info)
     ↓
-PSG Construction (complete graph)
+PHG Construction (complete graph)
     ↓
 Reachability Analysis (narrows graph)
     ↓
@@ -338,8 +338,8 @@ Target pathway (target commitment): LLVM dialect → Native Binary (CPU/MCU),
 
 **Key Architectural Points:**
 1. CCS/Baker handles source checking, elaboration and semantic settlement
-2. [The PSG carries](program-semantic-graph.md) the intrinsic metadata through nanopasses
-3. Alex witnesses consume the settled PSG through the Huet zipper without analysis or string matching on names
+2. [The PHG carries](program-hypergraph.md) the intrinsic metadata through nanopasses
+3. Alex witnesses consume the settled PHG through the Huet zipper without analysis or string matching on names
 4. CCS/Baker settles platform decisions from declarations and quotations; Composer's backend owns target realization
 
 ## 9. Relationship to Existing Intrinsics

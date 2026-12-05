@@ -1,6 +1,6 @@
 (** * ClefSpec.Phg.PhgStorageAndDelta: CSR Adjacency, FPHGIDX1 SoA Framing & Scope Deltas
 
-    Formal invariants backing [Fidelity.PSG/src/Fidelity.PSG/]:
+    Formal invariants backing [Fidelity.PHG/src/Fidelity.PHG/]:
       1. [PhgCsrGraph.fs]  — 2-pass CSR prefix-sum adjacency offsets & disjoint partitions
       2. [PhgBinary.fs]    — FPHGIDX1 64-byte header + 8-byte aligned SoA zero-copy framing
       3. [PhgScopeDelta.fs] — O(N_islands) declaration-island stamp diff & exact reconstruction

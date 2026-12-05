@@ -7,14 +7,14 @@ description: Use when authoring, editing, verifying, extracting, or fuzzing Rocq
 
 ## Overview
 
-`C:\wk\ClefWorkspace\clef-lang-spec` is the **single global proof hub** (`ClefSpec.*`) for the entire Clef workspace (`clef`, `Fidelity.PSG`, `Alex`, `Farscape`, `BAREWire`, `Composer`, `Fidelity.Platform`, and `RelationalParsing`).
+`C:\wk\ClefWorkspace\clef-lang-spec` is the **single global proof hub** (`ClefSpec.*`) for the entire Clef workspace (`clef`, `Fidelity.PHG`, `Alex`, `Farscape`, `BAREWire`, `Composer`, `Fidelity.Platform`, and `RelationalParsing`).
 
 **Core rule:** Proofs, extraction scripts, and fuzzer invariants **may be drafted inside any workspace repository**, but they **MUST be transposed into `clef-lang-spec` and wired into `ClefSpec.*` before running, verifying, extracting, or fuzzing**. Never invoke `rocq`, `coqc`, `coqdep`, or `rocqchk` directly in the shell.
 
 ## Non-Negotiable Rules
 
 1. **Zero direct Rocq CLI calls.** Every compilation, incremental check, kernel verification, axiom audit, extraction, and fuzzer run MUST route through `C:\wk\ClefWorkspace\clef-lang-spec\build.ps1` (`ClefSpec.Build.exe`, built on `Ranvier.Build`, `Ranvier.Build.Tui`, and `Ranvier.Dag`).
-2. **Transpose before running or fuzzing.** When drafting or updating a `.v` theory or extraction script in another repo (`clef`, `Fidelity.PSG`, `RelationalParsing`, `BAREWire`, etc.):
+2. **Transpose before running or fuzzing.** When drafting or updating a `.v` theory or extraction script in another repo (`clef`, `Fidelity.PHG`, `RelationalParsing`, `BAREWire`, etc.):
    - Place pure theorem libraries under the matching `ClefSpec.*` layer in `clef-lang-spec/theories/` (never place `Extraction` scripts inside `theories/` — those belong in `clef-lang-spec/extract/`).
    - Rewrite any local logical prefix (e.g. `From RelationalParsing Require`) to `From ClefSpec.<Layer> Require`.
    - Wire cross-layer guarantees into `theories/EndToEnd/WorkspaceBridge.v` and import top-level pillars in `theories/SpecAudit.v`.
@@ -103,6 +103,6 @@ External commands automatically receive `CLEF_SPEC_ROOT` and `CLEF_SPEC_PROOFS_D
 | Rationalization | Reality |
 |---|---|
 | "Let me quickly run `coqc` or `rocqchk` in this repo just to test my proof." | Forbidden. Transpose into `clef-lang-spec/theories/` and run `build.ps1 proofs check --module <Mod>`. With the hot TUI bridge, it is faster than raw `coqc`. |
-| "I'll leave this `.v` file only in `clef/theories/` or `Fidelity.PSG/theories/`." | Isolated proofs cannot compose into `EndToEnd.WorkspaceBridge`. Transpose into `clef-lang-spec/theories/` so downstream layers can depend on it. |
+| "I'll leave this `.v` file only in `clef/theories/` or `Fidelity.PHG/theories/`." | Isolated proofs cannot compose into `EndToEnd.WorkspaceBridge`. Transpose into `clef-lang-spec/theories/` so downstream layers can depend on it. |
 | "I'll put `plan_extract.v` inside `theories/`." | `theories/**/*.v` is auto-discovered for `rocqchk` theorem verification; put `Extraction` scripts in `extract/` and invoke via `proofs extract` or `runners.json`. |
 | "I'll edit `Build/Program.fs` to add a new fuzzer subcommand." | Never hardcode per-consumer commands in `Build/`. Add a JSON entry to `theories/runners.json` instead. |

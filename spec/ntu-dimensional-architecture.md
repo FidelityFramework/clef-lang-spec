@@ -5,7 +5,7 @@ category: Language
 status: normative
 ---
 
-> **Companion Specs**: [ntu-types.md](ntu-types.md), [platform-bindings.md](platform-bindings.md), [program-semantic-graph.md](program-semantic-graph.md)
+> **Companion Specs**: [ntu-types.md](ntu-types.md), [platform-bindings.md](platform-bindings.md), [program-hypergraph.md](program-hypergraph.md)
 
 ## 1. Overview
 
@@ -15,7 +15,7 @@ architectures. Each section resolves to concrete types for its target, but the N
 provide the abstract dimensional substrate that makes cross-target type reasoning possible.
 
 This chapter specifies the NTU as a multi-dimensional type substrate, where
-multiple dimensions survive compilation, [flow through the Program Semantic Graph](program-semantic-graph.md), and
+multiple dimensions survive compilation, [flow through the Program Hypergraph](program-hypergraph.md), and
 inform code generation for any target.
 
 ### 1.1 Core Principle
@@ -215,7 +215,7 @@ applicable declarations.
 project selection → platform declarations → CCS saturation (per section)
                                                       ↓
                                           resolved widths, layouts and spaces
-                                          as literal annotations on the PSG
+                                          as literal annotations on the PHG
                                                       ↓
                                           Alex reads them and witnesses MLIR
                                           with concrete widths, aligned layouts,
@@ -313,4 +313,4 @@ consistent. The layout description SHALL be interpretable from both platform con
 - "Getting the Signal with BAREWire." SpeakEZ Technologies blog, December 2025.
 - [ntu-types.md](ntu-types.md), NTU Type Nomenclature Specification.
 - [platform-bindings.md](platform-bindings.md), Platform Bindings Specification.
-- [program-semantic-graph.md](program-semantic-graph.md), PSG Architecture.
+- [program-hypergraph.md](program-hypergraph.md), PHG Architecture.

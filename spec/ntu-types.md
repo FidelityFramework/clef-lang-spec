@@ -81,7 +81,7 @@ CCS assigns every numeric node a range: a literal is a point, arithmetic propaga
 ### 3.3 Width Is Never Erased by the Checker
 
 The settling pass SHALL publish the range, selected width and representation as
-PSG coeffects with their value identities, context and premises. Alex SHALL
+PHG coeffects with their value identities, context and premises. Alex SHALL
 consume those settled facts through its witness contract. Each subsequent
 transformation SHALL preserve their correspondence to the resulting operations
 or recheck the affected property under
@@ -198,7 +198,7 @@ CCS Elaboration: kind and dimension inferred and unified; literals seed point ra
 CCS Saturation, per section: ranges propagated to a fixed point; widths and representations
     selected from PlatformContext.Dimensions / Representations; boundaries coverage-checked
     ↓
-PSG: kind, dimension, range, width and representation on the node, as coeffects
+PHG: kind, dimension, range, width and representation on the node, as coeffects
     ↓
 Alex: reads the width and representation the node carries, emits the MLIR type
     ↓

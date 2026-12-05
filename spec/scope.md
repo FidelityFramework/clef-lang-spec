@@ -15,7 +15,7 @@ This specification covers:
 
 - the **surface language** a developer writes — lexical structure, grammar, types, expressions, patterns, modules, and the unit-of-measure and dimensional discipline (the *Language* chapters);
 - the **semantics** of programs — error handling, the computation models (incremental, observable, reactive), numeric representation selection and rounding, and concurrency and memory ordering (the *Semantics* chapters);
-- the **representation** of language constructs as they are carried and lowered — the Program Semantic Graph, closure and discriminated-union and collection representations, width inference, and memory regions (the *Representation* chapters);
+- the **representation** of language constructs as they are carried and lowered — the Program Hypergraph, closure and discriminated-union and collection representations, width inference, and memory regions (the *Representation* chapters);
 - the **compiler-internal** structures and procedures that a conforming implementation's front end realizes — the typed expression representation, inference procedures, backend lowering architecture, and the foreign-function boundary (the *Compiler* chapters); and
 - the **platform** surface — platform bindings, predicates, and intrinsic modules (the *Platform* chapters).
 
@@ -23,7 +23,7 @@ This specification covers:
 
 This specification does **not** define:
 
-- **A specific implementation.** Clef Compiler Services (CCS) and the Composer toolchain are the reference implementation; their internal engineering, build system, performance characteristics, and source organization are documented separately and are not normative here. Where this specification describes compiler structures (the PSG, the inference procedures, Alex), it specifies the *normative shape and obligations* those structures must satisfy, not a particular code realization of them.
+- **A specific implementation.** Clef Compiler Services (CCS) and the Composer toolchain are the reference implementation; their internal engineering, build system, performance characteristics, and source organization are documented separately and are not normative here. Where this specification describes compiler structures (the PHG, the inference procedures, Alex), it specifies the *normative shape and obligations* those structures must satisfy, not a particular code realization of them.
 - **Target-specific behavior beyond what is marked implementation-defined.** Numeric representation selection, capability gating, and platform predicates are specified as functions of a target's stated facts; the concrete facts of any given target (its format set, its capabilities) are implementation-defined and documented by the implementation, per [Behavior Classification](behavior-classification.md).
 - **The standard library in full.** The intrinsic modules required by the language are specified here; the broader standard library is a released interface governed by the compatibility discipline of [Change Process and Specification Management §6](change-process-management.md), and its complete surface is documented separately.
 - **Tooling, packaging, and development environment**, except where a normative language requirement depends on them (e.g. the platform-quotation mechanism, or interactive development semantics).

@@ -1062,7 +1062,7 @@ type Flash      // Read-only storage
 
 **Why This Matters - The "Fidelity" in Fidelity Framework**:
 
-CCS/Baker settles memory layout and its proof premises on the PSG. Memory region types:
+CCS/Baker settles memory layout and its proof premises on the PHG. Memory region types:
 
 1. **Carry semantic meaning** through the entire compilation pipeline
 2. **Carry settled access contracts to Alex** — Composer's backend realizes `Peripheral` access as the target's volatile operations
@@ -1171,7 +1171,7 @@ Memory-mapped peripherals are declared via compile-time `DeviceRegion`, `DeviceR
 ## Part 9: Coeffects and Resource Tracking
 
 Coeffects record the context required by a computation. Their carriage and
-preservation are specified in [Program Semantic Graph](program-semantic-graph.md).
+preservation are specified in [Program Hypergraph](program-hypergraph.md).
 Resource ownership and cleanup follow the [Memory Regions](memory-regions.md)
 and [Closure Representation](closure-representation.md) contracts.
 

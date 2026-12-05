@@ -13,11 +13,11 @@ Clef infers numeric representation from the value's range, traced through the pr
 
 The compiler tracks explicit arithmetic loss and derives signedness from the range (§3). Where required facts remain unresolved at representation commitment, it emits a located diagnostic (§6).
 
-> **Lineage.** F\*'s refinement-typed machine integers informed the separation between value ranges and representations. Clef infers ranges over the [Program Semantic Graph](program-semantic-graph.md), including the relationships established by branch guards. Clash's hardware-width inference provides a further precedent for sizing hardware from program constraints.
+> **Lineage.** F\*'s refinement-typed machine integers informed the separation between value ranges and representations. Clef infers ranges over the [Program Hypergraph](program-hypergraph.md), including the relationships established by branch guards. Clash's hardware-width inference provides a further precedent for sizing hardware from program constraints.
 
 ## 2. Value-Range Analysis
 
-Width inference combines interval analysis with the constraints over the PSG dataflow. An established range is recorded as `[a, b]`:
+Width inference combines interval analysis with the constraints over the PHG dataflow. An established range is recorded as `[a, b]`:
 
 - **Literals** are point intervals: `124` has range `[124, 124]`.
 - **Arithmetic** propagates intervals: `x + y` has range `[a_x + a_y, b_x + b_y]`; products, shifts, and so on follow standard interval arithmetic.
@@ -31,7 +31,7 @@ For example, in a working FPGA design a wave-chase counter is free-running `mod 
 
 A branch guard establishes a relationship between values. For dimensionally compatible integer expressions, `count <= length - offset` establishes `offset + count <= length` on the true branch. Replacing that relationship with independent bounds for `offset` and `count` can lose the bound the program established. The implementation SHALL preserve such integer-affine guard constraints through aliases, operand reordering, and substitution through a pure Boolean helper. Integer-affine expressions here are sums of integer constants and integer-valued terms multiplied by constant integer coefficients. Further constraint fragments remain governed by the tiered verification discipline.
 
-A carried constraint SHALL identify its originating guard and polarity, the value identities it relates, and the dependencies on mutable storage, if any. An interval consequence used for representation selection SHALL retain this derivation provenance on the PSG. Naming the sum before testing it and recomputing the same sum from unchanged operands on the guarded branch SHALL yield the same usable constraint. A strict integer guard `total < limit` entails `total <= limit - 1`. Each branch SHALL use the constraint corresponding to its comparison and polarity.
+A carried constraint SHALL identify its originating guard and polarity, the value identities it relates, and the dependencies on mutable storage, if any. An interval consequence used for representation selection SHALL retain this derivation provenance on the PHG. Naming the sum before testing it and recomputing the same sum from unchanged operands on the guarded branch SHALL yield the same usable constraint. A strict integer guard `total < limit` entails `total <= limit - 1`. Each branch SHALL use the constraint corresponding to its comparison and polarity.
 
 An immutable binding preserves the identity of its value. Rebinding another name or mutating storage reachable through a different value does not invalidate a fact about that immutable scalar. For an immutable reference to mutable storage, this stability applies to the reference value. Facts about the storage's contents require separate validity tracking. A write that can change a constraint's dependencies SHALL invalidate that constraint for later reads unless the analysis establishes its preservation. This applies to writes through aliases and calls whose effects can reach that storage.
 
@@ -84,7 +84,7 @@ The objective requires a coverage constraint excluding representations whose dyn
 
 ## 5. Width and Representation as a Coeffect
 
-The compiler settles width and representation as **coeffects** on the PSG, together with the range and declaration provenance used in selection. Later lowering passes read the settled choice and realize it in target operations. Allocation and lifetime use the same coeffect discipline ([Incremental Computation §10](incremental-computation.md)), with their constraints resolved jointly with dimensions and target reachability.
+The compiler settles width and representation as **coeffects** on the PHG, together with the range and declaration provenance used in selection. Later lowering passes read the settled choice and realize it in target operations. Allocation and lifetime use the same coeffect discipline ([Incremental Computation §10](incremental-computation.md)), with their constraints resolved jointly with dimensions and target reachability.
 
 Preservation concerns the property and its evidence across each lowering edge. The implementation may carry this correspondence in compiler metadata or a checked witness without introducing runtime type inspection. When a representation of the source type has served its structural purpose, releasing it SHALL preserve or re-check the obligations still required below that edge ([Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering)).
 
@@ -149,7 +149,7 @@ For example, LLVM `nsw` and `nuw` are assertions whose violation produces poison
 1. **Range-driven width**: Integer representation width SHALL be derived from the value's analyzed range, not from a target type name.
 2. **Exact width**: An integer value SHALL be representable in the minimal width its range admits; lowering MAY widen to a native size for arithmetic but SHALL NOT narrow below the range.
 3. **Representation selection**: For real-valued quantities, representation (IEEE-754 / posit / fixed-point) SHALL be selected per target as a function of the analyzed and dimensional range.
-4. **Coeffect carriage**: The inferred width/representation SHALL be recorded as a coeffect on the PSG and preserved through lowering without recomputation.
+4. **Coeffect carriage**: The inferred width/representation SHALL be recorded as a coeffect on the PHG and preserved through lowering without recomputation.
 5. **No silent default**: An integer range still unobservable at representation commitment SHALL be reported as an error tracing missing provenance (§6); the compiler SHALL NOT assume a default width.
 6. **No conversion, no width-named type**: There SHALL be no width-named numeric type, no width-bearing literal suffix and no conversion between representations; an intended loss SHALL be written as arithmetic (§7) whose range is analysed like any other value's.
 7. **No undefined overflow**: Arithmetic on analysed ranges SHALL NOT overflow, its result's representation being selected to cover its range; a value whose range a boundary's declared representation does not cover SHALL be diagnosed (CCS8012, a hard error) and SHALL NOT be silently truncated, wrapped or saturated.

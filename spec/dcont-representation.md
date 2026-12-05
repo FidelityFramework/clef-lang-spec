@@ -6,7 +6,7 @@ status: normative
 ---
 
 > **Normative specification for delimited continuations as a saturated aggregate on the
-> Program Semantic Graph, the frame they resume into, the standard-dialect form the
+> Program Hypergraph, the frame they resume into, the standard-dialect form the
 > witness emits, and the cooperative scheduling that suspend/resume realizes on a
 > single-core target in Clef compilation.**
 
@@ -20,7 +20,7 @@ The delimited continuation is one instance of the general environment object of 
 
 ## 2. The Suspension Recipe
 
-Elaboration carries the continuation as a recipe in the sense of the [Program Semantic Graph](program-semantic-graph.md) saturation discipline: fan-out elaborates the region into structure; fold-in settles what that structure literally is.
+Elaboration carries the continuation as a recipe in the sense of the [Program Hypergraph](program-hypergraph.md) saturation discipline: fan-out elaborates the region into structure; fold-in settles what that structure literally is.
 
 **Fan-out: segments at cuts.** A computation-expression region is split at its suspension points. Each `let!` / `do!` (and each construct that lowers to one: an actor `receive`, the reply wait of a [synchronous RPC](synchronous-rpc-liveness.md)) is a **cut**. The code between two cuts is a **segment**; the code from the last cut to the builder's return is the final segment. The **delimiter** is structure: the boundary of the subgraph the builder's extent defines. No operation carries it, so the ill-formed shapes an operation encoding admits cannot arise — there is no op result for a continuation to self-reference, and no region boundary for a live value to cross. Reset is where the region ends, by construction.
 
@@ -103,7 +103,7 @@ A target that exposes suspend/resume as a first-class primitive may receive the 
 
 On the JSIR pathway the host's suspendable functions are the suspend/resume primitive: each cut is realized by the host's async-function or generator mechanism, and the §4 state is carried by the host coroutine's own frame under the carrier-realization rule of [Backend Lowering Architecture §4.5](backend-lowering-architecture.md). Resume is delivery by the host event loop; the run-to-completion guarantee between cuts is supplied by the single-threaded host and is the substrate-discharged form of the discipline in §7 (see the isolate row of [Scheduler Contract §7](scheduler-contract.md)). A rejection delivered at a cut that a boundary operation awaited is intercepted per [JavaScript Boundary Semantics §6](javascript-boundary.md). The structure of §2 and the state of §4 are unchanged; only the realization differs.
 
-## 6. PSG Structure and Verification Conditions
+## 6. PHG Structure and Verification Conditions
 
 A continuation region saturates to a frame node — the environment node of [Closure Representation](closure-representation.md) in its second instance — with these constituents settled:
 
@@ -161,7 +161,7 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 
 ## 9. Normative Requirements
 
-1. **Graph structure, not an operation surface.** A delimited continuation SHALL be expressed on the Program Semantic Graph by the suspension recipe of §2 — segments at cuts, a frame, and a delimiter edge from every cut to the builder extent that owns it. An implementation SHALL NOT express continuations as a continuation operation surface or continuation dialect above the witness boundary.
+1. **Graph structure, not an operation surface.** A delimited continuation SHALL be expressed on the Program Hypergraph by the suspension recipe of §2 — segments at cuts, a frame, and a delimiter edge from every cut to the builder extent that owns it. An implementation SHALL NOT express continuations as a continuation operation surface or continuation dialect above the witness boundary.
 2. **Suspended state.** The frame SHALL realize the state of §4: the discriminant, the in-flight value, the live-across set per cut, and internal state.
 3. **Live-across set.** The live-across set of a cut SHALL be the bindings live on the path from that cut to the continuation's origin — the delimited remainder — computed at elaboration and consumed, not recomputed, thereafter.
 4. **Witnessed form.** The witness SHALL emit the form of §5: a discriminant, a byte frame of literal extent with static `memref.view`s at literal offsets, function values, and `scf.index_switch` over the discriminant, in the portable dialects of [Backend Lowering Architecture §2.1](backend-lowering-architecture.md) and no other.
@@ -173,8 +173,7 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 
 - [Sequence Expression Representation](seq-representation.md) — the degenerate case: the caller's pull as the only resumption edge, `yield` as the cut.
 - [Closure Representation](closure-representation.md) — the environment node this frame is an instance of; the finiteness lemma; the lifetime lattice; the discharge regime.
-- [Program Hypergraph](program-hypergraph.md) — the hyperedge formalism the delimiter edge and the frame's obligations reside in; the emission-transport rule the witness follows.
-- [Program Semantic Graph](program-semantic-graph.md) — saturation, and the state-machine node vocabulary this chapter generalizes.
+- [Program Hypergraph](program-hypergraph.md) — the hyperedge formalism the delimiter edge and the frame's obligations reside in, the saturation/state-machine node vocabulary this chapter generalizes, and the emission-transport rule the witness follows.
 - [Synchronous RPC and Liveness](synchronous-rpc-liveness.md) — one specified cut (the actor reply wait) whose wait-for edge is rank-checked.
 - [Native Type Mappings](native-type-mappings.md) — which computation-expression regions saturate through this recipe and which compile to data flow.
 

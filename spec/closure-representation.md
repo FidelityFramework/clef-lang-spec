@@ -81,7 +81,7 @@ component retains the information needed to reconstruct its function value:
 
 - an **alternative selector**, when its settled family has several alternatives;
 - the selected formation's **environment view**, when that formation has captures;
-- the calling contract, formation identity and lifetime evidence in the PSG.
+- the calling contract, formation identity and lifetime evidence in the PHG.
 
 The code itself is never stored in a data slot. For a family of `n > 0`
 alternatives, selector values correspond one-to-one to its alternatives and the
@@ -159,7 +159,7 @@ During type checking, CCS computes the capture set for each closure:
 ```fsharp
 type CaptureInfo = {
     Name: string              // Variable name
-    SourceNodeId: NodeId      // PSG node where defined
+    SourceNodeId: NodeId      // PHG node where defined
     Type: NativeType          // Type of captured variable
     IsMutable: bool           // Determines capture mode
 }
@@ -324,7 +324,7 @@ Passing the capture as a parameter costs no struct and no allocation. This is th
 | Criterion | Escaping Closure | Nested Named Function |
 |-----------|-----------------|----------------------|
 | Definition form | `fun x -> ...` | `let [rec] name ...` |
-| PSG parent | Application, Sequential, etc. | Binding node |
+| PHG parent | Application, Sequential, etc. | Binding node |
 | Can escape scope | Yes | No |
 | Representation | `(fn, {cap₁, ...})` pair | Direct function |
 | Capture passing | Via environment extraction | As explicit parameters |
@@ -336,7 +336,7 @@ A lambda bound by a nested `Binding` is a candidate for direct capture passing. 
 
 The closure representation is produced across three phases, consistent with the coeffect model in which structure is computed before it is emitted.
 
-**CCS** constructs the [PSG](program-semantic-graph.md) with complete lambda information: `SemanticKind.Lambda(parameters, body, captures)`, with captures computed during scope analysis and mutability tracked in `CaptureInfo.IsMutable`.
+**CCS** constructs the [PHG](program-hypergraph.md) with complete lambda information: `SemanticKind.Lambda(parameters, body, captures)`, with captures computed during scope analysis and mutability tracked in `CaptureInfo.IsMutable`.
 
 **Saturation** settles each closure's form and its environment layout on the graph as the consequence of the closure hyperedge — captures ∪ site as the source set — before emission ([Program Hypergraph §6](program-hypergraph.md)).
 
@@ -365,7 +365,7 @@ A closure's finite capture set determines a finite set of slot-layout and direct
 
 For a settled environment, bounds on slot offsets and extents can be expressed in the standing arithmetic fragment. Captured storage requires its own lifetime and sharing evidence. These judgments enter the joint constraint mechanism described in [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §§1.4, 2 and 6.4, and are preserved or rechecked at the relevant lowering edges. Recording a proposition does not establish its proof.
 
-The judgments survive lowering because the lowered form carries the same structure. The MLIR witnessed from the graph preserves the enumerated frontier: the zipper elides only what the graph has already saturated ([Program Semantic Graph](program-semantic-graph.md)), and the environment and callable-component realization preserves the graph's recorded obligations without a closure cast ([Backend Lowering Architecture §4.2](backend-lowering-architecture.md)). Integrity is therefore substantiated through lowering, not re-derived after it; this is the [preservation obligation through lowering](conformance.md) in its closure-specific form. The proof shape is that of region soundness and safe-for-space closure conversion; see Tofte and Talpin, *Region-Based Memory Management* (Information and Computation, 1997), and Shao and Appel, *Space-Efficient Closure Representations* (LFP '94).
+The judgments survive lowering because the lowered form carries the same structure. The MLIR witnessed from the graph preserves the enumerated frontier: the zipper elides only what the graph has already saturated ([Program Hypergraph](program-hypergraph.md)), and the environment and callable-component realization preserves the graph's recorded obligations without a closure cast ([Backend Lowering Architecture §4.2](backend-lowering-architecture.md)). Integrity is therefore substantiated through lowering, not re-derived after it; this is the [preservation obligation through lowering](conformance.md) in its closure-specific form. The proof shape is that of region soundness and safe-for-space closure conversion; see Tofte and Talpin, *Region-Based Memory Management* (Information and Computation, 1997), and Shao and Appel, *Space-Efficient Closure Representations* (LFP '94).
 
 For the concurrent-service application of these obligations, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.4 and 10.4. The manuscript connects flat environments to demand, observer delivery and suspended invocations, retaining the association between code, captures, resource permissions and lifetime through native realization.
 

@@ -176,9 +176,9 @@ Region and access mismatches are compile-time errors: a view or storage handle c
 
 ## Lifetime Constraints
 
-Lifetime verification in Clef is coeffect discipline carried on the Program Semantic Graph, with no ownership or borrowing annotations in the source language. Every value is classified against the four-point lifetime lattice by escape analysis ([Closure Representation §3.3](closure-representation.md)), placement follows the classification, a classification with no home on the selected target is diagnosed at compile time, and the classification is subject to the preservation and introduction obligations of [Conformance §6](conformance.md).
+Lifetime verification in Clef is coeffect discipline carried on the Program Hypergraph, with no ownership or borrowing annotations in the source language. Every value is classified against the four-point lifetime lattice by escape analysis ([Closure Representation §3.3](closure-representation.md)), placement follows the classification, a classification with no home on the selected target is diagnosed at compile time, and the classification is subject to the preservation and introduction obligations of [Conformance §6](conformance.md).
 
-A region SHALL outlive every value placed in it, and every use of a value SHALL fall within its region's extent. These **lifetime orderings** are discharged as proof obligations carried on the PSG with the escape coeffect ([Program Semantic Graph §14.3](program-semantic-graph.md)).
+A region SHALL outlive every value placed in it, and every use of a value SHALL fall within its region's extent. These **lifetime orderings** are discharged as proof obligations carried on the PHG with the escape coeffect ([Program Hypergraph §7.1](program-hypergraph.md)).
 
 > **Research context (informative):** [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§3.1 and 4.4, applies these lifetime obligations to retained captures and live replacement. Active and candidate versions can coexist; reclamation requires evidence that every permitted use of the retired storage has ended, in addition to establishing the candidate's layout and capacity.
 

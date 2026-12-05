@@ -123,14 +123,14 @@ let pwmTicks: ClefPredicate = {
 }
 ```
 
-The compiler extracts semantic information from quotations during [PSG construction](program-semantic-graph.md). No runtime reflection is needed - the information is available at compile time and can guide code generation (e.g., emitting volatile loads for peripheral access).
+The compiler extracts semantic information from quotations during [PHG construction](program-hypergraph.md). No runtime reflection is needed - the information is available at compile time and can guide code generation (e.g., emitting volatile loads for peripheral access).
 
 ### Active Patterns for Structural Recognition
 
 Active patterns enable compositional matching without type discrimination hierarchies:
 
 ```fsharp
-// Recognize SRTP dispatch in PSG nodes
+// Recognize SRTP dispatch in PHG nodes
 let (|SRTPDispatch|_|) (node: PSGNode) =
     match node.TypeCorrelation with
     | Some { SRTPResolution = Some srtp } -> Some srtp
@@ -430,7 +430,7 @@ observe codepoints.
 `String.fromBytes` requires evidence that its input elements fit the encoding's
 byte units and that the resulting sequence is valid UTF-8. An integer array's
 source type alone establishes neither property. Baker retains the particular
-allocation, aliases, slices, contributing writes and dependent reads in the PSG;
+allocation, aliases, slices, contributing writes and dependent reads in the PHG;
 representation selection applies to those buffer occurrences, never to every
 array with the same logical element type. The selected platform must offer the
 required unsigned byte representation.
@@ -587,7 +587,7 @@ The middle end emits these portable forms; a target pathway lowers them ([Backen
 
 Clef Compiler Service (CCS) performs type checking, resolution, and inference over
 native types. CCS does not emit CLR bytecode or IL operations. Alex emits portable
-MLIR from the Program Semantic Graph, and target pathways realize those operations
+MLIR from the Program Hypergraph, and target pathways realize those operations
 as specified in [Backend Lowering Architecture](backend-lowering-architecture.md).
 
 ### The Architecture Boundary
@@ -597,7 +597,7 @@ CCS / Baker
   Source semantics, elaboration, saturation and numeric selection
   Declaration/ABI settlement and proof premises
   Nanopass ingredients/recipes, joint constraints, scope and rewrite record
-    ↓ Settled PSG publication
+    ↓ Settled PHG publication
 Alex
   Passive Huet Element/Pattern/Witness composition
   Typed operands and admitted portable operations

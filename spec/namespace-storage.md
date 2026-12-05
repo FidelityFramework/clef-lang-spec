@@ -56,7 +56,7 @@ Nss.resolve    : Nss -> Path -> NameBinding option     // hot set, then segments
 
 The **root record** binds the whole: it names the current segment set and the ledger position they checkpoint. Advancing a checkpoint writes the new segment, then swaps the root record — one whole-record MBS write, atomic per the substrate — after which the checkpointed ledger prefix is dead and its slots may be evicted. A crash before the swap leaves the prior root intact with a longer replay; a crash after leaves the new root with a shorter one. No state between the two is observable.
 
-Compression precedes sealing, and both are per-target decisions of record in the manner of MBS §5.2: a codec realized as verifiable code carries its proof obligations on the PSG; a hardware engine states its verifiability cost. The segment index is secret-free in the manner of MBS's index, so segment selection requires no unseal.
+Compression precedes sealing, and both are per-target decisions of record in the manner of MBS §5.2: a codec realized as verifiable code carries its proof obligations on the PHG; a hardware engine states its verifiability cost. The segment index is secret-free in the manner of MBS's index, so segment selection requires no unseal.
 
 ## 4. Resolution and the Hot Set
 
@@ -66,13 +66,13 @@ Growth is therefore run-time in extent but provisioned in envelope: the namespac
 
 ## 5. The Durability Coeffect, Extended
 
-NSS extends the durability coeffect of MBS §7 with two components carried the same way on the [Program Semantic Graph](program-semantic-graph.md):
+NSS extends the durability coeffect of MBS §7 with two components carried the same way on the [Program Hypergraph](program-hypergraph.md):
 
 - **chained** — the value's history is hash-linked; replay is verifiable, and truncation is detectable.
 - **replayable** — the current state is the deterministic fold of the ledger; state at any checkpoint boundary is recoverable by construction.
 
 CCS/Baker analyzes these components and settles the declared digest, codec,
-checkpoint and capability requirements on the PSG. Alex witnesses the settled
+checkpoint and capability requirements on the PHG. Alex witnesses the settled
 operations; Composer's backend realizes them for the selected target.
 Point-in-time recovery, replication, and audit consume the same two components.
 
@@ -97,5 +97,5 @@ At cluster scale the ledger is the metadata event stream peers subscribe to and 
 6. **Atomic root.** The current segment set and checkpoint position SHALL be bound by a root record whose replacement is a single whole-record write; no intermediate checkpoint state SHALL be observable.
 7. **Bounded resolution.** The hot set SHALL be a RAM region of provisioned size; resolution SHALL be bounded by the hot set, the segment indexes, and a compaction-bounded ledger tail; NSS SHALL NOT allocate on a heap.
 8. **Provisioned envelope.** Segment and ledger slots SHALL be fixed at provision time on this profile; exhaustion SHALL be a reported error.
-9. **Coeffect carriage.** The chained and replayable components SHALL be carried on the PSG with the durability coeffect and committed at target binding; a target lacking a digest primitive or a sealing capability SHALL be a capability failure.
-10. **Verifiable transforms.** Where the codec or digest is realized as code, its proof obligations SHALL ride the PSG as for the rest of the program; a hardware realization SHALL be a decision of record with its verifiability cost stated.
+9. **Coeffect carriage.** The chained and replayable components SHALL be carried on the PHG with the durability coeffect and committed at target binding; a target lacking a digest primitive or a sealing capability SHALL be a capability failure.
+10. **Verifiable transforms.** Where the codec or digest is realized as code, its proof obligations SHALL ride the PHG as for the rest of the program; a hardware realization SHALL be a decision of record with its verifiability cost stated.

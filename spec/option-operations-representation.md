@@ -15,7 +15,7 @@ at their activated application/formation frontier, even where the selected
 Option case would not otherwise need them. Their completed values are shared,
 not replayed at a later partial stage or callback invocation.
 
-Clef implements option operations (`Option.map`, `Option.bind`, `Option.defaultValue`, etc.) as **[Baker-decomposed pattern matches](program-semantic-graph.md)**. On layout-realizing pathways, options are inline tagged values; any materialized storage follows the owning lifetime contract. Their operations elaborate to selected-case control flow without requiring a separately allocated managed option object.
+Clef implements option operations (`Option.map`, `Option.bind`, `Option.defaultValue`, etc.) as **[Baker-decomposed pattern matches](program-hypergraph.md)**. On layout-realizing pathways, options are inline tagged values; any materialized storage follows the owning lifetime contract. Their operations elaborate to selected-case control flow without requiring a separately allocated managed option object.
 
 **Key Insight**: Option operations are structurally trivial: each is a single match expression with two branches (Some/None). Baker decomposes them to `isSome` checks and value extraction.
 

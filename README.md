@@ -34,8 +34,8 @@ The inherited MkDocs/GitHub Pages publishing path has been retired.
 
 | Project | Role |
 |---------|------|
-| **[Clef](https://forge.spkez.dev/FidelityFramework/clef)** | Clef Compiler Service (CCS): parsing, type/range inference, PSG and PHG construction |
-| **[Composer](https://forge.spkez.dev/FidelityFramework/Composer)** | AOT compiler: consumes PSG/PHG → portable MLIR → target backend |
+| **[Clef](https://forge.spkez.dev/FidelityFramework/clef)** | Clef Compiler Service (CCS): parsing, type/range inference, and PHG construction |
+| **[Composer](https://forge.spkez.dev/FidelityFramework/Composer)** | AOT compiler: consumes PHG → portable MLIR → target backend |
 | **[Alex](https://forge.spkez.dev/FidelityFramework/Alex)** | Nanopass witness lowering and MLIR emission |
 | **[BAREWire](https://forge.spkez.dev/FidelityFramework/BAREWire)** | Binary encoding, memory mapping, zero-copy IPC, and buffer contracts |
 | **[Farscape](https://forge.spkez.dev/FidelityFramework/Farscape)** | C/C++ header parsing and descriptor generation for native library bindings |
@@ -53,7 +53,7 @@ The name "Fidelity" reflects the framework's core mission: **preserving type, ra
 │   ┌───────────┐            ┌───────────┐        ┌───────────┐  │
 │   │           │  specifies │           │  feeds │           │  │
 │   │ NORMATIVE │───────────▶│   CCS     │───────▶│   Alex    │  │
-│   │   RULES   │            │ (PSG/PHG) │        │  (MLIR)   │  │
+│   │   RULES   │            │   (PHG)   │        │  (MLIR)   │  │
 │   └───────────┘            └───────────┘        └───────────┘  │
 │        │                         │                    │         │
 │        │                         │                    │         │
@@ -64,7 +64,7 @@ The name "Fidelity" reflects the framework's core mission: **preserving type, ra
 ```
 
 - **clef-lang-spec** (this repository): Defines WHAT Clef means.
-- **Clef (CCS)**: Implements parsing, type/range/lifetime solving, and PSG/PHG construction.
+- **Clef (CCS)**: Implements parsing, type/range/lifetime solving, and PHG construction.
 - **Composer / Alex**: Lowers settled graphs into thin, generalizable portable MLIR and emits target code without opaque backend optimization or C drivers.
 
 ## Why clef-lang-spec Defines Explicit Native Semantics
@@ -184,44 +184,44 @@ The specification lives in the `spec/` directory. Canonical chapter ordering is 
 | 18 | Namespaces and Modules | `spec/namespaces-and-modules.md` |
 | 19 | Namespace and Module Signatures | `spec/namespace-and-module-signatures.md` |
 | 20 | Error Handling | `spec/error-handling.md` |
-| 21 | Program Semantic Graph | `spec/program-semantic-graph.md` |
-| 22 | Program Hypergraph | `spec/program-hypergraph.md` |
-| 23 | Closure Representation | `spec/closure-representation.md` |
-| 24 | Lazy Value Representation | `spec/lazy-representation.md` |
-| 25 | Discriminated Union Representation | `spec/discriminated-union-representation.md` |
-| 26 | Sequence Expression Representation | `spec/seq-representation.md` |
-| 27 | Delimited Continuation Representation | `spec/dcont-representation.md` |
-| 28 | Sequence Operations Representation | `spec/seq-operations-representation.md` |
-| 29 | List Operations Representation | `spec/list-operations-representation.md` |
-| 30 | Map Representation | `spec/map-representation.md` |
-| 31 | Set Representation | `spec/set-representation.md` |
-| 32 | Option Operations Representation | `spec/option-operations-representation.md` |
-| 33 | Incremental Computation | `spec/incremental-computation.md` |
-| 34 | Observable Computation | `spec/observable-computation.md` |
-| 35 | Reactive Signals | `spec/reactive-signals.md` |
-| 36 | Width Inference | `spec/width-inference.md` |
-| 37 | Numeric Selection | `spec/numeric-selection.md` |
-| 38 | Rounding and Directed Rounding | `spec/rounding.md` |
-| 39 | Memory Regions | `spec/memory-regions.md` |
-| 40 | Access Kinds | `spec/access-kinds.md` |
-| 41 | Modular Blob Storage | `spec/modular-blob-storage.md` |
-| 42 | Credential Authority | `spec/credential-authority.md` |
-| 43 | Namespace Storage | `spec/namespace-storage.md` |
-| 44 | Cryptography and Bits Intrinsic Modules | `spec/intrinsics-cryptography-bits.md` |
-| 45 | Program Structure and Execution | `spec/program-structure-and-execution.md` |
-| 46 | Atomic Operations and Memory Ordering | `spec/atomic-operations.md` |
-| 47 | Synchronous RPC and Wait Classification | `spec/synchronous-rpc-liveness.md` |
-| 48 | Scheduler Contract | `spec/scheduler-contract.md` |
-| 49 | Platform Bindings and System Intrinsics | `spec/platform-bindings.md` |
-| 50 | Platform Predicates Specification | `spec/platform-predicates.md` |
-| 51 | ClefExpr: CCS Typed Expression Representation | `spec/clef-expr.md` |
-| 52 | Inference Procedures | `spec/inference-procedures.md` |
-| 53 | Inference: Application Resolution | `spec/inference-application-resolution.md` |
-| 54 | Inference: Constraint Solving | `spec/inference-constraint-solving.md` |
-| 55 | Inference: Name Resolution | `spec/inference-name-resolution.md` |
-| 56 | Inference: Supplementary | `spec/inference-supplementary.md` |
-| 57 | Backend Lowering Architecture | `spec/backend-lowering-architecture.md` |
-| 58 | FFI Boundary Semantics | `spec/ffi-boundary.md` |
+| 21 | Program Hypergraph | `spec/program-hypergraph.md` |
+| 22 | Closure Representation | `spec/closure-representation.md` |
+| 23 | Lazy Value Representation | `spec/lazy-representation.md` |
+| 24 | Discriminated Union Representation | `spec/discriminated-union-representation.md` |
+| 25 | Sequence Expression Representation | `spec/seq-representation.md` |
+| 26 | Delimited Continuation Representation | `spec/dcont-representation.md` |
+| 27 | Sequence Operations Representation | `spec/seq-operations-representation.md` |
+| 28 | List Operations Representation | `spec/list-operations-representation.md` |
+| 29 | Map Representation | `spec/map-representation.md` |
+| 30 | Set Representation | `spec/set-representation.md` |
+| 31 | Option Operations Representation | `spec/option-operations-representation.md` |
+| 32 | Incremental Computation | `spec/incremental-computation.md` |
+| 33 | Observable Computation | `spec/observable-computation.md` |
+| 34 | Reactive Signals | `spec/reactive-signals.md` |
+| 35 | Width Inference | `spec/width-inference.md` |
+| 36 | Numeric Selection | `spec/numeric-selection.md` |
+| 37 | Rounding and Directed Rounding | `spec/rounding.md` |
+| 38 | Memory Regions | `spec/memory-regions.md` |
+| 39 | Access Kinds | `spec/access-kinds.md` |
+| 40 | Modular Blob Storage | `spec/modular-blob-storage.md` |
+| 41 | Credential Authority | `spec/credential-authority.md` |
+| 42 | Namespace Storage | `spec/namespace-storage.md` |
+| 43 | Cryptography and Bits Intrinsic Modules | `spec/intrinsics-cryptography-bits.md` |
+| 44 | Program Structure and Execution | `spec/program-structure-and-execution.md` |
+| 45 | Atomic Operations and Memory Ordering | `spec/atomic-operations.md` |
+| 46 | Synchronous RPC and Wait Classification | `spec/synchronous-rpc-liveness.md` |
+| 47 | Scheduler Contract | `spec/scheduler-contract.md` |
+| 48 | Platform Bindings and System Intrinsics | `spec/platform-bindings.md` |
+| 49 | Platform Predicates Specification | `spec/platform-predicates.md` |
+| 50 | ClefExpr: CCS Typed Expression Representation | `spec/clef-expr.md` |
+| 51 | Inference Procedures | `spec/inference-procedures.md` |
+| 52 | Inference: Application Resolution | `spec/inference-application-resolution.md` |
+| 53 | Inference: Constraint Solving | `spec/inference-constraint-solving.md` |
+| 54 | Inference: Name Resolution | `spec/inference-name-resolution.md` |
+| 55 | Inference: Supplementary | `spec/inference-supplementary.md` |
+| 56 | Backend Lowering Architecture | `spec/backend-lowering-architecture.md` |
+| 57 | FFI Boundary Semantics | `spec/ffi-boundary.md` |
+| 58 | BAREWire Representation | `spec/barewire-representation.md` |
 | 59 | Interactive Development | `spec/interactive-development.md` |
 | 60 | JavaScript Boundary Semantics | `spec/javascript-boundary.md` |
 

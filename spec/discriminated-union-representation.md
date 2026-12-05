@@ -723,7 +723,7 @@ For simple DUs (all cases primitive, small payloads), eliminators and constructo
 
 ---
 
-## 11. PSG Representation
+## 11. PHG Representation
 
 ### 11.1 SemanticKind Extensions
 
