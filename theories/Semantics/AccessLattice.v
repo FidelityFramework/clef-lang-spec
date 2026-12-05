@@ -1,4 +1,4 @@
-(** * ClefSpec.AccessLattice: 2-Bit Access-Kind Coeffect Lattice & Operational Safety
+(** * ClefSpec.Semantics.AccessLattice: 2-Bit Access-Kind Coeffect Lattice & Operational Safety
 
     Normative formalization corresponding to [spec/access-kinds.md] and
     [spec/ntu-dimensional-architecture.md] §7.2 (Option 3: hypergraph-inferred
