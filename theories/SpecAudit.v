@@ -135,8 +135,13 @@ Theorem clef_workspace_non_vacuity_witnesses :
      EditorRevision.QOk 99 /\
    EditorRevision.classify_verdict EditorRevision.CcsVacuousPremises = EditorRevision.DispVacuous /\
    EditorRevision.classify_verdict EditorRevision.CcsProved = EditorRevision.DispProved) /\
-  (* 8. ObligationElisionSoundness: non-vacuous promotion, signed/unsigned RangeBounds, site-mask non-aliasing *)
-  (ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat = true /\
+  (* 8. ObligationElisionSoundness: Option A front-end sat trapping, non-vacuous promotion, signed/unsigned RangeBounds, site-mask non-aliasing *)
+  (ObligationElisionSoundness.classify_verdict ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat = ObligationElisionSoundness.ActElideGuard /\
+   ObligationElisionSoundness.classify_verdict ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VSat = ObligationElisionSoundness.ActTrapFrontend /\
+   ObligationElisionSoundness.classify_verdict ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnknown = ObligationElisionSoundness.ActRetainGuard /\
+   ObligationElisionSoundness.classify_verdict ObligationElisionSoundness.OKRealRangeBounds ObligationElisionSoundness.VSat = ObligationElisionSoundness.ActTrapFrontend /\
+   ObligationElisionSoundness.classify_verdict ObligationElisionSoundness.OKMatchExhaustive ObligationElisionSoundness.VSat = ObligationElisionSoundness.ActRetainGuard /\
+   ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKDivisorNonZero ObligationElisionSoundness.VUnsat = true /\
    ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKMatchExhaustive ObligationElisionSoundness.VUnsat = false /\
    ObligationElisionSoundness.promote_to_elided ObligationElisionSoundness.OKRegionLifetime ObligationElisionSoundness.VUnsat = false /\
    ObligationElisionSoundness.range_fits_b 0 200 8 false = true /\

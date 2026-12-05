@@ -1,28 +1,37 @@
 ---
-title: "Obligation Elision Soundness and Self-Hosting Bootstrap (TENTATIVE)"
+title: "Obligation Elision Soundness and Self-Hosting Bootstrap"
 weight: 710
 category: Compiler
-status: tentative
+status: normative
 ---
 
-> **Status: TENTATIVE** — This chapter is a tentative specification aligned with `program-hypergraph`, `backend-lowering-architecture`, `ffi-boundary`, and `barewire-representation`. Its formal soundness properties are mechanized with zero axioms in `ClefSpec.Phg.ObligationElisionSoundness` and audited in `ClefSpec.SpecAudit`.
+> **Status: NORMATIVE** — This chapter is aligned with `program-hypergraph`, `backend-lowering-architecture`, `ffi-boundary`, and `barewire-representation`. Its formal soundness properties are mechanized with zero axioms in `ClefSpec.Phg.ObligationElisionSoundness` and audited in `ClefSpec.SpecAudit`.
 
 ---
 
-## 1. Non-Vacuous SMT Obligation Discharge and Guard Elision
+## 1. Non-Vacuous SMT Obligation Discharge, Front-End `sat` Trapping, and Guard Elision
 
-When the compiler emits SMT-LIB2 queries from `PhgObligationStore` for Tier-2 solver discharge (e.g. `cvc5`), guard elision in Alex (`SmtElisionGate`) and Composer (`ProofDispatch`) SHALL obey a strict **non-vacuity and decidability boundary**:
+When the compiler emits SMT-LIB2 queries from `PhgObligationStore` for Tier-2 solver discharge (e.g. `cvc5`), obligation admission and guard elision in CCS, Alex (`SmtElisionGate`), and Composer (`ProofDispatch`) SHALL obey a strict **non-vacuity, decidability, and front-end trap boundary**:
 
-1. **Decidable Modeled Obligation Set**: Only obligation kinds whose negated safety condition is faithfully encoded in `PhgSmtEmitter` are eligible for SMT-backed promotion to `DischargedBySmt`:
+1. **Decidable Modeled Obligation Set**: Only obligation kinds whose negated safety condition is faithfully encoded in `PhgSmtEmitter` are eligible for SMT-backed promotion to `DischargedBySmt` or front-end `sat` trapping:
    - `DivisorNonZero`
    - `ArrayIndexBounds`
    - `RangeBounds`
-2. **Unmodeled Obligations SHALL NOT Be Discharged Vacuously**: Obligation kinds without a faithful SMT-LIB2 negation encoding (such as `MatchExhaustive` and `RegionLifetime`) SHALL NOT emit `(assert false)` and SHALL NOT be promoted to `DischargedBySmt`, regardless of solver output. Their queries SHALL remain satisfiable (`(assert true)`) and their runtime or structural checks SHALL remain enforced.
-3. **Verdict Requirement**: Only an explicit `unsat` verdict on a decidably modeled obligation kind MAY authorize guard elision. `sat` and `unknown` verdicts SHALL retain the runtime guard (`cf.assert`).
+   - `BitwiseBounds`
+   - `RealRangeBounds`
+2. **Unmodeled Obligations SHALL NOT Be Discharged Vacuously**: Obligation kinds without a faithful SMT-LIB2 negation encoding (such as `MatchExhaustive` and `RegionLifetime`) SHALL NOT emit `(assert false)`, SHALL NOT be promoted to `DischargedBySmt`, and SHALL NOT trigger solver `sat` traps regardless of solver output. Their queries SHALL remain satisfiable (`(assert true)`) and their structural or runtime checks SHALL remain enforced.
+3. **Verdict Disposition (Strict Front-End `sat` Trap)**: For every decidably modeled obligation kind, the solver verdict on the negated safety condition `(assert (not Safety))` SHALL determine one of three mutually exclusive dispositions:
+   - **`unsat`** (safety proved, no counterexample exists): MAY authorize guard elision (`ActElideGuard`), promoting the obligation to `DischargedBySolver`.
+   - **`sat`** (concrete counterexample exists under the established path and domain premises): SHALL trap immediately in the front end as a hard compile-time error (`CCS8350`, `ActTrapFrontend`), refusing backend lowering so provably violated or unguarded obligations do not roll downhill into codegen.
+   - **`unknown`** (solver timeout, incomplete theory, or unmodeled obligation kind): SHALL retain the runtime guard (`cf.assert`, `ActRetainGuard`).
 
 *Backing Rocq Theorems (`ClefSpec.Phg.ObligationElisionSoundness`):*
 - `unmodeled_never_promoted`
 - `non_unsat_never_promoted`
+- `modeled_sat_traps_frontend`
+- `only_unsat_elides_guard`
+- `sat_never_reaches_codegen_guard`
+- `unmodeled_always_retains_guard`
 
 ---
 
@@ -57,7 +66,7 @@ A single PHG `NodeId` MAY carry multiple obligations of distinct kinds (for exam
 
 ---
 
-## 4. Self-Hosting Bootstrap Architecture (TENTATIVE)
+## 4. Self-Hosting Bootstrap Architecture
 
 A conforming self-hosted Clef toolchain compiles from pure Clef sources (zero exceptions, zero `null`, zero raw pointer arithmetic, using Farscape POSIX/platform FFI primitives and portable MLIR lowering) across four verifiable stages:
 

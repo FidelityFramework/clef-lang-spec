@@ -22,6 +22,8 @@ Inductive OblKind : Type :=
 | OKDivisorNonZero
 | OKArrayIndexBounds
 | OKRangeBounds
+| OKBitwiseBounds
+| OKRealRangeBounds
 | OKMatchExhaustive
 | OKRegionLifetime.
 
@@ -30,6 +32,8 @@ Definition obl_kind_eqb (a b : OblKind) : bool :=
   | OKDivisorNonZero, OKDivisorNonZero => true
   | OKArrayIndexBounds, OKArrayIndexBounds => true
   | OKRangeBounds, OKRangeBounds => true
+  | OKBitwiseBounds, OKBitwiseBounds => true
+  | OKRealRangeBounds, OKRealRangeBounds => true
   | OKMatchExhaustive, OKMatchExhaustive => true
   | OKRegionLifetime, OKRegionLifetime => true
   | _, _ => false
@@ -48,31 +52,88 @@ Inductive SmtVerdict : Type :=
 | VSat
 | VUnknown.
 
+(** Option A verdict disposition:
+    - [ActElideGuard]: decidably modeled [unsat] -> safe to elide runtime guard.
+    - [ActTrapFrontend]: decidably modeled [sat] -> hard compile-time error [CCS8350].
+    - [ActRetainGuard]: [unknown] or unmodeled obligation -> retain runtime [cf.assert]. *)
+Inductive VerdictAction : Type :=
+| ActElideGuard
+| ActTrapFrontend
+| ActRetainGuard.
+
 (** Only obligations whose negated safety condition is faithfully encoded in
-    [PhgSmtEmitter] are eligible for SMT-backed guard elision. *)
+    [PhgSmtEmitter] are eligible for SMT-backed guard elision or front-end [sat] trapping. *)
 Definition is_decidable_modeled (k : OblKind) : bool :=
   match k with
   | OKDivisorNonZero => true
   | OKArrayIndexBounds => true
   | OKRangeBounds => true
+  | OKBitwiseBounds => true
+  | OKRealRangeBounds => true
   | OKMatchExhaustive => false
   | OKRegionLifetime => false
   end.
 
+Definition classify_verdict (k : OblKind) (v : SmtVerdict) : VerdictAction :=
+  if is_decidable_modeled k then
+    match v with
+    | VUnsat => ActElideGuard
+    | VSat => ActTrapFrontend
+    | VUnknown => ActRetainGuard
+    end
+  else ActRetainGuard.
+
 Definition promote_to_elided (k : OblKind) (v : SmtVerdict) : bool :=
-  is_decidable_modeled k &&
-  match v with
-  | VUnsat => true
-  | VSat => false
-  | VUnknown => false
+  match classify_verdict k v with
+  | ActElideGuard => true
+  | ActTrapFrontend | ActRetainGuard => false
   end.
+
+Theorem unmodeled_always_retains_guard :
+  forall k v,
+    is_decidable_modeled k = false ->
+    classify_verdict k v = ActRetainGuard.
+Proof.
+  intros k v H. unfold classify_verdict. rewrite H. reflexivity.
+Qed.
+
+Theorem modeled_sat_traps_frontend :
+  forall k,
+    is_decidable_modeled k = true ->
+    classify_verdict k VSat = ActTrapFrontend.
+Proof.
+  intros k H. unfold classify_verdict. rewrite H. reflexivity.
+Qed.
+
+Theorem only_unsat_elides_guard :
+  forall k v,
+    classify_verdict k v = ActElideGuard <->
+    is_decidable_modeled k = true /\ v = VUnsat.
+Proof.
+  intros k v. unfold classify_verdict.
+  destruct (is_decidable_modeled k) eqn:Hm; destruct v;
+    split; intro H; try discriminate; try reflexivity;
+    try (destruct H as [H1 H2]; discriminate);
+    try (split; reflexivity).
+Qed.
+
+Theorem sat_never_reaches_codegen_guard :
+  forall k,
+    is_decidable_modeled k = true ->
+    classify_verdict k VSat <> ActRetainGuard /\
+    classify_verdict k VSat <> ActElideGuard.
+Proof.
+  intros k H. rewrite modeled_sat_traps_frontend by exact H.
+  split; discriminate.
+Qed.
 
 Theorem unmodeled_never_promoted :
   forall k v,
     is_decidable_modeled k = false ->
     promote_to_elided k v = false.
 Proof.
-  intros k v H. unfold promote_to_elided. rewrite H. reflexivity.
+  intros k v H. unfold promote_to_elided.
+  rewrite unmodeled_always_retains_guard by exact H. reflexivity.
 Qed.
 
 Theorem non_unsat_never_promoted :
@@ -80,8 +141,9 @@ Theorem non_unsat_never_promoted :
     v <> VUnsat ->
     promote_to_elided k v = false.
 Proof.
-  intros k v H. unfold promote_to_elided.
-  destruct v; [exfalso; apply H; reflexivity | rewrite andb_false_r; reflexivity | rewrite andb_false_r; reflexivity].
+  intros k v H. unfold promote_to_elided, classify_verdict.
+  destruct (is_decidable_modeled k); destruct v;
+    try reflexivity; exfalso; apply H; reflexivity.
 Qed.
 
 (* ============================================================================ *)
@@ -163,17 +225,21 @@ Qed.
 Record SiteMasks : Type := mkSiteMasks {
   sm_div : nat -> bool;
   sm_arr : nat -> bool;
-  sm_rng : nat -> bool
+  sm_rng : nat -> bool;
+  sm_bit : nat -> bool;
+  sm_real : nat -> bool
 }.
 
 Definition empty_site_masks : SiteMasks :=
-  mkSiteMasks (fun _ => false) (fun _ => false) (fun _ => false).
+  mkSiteMasks (fun _ => false) (fun _ => false) (fun _ => false) (fun _ => false) (fun _ => false).
 
 Definition is_site_kind_discharged (m : SiteMasks) (site : nat) (k : OblKind) : bool :=
   match k with
   | OKDivisorNonZero => sm_div m site
   | OKArrayIndexBounds => sm_arr m site
   | OKRangeBounds => sm_rng m site
+  | OKBitwiseBounds => sm_bit m site
+  | OKRealRangeBounds => sm_real m site
   | OKMatchExhaustive => false
   | OKRegionLifetime => false
   end.
@@ -182,11 +248,15 @@ Definition record_site_discharged (m : SiteMasks) (site : nat) (k : OblKind) (v 
   if promote_to_elided k v then
     match k with
     | OKDivisorNonZero =>
-        mkSiteMasks (fun s => if Nat.eqb s site then true else sm_div m s) (sm_arr m) (sm_rng m)
+        mkSiteMasks (fun s => if Nat.eqb s site then true else sm_div m s) (sm_arr m) (sm_rng m) (sm_bit m) (sm_real m)
     | OKArrayIndexBounds =>
-        mkSiteMasks (sm_div m) (fun s => if Nat.eqb s site then true else sm_arr m s) (sm_rng m)
+        mkSiteMasks (sm_div m) (fun s => if Nat.eqb s site then true else sm_arr m s) (sm_rng m) (sm_bit m) (sm_real m)
     | OKRangeBounds =>
-        mkSiteMasks (sm_div m) (sm_arr m) (fun s => if Nat.eqb s site then true else sm_rng m s)
+        mkSiteMasks (sm_div m) (sm_arr m) (fun s => if Nat.eqb s site then true else sm_rng m s) (sm_bit m) (sm_real m)
+    | OKBitwiseBounds =>
+        mkSiteMasks (sm_div m) (sm_arr m) (sm_rng m) (fun s => if Nat.eqb s site then true else sm_bit m s) (sm_real m)
+    | OKRealRangeBounds =>
+        mkSiteMasks (sm_div m) (sm_arr m) (sm_rng m) (sm_bit m) (fun s => if Nat.eqb s site then true else sm_real m s)
     | OKMatchExhaustive | OKRegionLifetime => m
     end
   else m.
@@ -198,7 +268,7 @@ Theorem site_mask_non_aliasing :
     is_site_kind_discharged m s k2.
 Proof.
   intros m site k1 k2 v s Hneq.
-  unfold record_site_discharged, promote_to_elided.
+  unfold record_site_discharged, promote_to_elided, classify_verdict.
   destruct k1, v, k2; simpl; try reflexivity; exfalso; apply Hneq; reflexivity.
 Qed.
 
