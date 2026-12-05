@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -181,7 +181,31 @@ Theorem clef_workspace_non_vacuity_witnesses :
    MemoryRegions.ar_pos (MemoryRegions.arena_reset (MemoryRegions.mkArena 256 16 64)) = 16 /\
    MemoryRegions.check_region_lifetime MemoryRegions.RegStack 2 1 = MemoryRegions.LifeViolationEscape_CCS8031 /\
    MemoryRegions.check_region_lifetime MemoryRegions.RegStack 2 3 = MemoryRegions.LifeDischargedStatic /\
-   MemoryRegions.target_supports_region MemoryRegions.PathJsir MemoryRegions.RegArena = false).
+   MemoryRegions.target_supports_region MemoryRegions.PathJsir MemoryRegions.RegArena = false) /\
+  (* 12. RanvierReactivePlan: 3-state freshness monotonicity, early cutoff, disposal guard & LRU MemoTable *)
+  (RanvierReactivePlan.mo_fresh
+     (RanvierReactivePlan.mark_check_step RanvierReactivePlan.RKMemo RanvierReactivePlan.FClean false false false false) =
+     RanvierReactivePlan.FCheck /\
+   RanvierReactivePlan.mo_forward_check
+     (RanvierReactivePlan.mark_dirty_step RanvierReactivePlan.RKMemo RanvierReactivePlan.FClean false false false false) = true /\
+   RanvierReactivePlan.mo_enqueue_effect
+     (RanvierReactivePlan.mark_dirty_step RanvierReactivePlan.RKEffect RanvierReactivePlan.FClean false true false false) = false /\
+   RanvierReactivePlan.memo_commit_version 42 42 5 = 5 /\
+   RanvierReactivePlan.memo_commit_version 42 99 5 = 6 /\
+   RanvierReactivePlan.mts_payload
+     (RanvierReactivePlan.mt_evict_payload
+        (RanvierReactivePlan.mkMtSlot RanvierReactivePlan.FClean false (RanvierReactivePlan.MtResident 7) 1 7 0 0)) =
+     RanvierReactivePlan.MtEvicted) /\
+  (* 13. AtomicAndDcont: Release/Acquire sync, CAS, dcont VC-ONE/VC-ACC, bswap16/32 & SysV struct-by-value *)
+  (AtomicAndDcont.synchronizes_with AtomicAndDcont.OrdRelease AtomicAndDcont.OrdAcquire = true /\
+   AtomicAndDcont.atomic_rmw_permitted accReadOnly = false /\
+   AtomicAndDcont.atomic_cas 0 0 1 = (1, 0, true) /\
+   AtomicAndDcont.step_dcont_resume AtomicAndDcont.ShotDone false = AtomicAndDcont.ShotDoubleResumeError /\
+   AtomicAndDcont.vc_acc_check [1; 2] [0; 1; 2] = true /\
+   AtomicAndDcont.vc_acc_check [3] [0; 1; 2] = false /\
+   AtomicAndDcont.bswap16 (AtomicAndDcont.bswap16 4660%N) = 4660%N /\
+   AtomicAndDcont.classify_sysv_struct 8 = AtomicAndDcont.AbiReg1 /\
+   AtomicAndDcont.classify_sysv_struct 16 = AtomicAndDcont.AbiReg2).
 Proof.
   repeat split; reflexivity.
 Qed.
