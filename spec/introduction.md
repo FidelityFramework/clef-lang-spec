@@ -7,7 +7,7 @@ status: informative
 
 Clef is a concurrent, natively compiled language in the ML family. It produces standalone executables for CPUs, GPUs, NPUs, FPGAs, and other accelerators without runtime dependencies. Clef uses ML-family syntax rooted in F# and shares common constructs with [OCaml](https://ocaml.org/), while incorporating influences from F\* (proof-carrying compilation), Scheme (nanopass compilation architecture), and hardware-oriented concurrency models.
 
-Clef's type system resolves types to native representations at compile time rather than to .NET Base Class Library (BCL) types. Concurrency is a first-class language concern: the actor model, `[Incremental<'T>](incremental-computation.md)`, delimited continuations, and interaction nets are foundational primitives. This specification defines those native and concurrent semantics.
+Clef's type system resolves types to native representations at compile time rather than to .NET Base Class Library (BCL) types. Concurrency is a first-class language concern: the actor model, [`Incremental<'T>`](incremental-computation.md), delimited continuations, and interaction nets are foundational primitives. This specification defines those native and concurrent semantics.
 
 ## Clef Compiler Service (CCS)
 

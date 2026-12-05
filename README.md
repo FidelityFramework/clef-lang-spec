@@ -16,35 +16,32 @@ The inherited MkDocs/GitHub Pages publishing path has been retired.
 - [Overview](#overview)
 - [The Fidelity Framework](#the-fidelity-framework)
 - [Specification Flow](#specification-flow)
-- [Why clef-lang-spec Contains More Than the F# Specification](#why-clef-lang-spec-contains-more-than-the-f-specification)
-- [The Core Principle: Same Types, Native Semantics](#the-core-principle-same-types-native-semantics)
+- [Why clef-lang-spec Defines Explicit Native Semantics](#why-clef-lang-spec-defines-explicit-native-semantics)
+- [Core Native Representations](#core-native-representations)
 - [Key Semantic Additions](#key-semantic-additions)
 - [The Absorption Model](#the-absorption-model)
 - [Document Organization](#document-organization)
 - [Normative Language](#normative-language)
-- [Relationship to the F# Language Specification](#relationship-to-the-f-language-specification)
 - [Contributing](#contributing)
 
 ## Overview
 
-clef-lang-spec defines the complete language semantics for [Clef](https://github.com/speakeztech/clef) (Clef Compiler Service). Where the [standard F# specification](https://fsharp.org/specs/language-spec/) describes behavior in terms of the .NET runtime and BCL types, clef-lang-spec provides explicit definitions for everything the CLR normally handles implicitly: type layouts, memory ownership, lifetime verification, and deterministic resource management.
-
-**The F# you write stays the same.** You write `string`, `option`, `int`, `array` - the familiar F# types. clef-lang-spec defines what those types *mean* when targeting native compilation. The specification is about semantics, not new syntax.
+`clef-lang-spec` defines the normative language semantics for [Clef](https://forge.spkez.dev/FidelityFramework/clef) and the Clef Compiler Service (CCS). Clef is a standalone, natively compiled functional language in the ML family with explicit, deterministic definitions for type layouts, width and range inference, memory regions, lifetime verification, and portable MLIR lowering across CPUs, GPUs, NPUs, FPGAs, and freestanding substrates.
 
 ## The Fidelity Framework
 
-clef-lang-spec is part of the **Fidelity** native compilation ecosystem:
+`clef-lang-spec` is part of the **Fidelity** native compilation ecosystem:
 
 | Project | Role |
 |---------|------|
-| **[Clef](https://github.com/speakeztech/clef)** | Clef Compiler Service (CCS): parsing, type checking, PSG construction |
-| **[Firefly](https://github.com/speakeztech/firefly)** | AOT compiler: consumes PSG → MLIR → Native binary |
-| **[BAREWire](https://github.com/speakeztech/barewire)** | Binary encoding, memory mapping, zero-copy IPC |
-| **[Farscape](https://github.com/speakeztech/farscape)** | C/C++ header parsing for native library bindings |
-| **[XParsec](https://github.com/speakeztech/xparsec)** | Parser combinators powering PSG traversal and header parsing |
+| **[Clef](https://forge.spkez.dev/FidelityFramework/clef)** | Clef Compiler Service (CCS): parsing, type/range inference, PSG and PHG construction |
+| **[Composer](https://forge.spkez.dev/FidelityFramework/Composer)** | AOT compiler: consumes PSG/PHG → portable MLIR → target backend |
+| **[Alex](https://forge.spkez.dev/FidelityFramework/Alex)** | Nanopass witness lowering and MLIR emission |
+| **[BAREWire](https://forge.spkez.dev/FidelityFramework/BAREWire)** | Binary encoding, memory mapping, zero-copy IPC, and buffer contracts |
+| **[Farscape](https://forge.spkez.dev/FidelityFramework/Farscape)** | C/C++ header parsing and descriptor generation for native library bindings |
 | **clef-lang-spec** | Clef language specification (this repository) |
 
-The name "Fidelity" reflects the framework's core mission: **preserving type and memory safety** from source code through compilation to native execution.
+The name "Fidelity" reflects the framework's core mission: **preserving type, range, and memory safety** from source code through portable MLIR emission to native execution without opaque backend rewriting.
 
 ## Specification Flow
 
@@ -52,39 +49,35 @@ The name "Fidelity" reflects the framework's core mission: **preserving type and
 ┌────────────────────────────────────────────────────────────────┐
 │                      Specification Flow                         │
 │                                                                 │
-│   clef-lang-spec              Clef                Firefly      │
+│   clef-lang-spec              Clef               Composer       │
 │   ┌───────────┐            ┌───────────┐        ┌───────────┐  │
-│   │           │  specifies │           │  uses  │           │  │
+│   │           │  specifies │           │  feeds │           │  │
 │   │ NORMATIVE │───────────▶│   CCS     │───────▶│   Alex    │  │
-│   │   RULES   │            │           │        │           │  │
+│   │   RULES   │            │ (PSG/PHG) │        │  (MLIR)   │  │
 │   └───────────┘            └───────────┘        └───────────┘  │
 │        │                         │                    │         │
 │        │                         │                    │         │
-│   "Strings SHALL             Implements            Generates   │
-│    be NativeStr"           type resolution      native code    │
+│   "Strings SHALL            Implements            Emits thin    │
+│    be UTF-8 views"        type/range proofs      portable MLIR  │
 │                                                                 │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-- **clef-lang-spec** (this repository): Defines WHAT Clef means
-- **Clef**: Implements HOW Clef works (CCS compiler service)
-- **Firefly**: Consumes typed trees to produce native binaries
+- **clef-lang-spec** (this repository): Defines WHAT Clef means.
+- **Clef (CCS)**: Implements parsing, type/range/lifetime solving, and PSG/PHG construction.
+- **Composer / Alex**: Lowers settled graphs into thin, generalizable portable MLIR and emits target code without opaque backend optimization or C drivers.
 
-## Why clef-lang-spec Contains More Than the F# Specification
+## Why clef-lang-spec Defines Explicit Native Semantics
 
-The standard F# specification makes extensive use of the .NET runtime as an implicit substrate. Consider what the F# spec does *not* need to define:
+Managed language specifications defer representation and lifetime semantics to a virtual machine runtime. Native compilation has no runtime to defer to, so `clef-lang-spec` defines every layer explicitly:
 
-- **Memory Allocation**: The F# spec never explains where objects live in memory, how allocation works, or when memory is reclaimed. It simply notes that values are created and trusts the CLR's garbage collector.
-- **Object Layout**: The F# spec doesn't define how a record's fields are arranged in memory, what padding exists between fields, or how discriminated union tags are represented.
-- **Reference Semantics**: The F# spec doesn't distinguish between a value that owns its memory and a value that borrows someone else's memory.
-- **Resource Cleanup**: The F# spec has no drop semantics. Objects are allocated, used, and eventually collected.
-- **Type Identity**: In managed F#, types are identified by their assembly metadata.
+- **Memory Allocation and Regions**: Where values live (`Stack`, `Arena`, `Sram`, `Flash`, `Peripheral`) and when storage is reclaimed.
+- **Data Layout**: Deterministic field ordering, alignment, padding, and discriminated union tag widths.
+- **Range-Driven Width Selection**: Source integers (`int`) and reals (`float`) carry no fixed bit-width suffixes; CCS infers exact physical widths from hypergraph range proofs bounded by the target `.fidproj` platform contract (`word_size`).
+- **Ownership and Lifetime**: Compile-time verification that views, closures, and foreign buffers never outlive their backing storage.
+- **Zero-Magic Lowering**: Portable MLIR emission with transparent middle-end lowering and direct code generation (`LLVMCodeGenLevelNone`, zero C drivers).
 
-clef-lang-spec explicitly defines all of these. Native compilation has no runtime to defer to.
-
-## The Core Principle: Same Types, Native Semantics
-
-When you write this F# code:
+## Core Native Representations
 
 ```fsharp
 let greeting = "Hello, World!"
@@ -92,24 +85,20 @@ let maybeValue = Some 42
 let numbers = [| 1; 2; 3 |]
 ```
 
-You're using `string`, `option`, and `array` - exactly as you would in any F# program. The specification defines what these types mean for native compilation:
-
-| F# Syntax | Standard F# | Clef | Why |
-|-----------|-------------|------|-----|
-| `"Hello"` | `System.String` | `NativeStr` | UTF-8, fat pointer, no GC |
-| `Some 42` | `int option` (reference) | `int voption` | Value type, non-nullable |
-| `[| 1; 2; 3 |]` | `System.Int32[]` | `NativeArray<int>` | Fat pointer, explicit lifetime |
+| Clef Source | Native Type | Representation |
+|-------------|-------------|----------------|
+| `"Hello"` | `string` | Immutable UTF-8 `memref<?xi8>` view |
+| `Some 42` | `option<int>` | Stack-allocated inline tagged union (`None = 0`, `Some = 1`), null-free |
+| `[| 1; 2; 3 |]` | `array<int>` | `memref<?xT>` view with contiguous elements and explicit extent |
+| `42` | `int` | Width-free integer kind; physical width settled from hypergraph range proofs |
 
 ## Key Semantic Additions
 
-Beyond redefining what existing types mean, clef-lang-spec covers concepts that have no equivalent in the F# specification:
-
 ### Ownership and Borrowing
 
-- Every value has exactly one owner
-- References can borrow values without taking ownership
-- The compiler verifies borrows don't outlive their owners
-- Ownership can transfer (move semantics) or values can be copied
+- Every allocation has an established lifetime class (`scope-bounded`, `region-bounded`, `program-lifetime`, or dynamic where supported).
+- Borrowed views (`Span<'T>`, `ReadOnlyView<'T>`, `string`) cannot outlive their backing storage.
+- Escape and lifetime discipline is verified at compile time with zero garbage collection.
 
 ### Memory Regions
 
@@ -123,7 +112,7 @@ Beyond redefining what existing types mean, clef-lang-spec covers concepts that 
 
 ### Access Kinds
 
-Pointers carry access permissions:
+Pointers carry static access permissions:
 
 | Kind | Read | Write | CMSIS |
 |------|------|-------|-------|
@@ -133,129 +122,111 @@ Pointers carry access permissions:
 
 ### Deterministic Cleanup
 
-When values go out of scope, resources are freed immediately:
-- Drop order is reverse declaration order
-- No garbage collector decides when cleanup happens
-- The programmer can reason about exactly when resources are released
+Resources are released deterministically at lexical or region scope exit without exceptions or garbage collection.
 
 ### Peripheral Descriptors
 
-Farscape generates type-safe hardware bindings:
+Farscape generates type-safe hardware bindings as compile-time descriptors:
 
 ```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000UL)>]
+[<PeripheralDescriptor("GPIO", 0x48000000)>]
 type GPIO_TypeDef = {
-    [<Register("MODER", 0x00u, "rw")>]
-    MODER: Ptr<uint32, peripheral, readWrite>
+    [<Register("MODER", 0x00, "rw")>]
+    MODER: Ptr<int, peripheral, readWrite>
 
-    [<Register("IDR", 0x10u, "r")>]
-    IDR: Ptr<uint32, peripheral, readOnly>
+    [<Register("IDR", 0x10, "r")>]
+    IDR: Ptr<int, peripheral, readOnly>
 }
 ```
 
 ## The Absorption Model
 
-In standard F#, types like `int` and `string` are defined in external assemblies. The compiler discovers their operations by reading assembly metadata.
+Clef defines its core types (`int`, `float`, `bool`, `char`, `string`, `option<'T>`, `Result<'T, 'E>`, `array<'T>`, `list<'T>`, `seq<'T>`) **intrinsically** inside CCS rather than discovering them from external managed assemblies:
 
-Clef defines these types **intrinsically** - built into the compiler itself. When you write `int`, the compiler knows its representation, operations, and semantics because that knowledge is part of CCS, not discovered from external sources.
-
-This means:
-- Type resolution requires no external assemblies
-- SRTP constraints resolve against built-in definitions
-- The compiler contains the complete type system
-
-The native library provides functions that operate on these intrinsic types. The types themselves are defined by CCS per this specification.
+- Type resolution requires no external `.NET` assemblies or `FSharp.Core` metadata.
+- SRTP constraints resolve statically against built-in and declared witnesses.
+- All diagnostics carry `CCS`-prefixed codes.
 
 ## Document Organization
 
-The specification lives in the `spec/` directory. Chapter ordering is defined in `spec/Catalog.json`.
+The specification lives in the `spec/` directory. Canonical chapter ordering is defined in [`spec/Catalog.json`](spec/Catalog.json).
 
 ### Front Matter
 
 | Document | File | Description |
 |----------|------|-------------|
-| Front Matter | `front-matter.md` | Title, copyright, version |
-| Change Process and Specification Management | `change-process-management.md` | Normative change procedure |
-| Scope | `scope.md` | Coverage and implementation boundary |
-| Normative References | `normative-references.md` | Referenced requirements |
-| Terms and Definitions | `terms-and-definitions.md` | Specification terminology |
-| Conformance | `conformance.md` | Implementation and program conformance |
-| Behavior Classification | `behavior-classification.md` | Implementation-defined, unspecified, and undefined behavior |
+| Front Matter | `spec/front-matter.md` | Title, copyright, version |
+| Change Process and Specification Management | `spec/change-process-management.md` | Normative change procedure |
+| Scope | `spec/scope.md` | Coverage and implementation boundary |
+| Normative References | `spec/normative-references.md` | Referenced requirements |
+| Terms and Definitions | `spec/terms-and-definitions.md` | Specification terminology |
+| Conformance | `spec/conformance.md` | Implementation and program conformance |
+| Behavior Classification | `spec/behavior-classification.md` | Implementation-defined, unspecified, and undefined behavior |
 
-### Specification Chapters
+### Specification Chapters (Canonical `Catalog.json` Order)
 
 | # | Chapter | File |
 |---|---------|------|
-| 1 | Introduction | `introduction.md` |
-| 2 | Program Structure | `program-structure.md` |
-| 3 | Lexical Analysis | `lexical-analysis.md` |
-| 4 | Basic Grammar Elements | `basic-grammar-elements.md` |
-| 5 | Types and Type Constraints | `types-and-type-constraints.md` |
-| 6 | **Type Representation Architecture** | `type-representation-architecture.md` |
-| 7 | **Native Type Mappings** | `native-type-mappings.md` |
-| 8 | **Native Type Universe** | `native-type-universe.md` |
-| 9 | **NTU Types** | `ntu-types.md` |
-| 10 | **NTU Dimensional Architecture** | `ntu-dimensional-architecture.md` |
-| 11 | Expressions | `expressions.md` |
-| 12 | Patterns | `patterns.md` |
-| 13 | Type Definitions | `type-definitions.md` |
-| 14 | Units of Measure | `units-of-measure.md` |
-| 15 | Namespaces and Modules | `namespaces-and-modules.md` |
-| 16 | Namespace and Module Signatures | `namespace-and-module-signatures.md` |
-| 17 | Program Structure and Execution | `program-structure-and-execution.md` |
-| 18 | **Program Semantic Graph** | `program-semantic-graph.md` |
-| 19 | **Memory Regions** | `memory-regions.md` |
-| 20 | **Closure Representation** | `closure-representation.md` |
-| 21 | **Lazy Representation** | `lazy-representation.md` |
-| 22 | **Discriminated Union Representation** | `discriminated-union-representation.md` |
-| 23 | **Atomic Operations** | `atomic-operations.md` |
-| 24 | **Incremental Computation** | `incremental-computation.md` |
-| 25 | **Observable Computation** | `observable-computation.md` |
-| 26 | **Seq Representation** | `seq-representation.md` |
-| 27 | **Seq Operations Representation** | `seq-operations-representation.md` |
-| 28 | **List Operations Representation** | `list-operations-representation.md` |
-| 29 | **Map Representation** | `map-representation.md` |
-| 30 | **Set Representation** | `set-representation.md` |
-| 31 | **Option Operations Representation** | `option-operations-representation.md` |
-| 32 | **Access Kinds** | `access-kinds.md` |
-| 33 | **Platform Bindings** | `platform-bindings.md` |
-| 34 | **FFI Boundary** | `ffi-boundary.md` |
-| 35 | **Platform Predicates** | `platform-predicates.md` |
-| 36 | **Backend Lowering Architecture** | `backend-lowering-architecture.md` |
-| 37 | Inference Procedures | `inference-procedures.md` |
-| 38 | Inference: Name Resolution | `inference-name-resolution.md` |
-| 39 | Inference: Application Resolution | `inference-application-resolution.md` |
-| 40 | Inference: Constraint Solving | `inference-constraint-solving.md` |
-| 41 | Inference: Supplementary | `inference-supplementary.md` |
-| 42 | **Clef Expressions** | `clef-expr.md` |
-| 43 | Lexical Filtering | `lexical-filtering.md` |
-| 44 | Special Attributes and Types | `special-attributes-and-types.md` |
-| 45 | **Error Handling** | `error-handling.md` |
-| 46 | **Interactive Development** | `interactive-development.md` |
-| 47 | **Width Inference** | `width-inference.md` |
-| 48 | **Numeric Selection** | `numeric-selection.md` |
-| 49 | **Intrinsics: Crypto/Bits** | `intrinsics-cryptography-bits.md` |
-| 50 | **Reactive Signals** | `reactive-signals.md` |
-| 51 | Grade Discipline | `grade-discipline.md` |
-| 52 | Program Hypergraph | `program-hypergraph.md` |
-| 53 | Delimited Continuation Representation | `dcont-representation.md` |
-| 54 | Rounding and Directed Rounding | `rounding.md` |
-| 55 | Modular Blob Storage | `modular-blob-storage.md` |
-| 56 | Credential Authority | `credential-authority.md` |
-| 57 | Namespace Storage | `namespace-storage.md` |
-| 58 | Synchronous RPC and Wait Classification | `synchronous-rpc-liveness.md` |
-| 59 | Scheduler Contract | `scheduler-contract.md` |
-| 60 | JavaScript Boundary Semantics | `javascript-boundary.md` |
-
-### Removed Chapters
-
-The following chapters from the standard F# specification are **not applicable** to Clef and have been removed:
-
-| Chapter | Reason |
-|---------|--------|
-| Provided Types | Type providers require .NET runtime |
-| Custom Attributes and Reflection | System.Reflection not available |
-| Features for ML Compatibility | Clef has no OCaml-compatibility heritage; F# tokens (`(*IF-FSHARP*)`, `(*IF-OCAML*)`), the `--mlcompatibility` flag, the `#indent "off"` directive, and the `.ml`/`.mli` extensions do not apply |
+| 1 | Introduction | `spec/introduction.md` |
+| 2 | Program Structure | `spec/program-structure.md` |
+| 3 | Lexical Analysis | `spec/lexical-analysis.md` |
+| 4 | Basic Grammar Elements | `spec/basic-grammar-elements.md` |
+| 5 | Lexical Filtering | `spec/lexical-filtering.md` |
+| 6 | Types and Type Constraints | `spec/types-and-type-constraints.md` |
+| 7 | Type Representation Architecture | `spec/type-representation-architecture.md` |
+| 8 | Clef Type Universe Specification | `spec/native-type-universe.md` |
+| 9 | Native Type Mappings | `spec/native-type-mappings.md` |
+| 10 | NTU Type Nomenclature Specification | `spec/ntu-types.md` |
+| 11 | NTU Dimensional Type Architecture | `spec/ntu-dimensional-architecture.md` |
+| 12 | Units of Measure | `spec/units-of-measure.md` |
+| 13 | Grade Discipline | `spec/grade-discipline.md` |
+| 14 | Special Attributes and Types | `spec/special-attributes-and-types.md` |
+| 15 | Type Definitions | `spec/type-definitions.md` |
+| 16 | Expressions | `spec/expressions.md` |
+| 17 | Patterns | `spec/patterns.md` |
+| 18 | Namespaces and Modules | `spec/namespaces-and-modules.md` |
+| 19 | Namespace and Module Signatures | `spec/namespace-and-module-signatures.md` |
+| 20 | Error Handling | `spec/error-handling.md` |
+| 21 | Program Semantic Graph | `spec/program-semantic-graph.md` |
+| 22 | Program Hypergraph | `spec/program-hypergraph.md` |
+| 23 | Closure Representation | `spec/closure-representation.md` |
+| 24 | Lazy Value Representation | `spec/lazy-representation.md` |
+| 25 | Discriminated Union Representation | `spec/discriminated-union-representation.md` |
+| 26 | Sequence Expression Representation | `spec/seq-representation.md` |
+| 27 | Delimited Continuation Representation | `spec/dcont-representation.md` |
+| 28 | Sequence Operations Representation | `spec/seq-operations-representation.md` |
+| 29 | List Operations Representation | `spec/list-operations-representation.md` |
+| 30 | Map Representation | `spec/map-representation.md` |
+| 31 | Set Representation | `spec/set-representation.md` |
+| 32 | Option Operations Representation | `spec/option-operations-representation.md` |
+| 33 | Incremental Computation | `spec/incremental-computation.md` |
+| 34 | Observable Computation | `spec/observable-computation.md` |
+| 35 | Reactive Signals | `spec/reactive-signals.md` |
+| 36 | Width Inference | `spec/width-inference.md` |
+| 37 | Numeric Selection | `spec/numeric-selection.md` |
+| 38 | Rounding and Directed Rounding | `spec/rounding.md` |
+| 39 | Memory Regions | `spec/memory-regions.md` |
+| 40 | Access Kinds | `spec/access-kinds.md` |
+| 41 | Modular Blob Storage | `spec/modular-blob-storage.md` |
+| 42 | Credential Authority | `spec/credential-authority.md` |
+| 43 | Namespace Storage | `spec/namespace-storage.md` |
+| 44 | Cryptography and Bits Intrinsic Modules | `spec/intrinsics-cryptography-bits.md` |
+| 45 | Program Structure and Execution | `spec/program-structure-and-execution.md` |
+| 46 | Atomic Operations and Memory Ordering | `spec/atomic-operations.md` |
+| 47 | Synchronous RPC and Wait Classification | `spec/synchronous-rpc-liveness.md` |
+| 48 | Scheduler Contract | `spec/scheduler-contract.md` |
+| 49 | Platform Bindings and System Intrinsics | `spec/platform-bindings.md` |
+| 50 | Platform Predicates Specification | `spec/platform-predicates.md` |
+| 51 | ClefExpr: CCS Typed Expression Representation | `spec/clef-expr.md` |
+| 52 | Inference Procedures | `spec/inference-procedures.md` |
+| 53 | Inference: Application Resolution | `spec/inference-application-resolution.md` |
+| 54 | Inference: Constraint Solving | `spec/inference-constraint-solving.md` |
+| 55 | Inference: Name Resolution | `spec/inference-name-resolution.md` |
+| 56 | Inference: Supplementary | `spec/inference-supplementary.md` |
+| 57 | Backend Lowering Architecture | `spec/backend-lowering-architecture.md` |
+| 58 | FFI Boundary Semantics | `spec/ffi-boundary.md` |
+| 59 | Interactive Development | `spec/interactive-development.md` |
+| 60 | JavaScript Boundary Semantics | `spec/javascript-boundary.md` |
 
 ## Normative Language
 
@@ -268,28 +239,19 @@ Requirements, recommendations, and permissions use the verbal forms defined in
 - **MAY**: Permission
 
 Example:
-> NORMATIVE: String literals SHALL have type `NativeStr`, not `System.String`.
-
-## Relationship to the F# Language Specification
-
-The [F# Language Specification](https://fsharp.org/specs/language-spec/) is an extensive document covering syntax, type system, name resolution, evaluation semantics, and more. clef-lang-spec takes this specification as its starting point:
-
-- **Revisions**: Sections that assume .NET runtime behavior are revised to define explicit native semantics
-- **Removals**: Content on .NET interop, reflection, and runtime type discovery is omitted
-- **Additions**: New chapters cover ownership, borrowing, memory regions, access kinds, and lifetime constraints
-- **Lock-Step Evolution**: Clef (the compiler) and clef-lang-spec evolve together
+> NORMATIVE: String literals SHALL have type `string` (immutable UTF-8 `memref<?xi8>` view).
 
 ## Contributing
 
 Specification changes require:
 1. Discussion of semantic implications
 2. Coordination with CCS implementation
-3. Validation via Firefly compilation
+3. Validation via Composer compilation
 
 Changes to normative sections must include:
 - Rationale for the change
 - Impact analysis on existing code
-- Implementation plan for CCS
+- Implementation plan for CCS and Composer
 
 ## License
 
@@ -297,13 +259,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Contact
 
-clef-lang-spec is being developed by [SpeakEZ Technologies](https://speakez.tech) as part of the Fidelity native compilation framework.
-
-## Acknowledgments
-
-- **[F# Language Specification](https://fsharp.org/specs/language-spec/)**: The foundation this specification extends
-- **Don Syme and F# Contributors**: For creating an elegant functional language
-- **Firefly Team**: For the native compilation infrastructure
+`clef-lang-spec` is developed by [SpeakEZ Technologies](https://speakez.tech) as part of the Fidelity native compilation framework.
 
 ---
 
