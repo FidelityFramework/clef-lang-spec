@@ -327,40 +327,36 @@ Arena.allocAligned<'T> : Arena -> alignment:int -> count:int -> Ptr<'T, Arena, R
 
 ## Intrinsic Operations
 
-Certain operations have direct hardware support that F# loops cannot match. CCS intrinsics provide guaranteed-efficient implementations.
+Certain bit-level and multi-word operations map directly to portable MLIR operations whose bit widths `i<W>` are informed by settled hypergraph ranges, and are mechanically realized by each target pathway without backend rewriting.
 
 ### Bit Manipulation Intrinsics
 
-The middle end emits each intrinsic as a target-agnostic operation. The LLVM-pathway realization is the LLVM intrinsic shown below; other target pathways (CIRCT for FPGA, JSIR for JS) realize the same operation with their own target primitives.
+The middle end emits each intrinsic as a portable MLIR operation parameterized by the settled hypergraph integer width `i<W>`:
 
-| Function | LLVM-pathway realization | Description |
-|----------|---------------------|-------------|
-| `clz : uint32 -> int` | `llvm.ctlz.i32` | Count leading zeros |
-| `clz64 : uint64 -> int` | `llvm.ctlz.i64` | Count leading zeros (64-bit) |
-| `ctz : uint32 -> int` | `llvm.cttz.i32` | Count trailing zeros |
-| `ctz64 : uint64 -> int` | `llvm.cttz.i64` | Count trailing zeros (64-bit) |
-| `popcount : uint32 -> int` | `llvm.ctpop.i32` | Population count |
-| `popcount64 : uint64 -> int` | `llvm.ctpop.i64` | Population count (64-bit) |
-| `bswap : uint32 -> uint32` | `llvm.bswap.i32` | Byte swap |
-| `bswap64 : uint64 -> uint64` | `llvm.bswap.i64` | Byte swap (64-bit) |
+| Function | Portable Middle-End MLIR | Description |
+|----------|--------------------------|-------------|
+| `clz : int -> int` | `math.ctlz : i<W>` | Count leading zeros at settled width `W` |
+| `ctz : int -> int` | `math.cttz : i<W>` | Count trailing zeros at settled width `W` |
+| `popcount : int -> int` | `math.ctpop : i<W>` | Population count at settled width `W` |
+| `bswap : int -> int` | Portable `arith` byte-lane shift/or at settled width `W` | Byte swap |
 
-NORMATIVE: These functions SHALL lower to the target's native bit-manipulation primitive, not loop-based implementations. On the LLVM pathway that primitive is the corresponding LLVM intrinsic shown above.
+NORMATIVE: These functions SHALL lower to thin portable MLIR operations at the hypergraph-settled width `W`, which each target pathway mechanically realizes using its native bit-manipulation instructions where supported.
 
 ### Arithmetic Intrinsics
 
-| Function | LLVM-pathway realization | Description |
-|----------|---------------------|-------------|
-| `mulhi : uint64 -> uint64 -> uint64` | (platform-specific) | High 64 bits of 128-bit product |
-| `addCarry : uint64 -> uint64 -> uint64 -> struct(uint64 * uint64)` | `llvm.uadd.with.overflow` | Add with carry in/out |
+| Function | Portable Middle-End MLIR | Description |
+|----------|--------------------------|-------------|
+| `mulhi : int -> int -> int` | `arith.mului_extended` / `arith.mulsi_extended` | High `W` bits of `2W`-bit product |
+| `addCarry : int -> int -> int -> struct(int * int)` | `arith.addui_extended` | Add with carry in/out |
 
-NORMATIVE: Multi-word arithmetic operations SHALL use carry-propagating instructions where available.
+NORMATIVE: Multi-word arithmetic operations SHALL lower via portable extended-arithmetic ops (`arith.addui_extended`, `arith.mului_extended`, `arith.mulsi_extended`) at the settled width `W` so target pathways mechanically emit carry-propagating instructions where available.
 
 ### Usage
 
 ```fsharp
-let extractRegime (bits: uint32) =
+let extractRegime (bits: int) =
     let shifted = bits <<< 1
-    let leadingZeros = clz shifted  // Guaranteed 1-2 cycles, not a loop
+    let leadingZeros = clz shifted  // Lowered via portable math.ctlz at settled width
     // ... regime extraction logic
  
 ```

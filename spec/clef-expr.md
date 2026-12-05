@@ -46,7 +46,7 @@ ClefExpr transforms this graph representation into a tree representation that's 
 - Pretty-print for debugging
 - Serialize to JSON for intermediate inspection
 - Navigate for IDE features (hover, go-to-definition)
-- Reason about for optimization passes
+- Reason about during Baker nanopass settlement and Clef-owned portable MLIR lowering
 
 ### 1.2 Key Principle: Projection, Not Transformation
 

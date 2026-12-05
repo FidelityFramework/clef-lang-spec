@@ -366,53 +366,45 @@ This distinction determines whether the lowered code uses static dispatch (appli
 
 ## 8. Target-Specific Lowering
 
-### 8.1 CPU Target
+### 8.1 Portable CPU / Generalisable Lowering
 
-CCS/Baker elaborates stabilization control, cache storage, demand and
-invalidation into the PSG and settles their premises. Alex passively witnesses
-the admitted portable form: the staleness branch as `scf`/`cf` and the settled
-storage accesses as `memref` operations. Composer's backend realizes that form
-for the target. The `llvm.*` operations below illustrate the CPU/MCU backend's
-inline stabilization with arena-allocated cached values; the NPU (§8.2) and
-GPU (§8.3) backends realize the same settled semantics under their own contracts.
+CCS/Baker elaborates stabilization control, cache storage, demand, and
+invalidation into the PSG/PHG and settles their premises and bit widths. Alex
+passively witnesses a thin, completely generalisable portable MLIR form:
+staleness branching in `scf`, cached SoA/arena state in `memref`, and
+recomputation/cutoff dispatch in `func`. Every target pathway (CPU/MCU, NPU
+§8.2, GPU §8.3, JSIR) mechanically realizes this portable IR under its own
+contract without `llvm.*` ops above the witness boundary.
 
-The following example shows the recompute/cutoff step for a node already selected for processing. Dependency validation follows §6.1.
+The following portable MLIR illustrates the recompute/cutoff step for a node
+`%nid` already selected for processing. Dependency validation follows §6.1.
 
 ```mlir
-// Stabilization check for a single node
-%is_stale = llvm.load %node_stale_ptr : !llvm.ptr -> i1
-llvm.cond_br %is_stale, ^recompute, ^use_cached
+// Portable stabilization check for node %nid (widths settled from hypergraph)
+%stale_arr = memref.get_global @__inc_stale : memref<1024xi8>
+%val_arr   = memref.get_global @__inc_val   : memref<1024x!T>
+%z8 = arith.constant 0 : i8
+%is_stale_b = memref.load %stale_arr[%nid] : memref<1024xi8>
+%is_stale = arith.cmpi ne, %is_stale_b, %z8 : i8
 
-^recompute:
-    // Call recompute function (same convention as lazy thunks)
-    %new_value = llvm.call %recompute_ptr(%node_ptr) : (!llvm.ptr) -> !result_type
-
-    // Cutoff: compare with cached value
-    %cached = llvm.load %node_value_ptr : !llvm.ptr -> !result_type
-    %unchanged = llvm.call @structural_eq(%new_value, %cached) : (...) -> i1
-    llvm.cond_br %unchanged, ^cutoff_hit, ^propagate
-
-^cutoff_hit:
-    // Clear stale flag, do NOT propagate to dependents
-    %false = arith.constant 0 : i1
-    llvm.store %false, %node_stale_ptr : i1, !llvm.ptr
-    llvm.br ^use_cached
-
-^propagate:
-    // Update cached value, clear stale flag
-    llvm.store %new_value, %node_value_ptr : !result_type, !llvm.ptr
-    %false2 = arith.constant 0 : i1
-    llvm.store %false2, %node_stale_ptr : i1, !llvm.ptr
-    // Dependents remain stale; processed at their height
-    llvm.br ^done(%new_value : !result_type)
-
-^use_cached:
-    %val = llvm.load %node_value_ptr : !llvm.ptr -> !result_type
-    llvm.br ^done(%val : !result_type)
-
-^done(%result: !result_type):
-    // %result is the stabilized value
- 
+%result = scf.if %is_stale -> (!T) {
+    %new_value = func.call @recompute_node(%nid) : (index) -> !T
+    %cached    = memref.load %val_arr[%nid] : memref<1024x!T>
+    %unchanged = func.call @structural_eq(%new_value, %cached) : (!T, !T) -> i1
+    memref.store %z8, %stale_arr[%nid] : memref<1024xi8>
+    %out = scf.if %unchanged -> (!T) {
+        // Cutoff hit: cached value preserved, dependents not woken
+        scf.yield %cached : !T
+    } else {
+        // Value changed: commit cached value; dependents remain stale at higher heights
+        memref.store %new_value, %val_arr[%nid] : memref<1024x!T>
+        scf.yield %new_value : !T
+    }
+    scf.yield %out : !T
+} else {
+    %cached = memref.load %val_arr[%nid] : memref<1024x!T>
+    scf.yield %cached : !T
+}
 ```
 
 ### 8.2 NPU Target (MLIR-AIE)

@@ -120,7 +120,7 @@ let decoded = Cryptography.base64Decode "SGVsbG8="
 module Bits
 ```
 
-The Bits module provides byte order operations for network protocol handling. All operations are pure and lower to portable `arith` operations at the middle end; a target pathway may realize them as its target's byte-order intrinsic (the LLVM dialect's `llvm.intr.bswap` on a CPU/MCU pathway).
+The Bits module provides byte order operations for network protocol handling. All operations are pure and lower to thin, portable `arith` operations at the middle end whose widths are informed by the settled hypergraph / protocol boundary; each target pathway mechanically realizes the portable form for its architecture without `llvm.*` operations above the witness boundary.
 
 ### 3.2 Byte Order Conversion
 
@@ -129,7 +129,7 @@ Network protocols use big-endian (network byte order). These intrinsics convert 
 #### 3.2.1 Host to Network (16-bit)
 
 ```fsharp
-val htons : uint16 -> uint16
+val htons : int -> int   // protocol boundary width: 16-bit unsigned
 ```
 
 **Semantics:**
@@ -139,10 +139,9 @@ val htons : uint16 -> uint16
 
 **Alex Witness Implementation:**
 - IntrinsicWitness pattern matches `SemanticKind.Intrinsic(Bits, "htons")`
-- CCS/Baker settles byte order from the platform quotation before witnessing
-- Little-endian platforms: emits the byte swap in the portable `arith` form (shift, mask, or the two-byte gather), with no target commitment
+- CCS/Baker settles byte order from the platform quotation and width from the protocol boundary before witnessing
+- Little-endian platforms: emits the byte swap in portable `arith` form (shift and mask), with no target commitment
 - Big-endian platforms: emits passthrough
-- A target pathway realizes the portable byte swap for its target: the LLVM dialect's `llvm.intr.bswap` for a CPU/MCU pathway, an equivalent CIRCT construct for an FPGA pathway
 
 ```mlir
 // Middle end (portable arith), little-endian; swaps the two bytes of an i16:
@@ -150,11 +149,6 @@ val htons : uint16 -> uint16
 %lo   = arith.shrui %value, %c8 : i16  // low byte to high position
 %swapped = arith.ori %hi, %lo : i16
 // Big-endian: passthrough (no ops)
-```
-
-```mlir
-// CPU/MCU target pathway realizes the portable swap as the LLVM intrinsic:
-%swapped = llvm.intr.bswap(%value) : i16
 ```
 
 #### 3.2.2 Network to Host (16-bit)
