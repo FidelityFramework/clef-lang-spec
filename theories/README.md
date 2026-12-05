@@ -33,40 +33,40 @@ Add or edit external parser/PHG fuzzers and Rocq extraction scripts declarativel
 - **`command` / `args` / `workingDir`**: external fuzzer or oracle command (receives `CLEF_SPEC_ROOT` and `CLEF_SPEC_PROOFS_DIGEST`).
 - **`watchPaths`**: external source folders monitored alongside `theories/**/*.v` in `runners watch`.
 
-## Layered Module Architecture (`89` modules, `631` theorems/lemmas, `0` axioms)
+## Layered Module Architecture (`92` modules, `663` theorems/lemmas, `0` axioms)
 
 ```text
-  ClefSpec.Parsing.*                (83 modules — relational grammar, forest, layout, incremental repair, Clef syntax, arenas, SIMD)
+  ClefSpec.Parsing.*                   (83 modules — relational grammar, forest, layout, incremental repair, Clef syntax, arenas, SIMD)
          │
          ▼
-  ClefSpec.Arena.ClefArenaPlan      (16-byte indexed AST arena, AVX2 pair/quad stores, 11 Clef precedence tiers, offside stack)
+  ClefSpec.Arena.ClefArenaPlan         (16-byte indexed AST arena, AVX2 pair/quad stores, 11 Clef precedence tiers, offside stack)
          │
          ▼
-  ClefSpec.Phg.PhgInvariants        (20 PHG & compiler laws: reverse-postorder scopes, integrity, splice, SMT elision, fail-closed gate, extern ABI)
+  ClefSpec.Phg.*                       (3 modules: PhgInvariants, PhgStorageAndDelta [CSR/FPHGIDX1/ScopeDelta], SaturationInvariants [S4/S5])
          │
          ├──► ClefSpec.Semantics.AccessLattice   (Option 3 hypergraph-inferred 2-bit QF_BV access lattice, narrowing, transitive ReadOnly)
          │
-         ├──► ClefSpec.Boundary.FarscapeBoundary (Closed 5-primitive C ABI & BAREWire boundary calculus, handle niche, borrow/owned typestate)
+         ├──► ClefSpec.Boundary.*                (2 modules: FarscapeBoundary [5-primitive C ABI], BareWireCodec [ULEB128/ZigZag/MemView])
          │
          ▼
-  ClefSpec.EndToEnd.WorkspaceBridge (6 cross-layer E2E composition theorems linking all 5 layers)
+  ClefSpec.EndToEnd.WorkspaceBridge    (7 cross-layer E2E composition bridges linking all 5 layers)
          │
          ▼
-  ClefSpec.SpecAudit                (Global workspace proof root & consolidated audit hub)
+  ClefSpec.SpecAudit                   (Global workspace proof root & consolidated audit hub)
 ```
 
 ### Layer Breakdown
 
 1. **`theories/Parsing/` (`ClefSpec.Parsing.*`, 83 modules)**: Relational grammar saturation, surface grounding, packed source witnesses, layout/offside rules, incremental splice & local edit repair, parallel frontier evaluation, Clef grammar/productions/samples/rejection/tree, literal payloads, binding AST/actions/scopes/arenas, `ChainArena`, `TierArena`, `GroupArena`, `ApplicationArena`, `FSharpChain`, and `SimdLanes`.
 2. **`theories/Arena/ClefArenaPlan.v` (`ClefSpec.Arena.ClefArenaPlan`)**: 16-byte (`4 x int32`) indexed AST arena layout, 256-bit SIMD pair/quad emission equivalence, N-ary child pool well-formedness (`emit_nary_preserves_wf`), all 11 Clef binary precedence tiers (`clef_tiers_canonical`), and offside layout stack monotonicity.
-3. **`theories/Phg/PhgInvariants.v` (`ClefSpec.Phg.PhgInvariants`)**: 20 formal PHG and compiler meta-theory laws including `reverse_postorder_scope_exact`, `phg_integrity_exact`, `splice_relocation_exact`, `recovery_progress_and_wf`, `simd_lane_filter_exact`, `bit_parallel_reach_exact`, `postorder_ssa_def_before_use`, `smt_elision_sound`, `fail_closed_refuses_unlowered`, `collection_tags_disjoint`, `value_restriction_sound`, `staged_discharge_and_exact_reuse_sound`, `option_chandle_null_niche_bijection`, and `extern_descriptor_abi_correspondence`.
+3. **`theories/Phg/` (`ClefSpec.Phg.*`, 3 modules)**:
+   - `PhgInvariants.v`: 20 formal PHG & compiler laws (`reverse_postorder_scope_exact`, `phg_integrity_exact`, `splice_relocation_exact`, `recovery_progress_and_wf`, `simd_lane_filter_exact`, `bit_parallel_reach_exact`, `postorder_ssa_def_before_use`, `smt_elision_sound`, `fail_closed_refuses_unlowered`, `collection_tags_disjoint`, `value_restriction_sound`, `staged_discharge_and_exact_reuse_sound`, `option_chandle_null_niche_bijection`, `extern_descriptor_abi_correspondence`).
+   - `PhgStorageAndDelta.v`: CSR prefix-sum disjointness (`csr_prefix_sum_exact`), `FPHGIDX1` 64-byte header + 8-byte aligned SoA framing (`fphgidx1_layout_aligned_and_disjoint`), and declaration-island scope delta exact reconstruction (`scope_delta_reconstructs_new_stamps`).
+   - `SaturationInvariants.v`: S4 64-bit interval arithmetic (`iv_add_sound`, `iv_sub_sound`, `iv_neg_sound`, `iv_join_sound`), S4 carrier width-bounds guard elision (`s4_interval_elides_carrier_range_guard`), and S5 escape-to-placement monotonicity (`escape_placement_sound`).
 4. **`theories/Semantics/AccessLattice.v` (`ClefSpec.Semantics.AccessLattice`)**: Normative 2-bit `QF_BV` coeffect lattice (`Neither`, `ReadOnly`, `WriteOnly`, `ReadWrite`), transitive projection inheritance, Option 3 binding/forwarding permission conversions, and operational `Load`/`Store`/`Forward` safety (`CCS8020`–`CCS8022`).
-5. **`theories/Boundary/FarscapeBoundary.v` (`ClefSpec.Boundary.FarscapeBoundary`)**: Closed 5-primitive C ABI & BAREWire boundary calculus (canonical widths, dense boundary store well-formedness, struct layout, lossless BARE parameter wire round-trip, non-numeric opaque handle niche bijection, closed callback discipline `CCS8420`, and proved 4-state borrowed-view & owned-handle typestate automata).
-6. **`theories/EndToEnd/WorkspaceBridge.v` (`ClefSpec.EndToEnd.WorkspaceBridge`)**: Cross-layer end-to-end theorems proving:
-   - `boundary_wire_narrow_and_ops_safe`: BAREWire round-trip + Option 3 narrowing + operational safety & deep `ReadOnly` projection across `FarscapeBoundary.AccessKind` ↔ `AccessLattice.AccessMask`.
-   - `phg_staged_access_discharge_elides_guard`: Instantiates PHG Tier-1→Tier-2 staged discharge and `smt_elision_sound` directly on `AccessLattice` obligations.
-   - `phg_farscape_handle_niche_congruent`: Exact pointwise agreement between PHG `Option<CHandle>` and Farscape `COpaqueHandle` null-niche bijections.
-   - `farscape_to_phg_extern_abi_correspondence`: Lowering non-void `BoundaryParam` lists to PHG `AbiParamPass` preserves C ABI arity and guarantees strictly positive bitwidths (`CCS8207` impossibility).
-   - `access_violation_triggers_fail_closed_gate`: Any illegal Option 3 conversion or unsatisfied operation demand causes `PhgInvariants.witness_gate` to return `None`.
-   - `workspace_five_layer_e2e_sound`: Single consolidated theorem chaining `SimdLanes` → `ClefArenaPlan.emit_nary` → `PhgInvariants.phg_integrity_exact` & `reverse_postorder_scope_exact` → `AccessLattice` → `FarscapeBoundary`.
+5. **`theories/Boundary/` (`ClefSpec.Boundary.*`, 2 modules)**:
+   - `FarscapeBoundary.v`: Closed 5-primitive C ABI & BAREWire boundary calculus (`abi_width_valid_canonical`, `boundary_store_well_formed`, `struct_layout_wf`, `bare_boundary_roundtrip_exact`, `handle_opaque_and_niche_bijective`, `entry_callback_closed`, `borrowed_view_never_used_after_invalidation`, `owned_handle_released_exactly_once`).
+   - `BareWireCodec.v`: 7-bit ULEB128 and ZigZag byte-stream round-trips (`uleb128_roundtrip_exact`, `sleb_zigzag_byte_roundtrip`), length-prefixed framing (`bare_frame_roundtrip_exact`), sticky `Cursor.Fault` propagation, and zero-copy `MemView` sub-slice bounds & permission safety (`view_subslice_bounds_and_perm_safe`).
+6. **`theories/EndToEnd/WorkspaceBridge.v` (`ClefSpec.EndToEnd.WorkspaceBridge`)**: 7 cross-layer end-to-end theorems composing all 5 layers (`boundary_wire_narrow_and_ops_safe`, `phg_staged_access_discharge_elides_guard`, `phg_farscape_handle_niche_congruent`, `farscape_to_phg_extern_abi_correspondence`, `access_violation_triggers_fail_closed_gate`, `workspace_five_layer_e2e_sound`, `storage_saturation_and_barewire_e2e_sound`).
 7. **`theories/SpecAudit.v` (`ClefSpec.SpecAudit`)**: Global workspace proof root importing all top-level pillars and `EndToEnd.WorkspaceBridge`.
+8. **`extract/` (3 canonical extraction scripts)**: `access_lattice_extract.v`, `clef_arena_plan_extract.v`, and `farscape_boundary_extract.v` — all executed exclusively through `./build.ps1 proofs extract` / `./build.ps1 runners run`.

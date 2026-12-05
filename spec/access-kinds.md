@@ -149,3 +149,11 @@ access-kind :=
 | CCS8020 | Cannot write to `ReadOnly` storage, view, projection, sentinel, or register |
 | CCS8021 | Cannot read from `WriteOnly` storage, location, or register |
 | CCS8022 | Access kind mismatch (widening or incompatible permission at binding/forwarding boundary) |
+
+## Mechanized Verification
+
+The normative laws of this chapter are mechanized with zero axioms in the workspace proof suite and verified via `./build.ps1 proofs verify`:
+
+- [AccessLattice.v](../theories/Semantics/AccessLattice.v) (`ClefSpec.Semantics.AccessLattice`): bounded 2-bit `QF_BV` lattice laws, deep `ReadOnly` transitive projection (`projectPerm_blocks_nested_mutable_write`), Option 3 explicit conversion safety (`convert_preserves_safety`), and operational `Load`/`Store`/`Forward` soundness (`hypergraph_access_sound`).
+- [BareWireCodec.v](../theories/Boundary/BareWireCodec.v) (`ClefSpec.Boundary.BareWireCodec`): zero-copy `MemView` sub-slice bounds safety composed with `projectPerm` (`view_subslice_bounds_and_perm_safe`).
+- [WorkspaceBridge.v](../theories/EndToEnd/WorkspaceBridge.v) (`ClefSpec.EndToEnd.WorkspaceBridge`): cross-layer composition linking `FarscapeBoundary.AccessKind` wire round-trips (`boundary_wire_narrow_and_ops_safe`), PHG staged discharge & SMT guard elision (`phg_staged_access_discharge_elides_guard`), and fail-closed binary emission rejection on illegal conversions or access violations (`access_violation_triggers_fail_closed_gate`).

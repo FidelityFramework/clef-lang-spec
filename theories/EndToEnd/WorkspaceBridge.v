@@ -18,9 +18,9 @@ Import ListNotations.
 
 From ClefSpec.Parsing Require Import SimdLanes TierArena.
 From ClefSpec.Arena Require Import ClefArenaPlan.
-From ClefSpec.Phg Require Import PhgInvariants.
+From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants.
 From ClefSpec.Semantics Require Import AccessLattice.
-From ClefSpec.Boundary Require Import FarscapeBoundary.
+From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
 
 Module WorkspaceBridge.
 
@@ -379,6 +379,56 @@ Proof.
   split; [exact FarscapeBoundary.borrowed_view_never_used_after_invalidation |].
   split; [exact FarscapeBoundary.owned_handle_released_exactly_once |].
   exact FarscapeBoundary.entry_callback_closed.
+Qed.
+
+(* ============================================================================ *)
+(* Bridge 7: Storage/Delta + Saturation S4/S5 + BAREWire Zero-Copy View Bridge  *)
+(* ============================================================================ *)
+
+(** Composes CSR prefix-sum partitioning, FPHGIDX1 8-byte SoA framing,
+    declaration-island scope delta reconstruction, S4 carrier width-bounds
+    guard elision, S5 non-dangling escape placement, BAREWire ULEB128/ZigZag/
+    frame wire round-trips, and ReadOnly zero-copy [MemView] sub-slicing. *)
+Theorem storage_saturation_and_barewire_e2e_sound :
+  (forall degs,
+    nth 0 (PhgStorageAndDelta.csr_offsets degs) 0 = 0 /\
+    nth (length degs) (PhgStorageAndDelta.csr_offsets degs) 0 = PhgStorageAndDelta.list_sum degs) /\
+  (forall n e s,
+    PhgStorageAndDelta.fphg_required_bytes n e s mod 8 = 0 /\
+    PhgStorageAndDelta.fphg_off_srcs n e s + s * 4 <= PhgStorageAndDelta.fphg_required_bytes n e s) /\
+  (forall old_s new_s,
+    PhgStorageAndDelta.apply_island_delta old_s (PhgStorageAndDelta.diff_islands old_s new_s) = new_s) /\
+  (forall e,
+    SaturationInvariants.escape_rank e >= 2 ->
+    SaturationInvariants.is_frame_ephemeral (SaturationInvariants.placement_for_escape e) = false) /\
+  (forall z rest,
+    BareWireCodec.decode_sleb_zigzag (BareWireCodec.encode_sleb_zigzag z ++ rest) = Some (z, rest)) /\
+  (forall payload rest,
+    BareWireCodec.decode_frame (BareWireCodec.encode_frame payload ++ rest) = Some (payload, rest)) /\
+  (forall backing v rel_off sub_len child_perm v',
+    BareWireCodec.view_wf backing v ->
+    BareWireCodec.mv_perm v = accReadOnly ->
+    BareWireCodec.subslice_view v rel_off sub_len child_perm = Some v' ->
+    BareWireCodec.view_wf backing v' /\
+    accLe (traceDemand [OpStore]) (BareWireCodec.mv_perm v') = false).
+Proof.
+  split.
+  - intros degs.
+    destruct (PhgStorageAndDelta.csr_prefix_sum_exact degs) as [_ [H0 [Hlast _]]].
+    split; [exact H0 | exact Hlast].
+  - split.
+    + intros n e s.
+      destruct (PhgStorageAndDelta.fphgidx1_layout_aligned_and_disjoint n e s)
+        as [_ [_ [_ [_ [_ [Hmod [_ [_ [_ [_ Hfit]]]]]]]]]].
+      split; [exact Hmod | exact Hfit].
+    + split; [exact PhgStorageAndDelta.scope_delta_reconstructs_new_stamps |].
+      split; [exact (proj2 SaturationInvariants.escape_placement_sound) |].
+      split; [exact BareWireCodec.sleb_zigzag_byte_roundtrip |].
+      split; [exact BareWireCodec.bare_frame_roundtrip_exact |].
+      intros backing v rel_off sub_len child_perm v' Hwf Hro Hsub.
+      destruct (BareWireCodec.view_subslice_bounds_and_perm_safe backing v rel_off sub_len child_perm v' Hwf Hsub)
+        as [Hwf' [_ [_ [_ Hnostore]]]].
+      split; [exact Hwf' | exact (Hnostore Hro)].
 Qed.
 
 End WorkspaceBridge.

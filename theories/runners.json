@@ -19,13 +19,52 @@
       }
     },
     {
+      "name": "clef-arena-plan-extract",
+      "description": "Extract canonical ClefArenaPlan + LocatedBinding.reserved plan tables from ClefSpec into .artifacts/extracted/plan_desc.ml",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Parsing.LocatedBinding",
+        "Parsing.Specialize"
+      ],
+      "verifyMode": "verify",
+      "extract": {
+        "script": "extract/clef_arena_plan_extract.v",
+        "workingDir": ".artifacts/extracted",
+        "outputs": [
+          "plan_desc.ml",
+          "plan_desc.mli"
+        ]
+      }
+    },
+    {
+      "name": "farscape-boundary-extract",
+      "description": "Extract canonical FarscapeBoundary ABI width & typestate tables from ClefSpec into .artifacts/extracted/boundary_desc.ml",
+      "enabled": true,
+      "modules": [
+        "Boundary.FarscapeBoundary"
+      ],
+      "verifyMode": "verify",
+      "extract": {
+        "script": "extract/farscape_boundary_extract.v",
+        "workingDir": ".artifacts/extracted",
+        "outputs": [
+          "boundary_desc.ml",
+          "boundary_desc.mli"
+        ]
+      }
+    },
+    {
       "name": "clef-arena-diff-fuzzer",
       "description": "Verify Arena/PHG/Boundary proofs on the hot Ranvier.Dag engine, then run ClefArena + Fidelity.PHG differential invariant fuzzer",
       "enabled": true,
       "modules": [
         "Arena.ClefArenaPlan",
         "Phg.PhgInvariants",
+        "Phg.PhgStorageAndDelta",
+        "Phg.SaturationInvariants",
         "Boundary.FarscapeBoundary",
+        "Boundary.BareWireCodec",
         "EndToEnd.WorkspaceBridge"
       ],
       "verifyMode": "verify",
@@ -44,6 +83,33 @@
       "watchPaths": [
         "C:/wk/RelationalParsing/src/ClefArena",
         "C:/wk/RelationalParsing/src/Fidelity.PHG"
+      ]
+    },
+    {
+      "name": "clef-arena-compiler-suite",
+      "description": "Verify PHG + Saturation + Boundary proofs and execute the ClefCompilerService end-to-end compiler suite",
+      "enabled": false,
+      "modules": [
+        "Phg.PhgInvariants",
+        "Phg.SaturationInvariants",
+        "Boundary.FarscapeBoundary",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "benchmarks/clef_arena/ClefArenaBench.fsproj",
+        "--",
+        "--check-compiler-suite"
+      ],
+      "workingDir": "C:/wk/RelationalParsing",
+      "watchPaths": [
+        "C:/wk/RelationalParsing/src/ClefCompilerService",
+        "C:/wk/RelationalParsing/src/Fidelity.PHG.Mlir"
       ]
     },
     {

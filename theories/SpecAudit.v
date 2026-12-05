@@ -25,14 +25,14 @@ From ClefSpec.Parsing Require Import
 (* Layer 2: Compact 16-Byte Indexed Arena Plan *)
 From ClefSpec.Arena Require Import ClefArenaPlan.
 
-(* Layer 3: Program HyperGraph (PHG) & Compiler Meta-Theory *)
-From ClefSpec.Phg Require Import PhgInvariants.
+(* Layer 3: Program HyperGraph (PHG), Storage/CSR/FPHGIDX1/Delta & Saturation Meta-Theory *)
+From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants.
 
 (* Layer 4: Normative Language Semantics *)
 From ClefSpec.Semantics Require Import AccessLattice.
 
-(* Layer 5: Farscape v2 C ABI & BAREWire Boundary Calculus *)
-From ClefSpec.Boundary Require Import FarscapeBoundary.
+(* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
+From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
 
 (* Cross-Layer End-to-End Composition Bridges *)
 From ClefSpec.EndToEnd Require Import WorkspaceBridge.

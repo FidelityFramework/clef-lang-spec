@@ -198,3 +198,11 @@ region-type :=
     Sram
     Flash
 ```
+
+## Mechanized Verification
+
+Region nesting, escape-to-placement monotonicity, and zero-copy view bounds safety are mechanized with zero axioms under `theories/` and verified via `./build.ps1 proofs verify`:
+
+- [PhgInvariants.v](../theories/Phg/PhgInvariants.v) (`ClefSpec.Phg.PhgInvariants`): well-nested region intervals (`region_interval_well_nested`) and closure capture layout soundness (`closure_capture_layout_sound`).
+- [SaturationInvariants.v](../theories/Phg/SaturationInvariants.v) (`ClefSpec.Phg.SaturationInvariants`): S5 escape-to-placement monotonicity guaranteeing frame-escaping values are never placed in ephemeral stack/register storage (`escape_placement_sound`).
+- [BareWireCodec.v](../theories/Boundary/BareWireCodec.v) (`ClefSpec.Boundary.BareWireCodec`): zero-copy `MemView` sub-slice bounds preservation within its backing region (`view_subslice_bounds_and_perm_safe`).
