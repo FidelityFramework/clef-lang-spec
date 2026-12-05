@@ -70,7 +70,29 @@
         "requiredFiles": [
           ".artifacts/extracted/access_lattice.ml",
           ".artifacts/extracted/plan_desc.ml",
-          ".artifacts/extracted/boundary_desc.ml"
+          ".artifacts/extracted/boundary_desc.ml",
+          "C:/wk/ClefWorkspace/AGENTS.md",
+          "C:/wk/ClefWorkspace/CLAUDE.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/AGENTS.md",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/CLAUDE.md",
+          "C:/wk/ClefWorkspace/clef/AGENTS.md",
+          "C:/wk/ClefWorkspace/clef/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Alex/AGENTS.md",
+          "C:/wk/ClefWorkspace/Alex/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Farscape/AGENTS.md",
+          "C:/wk/ClefWorkspace/Farscape/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Composer/AGENTS.md",
+          "C:/wk/ClefWorkspace/Composer/CLAUDE.md",
+          "C:/wk/ClefWorkspace/BAREWire/AGENTS.md",
+          "C:/wk/ClefWorkspace/BAREWire/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Fidelity.Data/AGENTS.md",
+          "C:/wk/ClefWorkspace/Fidelity.Data/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Fidelity.Platform/AGENTS.md",
+          "C:/wk/ClefWorkspace/Fidelity.Platform/CLAUDE.md",
+          "C:/wk/RelationalParsing/AGENTS.md",
+          "C:/wk/RelationalParsing/CLAUDE.md"
         ],
         "fileParity": [
           {
@@ -82,6 +104,36 @@
             "label": "GeneratedBoundaryPlan.fs (Fidelity.PHG vs RelationalParsing)",
             "left": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedBoundaryPlan.fs",
             "right": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
+          },
+          {
+            "label": "ClefWorkspace AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/CLAUDE.md"
+          },
+          {
+            "label": "clef-lang-spec AGENTS.md vs CLAUDE.md",
+            "left": "AGENTS.md",
+            "right": "CLAUDE.md"
+          },
+          {
+            "label": "Fidelity.PHG AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/Fidelity.PHG/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/Fidelity.PHG/CLAUDE.md"
+          },
+          {
+            "label": "clef AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/clef/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/clef/CLAUDE.md"
+          },
+          {
+            "label": "Farscape AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/Farscape/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/Farscape/CLAUDE.md"
+          },
+          {
+            "label": "RelationalParsing AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/RelationalParsing/AGENTS.md",
+            "right": "C:/wk/RelationalParsing/CLAUDE.md"
           }
         ],
         "extractedTables": [

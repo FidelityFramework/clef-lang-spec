@@ -29,6 +29,12 @@ let private buildGates () : GateRule[] =
         { Name = "PtrType"; Pattern = compiled @"\bPtr\s*<" RegexOptions.None }
         { Name = "PtrCall"; Pattern = compiled @"\bPtr\.(read|write|asReadOnly|asWriteOnly|ofAddress|ofArray|field)\b" RegexOptions.None }
         { Name = "PeripheralDescriptor"; Pattern = compiled @"PeripheralDescriptor|\[<Register\b" RegexOptions.None }
+        { Name = "Thuja"; Pattern = compiled @"\bThuja\b" RegexOptions.IgnoreCase }
+        { Name = "DotFbnd"; Pattern = compiled @"\.fbnd\b" RegexOptions.IgnoreCase }
+        { Name = "Fidelity_PSG"; Pattern = compiled @"Fidelity\.PSG\b" RegexOptions.None }
+        { Name = "FSharpSymbol"; Pattern = compiled @"\b(FSharpSymbol|SynExpr)\b" RegexOptions.None }
+        { Name = "TryWithFinally"; Pattern = compiled @"\b(TryWith|TryFinally)\b" RegexOptions.None }
+        { Name = "FarscapeV2"; Pattern = compiled @"\bFarscapeV2\b" RegexOptions.None }
     |]
 
 let private sortStrings (arr: string[]) : string[] =

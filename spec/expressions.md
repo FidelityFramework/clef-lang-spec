@@ -667,12 +667,6 @@ Then, T is defined for each computation expression e:
 
 **T** (while e do ce, **V** , **C** , q) = **T** (ce, **V** , v. **C** (b.While(fun () -> e, b.Delay(fun () -> v))), q)
 
-**T** (try ce with pi - > cei, **V** , **C** , q) =
-Assert(not q); **C** (b.TryWith(b.Delay(fun () -> {| `ce` |} 0 ), fun pi - > {| `ce` i |} 0 ))
-
-**T** (try ce finally e, **V** , **C** , q) =
-Assert(not q); **C** (b.TryFinally(b.Delay(fun () -> {| `ce` |} 0 ), fun () -> e))
-
 **T** (if e then ce, **V** , **C** , q) = **T** (ce, **V** , v. **C** (if e then v else b.Zero()), q)
 
 **T** (if e then ce1 else ce2 , **V** , **C** , q) = Assert(not q); **C** (if e then {| `ce` 1 |} 0 ) else {| `ce` 2 |} 0 )
@@ -1177,8 +1171,6 @@ type EventuallyBuilder =
     member x.Combine(e1,e2) = Eventually.combine e1 e2
     member x.Delay(f) = Eventually.delay f
     member x.Zero() = Eventually.result ()
-    member x.TryWith(e,handler) = Eventually.tryWith e handler
-    member x.TryFinally(e,compensation) = Eventually.tryFinally e compensation
     member x.For(e:seq<_>,f) = Eventually.forLoop e f
     member x.Using(resource,e) = Eventually.using resource e
 
@@ -1247,8 +1239,6 @@ type SeqBuilder() =
     member x.Combine (xs1,xs2) = Seq.append xs1 xs2
     member x.For (xs,g) = Seq.collect f xs
     member x.While (guard,body) = SequenceExpressionHelpers.EnumerateWhile guard body
-    member x.TryFinally (xs,compensation) =
-        SequenceExpressionHelpers.EnumerateThenFinally xs compensation
     member x.Using (resource,xs) = SequenceExpressionHelpers.EnumerateUsing resource xs
 ```
 

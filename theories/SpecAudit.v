@@ -5,7 +5,7 @@
     [rocqchk -norec -o] via [build.ps1 proofs verify] (strict 0-axiom gate).
 *)
 
-From Stdlib Require Import List.
+From Stdlib Require Import List ZArith.
 Import ListNotations.
 
 (* Layer 1: Relational Parsing, Layout, Incremental Repair, Clef Grammar & SIMD *)
@@ -60,4 +60,81 @@ Proof.
   split; [exact WorkspaceBridge.boundary_access_embedding_injective |].
   split; [exact WorkspaceBridge.access_violation_triggers_fail_closed_gate |].
   exact FarscapeBoundary.entry_callback_closed.
+Qed.
+
+(** Concrete non-vacuity witness theorem: proves both inhabited passing AND
+    concrete rejected/failing witnesses across all workspace proof pillars so
+    no universally quantified theorem in [SpecAudit] can hold vacuously. *)
+Theorem clef_workspace_non_vacuity_witnesses :
+  (* 1. AccessLattice: positive vs rejected demand and widening *)
+  (accLe (traceDemand [OpLoad]) accReadOnly = true /\
+   accLe (traceDemand [OpStore]) accReadOnly = false /\
+   canConvert accReadWrite accReadOnly = true /\
+   canConvert accReadOnly accReadWrite = false /\
+   accLe (traceDemand [OpForward; OpStore]) accWriteOnly = true /\
+   accLe (traceDemand [OpForward; OpLoad]) accWriteOnly = false) /\
+  (* 2. WorkspaceBridge + PHG fail-closed witness gate: valid vs rejected sites *)
+  (PhgInvariants.witness_gate
+     (map WorkspaceBridge.lower_checked_site
+       [WorkspaceBridge.mkCheckedSite accReadWrite accReadOnly [OpLoad]]) =
+     Some [PhgInvariants.EmitLowered tt] /\
+   PhgInvariants.witness_gate
+     (map WorkspaceBridge.lower_checked_site
+       [WorkspaceBridge.mkCheckedSite accReadOnly accReadWrite [OpLoad]]) = None /\
+   PhgInvariants.witness_gate
+     (map WorkspaceBridge.lower_checked_site
+       [WorkspaceBridge.mkCheckedSite accReadWrite accReadOnly [OpStore]]) = None) /\
+  (* 3. FarscapeBoundary: round-trip, closed callback, owned & borrowed typestates *)
+  ((let p := FarscapeBoundary.mkBoundaryParam
+               (FarscapeBoundary.CSint FarscapeBoundary.W32)
+               (FarscapeBoundary.RByRef FarscapeBoundary.AccReadOnly)
+               FarscapeBoundary.EScalar
+               FarscapeBoundary.NNonNull in
+    FarscapeBoundary.decode_param (FarscapeBoundary.encode_param p) = Some (p, [])) /\
+   FarscapeBoundary.check_entry_closed 0 = true /\
+   FarscapeBoundary.check_entry_closed 8 = false /\
+   FarscapeBoundary.run_owned 0 [0; 2; 3] = 2 /\
+   FarscapeBoundary.run_owned 0 [0; 2; 3; 3] = 3 /\
+   FarscapeBoundary.run_borrow 1 [1; 2] = 2 /\
+   FarscapeBoundary.run_borrow 1 [1; 2; 1] = 3) /\
+  (* 4. PhgStorageAndDelta: CSR offsets, 8-byte alignment, scope delta diff/apply *)
+  (PhgStorageAndDelta.csr_offsets [2; 0; 3] = [0; 2; 2; 5] /\
+   PhgStorageAndDelta.fphg_required_bytes 3 4 2 mod 8 = 0 /\
+   PhgStorageAndDelta.diff_islands [10; 20; 30] [10; 99] =
+     [PhgStorageAndDelta.DRetain; PhgStorageAndDelta.DReplace 99; PhgStorageAndDelta.DRetire] /\
+   PhgStorageAndDelta.apply_island_delta [10; 20; 30]
+     (PhgStorageAndDelta.diff_islands [10; 20; 30] [10; 99]) = [10; 99]) /\
+  (* 5. SaturationInvariants: S4 interval bounds & S5 escape placement *)
+  (SaturationInvariants.iv_add
+     (SaturationInvariants.mkInterval 0 10)
+     (SaturationInvariants.mkInterval 1 5) = SaturationInvariants.mkInterval 1 15 /\
+   SaturationInvariants.iv_subset_b
+     (SaturationInvariants.mkInterval 0 100)
+     (SaturationInvariants.carrier_range false FarscapeBoundary.W8) = true /\
+   SaturationInvariants.iv_subset_b
+     (SaturationInvariants.mkInterval 0 300)
+     (SaturationInvariants.carrier_range false FarscapeBoundary.W8) = false /\
+   SaturationInvariants.is_frame_ephemeral
+     (SaturationInvariants.placement_for_escape SaturationInvariants.EscLocal) = true /\
+   SaturationInvariants.is_frame_ephemeral
+     (SaturationInvariants.placement_for_escape SaturationInvariants.EscCallee) = false) /\
+  (* 6. BareWireCodec: ZigZag round-trip, deep-ReadOnly subslice & OOB rejection *)
+  (BareWireCodec.decode_sleb_zigzag (BareWireCodec.encode_sleb_zigzag (-42)%Z) = Some ((-42)%Z, []) /\
+   BareWireCodec.subslice_view
+     (BareWireCodec.mkMemView 4 16 accReadOnly) 2 8 accReadWrite =
+     Some (BareWireCodec.mkMemView 6 8 accReadOnly) /\
+   BareWireCodec.subslice_view
+     (BareWireCodec.mkMemView 4 16 accReadOnly) 12 8 accReadOnly = None) /\
+  (* 7. EditorRevision: stale query -32801, valid commit, vacuous non-promotion *)
+  (EditorRevision.serve_query 0 (fun x : nat => x)
+     (EditorRevision.on_edit (EditorRevision.mkEditorState 0 (Some (0, 42)))) =
+     EditorRevision.QContentModified /\
+   EditorRevision.serve_query 1 (fun x : nat => x)
+     (snd (EditorRevision.commit_check 1 99
+       (EditorRevision.on_edit (EditorRevision.mkEditorState 0 (Some (0, 42)))))) =
+     EditorRevision.QOk 99 /\
+   EditorRevision.classify_verdict EditorRevision.CcsVacuousPremises = EditorRevision.DispVacuous /\
+   EditorRevision.classify_verdict EditorRevision.CcsProved = EditorRevision.DispProved).
+Proof.
+  repeat split; reflexivity.
 Qed.

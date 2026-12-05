@@ -35,8 +35,28 @@ $needsPublish = -not (Test-Path -LiteralPath $exePath) -or
 if ($needsPublish) {
     Write-Host '[spec-build] Publishing NativeAOT Build executable...' -ForegroundColor Cyan
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-    & dotnet publish $buildProj -c Release -p:PublishAot=true -o $outDir --nologo
+    $stageDir = Join-Path $outDir '.stage'
+    if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+    & dotnet publish $buildProj -c Release -p:PublishAot=true -o $stageDir --nologo
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Get-ChildItem -LiteralPath $outDir -Filter '*.old' -ErrorAction SilentlyContinue | ForEach-Object {
+        Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($f in Get-ChildItem -LiteralPath $stageDir -File) {
+        $dest = Join-Path $outDir $f.Name
+        if (Test-Path -LiteralPath $dest) {
+            try {
+                Move-Item -LiteralPath $f.FullName -Destination $dest -Force -ErrorAction Stop
+            } catch {
+                $backup = "$dest.$([System.Guid]::NewGuid().ToString('N').Substring(0,8)).old"
+                Move-Item -LiteralPath $dest -Destination $backup -Force
+                Move-Item -LiteralPath $f.FullName -Destination $dest -Force
+            }
+        } else {
+            Move-Item -LiteralPath $f.FullName -Destination $dest -Force
+        }
+    }
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     [System.IO.File]::WriteAllText($stampPath, $currentStamp, $utf8)
 }
 
