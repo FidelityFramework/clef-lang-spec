@@ -875,3 +875,25 @@ The F# code author writes idiomatic F# (`main: string[] -> int`); the compiler h
 For each numeric representation it offers, a `PlatformDescriptor` SHALL declare its capability (native, emulated, or unavailable; [Numeric Selection §7](numeric-selection.md)) and its boundary semantics (wrap, saturate, or exact; [Numeric Selection §9](numeric-selection.md)); the compiler reads both and declares neither. Among its `MemoryRegions`, a `PlatformDescriptor` SHALL designate by name exactly one **immutable program-lifetime space** and at most one **mutable program-lifetime space**. These are the spaces the representation chapters cite when a value is placed at the program-lifetime point of the lifetime lattice ([Closure Representation §3.3](closure-representation.md)): the sentinel image of an empty collection, a string literal, a program-lifetime closure environment. On an ELF target they are the rodata and data sections; on an MCU the flash and SRAM regions; on a GPU constant memory (and, where the target has one, a writable global segment); on an FPGA initialised BRAM. The role is declared, not inferred: the descriptor names the region, and a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)) cites that name as the obligation's authority.
 
 An implementation SHALL NOT fabricate a space the descriptor does not declare; this is the two-sided preservation obligation of [Conformance §6](conformance.md). A program-lifetime value whose required space the selected descriptor does not declare is a compile-time error, not a fallback placement. A managed-substrate descriptor (the JavaScript Substrate profile) declares no memory spaces; there, program-lifetime values are realised by the host value model under the carrier-realisation rule of [Backend Lowering Architecture §4.5](backend-lowering-architecture.md), and the `Resides` obligation is discharged by that profile's declaration.
+
+### Platform Package Ownership and Selection
+
+Platform declarations separate hardware facts, execution environments, communication protocols, and workload profiles into distinct single-owner layers:
+
+| Layer | Responsibility |
+|-------|----------------|
+| **Contracts** | Shared MMIO, admission-evidence, region, mapping, transaction, grant, and predicate contracts; BAREWire supplies memory-layout vocabulary |
+| **Abstract Machines** | Instruction semantics and widths independent of host CPU and OS admission policy |
+| **Silicon** | Architecture, compute-block capabilities, peripheral interfaces, and concrete part/package facts |
+| **Products** | Physical assembly: component selection, memory configuration, wiring, clocks, and connectors |
+| **Virtual Machines** | Guest-machine memory, resource, boot, and discovery descriptions |
+| **Environments** | Execution ABI, runtime services, native bindings, and host admission contracts |
+| **Protocols** | Wire/communication layouts, negotiation, sequencing, and transports independent of host sockets |
+| **Profiles** | Selected hardware/environment composition and image or workload budgets |
+
+The following ownership and selection rules SHALL hold:
+
+1. **Single-owner reuse without double-counting**: Shared silicon declarations compose into products and profiles through explicit package dependencies and immutable references rather than duplicating region declarations. Shared physical memory across multi-block silicon SHALL be accounted once; accessible views SHALL NOT create additional capacity or establish implicit device mappings.
+2. **Explicit grant and target discipline**: Hardware availability in a silicon or product package SHALL NOT implicitly grant application register or MMIO access, nor implicitly select multiple compilation targets from a multi-compute-block product. Applications own their register mappings, device grants, and timing predicates.
+3. **Authoritative transitive selection**: A deployable profile selects exactly one fully qualified `[platform] description` export in its `.fidproj` manifest. CCS SHALL resolve that description strictly within the selected package's transitive source closure without merging unrelated catalogue descriptions. Reference-only catalogues SHALL NOT export a selectable `[platform] description`.
+4. **No implicit inference from descriptive categories**: Descriptive hardware categories (desktop, mobile, SBC, development board, server) SHALL NOT select bit widths, runtime services, or permissions. Hardware revision distinctions require applicability evidence; a schematic document issue number alone does not establish physical PCB artwork or component population.

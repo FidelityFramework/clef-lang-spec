@@ -18,10 +18,9 @@ These intrinsics support the WREN stack's WebSocket communication layer, which r
 - Byte order conversion for network protocol handling
 
 This chapter's `Cryptography` module is the narrow SHA-1/Base64 protocol surface.
-[Fidelity.Cryptography](../../Fidelity.Cryptography/README.md) is the peer library
-for the broader algorithm portfolio, key custody, authenticated encryption and
-post-quantum implementations. Its hardware providers bind through
-[Fidelity.Platform](../../Fidelity.Platform/docs/CRYPTOGRAPHY_PROVIDERS.md).
+`Fidelity.Cryptography` is the peer library for the broader algorithm portfolio,
+key custody, authenticated encryption, and post-quantum implementations; its
+hardware providers bind through [Platform Bindings](platform-bindings.md).
 SHA-1 here serves the WebSocket handshake and is not the credential-signature or
 MBS sealing policy. Base64 is an encoding operation.
 
