@@ -362,3 +362,18 @@ test-grammar/
 
 # don't checkin jar files:
 *.jar
+
+# ClefSpec NativeAOT Build & Rocq incremental proof artifacts
+.artifacts/
+theories/*.vo
+theories/*.vos
+theories/*.vok
+theories/*.glob
+theories/*.aux
+theories/.*.aux
+theories/**/*.vo
+theories/**/*.vos
+theories/**/*.vok
+theories/**/*.glob
+theories/**/*.aux
+theories/**/.*.aux
