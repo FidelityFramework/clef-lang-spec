@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -166,7 +166,22 @@ Theorem clef_workspace_non_vacuity_witnesses :
      (fun f => match f with NumericWidthInference.RF_IEEE_F32 | NumericWidthInference.RF_IEEE_F64 => NumericWidthInference.CapNative | _ => NumericWidthInference.CapUnavailable end)
      400 [NumericWidthInference.RF_IEEE_F32; NumericWidthInference.RF_IEEE_F64] = None /\
    NumericWidthInference.supports_outward_rounding NumericWidthInference.RF_IEEE_F64 false = true /\
-   NumericWidthInference.supports_outward_rounding NumericWidthInference.RF_Posit32 false = false).
+   NumericWidthInference.supports_outward_rounding NumericWidthInference.RF_Posit32 false = false) /\
+  (* 10. GradeDiscipline: Z_2 parity torsion, VGA/PGA blade support, degenerate annihilation & packed layout *)
+  (GradeDiscipline.parity_mul GradeDiscipline.POdd GradeDiscipline.POdd = GradeDiscipline.PEven /\
+   GradeDiscipline.parity_add_check GradeDiscipline.PEven GradeDiscipline.POdd = None /\
+   GradeDiscipline.packed_component_count GradeDiscipline.sig_VGA 9%N = 2 /\
+   GradeDiscipline.sup_gp GradeDiscipline.sig_VGA 9%N 9%N = 9%N /\
+   GradeDiscipline.cayley_sign GradeDiscipline.sig_PGA 8 8 = 0%Z /\
+   GradeDiscipline.narrow_support_by_parity GradeDiscipline.sig_VGA GradeDiscipline.PEven 11%N = 9%N /\
+   GradeDiscipline.check_support_elaboration None 9%N 0%Z = GradeDiscipline.CLEF9624_UnresolvableSupport) /\
+  (* 11. MemoryRegions: Arena floor sentinel, aligned bump alloc, lifetime escape CCS8031 & JSIR CCS8030 *)
+  (MemoryRegions.arena_alloc_aligned (MemoryRegions.mkArena 256 16 18) 32 16 =
+     Some (MemoryRegions.mkSlice 32 32, MemoryRegions.mkArena 256 16 64) /\
+   MemoryRegions.ar_pos (MemoryRegions.arena_reset (MemoryRegions.mkArena 256 16 64)) = 16 /\
+   MemoryRegions.check_region_lifetime MemoryRegions.RegStack 2 1 = MemoryRegions.LifeViolationEscape_CCS8031 /\
+   MemoryRegions.check_region_lifetime MemoryRegions.RegStack 2 3 = MemoryRegions.LifeDischargedStatic /\
+   MemoryRegions.target_supports_region MemoryRegions.PathJsir MemoryRegions.RegArena = false).
 Proof.
   repeat split; reflexivity.
 Qed.
