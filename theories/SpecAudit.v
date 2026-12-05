@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -205,7 +205,28 @@ Theorem clef_workspace_non_vacuity_witnesses :
    AtomicAndDcont.vc_acc_check [3] [0; 1; 2] = false /\
    AtomicAndDcont.bswap16 (AtomicAndDcont.bswap16 4660%N) = 4660%N /\
    AtomicAndDcont.classify_sysv_struct 8 = AtomicAndDcont.AbiReg1 /\
-   AtomicAndDcont.classify_sysv_struct 16 = AtomicAndDcont.AbiReg2).
+   AtomicAndDcont.classify_sysv_struct 16 = AtomicAndDcont.AbiReg2) /\
+  (* 14. Phase4Substrates: Platform Predicates/MMIO, JS Boundary, MBS/NSS/CredAuth & Non-LLVM Targets *)
+  (Phase4Substrates.eval_predicate (fun _ => None)
+     (Phase4Substrates.QELt (Phase4Substrates.QEInt 4%Z) (Phase4Substrates.QEInt 8%Z)) =
+     Phase4Substrates.PredEstablished /\
+   Phase4Substrates.eval_predicate (fun _ => None)
+     (Phase4Substrates.QEEq (Phase4Substrates.QEDiv (Phase4Substrates.QEInt 8%Z) (Phase4Substrates.QEInt 0%Z)) (Phase4Substrates.QEInt 0%Z)) =
+     Phase4Substrates.PredPending /\
+   Phase4Substrates.check_mmio_bind
+     (Phase4Substrates.mkMmioBindRequest true 64 16 4 accReadWrite accReadOnly Phase4Substrates.PredEstablished) =
+     Phase4Substrates.MmioAdmitted /\
+   Phase4Substrates.check_mmio_bind
+     (Phase4Substrates.mkMmioBindRequest true 64 16 4 accReadWrite accReadOnly Phase4Substrates.PredPending) =
+     Phase4Substrates.MmioEvidenceMissing_CCS8210 /\
+   Phase4Substrates.js_subsumption_allowed Phase4Substrates.JSTJsValue Phase4Substrates.JSTNative = false /\
+   Phase4Substrates.js_null_undef_permitted Phase4Substrates.SiteInteriorClef = false /\
+   Phase4Substrates.mbs_put_slot (Phase4Substrates.mkMbsEnvelope 2 2) = None /\
+   Phase4Substrates.verify_nss_chain_from 0%N 0 [Phase4Substrates.nss_append_entry 0%N 1%N 2%N] = None /\
+   Phase4Substrates.attenuate_capability (Phase4Substrates.mkCredCapability 7%N 10 true) 3%N 5 false =
+     Some (Phase4Substrates.mkCredCapability 3%N 5 false) /\
+   Phase4Substrates.attenuate_capability (Phase4Substrates.mkCredCapability 3%N 10 true) 7%N 5 false = None /\
+   Phase4Substrates.middle_end_dialect_admitted Phase4Substrates.DF_Llvm = false).
 Proof.
   repeat split; reflexivity.
 Qed.
