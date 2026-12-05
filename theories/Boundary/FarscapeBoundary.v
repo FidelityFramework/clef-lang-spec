@@ -3,8 +3,8 @@ Import ListNotations.
 
 (** * FarscapeBoundary: Closed 5-Primitive Foreign Boundary Calculus
 
-    Formal meta-theory for PHG-native Farscape v2 and its BAREWire binary
-    boundary contract (.fbnd / FarscapeBoundary.bare).
+    Formal meta-theory for PHG-native Farscape v2 expressed in `.clef` boundary
+    files with BAREWire binary interchange format.
 
     Every foreign C ABI contract decomposes into five orthogonal primitives:
       1. AbiCarrier      - concrete C representation (no raw pointer math)

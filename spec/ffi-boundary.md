@@ -426,6 +426,20 @@ These defaults also apply to pointer fields in an admitted native value-record p
 
 ### 5.3 Generated Binding Structure
 
+Farscape-generated bindings MUST be expressed as standard `.clef` binding files paired with checked [BAREWire](barewire-representation.md) interchange descriptors — never P/Invoke (`DllImport`), never proprietary sidecar source formats, and never raw C pointer arithmetic past Layer 2. Every foreign C ABI crossing decomposes into the closed **5-primitive boundary calculus** mechanized in `ClefSpec.Boundary.FarscapeBoundary`:
+
+1. **`AbiCarrier`** — concrete C carrier (`CSint`/`CUint`/`CFloat` with canonical `8|16|32|64`-bit widths, `COpaqueHandle`, `CFnEntry`, `CBool`, `CVoid`, or `CStruct` layout index; no raw pointer arithmetic).
+2. **`ParamRole`** — `ByValue`, `ByRef` carrying an explicit [Access Kind](access-kinds.md) (`ReadOnly`, `WriteOnly`, `ReadWrite`), or `FixedConst` sentinel value.
+3. **`ExtentRelation`** — `Scalar`, `NulTerminated`, `CountedByParam`, or `CompanionFn`.
+4. **`LifetimeScope`** — `Undeclared` (mandatory when ownership is unknown; generators SHALL NOT invent ownership), `DuringCall`, `OwnedReturn`, `BorrowedFrom`, `RetainedUntil`, or `ProcessExit`.
+5. **`Nullability`** — `NonNull` or `Nullable` with identified provenance hypothesis.
+
+Binding generation SHALL additionally obey:
+
+- **Three-layer output isolation**: Layer 1 (raw `[<FidelityExtern>]` declarations) and Layer 2 (typed Clef resource/buffer wrappers) for a library SHALL NOT depend on another generated library; cross-library composition belongs exclusively in Layer 3 packages.
+- **Strict provenance strata**: `measured` (Clang record-layout dump) > `derived` > `declared` (pilot/overlay file) > `inferred`. Lower strata MAY refine higher strata and SHALL NEVER contradict measurement.
+- **Clang scope boundary**: Clang is permitted strictly for C/C++ header parsing, macro evaluation, layout measurement, and compiling independent C/C++ test fixtures or static archives; generated Clef/Composer IR SHALL NEVER be routed through Clang or `llc` ([Backend Lowering Architecture §7](backend-lowering-architecture.md#7-normative-requirements)).
+
 Farscape-generated bindings MUST declare the native symbol, complete C ABI, permitted absence conversions, and the resource contract before exposing a Clef operation. A binding MAY use compiler-recognized extern declarations with `FunctionDescriptor` metadata and declared `CallbackDescriptor` entries, and MAY expose a typed entry through `FnPtr.ofExtern`/`FnPtr.invoke` only after that same declared contract is admitted. Entry formation supplies no alternative symbol-only authority and does not weaken representation, lifetime or preservation obligations.
 
 Source signatures use Clef value kinds and opaque carriers. Native integer widths and signedness, pointer widths, calling convention and passing modes belong to the descriptor and selected target declaration. An opaque C pointer typedef supplies a nominal marker for `CHandle<Marker>`, not a record exposing an integer address, a null constructor, or a dereference operation.

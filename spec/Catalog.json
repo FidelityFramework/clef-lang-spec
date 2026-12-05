@@ -65,6 +65,7 @@
         "inference-supplementary",
         "backend-lowering-architecture",
         "ffi-boundary",
+        "barewire-representation",
         "interactive-development",
         "javascript-boundary"
     ]
