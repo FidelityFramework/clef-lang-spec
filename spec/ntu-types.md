@@ -109,7 +109,7 @@ A developer writes the kind and, where the quantity has one, the dimension. Widt
 let x = 42                                  // int, range [42, 42]
 let arr = [| 1; 2; 3 |]                     // array<int>, element range [1, 3]
 let write (fd: int) (buf: array<int>) (count: int) : int =
-    Platform.Bindings.write fd buf count    // fd, count and the result at the boundary's declared widths
+    Sys.write fd buf count                  // fd, count and the result at the boundary's declared widths
 ```
 
 ## 5. NTUKind Implementation

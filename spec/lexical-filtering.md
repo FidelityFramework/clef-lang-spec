@@ -230,7 +230,7 @@ Here are some examples of how the offside rule applies to F# code. In the first 
 // modules must be precisely aligned.
 let x = 1
  let y = 2   // unmatched 'let'
-let z = 3    // warning FS0058: possible
+let z = 3    // warning CCS0058: possible
              // incorrect indentation: this token is offside of
              // context at position (2:1)
  

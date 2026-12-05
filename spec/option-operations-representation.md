@@ -24,7 +24,7 @@ Clef implements option operations (`Option.map`, `Option.bind`, `Option.defaultV
 Options follow the layout specified in [Native Type Universe § 5.1](native-type-universe.md#51-option):
 
 ```
-option<'T>  (voption semantics)
+option<'T>  (stack-allocated value union)
 ┌─────────────┬────────────────────┐
 │ Tag (≥ i8)  │ Payload: 'T        │
 └─────────────┴────────────────────┘

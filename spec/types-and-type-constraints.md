@@ -754,18 +754,17 @@ The `option<'T>` type in Clef has `None` and `Some` cases. Case discrimination, 
 
 **API Implications (Null-Freedom Cascades)**:
 
-Standard library APIs that use sentinel values in managed F# return `option` in Clef:
+Standard library APIs return `option<'T>` instead of sentinel values or throwing:
 
-| Managed F# Pattern | Clef Pattern |
-|-------------------|-------------------|
-| `string.IndexOf(c)` returns `-1` | `String.indexOf c s` returns `option<int>` |
-| `dict.TryGetValue(k, &v)` | `Map.tryFind k m` returns `option<'V>` |
-| `Seq.head` throws on empty | `Seq.tryHead` returns `option<'T>` |
-| Nullable reference types | Not applicable - all types non-nullable |
+| Operation | Clef Signature |
+|-----------|----------------|
+| Substring / character search | `String.indexOf c s : option<int>` |
+| Map lookup | `Map.tryFind k m : option<'V>` |
+| Sequence head | `Seq.tryHead xs : option<'T>` |
 
 **Nullness Constraint Not Supported**:
 
-The nullness constraint `typar : null` is NOT SUPPORTED. Code using this constraint will produce a compile-time error. The `AllowNullLiteral` attribute has no effect in Clef.
+The `null` literal and `typar : null` constraint are rejected at compile time (`CCS8010`). All Clef types are non-nullable by construction.
 
 ### Default Initialization
 

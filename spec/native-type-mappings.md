@@ -16,26 +16,18 @@ Familiar syntax does not import managed types or width-named numeric types.
 
 ## The Universal Base Type `obj` Is Not Available
 
-In managed F#, all types inherit from `System.Object` (aliased as `obj`). This enables:
-- Boxing value types to heap-allocated objects
-- Runtime type information and reflection
-- Heterogeneous collections (`obj list`)
-- Generic `%A` formatting via runtime inspection
-
-**Clef eliminates `obj` entirely.** There is no universal base type. The compiler SHALL reject any code that references `obj` or `System.Object`.
+**Clef has no universal base type (`obj` / `System.Object`).** There is no implicit boxing, runtime type hierarchy, or dynamic dispatch. The compiler SHALL reject any code that references `obj` or `System.Object`.
 
 The foreign pair of [JavaScript Boundary Semantics](javascript-boundary.md) (`JsValue`, `JsRef<'T>`) does not reintroduce a universal type, and this section's prohibition stands unchanged wherever that chapter is in force. The universal type's hazard is subsumption, the unmarked conversion that lets any value become the universal type silently; the pair participates in no subtyping relationship, its injection is explicit at declared boundary functions, and its only elimination is narrowing.
 
-### Rationale
+### Native Replacements for Universal-Type Patterns
 
-| Managed F# Capability | Why It Requires `obj` | Clef Alternative |
-|-----------------------|----------------------|----------------------|
-| Boxing (`box x`) | Wraps value in heap object | Not needed; value types stay value types |
-| Unboxing (`unbox x`) | Extracts value from object | Not available; no boxed values exist |
-| `%A` / `%O` formatting | Runtime type inspection | SRTP-based formatting with compile-time dispatch |
-| `obj list` | Heterogeneous collection | Discriminated union with explicit cases |
-| Downcasting (`:?>`) | Runtime type check | Pattern matching on discriminated unions |
-| `typeof<'T>` | Runtime type token | Not available; types are compile-time only |
+| Pattern | Clef Construct |
+|---------|----------------|
+| Heterogeneous collection | Discriminated union with explicit cases |
+| Generic formatting (`%A` / `%O`) | SRTP-based formatting with compile-time dispatch |
+| Branching on value variant | Exhaustive pattern matching on discriminated unions |
+| Static polymorphism | Monomorphized generics and SRTP member witnesses |
 
 ### Why `obj` Cannot Exist in Native Compilation
 
@@ -443,13 +435,13 @@ representation selection applies to those buffer occurrences, never to every
 array with the same logical element type. The selected platform must offer the
 required unsigned byte representation.
 
-The checked conversion is `String.tryFromBytes : array<int> -> voption<string>`.
+The checked conversion is `String.tryFromBytes : array<int> -> option<string>`.
 Its input requires the same established byte-unit range and source-selected
 buffer representation. Missing range authority remains Pending; an incompatible
-known range is refused. Neither case is tested at runtime or yields ValueNone.
+known range is refused. Neither case is tested at runtime or yields `None`.
 Well-formed UTF-8 follows [RFC3629 sections3–4](https://www.rfc-editor.org/rfc/rfc3629.html#section-4),
-including U+0000. Malformed sequences produce ValueNone; valid ones produce
-ValueSome of an independent immutable snapshot. No replacement or encoding
+including U+0000. Malformed sequences produce `None`; valid ones produce
+`Some` of an independent immutable snapshot. No replacement or encoding
 exception occurs. The copy uses the existing borrow, snapshot allocation and
 lifetime authority of fromBytes; otherwise it is refused. The same private copy
 is validated and returned on success, or retired under that authority on failure.
@@ -482,7 +474,7 @@ and normal range analysis settles the resulting reads and writes.
 
 ### Option
 
-[Option types](option-operations-representation.md) use `voption` (value option) semantics:
+[Option types](option-operations-representation.md) are stack-allocated inline value unions:
 
 ```fsharp
 let maybe : int option = Some 42
@@ -637,7 +629,7 @@ required proof correspondence. It SHALL NOT infer missing source premises.
 
 Clef has no null values. The `null` keyword and null checking operations are not available.
 
-- Option types (`voption`) replace nullable references
+- Option types (`option<'T>`) represent absence explicitly without nullability
 - Pattern matching replaces null checks
 
 This is consistent with Clef's safety guarantees: no null dereference is possible because null cannot be expressed.

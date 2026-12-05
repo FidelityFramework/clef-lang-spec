@@ -516,8 +516,8 @@ type WritableBufferDescriptor = {
    discharge `0 <= count <= extent`, target integer-width compatibility
    (`CCS8424`, `BUF-EXTENT`), retention domination (`CCS8425`, `BUF-RETENTION`),
    and `ReadOnly` vs `ReadWrite` exclusivity (`CCS8426`, `BUF-ACCESS`) under
-   non-vacuous `SAT(H)` and `UNSAT(H ∧ ¬C)`, with companion BAREWire
-   shared-buffer solver diagnostics `FS9220`–`FS9223`.
+   non-vacuous `SAT(H)` and `UNSAT(H ∧ ¬C)`, covering BAREWire shared-buffer
+   solver obligations under `CCS8424`–`CCS8427`.
 3. **Uncounted legacy C path mode.** When `Extent = UncountedNulTerminated`
    (such as `open`, `fopen`, `sqlite3_open_v2`), static `StaticStringPool`
    (`rodata`/`Flash`) literals proven free of interior `0x00` and emitted with
@@ -663,7 +663,7 @@ Platform bindings SHALL NOT use BCL stubs:
 
 ```fsharp
 // WRONG - Do not declare platform bindings with BCL stubs
-module Platform.Bindings =
+module BadBindings =
     let writeBytes fd buffer count : int =
         Unchecked.defaultof<int>  // BCL dependency!
  

@@ -109,7 +109,7 @@ The hosted representation of the literal does not choose an integer width or
 erase its dimension. Character patterns compare the actual character, real
 patterns use real equality, string patterns compare contents rather than storage
 addresses, and unit patterns retain the ordinary unit equality contract.
-These rules do not depend on a CLI runtime or `FSharp.Core` call.
+These rules do not depend on a managed runtime or external core library call.
 
 ## Named Patterns
 

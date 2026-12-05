@@ -422,12 +422,12 @@ Other mechanisms aimed at supporting software engineering include *signatures*, 
 
 Clef uses the same syntax as standard F#, but types have native semantics:
 
-| F# Syntax | Standard F# | Clef |
-|-----------|-------------|-----------|
-| `string` | `System.String` (UTF-16) | UTF-8 `memref<?xi8>` view |
-| `option<'T>` | Reference type, nullable | `voption<'T>`, stack-allocated, non-nullable |
-| `array<'T>` | `System.Array` | `memref<?xT>` view (buffer and extent) |
-| `int` | Fixed 32-bit | Platform word size |
+| Clef Syntax | Native Representation |
+|-------------|-----------------------|
+| `string` | UTF-8 `memref<?xi8>` view |
+| `option<'T>` | Stack-allocated tagged union (`None`/`Some`), non-nullable |
+| `array<'T>` | `memref<?xT>` view (buffer and extent) |
+| `int` | Bare integer kind; width resolved from range inference and platform boundary |
 
 > **See**: [Native Type Mappings](native-type-mappings.md) for the complete type mapping specification.
 

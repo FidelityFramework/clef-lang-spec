@@ -7,13 +7,13 @@ status: normative
 
 ## Overview
 
-This document specifies the native type universe for Clef, the F# native compiler. The design follows ML/OCaml foundations while preserving familiar F# developer experience.
+This document specifies the native type universe for Clef. The design follows ML/OCaml foundations with direct value-oriented native representations.
 
 ### Core Principles
 
-1. **Familiar Design-Time Experience**: Use F# type names (`string`, `option`, `int`), not foreign alternatives
-2. **Absolute Null-Freedom**: Everything is `voption<'T>` - no null values anywhere
-3. **Null-Freedom Cascades Through APIs**: Magic return values (`-1`, null, a throw) become `voption` returns
+1. **Direct Native Semantics**: Use Clef's built-in type names (`string`, `option`, `int`, `array`), resolved natively by CCS
+2. **Absolute Null-Freedom**: Absence is always explicit via stack-allocated `option<'T>` (`Some`/`None`) — no null values anywhere
+3. **Null-Freedom Cascades Through APIs**: Operations that might not yield a value return `option<'T>` or `Result<'T, 'E>` rather than sentinel values (`-1`, null) or exceptions
 
 ---
 
@@ -37,11 +37,11 @@ Everything else is derived from these primitives.
 
 ### 1.3 Type Equivalences
 
-| User Writes | Underlying Implementation | Notes |
-|-------------|--------------------------|-------|
-| `option<'T>` | `voption<'T>` | Stack-allocated, non-null |
+| Source Type | Underlying Native Representation | Notes |
+|-------------|----------------------------------|-------|
+| `option<'T>` | Inline tagged union (`None = 0`, `Some = 1`) | Stack-allocated, non-null |
 | `string` | UTF-8 `memref<?xi8>` | The buffer is the value; the byte length is the memref dimension |
-| `int` | Bare integer kind; width from the range | platform word at the ABI; exact on fabric |
+| `int` | Bare integer kind; width from the range | Platform word at the ABI; exact on fabric |
 
 ---
 
@@ -67,7 +67,7 @@ type unit = ()
 
 **Usage**:
 ```fsharp
-let doSideEffect () : unit = Console.WriteLine "Hello"
+let doSideEffect () : unit = printfn "Hello"
 let ignoredResult = ignore 42  // : unit
  
 ```
@@ -192,7 +192,7 @@ for c in String.chars s do
     printfn "U+%04X" (int c)  // U+0048, U+0065, ..., U+4E16, U+754C, U+0021
 
 // Indexing by codepoint (not byte offset)
-let c = String.charAt 7 s  // voption.Some '世' (U+4E16)
+let c = String.charAt 7 s  // Some '世' (U+4E16)
 
 // Byte length vs character length
 String.byteLength s   // 15 bytes (UTF-8 encoded)
@@ -550,28 +550,27 @@ byte-range and UTF-8-validity evidence. It constructs an immutable snapshot;
 of those UTF-8 bytes. Neither direction exposes a mutable alias of string
 storage. See the [conversion contract](native-type-mappings.md#integer-byte-unit-conversions).
 
-`String.tryFromBytes : array<int> -> voption<string>` is the checked conversion
+`String.tryFromBytes : array<int> -> option<string>` is the checked conversion
 for byte sequences whose text validity is not established statically. Its byte
 range and snapshot authority must still be established. The trusted runtime
-validator checks the private snapshot: malformed UTF-8 yields `ValueNone`, while
-valid UTF-8 yields `ValueSome` of that immutable snapshot. `voption` uses Clef's
-native typing and representation; no F# SRTP or runtime option machinery is
-involved. Text validity supplies no memory-access or bounds authority. See the
+validator checks the private snapshot: malformed UTF-8 yields `None`, while
+valid UTF-8 yields `Some` of that immutable snapshot. `option<'T>` uses Clef's
+native typing and stack-allocated representation. Text validity supplies no memory-access or bounds authority. See the
 same conversion contract for snapshot lifetime and refusal rules.
 
 > **JSIR pathway** (JavaScript Substrate profile): `string` is realized as a host string, whose internal encoding is UTF-16 code units. The observable semantics of this section bind unchanged: `String.byteLength` SHALL return the UTF-8 byte count, `String.chars` SHALL yield Unicode scalar values, and indexing SHALL be by codepoint. The `memref<?xi8>` layout and its cost figures are properties of layout-realizing pathways and do not bind on this pathway ([Backend Lowering Architecture §4.5](backend-lowering-architecture.md)).
 
 > **See**: Appendix E for encoding comparison with OCaml (Latin-1) and .NET (UTF-16).
 
-**API Changes (Null-Freedom Cascades)**:
+**Null-Free String Operations**:
 
-| BCL Pattern | Clef Pattern | Rationale |
-|-------------|------------------|-----------|
-| `s.IndexOf(c)` → `-1` | `String.indexOf c s` → `voption<int>` | No magic return values |
-| `s.Substring(i, len)` throws | `String.slice i len s` → `voption<string>` | No exceptions |
-| `s.[i]` throws | `String.tryItem i s` → `voption<char>` | Bounds-safe |
-| `s.Split(...)` → `string[]` | `String.split ... s` → `array<string>` | Native array |
-| `String.IsNullOrEmpty(s)` | `String.isEmpty s` | No null possible |
+| Operation | Clef Signature | Rationale |
+|-----------|----------------|-----------|
+| Character search | `String.indexOf c s` → `option<int>` | No magic `-1` return values |
+| Checked slice | `String.slice i len s` → `option<string>` | No exceptions |
+| Indexed access | `String.tryItem i s` → `option<char>` | Bounds-safe |
+| Split | `String.split ... s` → `array<string>` | Native array |
+| Emptiness test | `String.isEmpty s` | No null possible |
 
 ### 4.2 Array
 
@@ -607,17 +606,17 @@ let arr = Array.create 10 0  // 10 elements, all 0
  
 ```
 
-**API Changes (Null-Freedom Cascades)**:
+**Null-Free Array Operations**:
 
-| BCL Pattern | Clef Pattern |
-|-------------|------------------|
-| `arr.[i]` throws | `Array.tryItem i arr` → `voption<'T>` |
-| `Array.find pred arr` throws | `Array.tryFind pred arr` → `voption<'T>` |
-| `Array.head arr` throws | `Array.tryHead arr` → `voption<'T>` |
+| Operation | Clef Signature |
+|-----------|----------------|
+| Indexed access | `Array.tryItem i arr` → `option<'T>` |
+| Predicate search | `Array.tryFind pred arr` → `option<'T>` |
+| First element | `Array.tryHead arr` → `option<'T>` |
 
 **Array Module Intrinsics (CCS Layer 1)**:
 
-These operations are fundamental to the array type and are emitted directly by CCS. They cannot be expressed in pure F# because they require memory allocation and element size knowledge.
+These operations are fundamental to the array type and are emitted directly by CCS. They require memory allocation and element size knowledge.
 
 | Function | Signature | Description |
 |----------|-----------|-------------|
@@ -628,7 +627,7 @@ These operations are fundamental to the array type and are emitted directly by C
 | `Array.length` | `array<'T> -> int` | Return the length of the array (the memref dimension) |
 | `Array.get` | `array<'T> -> int -> 'T` | Get element at index (bounds-checked) |
 | `Array.set` | `array<'T> -> int -> 'T -> unit` | Set element at index (bounds-checked) |
-| `Array.tryItem` | `int -> array<'T> -> voption<'T>` | Safe indexed access returning voption |
+| `Array.tryItem` | `int -> array<'T> -> option<'T>` | Safe indexed access returning `option<'T>` |
 | `Array.isEmpty` | `array<'T> -> bool` | Return true if the dimension is zero |
 
 **Allocation Semantics**: Arrays are allocated in the current memory region (stack arena or actor arena). The allocation strategy is determined by the memory region context, not by the Array function.
@@ -658,15 +657,11 @@ Span<'T> = memref<?xT> view with a dynamic offset
 
 **Zero-Copy Views**: Spans provide borrowed views into arrays, strings, and memory regions without allocation. The stack-only constraint prevents lifetime escape (similar to Rust's slice borrowing). Maps directly to MLIR `memref` with dynamic offset.
 
-> **Note**: Leverage `FSharp.Core` Span types - already stack-allocated and native-friendly.
-
 ---
 
 ## Part 5: Parameterized Types
 
-> **Principle**: Parameterized types follow familiar F# syntax. CCS resolves native semantics at compile-time.
->
-> **CCS Resolution**: See the CCS specification for option type resolution and null-free guarantees.
+> **CCS Resolution**: CCS resolves parameterized types to native inline representations at compile time with null-free guarantees.
 
 ### 5.1 Option
 
@@ -677,7 +672,7 @@ let nothing : string option = None
 
 **Memory Layout** (stack-allocated tagged union):
 ```
-option<'T>  (voption semantics)
+option<'T>  (stack-allocated inline tagged union)
 ┌──────────┬────────────────────┐
 │ Tag (i8) │ Payload: 'T        │
 └──────────┴────────────────────┘
@@ -699,26 +694,22 @@ option<'T>  (voption semantics)
 
 **CCS Resolution**:
 ```fsharp
-// User writes familiar F# syntax:
 let x : int option = Some 42
 let y : int option = None
 
-// CCS compiles with voption<int> semantics:
+// CCS compiles option<'T> directly as a stack-allocated tagged union:
 // - Stack allocated
-// - Tag-based discrimination
+// - Tag-based discrimination (None = 0, Some = 1)
 // - No null anywhere
- 
 ```
 
-**API (Null-Freedom Cascades)**:
+**Core Operations**:
 
-| BCL Pattern | Clef Pattern |
-|-------------|------------------|
-| `opt.Value` throws | `Option.get opt` (or pattern match) |
-| `opt.IsSome` | `Option.isSome opt` |
-| `Option.defaultValue v opt` | Same (works identically) |
+- Pattern matching (`match opt with Some x -> ... | None -> ...`)
+- `Option.isSome`, `Option.isNone`
+- `Option.defaultValue`, `Option.map`, `Option.bind`
 
-> **Note**: CCS provides native `option` semantics directly - `option<'T>` maps to stack-allocated `voption` at compile time.
+> **Note**: CCS provides native stack-allocated `option<'T>` directly at compile time.
 
 ### 5.2 Result
 
@@ -1041,9 +1032,9 @@ c.Value <- c.Value + 1
 
 ## Part 8: Memory Region Types (UMX Integration)
 
-> **Core Fidelity Principle**: Memory region types are **intrinsic to Clef** - as fundamental as `voption`. They carry semantic meaning through the entire compilation pipeline, guiding every memory layout decision. **Fidelity makes ALL memory layout decisions - MLIR/LLVM never determine layout.**
+> **Core Fidelity Principle**: Memory region types are **intrinsic to Clef** — as fundamental as `option<'T>`. They carry semantic meaning through the entire compilation pipeline, guiding every memory layout decision. **Fidelity makes ALL memory layout decisions — MLIR/LLVM never determine layout.**
 >
-> **Erasure at Last Lowering**: These types ARE erased - but at the **last possible lowering stage**, after Fidelity has made all memory layout decisions. By the time code reaches LLVM, "the type information that guided every transformation has done its job and compiled away to nothing." This is the entire point of "Fidelity" - preserving type fidelity through compilation so the F# compiler controls memory layout.
+> **Erasure at Last Lowering**: These types ARE erased — at the **last possible lowering stage**, after Fidelity has made all memory layout decisions. By the time code reaches a target backend, the type information that guided every transformation has done its job and compiled away to nothing. This is the core principle of Fidelity: preserving full type fidelity through compilation so the Clef compiler controls memory layout.
 >
 > **CCS Enforcement**: See the CCS specification for region constraint enforcement and diagnostic codes.
 
@@ -1318,10 +1309,10 @@ This tagging allows integers to remain "unboxed" (stored directly without heap a
 
 | OCaml Choice | Clef Choice | Rationale |
 |--------------|-----------------|-----------|
-| 63-bit tagged int | Full word `nativeint` | No GC tag needed (compile-time safety) |
+| 63-bit tagged int | Range-inferred `int` | No GC tag needed (compile-time safety and width inference) |
 | Latin-1 char | UTF-32 codepoint | Modern Unicode support |
-| Byte-sequence string | UTF-8 `memref<?xi8>` view | Text correctness + Rust interop |
-| Boxed option (sometimes) | Always stack `voption` | Null-freedom guarantee |
+| Byte-sequence string | UTF-8 `memref<?xi8>` view | Text correctness + native interop |
+| Boxed option (sometimes) | Stack-allocated `option<'T>` | Null-freedom guarantee |
 | Runtime type tagging | Compile-time only | No runtime overhead |
 
 ---
@@ -1331,33 +1322,23 @@ This tagging allows integers to remain "unboxed" (stored directly without heap a
 | Aspect | OCaml | F# (.NET) | Clef | Rust |
 |--------|-------|-----------|----------|------|
 | String encoding | Byte sequence | UTF-16 | **UTF-8** | UTF-8 |
-| Option | `'a option` (heap) | `'a option` (heap) | **`voption` (stack)** | `Option<T>` (stack) |
-| Default int | 63-bit tagged | 32-bit | **Platform word** | Platform word |
+| Option | `'a option` (heap) | `'a option` (heap) | **`option<'T>` (stack)** | `Option<T>` (stack) |
+| Default int | 63-bit tagged | 32-bit | **Range-inferred `int`** | Platform word / fixed width |
 | Null | No null | Nullable refs | **No null** | No null |
 | Memory safety | Runtime GC | Runtime GC | **Compile-time** | Compile-time |
 | Type representation | Runtime tagged | Runtime boxed | **Compile-time** | Compile-time |
 
 ---
 
-## Appendix D: Migration from Shadow Types
+## Appendix D: CCS Native Type Resolution
 
-> **Note**: CCS provides native type resolution directly. No shadow types or library workarounds are needed.
+CCS (Clef Compiler Service) resolves source types directly to native representations with no external runtime library or shadow types:
 
-### FSharp.Core Types Leveraged
-
-| Type | Location | Notes |
-|------|----------|-------|
-| `voption<'T>` | FSharp.Core | THE underlying option implementation |
-| `nativeint` | FSharp.Core | Platform-sized integer |
-| `Span<'T>` | FSharp.Core | Contiguous memory view |
-
-### CCS Type Resolution
-
-CCS (Clef Compiler Service) resolves types to native representations at the source:
-- `string` → UTF-8 `memref<?xi8>`
-- `option<'T>` → `voption` (stack-allocated)
-- `array<'T>` → `memref<?xT>` with native element layout
-- `int` → platform word
+- `string` → UTF-8 `memref<?xi8>` view
+- `option<'T>` → stack-allocated inline tagged union (`None = 0`, `Some = 1`)
+- `array<'T>` → `memref<?xT>` view with native element layout
+- `Span<'T>` → borrowed `memref<?xT>` subview with dynamic offset
+- `int` → bare integer kind whose physical width is resolved from range inference and platform word boundary
 
 ---
 

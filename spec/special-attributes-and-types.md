@@ -7,37 +7,32 @@ status: normative
 
 This chapter describes attributes and types that have special significance to the Clef compiler.
 
-> **Clef Note**: Clef does not use CLI assemblies or the .NET runtime. Attributes related to assembly metadata, P/Invoke interop, serialization, and runtime reflection are not applicable. This chapter covers only those attributes meaningful for native compilation.
-
 ## Custom Attributes Recognized by Clef
 
 The following custom attributes have special meanings recognized by the Clef compiler.
 
 ### Clef Language Attributes
 
-These attributes control F# language semantics and are fully supported:
+These attributes control Clef language semantics:
 
 | Attribute | Description |
 | --- | --- |
 | `[<Obsolete(...)>]` | Indicates that the construct is obsolete and gives a warning or error depending on the settings in the attribute. |
-| `[<Conditional(...)>]` | Emits code to call the method only if the corresponding conditional compilation symbol is defined. Conditional compilation uses the `FIDELITY` symbol for native compilation. |
-| `[<CompiledName(...)>]` | Changes the compiled name of an F# language construct. |
+| `[<Conditional(...)>]` | Emits code to call the function only if the corresponding conditional compilation symbol is defined. Conditional compilation uses the `FIDELITY` symbol for native compilation. |
+| `[<CompiledName(...)>]` | Changes the compiled symbol name of a Clef construct. |
 | `[<CompilationRepresentation(...)>]` | Adjusts the compiled representation of a type. |
-| `[<CustomComparison>]` | When applied to an F# structural type, indicates that the type has a user-specified comparison implementation. |
-| `[<CustomEquality>]` | When applied to an F# structural type, indicates that the type has a user-defined equality implementation. |
-| `[<DefaultAugmentation(...)>]` | When applied to an F# discriminated union type with value false, turns off the generation of standard helper member tester, constructor and accessor members. |
-| `[<GeneralizableValue>]` | When applied to an F# value, indicates that uses of the attribute can result in generic code through the process of type inference. The value must typically be a type function whose implementation has no observable side effects. |
+| `[<CustomComparison>]` | When applied to a Clef structural type, indicates that the type supplies a user-specified comparison witness. |
+| `[<CustomEquality>]` | When applied to a Clef structural type, indicates that the type supplies a user-defined equality witness. |
+| `[<DefaultAugmentation(...)>]` | When applied to a discriminated union type with value `false`, suppresses generation of standard helper tester, constructor, and accessor members. |
+| `[<GeneralizableValue>]` | When applied to a value, indicates that uses of the attribute can result in generic code through type inference. The value must have no observable side effects. |
 | `[<Literal>]` | When applied to a value, compiles the value as a compile-time literal constant. |
-| `[<CompilerMessage(...)>]` | When applied to an F# construct, indicates that the F# compiler should report a message when the construct is used. |
-| `[<Struct>]` | Indicates that a type is a struct type with value semantics. In Clef, struct types have deterministic stack or arena allocation. |
-| `[<Class>]` | Indicates that a type is a class type. |
-| `[<Interface>]` | Indicates that a type is an interface type. |
+| `[<CompilerMessage(...)>]` | When applied to a construct, instructs CCS to emit a diagnostic message when the construct is used. |
+| `[<Struct>]` | Indicates that a type is a struct type with inline value semantics and deterministic stack or arena layout. |
 | `[<Measure>]` | Indicates that a type or generic parameter is a unit of measure definition or annotation. Units of measure are erased at compile time. |
-| `[<ReferenceEquality>]` | When applied to an F# record or union type, indicates that the type should use reference equality for its default equality implementation. |
-| `[<RequireQualifiedAccess>]` | When applied to a module, an attempt to open the module name is an error. When applied to a union or record type, indicates that the field labels or union cases must be referenced by using a qualified path that includes the type name. |
-| `[<RequiresExplicitTypeArguments>]` | When applied to an F# function or method, indicates that the function or method must be invoked with explicit type arguments. |
-| `[<StructuralComparison>]` | When added to a record, union, exception, or structure type, confirms the automatic generation of structural comparison. |
-| `[<StructuralEquality>]` | When added to a record, union, or struct type, confirms the automatic generation of structural equality. |
+| `[<RequireQualifiedAccess>]` | When applied to a module, opening the module name is an error. When applied to a union or record type, field labels or union cases must be qualified with the type name. |
+| `[<RequiresExplicitTypeArguments>]` | When applied to a function or member, requires explicit type arguments at call sites. |
+| `[<StructuralComparison>]` | When added to a record, union, or struct type, confirms automatic generation of structural comparison. |
+| `[<StructuralEquality>]` | When added to a record, union, or struct type, confirms automatic generation of structural equality. |
 | `[<NoComparison>]` | When applied to a type, suppresses automatic generation of comparison operations. |
 | `[<NoEquality>]` | When applied to a type, suppresses automatic generation of equality operations. |
 
@@ -150,16 +145,16 @@ These attributes control memory placement in Clef:
 Example of peripheral descriptor usage:
 
 ```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000UL)>]
+[<PeripheralDescriptor("GPIO", 0x48000000)>]
 type GPIO_TypeDef = {
-    [<Register("MODER", 0x00u, "rw")>]
-    MODER: Ptr<uint32, peripheral, readWrite>
+    [<Register("MODER", 0x00, "rw")>]
+    MODER: Ptr<int, peripheral, readWrite>
 
-    [<Register("IDR", 0x10u, "r")>]
-    IDR: Ptr<uint32, peripheral, readOnly>
+    [<Register("IDR", 0x10, "r")>]
+    IDR: Ptr<int, peripheral, readOnly>
 
-    [<Register("ODR", 0x14u, "rw")>]
-    ODR: Ptr<uint32, peripheral, readWrite>
+    [<Register("ODR", 0x14, "rw")>]
+    ODR: Ptr<int, peripheral, readWrite>
 }
 ```
 
@@ -170,50 +165,9 @@ The Clef compiler emits the following information as part of compilation:
 | Information | Description |
 | --- | --- |
 | Debug symbols | Source location information for debugging, emitted in platform-native debug format (DWARF on Linux/macOS, PDB on Windows). |
-| Compilation mapping | Metadata indicating how compiled constructs correspond to F# source constructs. |
+| Compilation mapping | Metadata indicating how compiled constructs correspond to Clef source constructs. |
 
 > **Clef Note**: Debug information is provided through native debug formats (DWARF on Linux/macOS, PDB on Windows).
-
-## Attributes Not Applicable to Clef
-
-The following attribute categories from managed F# are **not applicable** to Clef compilation:
-
-### Assembly Attributes
-
-Assembly metadata attributes (`AssemblyVersion`, `AssemblyTitle`, `AssemblyCompany`, etc.) are not applicable as Clef produces native binaries, not CLI assemblies.
-
-### P/Invoke and Interop Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<DllImport(...)>]` | P/Invoke is a CLI mechanism. Use CCS intrinsics (`Sys.*`) or quotation-based binding libraries instead. See [Platform Bindings](platform-bindings.md). |
-| `[<MarshalAs(...)>]` | CLI marshalling is not applicable. Clef types have deterministic native representations. |
-| `[<In>]`, `[<Out>]` | CLI parameter direction attributes. Not needed for native calling conventions. |
-| `[<UnmanagedFunctionPointer>]` | CLI interop mechanism. Native function pointers are used directly. |
-
-### Serialization Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<Serializable>]` | CLI serialization. For binary serialization, see BAREWire. |
-| `[<NonSerialized>]` | CLI serialization marker. |
-| `[<AutoSerializable(false)>]` | CLI serialization control. |
-
-### Reflection and Type Provider Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<ReflectedDefinition>]` | Runtime quotation access. Clef has no runtime reflection. |
-| `[<TypeProviderXmlDocAttribute>]` | Type providers require CLI runtime. |
-| `[<TypeProviderDefinitionLocationAttribute>]` | Type providers require CLI runtime. |
-| `[<TypeForwardedTo(...)>]` | CLI type forwarding mechanism. |
-
-### Threading Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<ThreadStatic>]` | CLI thread-local storage. Use platform-specific TLS mechanisms. |
-| `[<ContextStatic>]` | CLI context-local storage. |
 
 ## Error Conditions in Clef
 

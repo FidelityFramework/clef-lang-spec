@@ -9,14 +9,14 @@ This chapter specifies error handling semantics in Clef, including the relations
 
 ## Overview
 
-Clef takes a fundamentally different approach to error handling than managed F#:
+Clef encodes fallibility explicitly in the type system:
 
-| Aspect | Managed F# | Clef |
-|--------|------------|-----------|
-| Optional values | `option<'T>` with null representation for `None` | `voption<'T>` (ValueOption) with no null |
-| Failure handling | Exceptions (`raise`, `try/with`) | `Result<'T, 'E>` with explicit propagation |
-| Null values | Permitted for reference types | Not permitted; null-free by construction |
-| Runtime type errors | `InvalidCastException`, `NullReferenceException` | Cannot occur; prevented by type system |
+| Aspect | Clef |
+|--------|------|
+| Optional values | `option<'T>` (`Some`/`None`), stack-allocated tagged union with no null |
+| Failure handling | `Result<'T, 'E>` (`Ok`/`Error`) with explicit propagation |
+| Null values | Not permitted; null-free by construction (`CCS8010`) |
+| Runtime type errors | Cannot occur; prevented by static typing |
 
 > **Design Principle**: Errors are values, not control flow. The type system encodes fallibility explicitly, making error handling visible and verifiable at compile time.
 
@@ -203,24 +203,24 @@ type IOError =
     | DeviceError of code: int
 ```
 
-### The voption Type
+### The `option<'T>` Type
 
-For optional values where absence is not an error, `voption<'T>` (ValueOption) provides a null-free representation:
+For optional values where absence is not an error, Clef's native `option<'T>` provides a null-free, stack-allocated representation:
 
 ```fsharp
-type voption<'T> =
-    | ValueSome of 'T
-    | ValueNone
+type option<'T> =
+    | Some of 'T
+    | None
 ```
 
-The `voption<'T>` type has an explicit discriminator with no null representation.
+The `option<'T>` type has an explicit discriminator tag (`None = 0`, `Some = 1`) with no null representation.
 
 ```fsharp
 // Looking up a value that may not exist
-let tryFind key (map: Map<'K, 'V>) : voption<'V> =
+let tryFind key (map: Map<'K, 'V>) : option<'V> =
     match Map.tryFind key map with
-    | ValueSome v -> ValueSome v
-    | ValueNone -> ValueNone
+    | Some v -> Some v
+    | None -> None
 ```
 
 ### Result Propagation
@@ -246,47 +246,27 @@ match tryParseInt "42" with
     | Ok y -> Ok (x + y)
 ```
 
-### Try/With Syntax Compatibility
+### Exception Syntax Rejection
 
-Clef preserves `try`/`with`/`finally` syntax for compatibility with standard F# tooling:
-
-```fsharp
-try
-    riskyOperation()
-with
-| :? SomeException as e -> handleError e
-```
-
-Native compilation uses `Result` values and pattern matching for recoverable
-failures. Exception-style error handling is diagnosed with `CCS8300`.
+Clef does not support exceptions or stack unwinding. Native compilation uses `Result<'T, 'E>` values and exhaustive pattern matching for recoverable failures. Any use of exception-handling constructs (`try`/`with`/`finally`, `raise`, `reraise`) is diagnosed with `CCS8300`.
 
 ### Null-Freedom
 
-[Clef is null-free by construction](special-attributes-and-types.md). The following are compile-time errors:
+[Clef is null-free by construction](special-attributes-and-types.md). The `null` literal is rejected at compile time (`CCS8010`):
 
 ```fsharp
-let x : string = null           // ERROR: null literal not available
-let y = Unchecked.defaultof<_>  // ERROR for reference types in most contexts
- 
+let x : string = null  // ERROR CCS8010: 'null' is not permitted in Clef
 ```
-
-This eliminates entire classes of runtime errors:
-
-| Managed F# Runtime Error | Clef |
-|--------------------------|-----------|
-| `NullReferenceException` | Cannot occur |
-| `InvalidCastException` | Cannot occur (static typing) |
-| `ArrayTypeMismatchException` | Cannot occur (no covariant arrays) |
 
 ## Tooling Integration
 
 ### CCS Error Propagation
 
-Clef Compiler Service (CCS) must propagate errors through the tooling stack in a format compatible with existing F# tooling infrastructure.
+Clef Compiler Service (CCS) reports diagnostics through the Language Server Protocol (LSP) and CLI in a uniform format.
 
 #### Diagnostic Format
 
-CCS diagnostics follow the F# compiler diagnostic format:
+CCS diagnostics use the following format:
 
 ```
 filepath(line,col)-(line,col): severity code: message
@@ -295,24 +275,25 @@ filepath(line,col)-(line,col): severity code: message
 For example:
 
 ```
-src/Main.clef(12,5)-(12,15): error CCS8010: 'null' is not permitted in Clef; use 'ValueNone' for an absent value
+src/Main.clef(12,5)-(12,15): error CCS8010: 'null' is not permitted in Clef; use 'None' for an absent value
 ```
 
 #### Error Codes
 
-CCS uses error codes in the CCS8xxx range to distinguish native-specific diagnostics:
+CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser diagnostics and `CCS8000`–`CCS8499` for native semantic, memory, platform, effect, and code-generation diagnostics):
 
 | Range | Category |
 |-------|----------|
-| CCS8000-CCS8099 | Type system: identity, measures, seals and ranges, null-freedom (`CCS8010`, [Types and Type Constraints](types-and-type-constraints.md)), [access kinds](access-kinds.md) |
+| CCS0000-CCS0999 | Lexer, offside indentation, and parser diagnostics |
+| CCS8000-CCS8099 | Type system: identity, measures, boundary representations and ranges, null-freedom (`CCS8010`, [Types and Type Constraints](types-and-type-constraints.md)), [access kinds](access-kinds.md) |
 | CCS8100-CCS8199 | Memory management (regions, lifetimes) |
 | CCS8200-CCS8299 | Platform bindings |
-| CCS8300-CCS8399 | Effect system |
-| CCS8400-CCS8499 | Code generation |
+| CCS8300-CCS8399 | Effect system and disallowed exception constructs |
+| CCS8400-CCS8499 | Code generation, witness lowering, and FFI/BAREWire buffer obligations |
 
 #### The CCS code table
 
-Every diagnostic the compiler service reports carries a code in the CCS series. Codes are allocated inside the blocks above and never reassigned. Inherited lexer and parser diagnostics keep their F# number under the CCS prefix (`FS0058` becomes `CCS0058`); the block `CCS0000`–`CCS0999` is reserved for that family.
+Every diagnostic the compiler service reports carries a code in the `CCS` series. Codes are allocated inside the blocks above and never reassigned. Lexer and parser diagnostics use the `CCS0000`–`CCS0999` block (for example, `CCS0058` for offside indentation). No `FS`-prefixed codes are emitted by CCS.
 
 | Code | Severity | Meaning |
 |------|----------|---------|
@@ -529,10 +510,11 @@ and explicit buffer absence under
   preserve `NULL` into interior Clef rather than converting strictly at the
   foreign boundary.
 
-At a commitment or obligation check, each `BUF` diagnostic SHALL identify the
-binding declaration, positional parameter ordinals and supporting storage region
-or hypothesis whose evidence is missing or violated. Changed descriptor,
-hypothesis, storage-lifetime or extent facts SHALL invalidate dependent buffer
+At a commitment or obligation check, each `BUF` diagnostic (`CCS8424`–`CCS8427`) SHALL identify the
+binding declaration, positional parameter ordinals, and supporting storage region
+or hypothesis whose evidence is missing or violated. BAREWire shared-buffer
+solver obligations report through these same `CCS8424`–`CCS8427` codes. Changed descriptor,
+hypothesis, storage-lifetime, or extent facts SHALL invalidate dependent buffer
 crossings and derived view discharges under §5.6.
 
 #### Native callable components in Alex
@@ -564,50 +546,30 @@ CCS implements the Language Server Protocol for editor integration. Key consider
 
 ### Lattice Integration Model
 
-The multi-target editor model is well established in the F# ecosystem: Ionide routes a single editing experience across several F# compilation backends.
-
-| Target | Integration Point |
-|--------|-------------------|
-| .NET | FSharp.Compiler.Service |
-| Fable | Fable.Compiler (JavaScript output) |
-| WebSharper | WebSharper.Compiler |
-
-Lattice, the Clef editor tooling, follows this model:
+Lattice, the Clef editor tooling, connects directly to CCS over LSP:
 
 ```
-Lattice ←→ LSP ←→ CCS ←→ Composer Compiler ←→ MLIR/LLVM
+Lattice ←→ LSP ←→ CCS ←→ Composer ←→ Portable MLIR ←→ Target Backend
 ```
 
 #### Extension Points
 
 CCS provides extension points for Lattice integration:
 
-1. **Project Recognition**: `.fidproj` files identify Clef projects
-2. **Target Selection**: Lattice can route to CCS when native compilation is detected
-3. **Shared Parsing**: Syntax parsing uses standard F# lexer/parser for compatibility
-4. **Semantic Divergence**: Type checking and code generation use native semantics
-
-#### Compatibility Considerations
-
-To maintain compatibility with the broader F# ecosystem:
-
-1. **Syntax Compatibility**: Clef code parses as valid F# syntax
-2. **Type Notation**: Types are expressed using standard F# type notation
-3. **Error Format**: Diagnostics follow F# compiler conventions
-4. **Incremental Adoption**: Projects can mix managed and native targets during migration
+1. **Project Recognition**: `.fidproj` files identify Clef projects and their target platform descriptors.
+2. **Direct Semantic Checking**: Type checking, width/range inference, memory region verification, and code generation run natively in CCS and Composer.
+3. **Diagnostic and Hover Reporting**: Diagnostics report `CCS` codes; hover, completion, and go-to-definition display resolved Clef types, ranges, and regions.
 
 ### Editor Experience
 
-The design-time experience for Clef should be consistent with managed F#:
-
 | Feature | Behavior |
 |---------|----------|
-| Syntax highlighting | Standard F# highlighting |
-| Error underlining | Red squiggles for errors, yellow for warnings |
-| Hover types | Shows native type representations |
-| Autocomplete | Suggests native library members |
-| Go to definition | Navigates to native library source |
-| Quick fixes | Offers native-appropriate fixes |
+| Syntax highlighting | Clef / ML-family syntax highlighting |
+| Error underlining | Red squiggles for errors, yellow for warnings (`CCS` series) |
+| Hover types | Shows Clef types, settled ranges, and memory regions |
+| Autocomplete | Suggests in-scope Clef modules, members, and platform bindings |
+| Go to definition | Navigates to Clef source and declared bindings |
+| Quick fixes | Offers Clef-native code actions (explicit conversions, measure annotations) |
 
 ## Error Handling Patterns
 
@@ -654,15 +616,15 @@ type PartialResult<'T, 'E> =
 ```fsgrammar
 result-type := Result < type , type >
 
-voption-type := voption < type >
+option-type := option < type >
 
 result-expr :=
     Ok expr
     Error expr
 
-voption-expr :=
-    ValueSome expr
-    ValueNone
+option-expr :=
+    Some expr
+    None
 
 result-bind := let! pattern = expr in expr
 
