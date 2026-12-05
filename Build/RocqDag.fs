@@ -354,6 +354,78 @@ let private parseCoqdepDependencies
 let private sortStrings (arr: string[]) : string[] =
     Array.sortWith (fun a b -> StringComparer.Ordinal.Compare (a, b)) arr
 
+/// Computes a fast fingerprint of every .v file's path + Require/Import/Export header lines
+/// so hot in-memory sessions skip spawning coqdep when only proof bodies or non-import lines changed.
+let private computeImportTopologyKey (repoRoot: string) (tc: Toolchain) (files: string[]) : string =
+    let parts = ResizeArray<string>()
+    parts.Add "topo-v1"
+
+    for f in tc.CompileFlags do
+        parts.Add f
+
+    for absFile in files do
+        let rel = (Path.GetRelativePath (repoRoot, absFile)).Replace('\\', '/')
+        parts.Add ("FILE:" + rel)
+
+        for rawLine in File.ReadLines absFile do
+            let trimmed = rawLine.Trim ()
+
+            if trimmed.Contains ("Require", StringComparison.Ordinal) then
+                parts.Add trimmed
+
+    sha256HexOfStrings parts
+
+/// Parses `From ClefSpec... Require ...` imports from an external extraction `.v` script.
+let parseScriptClefSpecDeps (scriptPath: string) : string[] =
+    let deps = ResizeArray<string>()
+    let seen = HashSet<string>(StringComparer.Ordinal)
+
+    if File.Exists scriptPath then
+        let text = File.ReadAllText scriptPath
+        let normalized = text.Replace("\r\n", "\n").Replace("\n", " ")
+        let statements = normalized.Split('.', StringSplitOptions.RemoveEmptyEntries)
+
+        for rawStmt in statements do
+            let stmt = rawStmt.Trim ()
+
+            if stmt.StartsWith ("From " + LogicalRoot, StringComparison.Ordinal) then
+                let reqIdx = stmt.IndexOf ("Require", StringComparison.Ordinal)
+
+                if reqIdx > 0 then
+                    let prefix = stmt.Substring("From ".Length, reqIdx - "From ".Length).Trim ()
+                    let subPrefix =
+                        if prefix = LogicalRoot then ""
+                        elif prefix.StartsWith (LogicalRoot + ".", StringComparison.Ordinal) then prefix.Substring(LogicalRoot.Length + 1) + "."
+                        else ""
+
+                    let afterReq = stmt.Substring(reqIdx + "Require".Length).Trim ()
+                    let body =
+                        if afterReq.StartsWith ("Import ", StringComparison.Ordinal) then afterReq.Substring("Import ".Length).Trim ()
+                        elif afterReq.StartsWith ("Export ", StringComparison.Ordinal) then afterReq.Substring("Export ".Length).Trim ()
+                        else afterReq
+
+                    for tok in body.Split([| ' '; '\t' |], StringSplitOptions.RemoveEmptyEntries) do
+                        let fullLogical = subPrefix + tok
+
+                        if seen.Add fullLogical then
+                            deps.Add fullLogical
+
+    deps.Sort StringComparer.Ordinal
+    deps.ToArray ()
+
+let private absolutizeCompileFlags (repoRoot: string) (flags: string list) : string list =
+    let rec loop acc rem =
+        match rem with
+        | flag :: dir :: logical :: rest when flag = "-Q" || flag = "-R" ->
+            let absDir =
+                if Path.IsPathRooted dir then dir
+                else Path.GetFullPath (Path.Combine (repoRoot, dir))
+            loop (logical :: absDir :: flag :: acc) rest
+        | x :: rest -> loop (x :: acc) rest
+        | [] -> List.rev acc
+
+    loop [] flags
+
 let discoverModulesAsync (repoRoot: string) (tc: Toolchain) (ct: CancellationToken) : Task<Result<Dictionary<string, TheoryModule>, string>> =
     task {
         let theoriesDir = Path.Combine (repoRoot, "theories")
@@ -492,9 +564,23 @@ type IncrementalRocqEngine(repoRoot: string, tc: Toolchain) =
     let engine = new Engine ()
     let builder = SnapshotBuilder ()
     let mutable currentModules = Dictionary<string, TheoryModule>(StringComparer.Ordinal)
+    let mutable lastTopologyKey = ""
+    let statDigestCache = ConcurrentDictionary<string, int64 * int64 * string>(StringComparer.OrdinalIgnoreCase)
     let mutable bypassDiskCache = false
     let mutable logLine: string -> unit = ignore
     let inputKeys = ConcurrentDictionary<string, SnapshotInput<string>>(StringComparer.Ordinal)
+
+    let cachedFileDigest (absPath: string) : string =
+        let fi = FileInfo absPath
+        let len = fi.Length
+        let ticks = fi.LastWriteTimeUtc.Ticks
+
+        match statDigestCache.TryGetValue absPath with
+        | true, (prevLen, prevTicks, prevDigest) when prevLen = len && prevTicks = ticks -> prevDigest
+        | _ ->
+            let digest = sha256HexOfFile absPath
+            statDigestCache[absPath] <- (len, ticks, digest)
+            digest
 
     let getSourceInput (logicalName: string) : SnapshotInput<string> =
         inputKeys.GetOrAdd (
@@ -720,32 +806,50 @@ type IncrementalRocqEngine(repoRoot: string, tc: Toolchain) =
     member _.VosRuns = engine.RunsOf vosRule
     member _.VokRuns = engine.RunsOf vokRule
     member _.VerifyRuns = engine.RunsOf verifyRule
+    member _.Toolchain = tc
 
     member _.RefreshSnapshotAsync(noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<Snapshot * string[], string>> =
         task {
             bypassDiskCache <- noCache
             logLine <- writeLine
-            let! discovered = discoverModulesAsync repoRoot tc ct
+            let theoriesDir = Path.Combine (repoRoot, "theories")
 
-            match discovered with
-            | Error err -> return Error err
-            | Ok mods ->
-                currentModules <- mods
-
-                let names =
-                    mods.Keys
-                    |> Seq.toArray
+            if not (Directory.Exists theoriesDir) then
+                return Error ($"Theories directory not found: {theoriesDir}")
+            else
+                let files =
+                    Directory.GetFiles (theoriesDir, "*.v", SearchOption.AllDirectories)
                     |> sortStrings
 
-                for name in names do
-                    let m = mods[name]
-                    let digest = sha256HexOfFile m.AbsSourcePath
-                    builder.Set (getSourceInput name, digest)
+                let topoKey = computeImportTopologyKey repoRoot tc files
+                let mutable discoveryErr: string option = None
 
-                return Ok (builder.ToSnapshot (), names)
+                if currentModules.Count = 0 || topoKey <> lastTopologyKey || noCache then
+                    let! discovered = discoverModulesAsync repoRoot tc ct
+
+                    match discovered with
+                    | Error err -> discoveryErr <- Some err
+                    | Ok mods ->
+                        currentModules <- mods
+                        lastTopologyKey <- topoKey
+
+                match discoveryErr with
+                | Some err -> return Error err
+                | None ->
+                    let names =
+                        currentModules.Keys
+                        |> Seq.toArray
+                        |> sortStrings
+
+                    for name in names do
+                        let m = currentModules[name]
+                        let digest = if noCache then sha256HexOfFile m.AbsSourcePath else cachedFileDigest m.AbsSourcePath
+                        builder.Set (getSourceInput name, digest)
+
+                    return Ok (builder.ToSnapshot (), names)
         }
 
-    member this.CheckIncrementalAsync(targetModOpt: string option, noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<StepResult[], string>> =
+    member this.CheckModulesAsync(modules: string[], noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<StepResult[], string>> =
         task {
             let! snapRes = this.RefreshSnapshotAsync (noCache, writeLine, ct)
 
@@ -753,11 +857,14 @@ type IncrementalRocqEngine(repoRoot: string, tc: Toolchain) =
             | Error err -> return Error err
             | Ok (snap, allNames) ->
                 let targets =
-                    match targetModOpt with
-                    | Some name when not (String.IsNullOrWhiteSpace name) ->
-                        let trimmed = if name.StartsWith (LogicalRoot + ".", StringComparison.Ordinal) then name.Substring (LogicalRoot.Length + 1) else name
-                        [| trimmed |]
-                    | _ -> allNames
+                    if modules.Length = 0 then
+                        allNames
+                    else
+                        modules
+                        |> Array.map (fun name ->
+                            let n = name.Trim ()
+                            if n.StartsWith (LogicalRoot + ".", StringComparison.Ordinal) then n.Substring (LogicalRoot.Length + 1) else n)
+                        |> Array.filter (fun n -> not (String.IsNullOrWhiteSpace n))
 
                 if targets.Length = 0 then
                     writeLine "[proofs check] No .v theory modules found under theories/."
@@ -771,7 +878,7 @@ type IncrementalRocqEngine(repoRoot: string, tc: Toolchain) =
                         return Error ex.Message
         }
 
-    member this.VerifyIncrementalAsync(targetModOpt: string option, noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<StepResult[], string>> =
+    member this.VerifyModulesAsync(modules: string[], noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<StepResult[], string>> =
         task {
             let! snapRes = this.RefreshSnapshotAsync (noCache, writeLine, ct)
 
@@ -779,11 +886,14 @@ type IncrementalRocqEngine(repoRoot: string, tc: Toolchain) =
             | Error err -> return Error err
             | Ok (snap, allNames) ->
                 let targets =
-                    match targetModOpt with
-                    | Some name when not (String.IsNullOrWhiteSpace name) ->
-                        let trimmed = if name.StartsWith (LogicalRoot + ".", StringComparison.Ordinal) then name.Substring (LogicalRoot.Length + 1) else name
-                        [| trimmed |]
-                    | _ -> allNames
+                    if modules.Length = 0 then
+                        allNames
+                    else
+                        modules
+                        |> Array.map (fun name ->
+                            let n = name.Trim ()
+                            if n.StartsWith (LogicalRoot + ".", StringComparison.Ordinal) then n.Substring (LogicalRoot.Length + 1) else n)
+                        |> Array.filter (fun n -> not (String.IsNullOrWhiteSpace n))
 
                 if targets.Length = 0 then
                     writeLine "[proofs verify] No .v theory modules found under theories/."
@@ -797,45 +907,301 @@ type IncrementalRocqEngine(repoRoot: string, tc: Toolchain) =
                         return Error ex.Message
         }
 
+    member this.CheckIncrementalAsync(targetModOpt: string option, noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<StepResult[], string>> =
+        let mods =
+            match targetModOpt with
+            | Some name when not (String.IsNullOrWhiteSpace name) -> [| name |]
+            | _ -> Array.empty
+
+        this.CheckModulesAsync (mods, noCache, writeLine, ct)
+
+    member this.VerifyIncrementalAsync(targetModOpt: string option, noCache: bool, writeLine: string -> unit, ct: CancellationToken) : Task<Result<StepResult[], string>> =
+        let mods =
+            match targetModOpt with
+            | Some name when not (String.IsNullOrWhiteSpace name) -> [| name |]
+            | _ -> Array.empty
+
+        this.VerifyModulesAsync (mods, noCache, writeLine, ct)
+
+    /// Verifies upstream ClefSpec modules via Ranvier.Dag and runs a Rocq extraction script
+    /// with content-addressed receipt caching (zero direct rocq invocations outside Build).
+    member this.ExtractScriptAsync
+        (scriptPath: string, workDirOpt: string option, explicitModules: string[], expectedOutputs: string[], noCache: bool, writeLine: string -> unit, ct: CancellationToken)
+        : Task<Result<string * bool, string>> =
+        task {
+            let absScript =
+                if Path.IsPathRooted scriptPath then Path.GetFullPath scriptPath
+                else Path.GetFullPath (Path.Combine (repoRoot, scriptPath))
+
+            if not (File.Exists absScript) then
+                return Error ($"Extraction script not found: {absScript}")
+            else
+                let parsedDeps = parseScriptClefSpecDeps absScript
+
+                let allDeps =
+                    Array.append explicitModules parsedDeps
+                    |> Array.map (fun s ->
+                        let t = s.Trim ()
+                        if t.StartsWith (LogicalRoot + ".", StringComparison.Ordinal) then t.Substring (LogicalRoot.Length + 1) else t)
+                    |> Array.filter (fun s -> not (String.IsNullOrWhiteSpace s))
+                    |> Array.distinct
+                    |> sortStrings
+
+                let! verifyRes =
+                    if allDeps.Length = 0 then
+                        Task.FromResult (Ok Array.empty)
+                    else
+                        this.VerifyModulesAsync (allDeps, noCache, writeLine, ct)
+
+                match verifyRes with
+                | Error err -> return Error err
+                | Ok depResults ->
+                    let workDir =
+                        match workDirOpt with
+                        | Some wd when not (String.IsNullOrWhiteSpace wd) ->
+                            if Path.IsPathRooted wd then Path.GetFullPath wd
+                            else Path.GetFullPath (Path.Combine (repoRoot, wd))
+                        | _ -> Path.GetDirectoryName absScript
+
+                    Directory.CreateDirectory workDir |> ignore
+                    let scriptDigest = sha256HexOfFile absScript
+                    let absFlags = absolutizeCompileFlags repoRoot tc.CompileFlags
+
+                    let depParts =
+                        depResults
+                        |> Array.sortBy (fun r -> r.ModuleName)
+                        |> Array.map (fun r -> r.ModuleName + "=" + r.ArtifactDigest)
+
+                    let cacheKey =
+                        sha256HexOfStrings (
+                            seq {
+                                yield "extract-v1"
+                                yield tc.CoqcDigest
+                                yield! absFlags
+                                yield absScript.ToLowerInvariant ()
+                                yield workDir.ToLowerInvariant ()
+                                yield scriptDigest
+                                yield! depParts
+                                yield! expectedOutputs
+                            }
+                        )
+
+                    let receiptId = "ext_" + (sha256HexOfStrings [| absScript.ToLowerInvariant (); workDir.ToLowerInvariant () |]).Substring(0, 16)
+                    let rPath = receiptPath repoRoot "extract" receiptId
+
+                    let outputsMatch (expectedDigest: string) : bool =
+                        if expectedOutputs.Length = 0 then
+                            true
+                        else
+                            let outDigests = ResizeArray<string>()
+                            let mutable allExist = true
+
+                            for relOut in expectedOutputs do
+                                let absOut =
+                                    if Path.IsPathRooted relOut then relOut
+                                    else Path.Combine (workDir, relOut)
+
+                                if File.Exists absOut then
+                                    outDigests.Add (relOut + "=" + sha256HexOfFile absOut)
+                                else
+                                    allExist <- false
+
+                            allExist && sha256HexOfStrings outDigests = expectedDigest
+
+                    let hit =
+                        if noCache then
+                            None
+                        else
+                            match tryReadReceipt rPath with
+                            | Some (k, outDigest, _) when k = cacheKey && outputsMatch outDigest -> Some outDigest
+                            | _ -> None
+
+                    match hit with
+                    | Some digest ->
+                        writeLine ($"  [extract CACHED] {Path.GetFileName absScript} (sha256={digest.Substring(0, 12)})")
+                        return Ok (digest, true)
+                    | None ->
+                        let args = absFlags @ [ absScript ]
+                        let! exec = runProcessAsync tc.CoqcPath args workDir tc ct
+
+                        if exec.ExitCode <> 0 then
+                            return Error ($"coqc extraction failed for {absScript}:\n{exec.StdErr}\n{exec.StdOut}")
+                        else
+                            // Clean transient .vo/.glob/.aux created next to external extract scripts
+                            let stem = Path.GetFileNameWithoutExtension absScript
+                            let scriptDir = Path.GetDirectoryName absScript
+
+                            for ext in [| ".vo"; ".vos"; ".vok"; ".glob"; ".aux" |] do
+                                let p = Path.Combine (scriptDir, stem + ext)
+                                if File.Exists p then
+                                    try File.Delete p with _ -> ()
+
+                            let auxDot = Path.Combine (scriptDir, "." + stem + ".aux")
+                            if File.Exists auxDot then
+                                try File.Delete auxDot with _ -> ()
+
+                            let outDigests = ResizeArray<string>()
+                            let mutable missingOutput: string option = None
+
+                            for relOut in expectedOutputs do
+                                let absOut =
+                                    if Path.IsPathRooted relOut then relOut
+                                    else Path.Combine (workDir, relOut)
+
+                                if File.Exists absOut then
+                                    outDigests.Add (relOut + "=" + sha256HexOfFile absOut)
+                                else
+                                    missingOutput <- Some absOut
+
+                            match missingOutput with
+                            | Some missing ->
+                                return Error ($"Extraction succeeded but expected output was not produced: {missing}")
+                            | None ->
+                                let outDigest =
+                                    if outDigests.Count = 0 then cacheKey
+                                    else sha256HexOfStrings outDigests
+
+                                writeReceipt rPath cacheKey outDigest Array.empty
+                                writeLine ($"  [extract BUILT ] {Path.GetFileName absScript} -> {workDir} (sha256={outDigest.Substring(0, 12)})")
+                                return Ok (outDigest, false)
+        }
+
     interface IDisposable with
         member _.Dispose() = engine.Dispose ()
+
+/// Process-wide hot IncrementalRocqEngine pool (kept alive across TUI actions & IPC requests).
+let private engineGate = new SemaphoreSlim (1, 1)
+let private sharedEngines = Dictionary<string, IncrementalRocqEngine>(StringComparer.OrdinalIgnoreCase)
+
+let withSharedEngineAsync
+    (repoRoot: string)
+    (action: IncrementalRocqEngine -> Task<Result<'T, string>>)
+    (ct: CancellationToken)
+    : Task<Result<'T, string>> =
+    task {
+        do! engineGate.WaitAsync ct
+
+        try
+            let fullRoot = Path.GetFullPath repoRoot
+            let mutable eng = Unchecked.defaultof<IncrementalRocqEngine>
+
+            if sharedEngines.TryGetValue (fullRoot, &eng) then
+                return! action eng
+            else
+                match discoverToolchain fullRoot with
+                | Error err -> return Error err
+                | Ok tc ->
+                    let created = new IncrementalRocqEngine (fullRoot, tc)
+                    sharedEngines[fullRoot] <- created
+                    return! action created
+        finally
+            engineGate.Release () |> ignore
+    }
+
+let invalidateSharedEngines () : unit =
+    engineGate.Wait ()
+
+    try
+        for KeyValue (_, eng) in sharedEngines do
+            (eng :> IDisposable).Dispose ()
+
+        sharedEngines.Clear ()
+    finally
+        engineGate.Release () |> ignore
+
+let runCheckDirectAsync (repoRoot: string) (moduleOpt: string option) (noCache: bool) (writeLine: string -> unit) (ct: CancellationToken) : Task<Result<unit, string>> =
+    withSharedEngineAsync
+        repoRoot
+        (fun rocqEngine ->
+            task {
+                writeLine ($"[proofs check] Rocq toolchain: {rocqEngine.Toolchain.BinDir}")
+                let! res = rocqEngine.CheckIncrementalAsync (moduleOpt, noCache, writeLine, ct)
+
+                match res with
+                | Error err -> return Error err
+                | Ok results ->
+                    let cached = results |> Array.filter (fun r -> r.CacheHit) |> Array.length
+                    let built = results.Length - cached
+                    writeLine ($"[proofs check] PASS: {results.Length} module(s) checked ({built} built, {cached} cached; Ranvier.Dag vosRuns={rocqEngine.VosRuns}, vokRuns={rocqEngine.VokRuns})")
+                    return Ok ()
+            })
+        ct
+
+let runVerifyDirectAsync (repoRoot: string) (moduleOpt: string option) (noCache: bool) (writeLine: string -> unit) (ct: CancellationToken) : Task<Result<unit, string>> =
+    withSharedEngineAsync
+        repoRoot
+        (fun rocqEngine ->
+            task {
+                writeLine ($"[proofs verify] Rocq toolchain: {rocqEngine.Toolchain.BinDir}")
+                let! res = rocqEngine.VerifyIncrementalAsync (moduleOpt, noCache, writeLine, ct)
+
+                match res with
+                | Error err -> return Error err
+                | Ok results ->
+                    let cached = results |> Array.filter (fun r -> r.CacheHit) |> Array.length
+                    let verified = results.Length - cached
+                    writeLine ($"[proofs verify] PASS: {results.Length} module(s) kernel-verified with rocqchk -norec -o ({verified} freshly verified, {cached} cached receipts, 0 axioms)")
+                    return Ok ()
+            })
+        ct
+
+let runExtractDirectAsync
+    (repoRoot: string)
+    (scriptPath: string)
+    (workDirOpt: string option)
+    (moduleOpt: string option)
+    (noCache: bool)
+    (writeLine: string -> unit)
+    (ct: CancellationToken)
+    : Task<Result<unit, string>> =
+    withSharedEngineAsync
+        repoRoot
+        (fun rocqEngine ->
+            task {
+                let explicitMods =
+                    match moduleOpt with
+                    | Some m when not (String.IsNullOrWhiteSpace m) -> [| m |]
+                    | _ -> Array.empty
+
+                let! res = rocqEngine.ExtractScriptAsync (scriptPath, workDirOpt, explicitMods, Array.empty, noCache, writeLine, ct)
+
+                match res with
+                | Error err -> return Error err
+                | Ok (digest, cached) ->
+                    let mode = if cached then "cached" else "freshly extracted"
+                    writeLine ($"[proofs extract] PASS ({mode}, sha256={digest.Substring(0, 12)})")
+                    return Ok ()
+            })
+        ct
 
 let runCheck (repoRoot: string) (moduleOpt: string option) (noCache: bool) : Proc<unit> =
     proc {
         let! ctx = Proc.context
+        let! res = Proc.ofTask (fun ct -> runCheckDirectAsync repoRoot moduleOpt noCache ctx.WriteLine ct)
 
-        match discoverToolchain repoRoot with
+        match res with
         | Error err -> return! Proc.fail err
-        | Ok tc ->
-            ctx.WriteLine ($"[proofs check] Rocq toolchain: {tc.BinDir}")
-            use rocqEngine = new IncrementalRocqEngine (repoRoot, tc)
-            let! res = Proc.ofTask (fun ct -> rocqEngine.CheckIncrementalAsync (moduleOpt, noCache, ctx.WriteLine, ct))
-
-            match res with
-            | Error err -> return! Proc.fail err
-            | Ok results ->
-                let cached = results |> Array.filter (fun r -> r.CacheHit) |> Array.length
-                let built = results.Length - cached
-                ctx.WriteLine ($"[proofs check] PASS: {results.Length} module(s) checked ({built} built, {cached} cached; Ranvier.Dag vosRuns={rocqEngine.VosRuns}, vokRuns={rocqEngine.VokRuns})")
+        | Ok () -> return ()
     }
 
 let runVerify (repoRoot: string) (moduleOpt: string option) (noCache: bool) : Proc<unit> =
     proc {
         let! ctx = Proc.context
+        let! res = Proc.ofTask (fun ct -> runVerifyDirectAsync repoRoot moduleOpt noCache ctx.WriteLine ct)
 
-        match discoverToolchain repoRoot with
+        match res with
         | Error err -> return! Proc.fail err
-        | Ok tc ->
-            ctx.WriteLine ($"[proofs verify] Rocq toolchain: {tc.BinDir}")
-            use rocqEngine = new IncrementalRocqEngine (repoRoot, tc)
-            let! res = Proc.ofTask (fun ct -> rocqEngine.VerifyIncrementalAsync (moduleOpt, noCache, ctx.WriteLine, ct))
+        | Ok () -> return ()
+    }
 
-            match res with
-            | Error err -> return! Proc.fail err
-            | Ok results ->
-                let cached = results |> Array.filter (fun r -> r.CacheHit) |> Array.length
-                let verified = results.Length - cached
-                ctx.WriteLine ($"[proofs verify] PASS: {results.Length} module(s) kernel-verified with rocqchk -norec -o ({verified} freshly verified, {cached} cached receipts, 0 axioms)")
+let runExtract (repoRoot: string) (scriptPath: string) (workDirOpt: string option) (moduleOpt: string option) (noCache: bool) : Proc<unit> =
+    proc {
+        let! ctx = Proc.context
+        let! res = Proc.ofTask (fun ct -> runExtractDirectAsync repoRoot scriptPath workDirOpt moduleOpt noCache ctx.WriteLine ct)
+
+        match res with
+        | Error err -> return! Proc.fail err
+        | Ok () -> return ()
     }
 
 let runGraph (repoRoot: string) : Proc<unit> =
@@ -964,6 +1330,7 @@ let runWatch (repoRoot: string) : Proc<unit> =
 let runClean (repoRoot: string) : Proc<unit> =
     proc {
         let! ctx = Proc.context
+        invalidateSharedEngines ()
         let theoriesDir = Path.Combine (repoRoot, "theories")
         let mutable removed = 0
 

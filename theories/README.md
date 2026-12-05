@@ -13,12 +13,25 @@ This directory is the unified, machine-checked Rocq 9.1 proof suite for the enti
 | `./build.ps1 proofs check` | Fast incremental `Ranvier.Dag` check (`-vos` content-firewall early cutoff + parallel `-vok`) |
 | `./build.ps1 proofs verify` | Full `.vo` build + incremental `rocqchk -norec -o` content-addressed trust gate (zero axioms enforced) |
 | `./build.ps1 proofs verify --module <Mod>` | Incrementally verify one module and its transitive closure (e.g. `EndToEnd.WorkspaceBridge`) |
+| `./build.ps1 proofs extract --script <path>` | Run a Rocq extraction `.v` script against verified `ClefSpec.*` modules with content-addressed receipt caching |
 | `./build.ps1 proofs graph` | Inspect the `coqdep` module dependency DAG and per-module cache state |
 | `./build.ps1 proofs axioms` | Audit verified module assumptions (`Closed under the global context`) |
 | `./build.ps1 proofs watch` | Live `Ranvier.Dag` watch mode re-checking edited `.v` files incrementally |
 | `./build.ps1 proofs clean` | Remove compiled `.vo`/`.vos`/`.vok`/`.glob` outputs and `.artifacts/rocq-cache/` |
+| `./build.ps1 runners list` | List manifest-driven external extractors and differential fuzzers from `theories/runners.json` |
+| `./build.ps1 runners run [--name <name>]` | Verify declared upstream `ClefSpec.*` modules, run cached extraction if configured, and execute external fuzzer/oracle |
+| `./build.ps1 runners watch [--name <name>]` | Watch `theories/**/*.v` and external `watchPaths` (e.g., parser/PHG sources) on the hot `Ranvier.Dag` engine |
 | `./build.ps1 ci` | Full gate (`spec-check` + `proofs verify`) |
-| `./build.ps1 tui` | Interactive `Ranvier.Build.Tui` console UI |
+| `./build.ps1 tui` | Interactive `Ranvier.Build.Tui` console UI (configured with `TuiBridgePolicy.AllExternal` + shared hot `Ranvier.Dag` engine so external CLI/fuzzer calls reuse the warm in-memory engine automatically) |
+
+## Adaptive Extractors & Differential Fuzzers (`theories/runners.json`)
+
+Add or edit external parser/PHG fuzzers and Rocq extraction scripts declaratively in `theories/runners.json` (or point `CLEF_SPEC_RUNNERS` / `--manifest` at another file) without touching or rebuilding `Build/`:
+
+- **`modules`**: upstream `ClefSpec.*` modules demanded via `Ranvier.Dag` before running.
+- **`extract`**: optional `.v` extraction script + expected output files, cached by content-addressed SHA-256 receipts under `.artifacts/rocq-cache/extract/`.
+- **`command` / `args` / `workingDir`**: external fuzzer or oracle command (receives `CLEF_SPEC_ROOT` and `CLEF_SPEC_PROOFS_DIGEST`).
+- **`watchPaths`**: external source folders monitored alongside `theories/**/*.v` in `runners watch`.
 
 ## Layered Module Architecture (`89` modules, `631` theorems/lemmas, `0` axioms)
 

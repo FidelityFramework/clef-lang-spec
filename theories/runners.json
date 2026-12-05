@@ -1,0 +1,74 @@
+{
+  "runners": [
+    {
+      "name": "access-lattice-extract",
+      "description": "Extract verified 2-bit QF_BV AccessLattice decision procedures to OCaml with content-addressed Ranvier.Dag caching",
+      "enabled": true,
+      "modules": [
+        "Semantics.AccessLattice",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "extract": {
+        "script": "extract/access_lattice_extract.v",
+        "workingDir": ".artifacts/extracted",
+        "outputs": [
+          "access_lattice.ml",
+          "access_lattice.mli"
+        ]
+      }
+    },
+    {
+      "name": "clef-arena-diff-fuzzer",
+      "description": "Verify Arena/PHG/Boundary proofs on the hot Ranvier.Dag engine, then run ClefArena + Fidelity.PHG differential invariant fuzzer",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants",
+        "Boundary.FarscapeBoundary",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "benchmarks/clef_arena/ClefArenaBench.fsproj",
+        "--",
+        "--fuzz",
+        "200"
+      ],
+      "workingDir": "C:/wk/RelationalParsing",
+      "watchPaths": [
+        "C:/wk/RelationalParsing/src/ClefArena",
+        "C:/wk/RelationalParsing/src/Fidelity.PHG"
+      ]
+    },
+    {
+      "name": "clef-arena-syntax-suite",
+      "description": "Verify ClefArenaPlan proofs and execute the full Clef syntax/precedence/rejection test suite",
+      "enabled": false,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Parsing.SimdLanes"
+      ],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "-c",
+        "Release",
+        "--project",
+        "benchmarks/clef_arena/ClefArenaBench.fsproj",
+        "--",
+        "--check-syntax-suite"
+      ],
+      "workingDir": "C:/wk/RelationalParsing",
+      "watchPaths": [
+        "C:/wk/RelationalParsing/src/ClefArena"
+      ]
+    }
+  ]
+}
