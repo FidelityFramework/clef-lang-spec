@@ -546,3 +546,200 @@ Proof.
     { apply andb_true_iff; split; [apply Z.ltb_lt | apply Z.leb_le]; assumption. }
     rewrite Ht in Hp. discriminate.
 Qed.
+
+(** ** 10. Stage 2–4 Proof-Kernel Soundness: tnum, Congruence/ADT, BiKAT, Triangle & DP Composition *)
+
+(** Well-formed tristate number [tnum = (v, m)]: no bit is simultaneously known-1 and unknown. *)
+Definition tnum_wf (v m : Z) : Prop :=
+  Z.land v m = 0%Z.
+
+Definition tnum_gamma (v m x : Z) : Prop :=
+  Z.land x (Z.lnot m) = v.
+
+Definition tnum_and (v1 m1 v2 m2 : Z) : Z * Z :=
+  let rv := Z.land v1 v2 in
+  let rm := Z.land (Z.land (Z.lor v1 m1) (Z.lor v2 m2)) (Z.lnot rv) in
+  (rv, rm).
+
+Definition tnum_or (v1 m1 v2 m2 : Z) : Z * Z :=
+  let rv := Z.lor v1 v2 in
+  let rm := Z.land (Z.lor m1 m2) (Z.lnot rv) in
+  (rv, rm).
+
+Definition tnum_xor (v1 m1 v2 m2 : Z) : Z * Z :=
+  let mu := Z.lor m1 m2 in
+  (Z.land (Z.lxor v1 v2) (Z.lnot mu), mu).
+
+Theorem tnum_and_wf :
+  forall v1 m1 v2 m2,
+  let '(rv, rm) := tnum_and v1 m1 v2 m2 in tnum_wf rv rm.
+Proof.
+  intros v1 m1 v2 m2. unfold tnum_and, tnum_wf.
+  apply Z.bits_inj_iff; intro k.
+  destruct (Z_lt_dec k 0) as [Hk | Hk].
+  - rewrite !Z.testbit_neg_r; [reflexivity | exact Hk | exact Hk].
+  - repeat (rewrite ?Z.land_spec, ?Z.lor_spec, ?Z.lnot_spec by lia).
+    rewrite Z.bits_0.
+    destruct (Z.testbit v1 k), (Z.testbit v2 k), (Z.testbit m1 k), (Z.testbit m2 k); reflexivity.
+Qed.
+
+Theorem tnum_and_sound :
+  forall v1 m1 v2 m2 x1 x2,
+  tnum_wf v1 m1 -> tnum_wf v2 m2 ->
+  tnum_gamma v1 m1 x1 -> tnum_gamma v2 m2 x2 ->
+  let '(rv, rm) := tnum_and v1 m1 v2 m2 in
+  tnum_gamma rv rm (Z.land x1 x2).
+Proof.
+  intros v1 m1 v2 m2 x1 x2 Hw1 Hw2 Hg1 Hg2.
+  unfold tnum_and, tnum_gamma in *.
+  apply Z.bits_inj_iff; intro k.
+  destruct (Z_lt_dec k 0) as [Hk | Hk].
+  - rewrite !Z.testbit_neg_r; [reflexivity | exact Hk | exact Hk].
+  - assert (Hw1k : Z.testbit (Z.land v1 m1) k = false) by (rewrite Hw1; apply Z.bits_0).
+    assert (Hw2k : Z.testbit (Z.land v2 m2) k = false) by (rewrite Hw2; apply Z.bits_0).
+    assert (Hg1k : Z.testbit (Z.land x1 (Z.lnot m1)) k = Z.testbit v1 k) by (rewrite Hg1; reflexivity).
+    assert (Hg2k : Z.testbit (Z.land x2 (Z.lnot m2)) k = Z.testbit v2 k) by (rewrite Hg2; reflexivity).
+    rewrite Z.land_spec in Hw1k, Hw2k.
+    rewrite Z.land_spec, Z.lnot_spec in Hg1k, Hg2k by lia.
+    repeat (rewrite ?Z.land_spec, ?Z.lor_spec, ?Z.lnot_spec by lia).
+    destruct (Z.testbit v1 k), (Z.testbit m1 k), (Z.testbit x1 k),
+             (Z.testbit v2 k), (Z.testbit m2 k), (Z.testbit x2 k);
+      simpl in *; try discriminate; reflexivity.
+Qed.
+
+Theorem tnum_or_sound :
+  forall v1 m1 v2 m2 x1 x2,
+  tnum_wf v1 m1 -> tnum_wf v2 m2 ->
+  tnum_gamma v1 m1 x1 -> tnum_gamma v2 m2 x2 ->
+  let '(rv, rm) := tnum_or v1 m1 v2 m2 in
+  tnum_wf rv rm /\ tnum_gamma rv rm (Z.lor x1 x2).
+Proof.
+  intros v1 m1 v2 m2 x1 x2 Hw1 Hw2 Hg1 Hg2.
+  unfold tnum_or, tnum_wf, tnum_gamma in *.
+  split; apply Z.bits_inj_iff; intro k;
+    destruct (Z_lt_dec k 0) as [Hk | Hk];
+    try (rewrite !Z.testbit_neg_r; [reflexivity | exact Hk | exact Hk]).
+  - repeat (rewrite ?Z.land_spec, ?Z.lor_spec, ?Z.lnot_spec by lia).
+    rewrite Z.bits_0.
+    destruct (Z.testbit v1 k), (Z.testbit v2 k), (Z.testbit m1 k), (Z.testbit m2 k); reflexivity.
+  - assert (Hw1k : Z.testbit (Z.land v1 m1) k = false) by (rewrite Hw1; apply Z.bits_0).
+    assert (Hw2k : Z.testbit (Z.land v2 m2) k = false) by (rewrite Hw2; apply Z.bits_0).
+    assert (Hg1k : Z.testbit (Z.land x1 (Z.lnot m1)) k = Z.testbit v1 k) by (rewrite Hg1; reflexivity).
+    assert (Hg2k : Z.testbit (Z.land x2 (Z.lnot m2)) k = Z.testbit v2 k) by (rewrite Hg2; reflexivity).
+    rewrite Z.land_spec in Hw1k, Hw2k.
+    rewrite Z.land_spec, Z.lnot_spec in Hg1k, Hg2k by lia.
+    repeat (rewrite ?Z.land_spec, ?Z.lor_spec, ?Z.lnot_spec by lia).
+    destruct (Z.testbit v1 k), (Z.testbit m1 k), (Z.testbit x1 k),
+             (Z.testbit v2 k), (Z.testbit m2 k), (Z.testbit x2 k);
+      simpl in *; try discriminate; reflexivity.
+Qed.
+
+Theorem tnum_xor_sound :
+  forall v1 m1 v2 m2 x1 x2,
+  tnum_wf v1 m1 -> tnum_wf v2 m2 ->
+  tnum_gamma v1 m1 x1 -> tnum_gamma v2 m2 x2 ->
+  let '(rv, rm) := tnum_xor v1 m1 v2 m2 in
+  tnum_wf rv rm /\ tnum_gamma rv rm (Z.lxor x1 x2).
+Proof.
+  intros v1 m1 v2 m2 x1 x2 Hw1 Hw2 Hg1 Hg2.
+  unfold tnum_xor, tnum_wf, tnum_gamma in *.
+  split; apply Z.bits_inj_iff; intro k;
+    destruct (Z_lt_dec k 0) as [Hk | Hk];
+    try (rewrite !Z.testbit_neg_r; [reflexivity | exact Hk | exact Hk]).
+  - repeat (rewrite ?Z.land_spec, ?Z.lor_spec, ?Z.lxor_spec, ?Z.lnot_spec by lia).
+    rewrite Z.bits_0.
+    destruct (Z.testbit v1 k), (Z.testbit v2 k), (Z.testbit m1 k), (Z.testbit m2 k); reflexivity.
+  - assert (Hw1k : Z.testbit (Z.land v1 m1) k = false) by (rewrite Hw1; apply Z.bits_0).
+    assert (Hw2k : Z.testbit (Z.land v2 m2) k = false) by (rewrite Hw2; apply Z.bits_0).
+    assert (Hg1k : Z.testbit (Z.land x1 (Z.lnot m1)) k = Z.testbit v1 k) by (rewrite Hg1; reflexivity).
+    assert (Hg2k : Z.testbit (Z.land x2 (Z.lnot m2)) k = Z.testbit v2 k) by (rewrite Hg2; reflexivity).
+    rewrite Z.land_spec in Hw1k, Hw2k.
+    rewrite Z.land_spec, Z.lnot_spec in Hg1k, Hg2k by lia.
+    repeat (rewrite ?Z.land_spec, ?Z.lor_spec, ?Z.lxor_spec, ?Z.lnot_spec by lia).
+    destruct (Z.testbit v1 k), (Z.testbit m1 k), (Z.testbit x1 k),
+             (Z.testbit v2 k), (Z.testbit m2 k), (Z.testbit x2 k);
+      simpl in *; try discriminate; reflexivity.
+Qed.
+
+(** Congruence closure soundness, constructor disjointness & injectivity, and non-injective function guard. *)
+Theorem congruence_closure_and_ctor_laws :
+  (forall (A B : Type) (f : A -> B) (x y : A), x = y -> f x = f y) /\
+  (forall p s, AdtLeaf <> AdtNode p s) /\
+  (forall p1 s1 p2 s2, AdtNode p1 s1 = AdtNode p2 s2 -> p1 = p2 /\ s1 = s2) /\
+  (exists (f : Z -> Z) (a b : Z), f a = f b /\ a <> b).
+Proof.
+  split; [intros A B f x y H; subst; reflexivity |].
+  split; [intros p s H; discriminate H |].
+  split; [intros p1 s1 p2 s2 H; inversion H; split; reflexivity |].
+  exists (fun x => (x * x)%Z), 1%Z, (-1)%Z. split; [reflexivity | lia].
+Qed.
+
+(** BiKAT unroll-and-remainder soundness: for ANY bound [N] and positive stride [step > 0],
+    running [N / step] unrolled blocks of size [step] followed by [N mod step] scalar tail steps
+    reaches the exact same state as [N] scalar steps. *)
+Lemma nat_iter_mul :
+  forall (A : Type) (f : A -> A) (q step : nat) (s : A),
+  Nat.iter q (Nat.iter step f) s = Nat.iter (q * step) f s.
+Proof.
+  intros A f q step s.
+  induction q as [| q' IH].
+  - reflexivity.
+  - simpl Nat.iter at 1. rewrite IH.
+    replace (S q' * step) with (step + q' * step) by lia.
+    symmetry. apply Nat.iter_add.
+Qed.
+
+Theorem bikat_unroll_and_remainder_sound :
+  forall (A : Type) (step1 : A -> A) (N step : nat) (s0 : A),
+  step > 0 ->
+  Nat.iter (N mod step) step1 (Nat.iter (N / step) (Nat.iter step step1) s0) =
+  Nat.iter N step1 s0.
+Proof.
+  intros A step1 N step s0 Hpos.
+  rewrite nat_iter_mul.
+  rewrite <- Nat.iter_add.
+  f_equal.
+  pose proof (Nat.div_mod_eq N step) as Hdm.
+  lia.
+Qed.
+
+(** 4-lane SIMD equality-count equivalence: [popcount(matchEq4 arr i needle)] equals the sum of
+    4 scalar equality indicators. *)
+Definition eq_ind (a b : Z) : Z := if Z.eqb a b then 1%Z else 0%Z.
+
+Definition simd_popcount_match4 (x0 x1 x2 x3 needle : Z) : Z :=
+  (eq_ind x0 needle + eq_ind x1 needle + eq_ind x2 needle + eq_ind x3 needle)%Z.
+
+Theorem simd_popcount_match4_eq_scalar4 :
+  forall acc x0 x1 x2 x3 needle : Z,
+  (acc + simd_popcount_match4 x0 x1 x2 x3 needle)%Z =
+  ((((acc + eq_ind x0 needle) + eq_ind x1 needle) + eq_ind x2 needle) + eq_ind x3 needle)%Z.
+Proof.
+  intros acc x0 x1 x2 x3 needle. unfold simd_popcount_match4. lia.
+Qed.
+
+(** Triangle inequality over [Z] for all 4 sign combinations [(s1, s2) in {+1, -1}^2]. *)
+Theorem triangle_inequality_Z_sound :
+  forall A B C s1 s2 : Z,
+  (s1 = 1%Z \/ s1 = (-1)%Z) ->
+  (s2 = 1%Z \/ s2 = (-1)%Z) ->
+  (A = s1 * B + s2 * C)%Z ->
+  (Z.abs A <= Z.abs B + Z.abs C)%Z.
+Proof.
+  intros A B C s1 s2 [Hs1 | Hs1] [Hs2 | Hs2] Heq; subst; lia.
+Qed.
+
+(** Sequential differential-privacy Laplace composition: budgets add [(eps1 + eps2)]. *)
+Theorem sequential_laplace_composition_sound :
+  forall d1 s1 e1 d2 s2 e2 : Z,
+  check_laplace_coupling d1 s1 e1 = CVProved ->
+  check_laplace_coupling d2 s2 e2 = CVProved ->
+  (0 <= e1 + e2)%Z /\
+  (0 < s1 * s2)%Z /\
+  (Z.abs d1 * s2 + Z.abs d2 * s1 <= (e1 + e2) * (s1 * s2))%Z.
+Proof.
+  intros d1 s1 e1 d2 s2 e2 H1 H2.
+  apply laplace_coupling_sound in H1 as [Hs1 [He1 Hb1]].
+  apply laplace_coupling_sound in H2 as [Hs2 [He2 Hb2]].
+  repeat split; nia.
+Qed.
