@@ -31,7 +31,6 @@ module-signature-element :=
     val value-defn                  -- literal value signature
     type type-signatures            -- type signature(s) revealing representation
     type type-name                  -- abstract (opaque) type signature; see below
-    exception exception-signature   -- exception signature
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -41,17 +40,13 @@ type-signature :=
     record-type-signature
     union-type-signature
     anon-type-signature
-    class-type-signature
     struct-type-signature
-    interface-type-signature
     enum-type-signature
-    delegate-type-signature
     type-extension-signature
 
 type-signatures := type-signature ... and ... type-signature
 
 type-signature-element :=
-    attributesopt access~opt new : uncurried-sig        -- constructor signature
     attributes~opt member access~opt member-sig         -- member signature
     attributes~opt static member access~opt member-sig  -- static member signature
 
@@ -110,19 +105,20 @@ implementation details, subject to `PremiseBreak = 0` in [Program Hypergraph §5
 
 Signature declarations, like module declarations, are processed in dependency order computed by CCS
 (see [§](program-structure.md#compilation-pipeline)). The following inline signature is well-formed
-regardless of the textual order of the two namespaces:
+regardless of the textual order of the two modules:
 
 ```fsharp
-namespace Utilities.Part1
-
-module Module1 =
+signature Utilities.Part1 =
     val x : Utilities.Part2.StorageCache
 
-namespace Utilities.Part2
-
-type StorageCache =
-    new : unit -> unit
+signature Utilities.Part2 =
+    type StorageCache
 ```
+
+Outside an inline `signature ... end` block (or explicit `struct` field list), a module-level `val`
+declaration is valid **only** when paired with a declared foreign-extern attribute (such as
+`[<FidelityExtern(...)>]`) and SHALL NOT have a body (`= expr`)
+([FFI Boundary Semantics §5.3](ffi-boundary.md#53-generated-binding-structure)).
 
 ### Differential Interface Cutoff
 

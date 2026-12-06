@@ -114,7 +114,6 @@ This section describes how function, value, and member definitions are checked, 
 elaborated. These definitions occur in the following contexts:
 
 - Module declarations
-- Class type declarations
 - Expressions
 - Computation expressions
 

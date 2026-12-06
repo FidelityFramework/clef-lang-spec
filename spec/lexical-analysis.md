@@ -175,27 +175,32 @@ All input files must be encoded as UTF-8. See the C# specification for a list of
 Unicode characters that are accepted for the Unicode character classes \Lu, \Li, \Lt, \Lm, \Lo, \Nl,
 \Pc, \Mn, \Mc, and \Cf.
 
-The following identifiers are treated as keywords of the F# language:
+The following identifiers are treated as keywords of the Clef language:
 
 ```fsgrammar
 token ident-keyword =
-    abstract and as assert base begin class const default delegate do done
-    downcast downto eager elif else end exception extern false finally fixed for
-    fun function global if in inherit inline interface internal lazy let
-    match member module mutable namespace new null of open or
-    override private public rec return sig static struct then to
-    true try type upcast use val void when while with yield
+    and as assert begin do eager elif else end
+    false for fun function if in inline internal lazy let
+    match member module mutable of open or
+    private public rec return static struct then to
+    true type use val when while with yield
 ```
 
 The following identifiers are reserved:
 
 ```fsgrammar
 token reserved-ident-keyword =
-    break checked component constraint
-    continue fori include
-    mixin parallel params process protected pure
-    sealed tailcall trait virtual
+    break continue finally tailcall try
 ```
+
+> **Clef Note**: `try` and `finally` are reserved and explicitly rejected with `CCS8300`
+> ([Error Handling](error-handling.md)). `break`, `continue`, and `tailcall` are reserved for
+> continuation constructs. `exception` (`CCS8300`) and `null` (`NullLiteralDisallowed`,
+> [FFI Boundary Semantics](ffi-boundary.md)) are not grammar keywords or reserved identifiers,
+> but remain explicitly banned constructs diagnosed by CCS. Former F#/CLR/OOP keywords
+> (`abstract`, `base`, `class`, `const`, `default`, `delegate`, `done`, `downcast`, `downto`,
+> `extern`, `fixed`, `global`, `inherit`, `interface`, `namespace`, `new`, `override`, `sig`,
+> `upcast`, `void`) are removed from the Clef grammar and treated as ordinary identifiers.
 
 The following identifiers are not reserved:
 

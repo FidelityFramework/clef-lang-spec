@@ -44,9 +44,9 @@ expr :=
     expr ; expr                         -- sequential execution expression
     match expr with rules               -- match expression
     if expr then expr elif-branches? else-branch? -- conditional expression
-    while expr do expr done             -- while loop
-    for ident = expr to expr do expr done -- simple for loop
-    for pat in expr-or-range-expr do expr done -- sequence for loop
+    while expr do expr                  -- while loop
+    for ident = expr to expr do expr    -- simple for loop
+    for pat in expr-or-range-expr do expr -- sequence for loop
     assert expr                         -- assert expression
     <@ expr @>                          -- quoted expression
     <@@ expr @@>                        -- quoted expression
@@ -116,9 +116,9 @@ comp-expr :=
     if expr then expr else comp-expr
     match! expr with pat -> comp-expr | ... | pat -> comp-expr
     match expr with pat -> comp-expr | ... | pat -> comp-expr
-    while expr do comp-expr done
-    for ident = expr to expr do comp-expr done
-    for pat in expr-or-range-expr do comp-expr done
+    while expr do comp-expr
+    for ident = expr to expr do comp-expr
+    for pat in expr-or-range-expr do comp-expr
     comp-expr ; comp-expr
     expr
 
@@ -180,8 +180,8 @@ form. This specification uses the following elaborated forms:
 - Default initialization expressions
 - Local definitions of values and functions: `let ident = expr in expr`
 - Applications of methods and functions (with static overloading resolved)
-- For-loops: `for ident = expr to expr do expr done`
-- While-loops: `while expr do expr done`
+- For-loops: `for ident = expr to expr do expr`
+- While-loops: `while expr do expr`
 - Sequencing: `expr; expr`
 - The constructs required for the elaboration of pattern matching ([§](patterns.md#patterns)):
   - Switches on integers and other scalar types

@@ -9,7 +9,7 @@ Definition initial c := letter c || (c =? 95).
 Definition continuation c := initial c || digit c || (c =? 39).
 Definition bytes (s:string) := map nat_of_ascii (list_ascii_of_string s).
 Definition reserved := map bytes
-  ["_";"abstract";"and";"as";"assert";"base";"begin";"class";"const";"default";"delegate";"do";"done";"downcast";"downto";"elif";"else";"end";"exception";"extern";"false";"finally";"for";"fun";"function";"global";"if";"in";"inherit";"inline";"interface";"internal";"lazy";"let";"match";"member";"module";"mutable";"namespace";"new";"not";"null";"of";"open";"or";"override";"private";"public";"rec";"return";"sig";"static";"struct";"then";"to";"true";"try";"type";"upcast";"use";"val";"void";"when";"while";"with";"yield";"land";"lor";"lsl";"lsr";"lxor";"asr";"mod";"atomic";"break";"checked";"component";"constraint";"constructor";"continue";"eager";"event";"external";"fixed";"functor";"include";"method";"mixin";"object";"parallel";"process";"protected";"pure";"sealed";"tailcall";"trait";"virtual";"volatile"]%string.
+  ["_";"and";"as";"assert";"begin";"do";"eager";"elif";"else";"end";"false";"for";"fun";"function";"if";"in";"inline";"internal";"lazy";"let";"match";"member";"module";"mutable";"not";"of";"open";"or";"private";"public";"rec";"return";"static";"struct";"then";"to";"true";"type";"use";"val";"when";"while";"with";"yield";"land";"lor";"lsl";"lsr";"lxor";"asr";"mod";"break";"continue";"finally";"tailcall";"try";"exception";"null"]%string.
 Definition allowed name :=
   match name with
   | [] | 95::95::_ => false

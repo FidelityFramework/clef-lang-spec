@@ -24,7 +24,7 @@ let private buildGates () : GateRule[] =
         { Name = "ShadowTypes"; Pattern = compiled @"\b(NativeStr|NativeArray|voption|ValueOption|ValueSome|ValueNone)\b" RegexOptions.None }
         { Name = "Platform.Bindings"; Pattern = compiled @"Platform\.Bindings" RegexOptions.None }
         { Name = "NotApplicableHeader"; Pattern = compiled @"Attributes Not Applicable|NOT APPLICABLE" RegexOptions.None }
-        { Name = "OOP_Headings"; Pattern = compiled @"^#{1,4}\s+(Class Type Definitions|Interface Type Definitions|Delegate Type Definitions|Exception Definitions|Object Expressions|Try-with Expressions|Dynamic Type-test)" RegexOptions.Multiline }
+        { Name = "OOP_Headings"; Pattern = compiled @"^#{1,4}\s+(Class Type Definitions|Interface Type Definitions|Delegate Type Definitions|Exception Definitions|Object Expressions|Try-with Expressions|Dynamic Type-test|Auto-implemented Properties|Object-Oriented Programming)" RegexOptions.Multiline }
         { Name = "Ionide_Fable_WS"; Pattern = compiled @"\b(Ionide|Fable|WebSharper)\b" RegexOptions.None }
         { Name = "PtrType"; Pattern = compiled @"\bPtr\s*<" RegexOptions.None }
         { Name = "PtrCall"; Pattern = compiled @"\bPtr\.(read|write|asReadOnly|asWriteOnly|ofAddress|ofArray|field)\b" RegexOptions.None }

@@ -203,7 +203,7 @@ An **erased union** is a binding-layer construct: its introduction and eliminati
 
 ### 7.3 Generated Binding Structure
 
-1. Generated bindings SHALL declare the boundary functions of §3.1, and foreign types SHALL appear only at the positions the mapping of §7.1 assigns them.
+1. Generated bindings SHALL declare the boundary functions of §3.1 using bodyless `val` declarations paired with a declared foreign-extern attribute ([FFI Boundary Semantics §5.3](ffi-boundary.md#53-generated-binding-structure)) — callable bindings use `val name (p1: T1) ... : Ret` (or `val name () : Ret`), and host global/singleton bindings use `val name : Type`, with no `= expr` body — and foreign types SHALL appear only at the positions the mapping of §7.1 assigns them.
 2. Each inbound position with a declared shape SHALL receive a generated narrowing check (§3.2); each outbound optional position SHALL receive its selected representation (§5.3); each throwing operation SHALL receive interception (§6).
 3. Options bags SHALL be generated as nominal records; erased unions SHALL be confined to the binding layer.
 

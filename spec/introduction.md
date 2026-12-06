@@ -334,89 +334,20 @@ The `Measure` attribute tells F# that `kg`, `s`, and `m` are not really types in
 
 > **Clef Extension**: Units of measure are also used for memory regions and access kinds. See [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 
-### Object-Oriented Programming and Code Organization
+### Modules and Code Organization
 
-The sample program shown at the start of this chapter is a *script*. Although scripts are excellent for rapid prototyping, they are not suitable for larger software components. F# supports the transition from scripting to structured code through several techniques.
-
-The most important of these is *object-oriented programming* through the use of *class type definitions*, *interface type definitions*, and *object expressions*. Object-oriented programming is a primary application programming interface (API) design technique for controlling the complexity of large software projects. For example, here is a class definition for an encoder/decoder object.
-
-```fsharp
-/// Build an encoder/decoder object that maps characters to an
-/// encoding and back. The encoding is specified by a sequence
-/// of character pairs, for example, [('a','Z'); ('Z','a')]
-type CharMapEncoder(symbols: seq<char*char>) =
-    let swap (x, y) = (y, x)
-
-    /// An immutable tree map for the encoding
-    let fwd = symbols |> Map.ofSeq
-
-    /// An immutable tree map for the decoding
-    let bwd = symbols |> Seq.map swap |> Map.ofSeq
-
-    let encode (s:string) =
-        String.map (fun c -> Map.tryFind c fwd |> Option.defaultValue c) s
-
-    let decode (s:string) =
-        String.map (fun c -> Map.tryFind c bwd |> Option.defaultValue c) s
-
-    /// Encode the input string
-    member x.Encode(s) = encode s
-
-    /// Decode the given string
-    member x.Decode(s) = decode s
-```
-
-You can instantiate an object of this type as follows:
-
-```fsharp
-let rot13 (c:char) =
-    char(int 'a' + ((int c - int 'a' + 13) % 26))
-let encoder =
-    CharMapEncoder( [for c in 'a'..'z' -> (c, rot13 c)])
-```
-
-And use the object as follows:
-
-```fsharp
-let encoded = "F# is fun!" |> encoder.Encode   // "F# vf sha!"
-let decoded = encoded |> encoder.Decode        // "F# is fun!"
- 
-```
-
-An interface type can encapsulate a family of object types:
-
-```fsharp
-type IEncoding =
-    abstract Encode : string -> string
-    abstract Decode : string -> string
-```
-
-In this example, `IEncoding` is an interface type that includes both `Encode` and `Decode` object types.
-
-Both object expressions and type definitions can implement interface types. For example, here is an object expression that implements the `IEncoding` interface type:
-
-```fsharp
-let nullEncoder =
-    { new IEncoding with
-        member x.Encode(s) = s
-        member x.Decode(s) = s }
-```
-
-*Modules* are a simple way to encapsulate code during rapid prototyping when you do not want to spend the time to design a strict object-oriented type hierarchy. In the following example, we place a portion of our original script in a module.
+*Modules* organize Clef programs into hierarchical, open name spaces without classes or inheritance. Multiple files may contribute into the same dotted module path (`module A.B`), and inline `signature ... end` blocks expose abstract types and explicit APIs.
 
 ```fsharp
 module ApplicationLogic =
     let numbers n = [1 .. n]
     let square x = x * x
     let squares n = numbers n |> List.map square
-
-Console.WriteLine $"Squares up to 5 = {ApplicationLogic.squares 5}"
-Console.WriteLine $"Squares up to 10 = {ApplicationLogic.squares 10}"
 ```
 
-Modules are also used in the F# library design to associate extra functionality with types. For example, `List.map` is a function in a module.
+Modules are also used in Clef library design to associate functionality with types — for example, `List.map` is a function in a module.
 
-Other mechanisms aimed at supporting software engineering include *signatures*, which can be used to give explicit types to components, and namespaces, which serve as a way of organizing the name hierarchies for larger APIs.
+Other mechanisms aimed at supporting software engineering include inline *signatures*, which give explicit public surfaces and abstract types to modules.
 
 ### Native Type Semantics
 
