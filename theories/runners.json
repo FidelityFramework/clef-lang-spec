@@ -609,6 +609,46 @@
         "C:/wk/ClefWorkspace/Composer/src",
         "C:/wk/ClefWorkspace/Farscape/clef"
       ]
+    },
+    {
+      "name": "clef-rocq-clef-duel",
+      "description": "Pit Rocq 9.1 against Clef erasable proof kernel: 24 false conjectures rejected (0 soundness holes) + 14 universal Rocq theorems proved DIRECT (branching helper unfold, degree-3 ring, bitwise AC, Euclid div/rem, alignment, record projection)",
+      "enabled": true,
+      "modules": [
+        "Semantics.ErasableContracts",
+        "Phg.ObligationElisionSoundness"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/test_rocq_clef_duel.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/ClefCompilerService"
+      ]
+    },
+    {
+      "name": "composer-cpu-vs-jsir-diff",
+      "description": "Differential execution equivalence between native CPU (LLVMCodeGenLevelNone) and Google JSIR/Node.js plus 4x parallel concurrent clef.exe compile safety",
+      "enabled": true,
+      "modules": [
+        "Semantics.Phase4Substrates"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/test_cpu_vs_jsir_diff.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Alex/src",
+        "C:/wk/ClefWorkspace/Composer/src"
+      ]
     }
   ]
 }
