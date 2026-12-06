@@ -71,6 +71,13 @@
           ".artifacts/extracted/access_lattice.ml",
           ".artifacts/extracted/plan_desc.ml",
           ".artifacts/extracted/boundary_desc.ml",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/ClefArena/ClefArena.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/ClefCompilerService/ClefCompilerService.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.LSP/Clef.LSP.fidproj",
+          "C:/wk/ClefWorkspace/Alex/src/Fidelity.PHG.Mlir.fidproj",
+          "C:/wk/ClefWorkspace/Composer/src/Composer.Platform.fidproj",
+          "C:/wk/ClefWorkspace/Composer/src/Composer.fidproj",
           "C:/wk/ClefWorkspace/AGENTS.md",
           "C:/wk/ClefWorkspace/CLAUDE.md",
           "AGENTS.md",
@@ -95,21 +102,6 @@
           "C:/wk/RelationalParsing/CLAUDE.md"
         ],
         "fileParity": [
-          {
-            "label": "GeneratedPlan.fs (clef vs RelationalParsing)",
-            "left": "C:/wk/ClefWorkspace/clef/src/Clef.Arena/GeneratedPlan.fs",
-            "right": "C:/wk/RelationalParsing/src/ClefArena/GeneratedPlan.fs"
-          },
-          {
-            "label": "GeneratedBoundaryPlan.fs (Fidelity.PHG vs RelationalParsing)",
-            "left": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedBoundaryPlan.fs",
-            "right": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
-          },
-          {
-            "label": "GeneratedAccessLattice.fs (Fidelity.PHG vs RelationalParsing)",
-            "left": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedAccessLattice.fs",
-            "right": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedAccessLattice.fs"
-          },
           {
             "label": "ClefWorkspace AGENTS.md vs CLAUDE.md",
             "left": "C:/wk/ClefWorkspace/AGENTS.md",
@@ -145,17 +137,17 @@
           {
             "kind": "farscape-boundary",
             "mlFile": ".artifacts/extracted/boundary_desc.ml",
-            "fsFile": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
+            "fsFile": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
           },
           {
             "kind": "clef-arena-plan",
             "mlFile": ".artifacts/extracted/plan_desc.ml",
-            "fsFile": "C:/wk/ClefWorkspace/clef/src/Clef.Arena/GeneratedPlan.fs"
+            "fsFile": "C:/wk/RelationalParsing/src/ClefArena/GeneratedPlan.fs"
           },
           {
             "kind": "access-lattice",
             "mlFile": ".artifacts/extracted/access_lattice.ml",
-            "fsFile": "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/GeneratedAccessLattice.fs"
+            "fsFile": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedAccessLattice.fs"
           }
         ],
         "theoryMirrors": [
@@ -188,11 +180,11 @@
           {
             "roots": [
               "C:/wk/ClefWorkspace/Farscape/src",
-              "C:/wk/ClefWorkspace/Fidelity.PHG/src",
-              "C:/wk/ClefWorkspace/clef/src",
-              "C:/wk/ClefWorkspace/Alex/src",
               "C:/wk/ClefWorkspace/BAREWire/src",
-              "C:/wk/ClefWorkspace/Composer/src"
+              "C:/wk/RelationalParsing/src/ClefArena",
+              "C:/wk/RelationalParsing/src/Fidelity.PHG",
+              "C:/wk/RelationalParsing/src/ClefCompilerService",
+              "C:/wk/RelationalParsing/src/Fidelity.PHG.Mlir"
             ],
             "extensions": [".fs", ".fsi"],
             "rules": [
@@ -201,6 +193,24 @@
               { "name": "Thuja", "pattern": "\\bThuja\\b", "ignoreCase": true, "stripLineComments": false },
               { "name": "FSharpSymbol", "pattern": "\\b(FSharpSymbol|SynExpr)\\b", "ignoreCase": false, "stripLineComments": false },
               { "name": "Fidelity_PSG_Code", "pattern": "Fidelity\\.PSG\\b", "ignoreCase": false, "stripLineComments": true }
+            ]
+          },
+          {
+            "roots": [
+              "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+              "C:/wk/ClefWorkspace/clef/src",
+              "C:/wk/ClefWorkspace/Alex/src",
+              "C:/wk/ClefWorkspace/Composer/src",
+              "C:/wk/ClefWorkspace/BAREWire/clef"
+            ],
+            "extensions": [".clef", ".fidproj"],
+            "rules": [
+              { "name": "DotFbnd", "pattern": "\\.fbnd\\b", "ignoreCase": true, "stripLineComments": false },
+              { "name": "FarscapeV2", "pattern": "\\bFarscapeV2\\b", "ignoreCase": false, "stripLineComments": false },
+              { "name": "Thuja", "pattern": "\\bThuja\\b", "ignoreCase": true, "stripLineComments": false },
+              { "name": "FSharpSymbol", "pattern": "\\b(FSharpSymbol|SynExpr)\\b", "ignoreCase": false, "stripLineComments": false },
+              { "name": "Fidelity_PSG_Code", "pattern": "Fidelity\\.PSG\\b", "ignoreCase": false, "stripLineComments": true },
+              { "name": "NoOpaqueLlvmOptOrLto", "pattern": "(--lto-O|/opt:lldlto|LLVMRunPasses|LLVMCodeGenLevelAggressive|LLVMCodeGenLevelDefault|LLVMCodeGenLevelLess)", "ignoreCase": false, "stripLineComments": true }
             ]
           }
         ]
@@ -383,6 +393,31 @@
       "workingDir": "C:/wk/ClefWorkspace/ClefSelfHost",
       "watchPaths": [
         "C:/wk/ClefWorkspace/ClefSelfHost/src"
+      ]
+    },
+    {
+      "name": "composer-selfhost-fixedpoint",
+      "description": "Verify pure-Clef 4-repo workspace compiler (Fidelity.PHG + clef + Alex/Fidelity.PHG.Mlir + Composer) self-compiles to a 2-stage SHA-256 fixed point with zero .NET",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants",
+        "Semantics.ErasableContracts"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "build.ps1",
+        "-VerifyFixedPoint"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+        "C:/wk/ClefWorkspace/clef/src",
+        "C:/wk/ClefWorkspace/Alex/src",
+        "C:/wk/ClefWorkspace/Composer/src"
       ]
     }
   ]
