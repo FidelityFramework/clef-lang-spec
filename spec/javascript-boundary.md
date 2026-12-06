@@ -148,12 +148,17 @@ The differences are declared where the host surface is typed: TypeScript disting
 
 ### 5.2 Inbound Conversion
 
-1. For a declared `Option<'T>` position, the inbound conversion SHALL by default map all three absence states to `None`, and a present value that is neither `null` nor `undefined` through narrowing to `Some`.
-2. Where the binding declares that a position distinguishes absence states (the declared distinction between optionality and `| null`, with JSON merge-patch as the canonical case: `null` meaning clear, absence meaning keep), the generated binding SHALL present a three-case union distinguishing *keep* (absent), *clear* (`null`), and *set with a value*, in place of `Option<'T>`.
+1. For a declared `Option<'T>` position (such as `T | undefined` or `prop?: T`), the inbound conversion SHALL map `undefined` (and absent properties) to `None`, and any present non-`undefined` value through narrowing to `Some`.
+2. For a position that admits `null` (`T | null` or `prop?: T | null`), the canonical boundary encoding SHALL be the nested option `Option<Option<'T>>`:
+   - `undefined` (and absent property) ↔ `None`
+   - `null` ↔ `Some None`
+   - present non-nullish `v` ↔ `Some (Some v)`
+   When implementation-first JSIR analysis (§7.2) produces a **Tier-0** witness proving that `undefined` is unreachable at a `T | null` position, the binding generator MAY elide the outer `undefined` arm and present `Option<'T>` (`null` ↔ `None`, `v` ↔ `Some v`).
+3. Absent property and present `undefined` SHALL collapse to `None` by default. Where JSIR analysis detects that the host implementation branches on property presence (`'k' in o` or `Object.hasOwn(o, 'k')`) or the binding declares a merge-patch distinction, the generated binding SHALL distinguish *absent* (keep), *`null`* (clear), and *set with a value* explicitly.
 
 ### 5.3 Outbound Conversion
 
-`None` has no single JavaScript lowering. For each outbound optional position, the binding SHALL select one representation (the key omitted, `null`, or `undefined`) from the declared surface of the host API at that position, and the generated conversion SHALL emit exactly that representation. The selection is made per position at generation time and SHALL NOT vary at runtime.
+`None` has no single JavaScript lowering. For each outbound optional position, the binding SHALL select one representation (the key omitted, `null`, or `undefined`) from the declared surface and JSIR analysis of the host API at that position, and the generated conversion SHALL emit exactly that representation (`Option<Option<'T>>` lowers `None` → `undefined`/omitted, `Some None` → `null`, `Some (Some v)` → `v`). The selection is made per position at generation time and SHALL NOT vary at runtime.
 
 ### 5.4 Interior Absence
 
@@ -178,15 +183,15 @@ This section defines normative requirements for tools that generate Clef binding
 
 ### 7.1 Declared-Surface Mapping
 
-A binding generator SHALL map the host's declared surface as follows:
+A binding generator SHALL map the host's declared surface (cross-checked against implementation-first JSIR analysis, §7.2) as follows:
 
 | TypeScript declaration state | Clef surface |
 |---|---|
 | `T` (required; no null or undefined admitted) | `T` |
-| `prop?: T` (optional member or parameter) | `Option<T>` |
-| `T \| null` | `Option<T>` |
-| `T \| undefined` | `Option<T>` |
-| `prop?: T \| null` at a declared-distinction site (§5.2) | The generated three-case union |
+| `prop?: T` (optional member or parameter) | `Option<T>` (`None` ↔ absent/`undefined`, `Some v` ↔ `v`) |
+| `T \| undefined` | `Option<T>` (`None` ↔ `undefined`, `Some v` ↔ `v`) |
+| `T \| null` | `Option<Option<T>>` (`None` ↔ `undefined`, `Some None` ↔ `null`, `Some (Some v)` ↔ `v`); Tier-0 witness may elide outer `undefined` arm to `Option<T>` |
+| `prop?: T \| null` | `Option<Option<T>>` (or explicit three-case presence union when JSIR detects `'k' in o` / `Object.hasOwn` branching, §5.2) |
 | `any`, `unknown` | `JsValue` |
 | A class or interface bound as an opaque handle | `JsRef<'T>` |
 | A union of concrete types | An erased union owned by the binding layer |
@@ -195,11 +200,20 @@ A binding generator SHALL map the host's declared surface as follows:
 
 An **erased union** is a binding-layer construct: its introduction and elimination forms are generated with the binding, and it SHALL NOT enter the native type universe as a type ([Native Type Universe](native-type-universe.md)). The binding layer owns its representation on the wire side of the boundary and its typed elimination on the Clef side.
 
-### 7.2 Defaults and Overrides
+### 7.2 Implementation-First JSIR Analysis, Tiered Witnessing & Overrides
 
-1. Where the host surface is declared (a typed SDK), the declaration as written SHALL be the default authority for the mapping of §7.1.
-2. A generator SHOULD support a per-position override mechanism for sites where a host API's behavior is known to diverge from its declaration, and SHALL document each override it applies.
-3. Where a generator detects a divergence between a declaration and observed behavior, it SHOULD surface the disagreement at generation time; it SHALL NOT silently prefer the observed behavior over the declaration.
+1. Where JavaScript implementation source is available, a binding generator SHALL ingest the implementation via Google's `jsir_gen` (`--passes=source2ast,ast2jsir`) into a flat SoA JSIR representation and run monotonic fixpoint saturation over:
+   - **Throw / `Promise.reject` propagation** (determining whether boundary `jshir.try_statement` interception is required),
+   - **Absence & nullability propagation** (`undefined`, `null`, and `'k' in o` / `Object.hasOwn` presence branching),
+   - **Shape & `AccessLattice` mutation tracking** (read-only vs mutating host receivers), and
+   - **Dynamic-escape detection** (`eval`, `new Function`, `Proxy`, `Reflect`, `with`, opaque external callees).
+2. Every boundary position SHALL receive a generation-time **witness tier** (serialized in BAREWire descriptor form alongside the generated `.clef` bindings) and cross-checked against `.d.ts` declarations (e.g., via pure-Clef `Xantham.TypeScript.Wire`):
+   - **Tier 0 (Proven Elision):** JSIR saturation proves a failure mode or `undefined` branch unreachable; redundant runtime guard or outer `undefined` arm MAY be elided.
+   - **Tier 1 (Guarded Boundary):** Declared surface and JSIR implementation agree; standard schema narrowing and `jshir.try_statement` interception are emitted.
+   - **Tier 2 (Contradiction Trap):** JSIR implementation contradicts the `.d.ts` declaration (e.g., implementation throws or returns `null`/`undefined` where `.d.ts` declares non-throwing or non-nullable `T`). The generator SHALL diagnose the disagreement at generation time and SHALL emit a safe trap/guard rather than trusting the unsound `.d.ts` claim.
+   - **Tier 3 (`HostOpaque`):** Host implementation is absent, dynamically escaped, or native/C++ built-in; the position SHALL be treated conservatively with full narrowing and exception interception (`JsValue` / `Result`).
+3. A generator SHOULD support a per-position override mechanism for audited sites and SHALL document each override it applies.
+4. On the outbound compilation pathway (`--target jsir`), Clef/Alex SHALL emit genuine `jsir`/`jshir` MLIR dialect operations and unparse mechanically to ES2022 JavaScript via `jsir_gen --passes=jsir2ast,ast2source` with **zero opaque optimization passes** ([Backend Lowering Architecture §2.0](backend-lowering-architecture.md)).
 
 ### 7.3 Generated Binding Structure
 
@@ -231,10 +245,10 @@ No other emitted site SHALL produce or test `null` or `undefined`. This is the a
 5. **No foreign operations**: Neither foreign type SHALL admit property access, invocation, arithmetic, or comparison.
 6. **Callback narrowing**: A callback invoked by foreign code SHALL have its declared parameter types established by narrowing before its body executes.
 7. **Boundary grade**: An implementation SHALL compute the boundary grade of every function; a project SHALL be able to require grade zero outside a designated interop layer, with violations diagnosable.
-8. **Inbound absence**: The default inbound conversion for `Option<'T>` SHALL map absent, `undefined`, and `null` to `None`; a declared-distinction site SHALL receive the generated three-case union.
-9. **Outbound absence**: Each outbound optional position SHALL have one representation (omitted, `null`, or `undefined`) selected at generation time from the declared surface.
-10. **Exception interception**: Host throws and rejections SHALL be intercepted at the boundary and surfaced as `Result` errors; no host exception SHALL propagate into Clef code.
-11. **Declared-surface mapping**: A binding generator SHALL apply the mapping of §7.1, with the declaration as the default authority and documented overrides only.
+8. **Inbound absence**: Inbound `Option<'T>` SHALL map absent/`undefined` to `None` and present values to `Some`; `T | null` positions SHALL map to nested `Option<Option<'T>>` (`None` ↔ absent/`undefined`, `Some None` ↔ `null`, `Some (Some v)` ↔ `v`) unless a Tier-0 JSIR witness proves `undefined` unreachable, and `'k' in o` / `Object.hasOwn` presence-branching sites SHALL preserve the three-case presence distinction.
+9. **Outbound absence**: Each outbound optional position SHALL have one representation (omitted, `null`, or `undefined`) selected at generation time from the declared surface and JSIR analysis.
+10. **Exception interception**: Host throws and rejections SHALL be intercepted at the boundary via `jshir.try_statement` and surfaced as `Result` errors; no host exception SHALL propagate into Clef code.
+11. **Implementation-first JSIR analysis & tiered witnessing**: A binding generator SHALL apply the mapping of §7.1 cross-checked against `jsir_gen` (`source2ast,ast2jsir`) saturation (§7.2), assign Tier 0–3 witnesses, trap `.d.ts` contradictions (Tier 2), and unparse emitted `jsir`/`jshir` MLIR mechanically via `jsir_gen --passes=jsir2ast,ast2source` with zero opaque optimizers.
 12. **Erased-union confinement**: An erased union SHALL NOT enter the native type universe; its introduction and elimination SHALL be generated binding constructs.
 13. **Artifact confinement**: `null` and `undefined` SHALL occur in the emitted artifact only at the sites §8 enumerates.
 14. **Profile scope**: The requirements of this chapter bind only implementations claiming the JavaScript Substrate profile ([Conformance §7](conformance.md)).
