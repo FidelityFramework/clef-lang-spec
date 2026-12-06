@@ -9,7 +9,7 @@ Definition initial c := letter c || (c =? 95).
 Definition continuation c := initial c || digit c || (c =? 39).
 Definition bytes (s:string) := map nat_of_ascii (list_ascii_of_string s).
 Definition reserved := map bytes
-  ["_";"and";"as";"assert";"begin";"do";"eager";"elif";"else";"end";"false";"for";"fun";"function";"if";"in";"inline";"internal";"lazy";"let";"match";"member";"module";"mutable";"not";"of";"open";"or";"private";"public";"rec";"return";"static";"struct";"then";"to";"true";"type";"use";"val";"when";"while";"with";"yield";"land";"lor";"lsl";"lsr";"lxor";"asr";"mod";"break";"continue";"finally";"tailcall";"try";"exception";"null"]%string.
+  ["_";"and";"as";"assert";"begin";"check";"decreases";"do";"eager";"elif";"else";"end";"ensure";"false";"for";"fun";"function";"if";"in";"inline";"internal";"invariant";"lazy";"let";"match";"member";"module";"mutable";"not";"of";"open";"or";"private";"prove";"public";"rec";"require";"return";"static";"struct";"then";"to";"true";"type";"use";"val";"when";"while";"with";"yield";"land";"lor";"lsl";"lsr";"lxor";"asr";"mod";"break";"continue";"finally";"tailcall";"try";"exception";"null"]%string.
 Definition allowed name :=
   match name with
   | [] | 95::95::_ => false

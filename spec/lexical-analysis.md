@@ -179,10 +179,10 @@ The following identifiers are treated as keywords of the Clef language:
 
 ```fsgrammar
 token ident-keyword =
-    and as assert begin do eager elif else end
-    false for fun function if in inline internal lazy let
+    and as assert begin check decreases do eager elif else end ensure
+    false for fun function if in inline internal invariant lazy let
     match member module mutable of open or
-    private public rec return static struct then to
+    private prove public rec require return static struct then to
     true type use val when while with yield
 ```
 

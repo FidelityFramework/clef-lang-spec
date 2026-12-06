@@ -48,6 +48,7 @@
         "access-kinds",
         "fractional-permissions",
         "negative-and-fractional-types",
+        "erasable-contracts",
         "modular-blob-storage",
         "credential-authority",
         "namespace-storage",

@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes ErasableContracts.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -274,7 +274,26 @@ Theorem clef_workspace_non_vacuity_witnesses :
    NegativeAndFractionalTypes.check_adjoint_numerics NegativeAndFractionalTypes.DomLossyFloat false =
      NegativeAndFractionalTypes.AdjointUnwitnessedRounding_CCS8478 /\
    NegativeAndFractionalTypes.check_adjoint_numerics NegativeAndFractionalTypes.DomExactInteger false =
-     NegativeAndFractionalTypes.AdjointAdmitted).
+     NegativeAndFractionalTypes.AdjointAdmitted) /\
+  (* 18. ErasableContracts (RFC 0004): discharge cascade, zero-cost erasure, guarded definedness, lemma totality & runtime-use gate *)
+  (ErasableContracts.cascade3 ErasableContracts.CVProved ErasableContracts.CVUnsettled ErasableContracts.CVUnsettled =
+     ErasableContracts.CVProved /\
+   ErasableContracts.elaborate_contract ErasableContracts.CKRequire ErasableContracts.CVUnsettled =
+     ErasableContracts.RejectUnsettled_8483 /\
+   ErasableContracts.elaborate_contract ErasableContracts.CKCheck ErasableContracts.CVProved =
+     ErasableContracts.EmitZeroOps /\
+   ErasableContracts.elaborate_contract ErasableContracts.CKCheck ErasableContracts.CVUnsettled =
+     ErasableContracts.EmitOneCheck /\
+   ErasableContracts.elaborate_contract ErasableContracts.CKCheck ErasableContracts.CVRefuted =
+     ErasableContracts.RejectRefuted_8482 /\
+   ErasableContracts.check_contract_wf (ErasableContracts.CEUnguardedDiv 0%Z 10%Z 0%Z) false =
+     ErasableContracts.ErrUndefined_CCS8481 /\
+   ErasableContracts.allow_named_require ErasableContracts.SiteCheck = true /\
+   ErasableContracts.allow_named_require ErasableContracts.SiteRuntime = false /\
+   ErasableContracts.allow_named_prove ErasableContracts.SiteCheck = false /\
+   ErasableContracts.check_lemma_totality true false 5%Z 4%Z = ErasableContracts.LemmaMissingDecreases_CCS8486 /\
+   ErasableContracts.check_lemma_totality true true 5%Z 4%Z = ErasableContracts.LemmaAdmitted /\
+   ErasableContracts.check_lemma_totality true true 5%Z 5%Z = ErasableContracts.LemmaNotWellFounded_CCS8487).
 Proof.
   repeat split; reflexivity.
 Qed.
