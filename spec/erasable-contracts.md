@@ -17,7 +17,7 @@ All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md))
 |---|---|---|---|
 | `require P` | Function / `val` preamble; top-level `require name (params) = P` | Caller obligation; body premise (or named erasable predicate) | **None (100% erased)** |
 | `ensure P` / `ensure fun r -> P` | Function / `val` preamble | Body postcondition; caller premise | **None (100% erased)** |
-| `prove P` | Statement / expression; top-level `prove [rec] name (params) = ...` | Compiler-checked intermediate fact or named erasable lemma invocation | **None (100% erased)** |
+| `prove P` | Statement / expression; module-level `prove (P)` or `prove [rec] name (params) = ...` | Compiler-checked intermediate fact, parenthesized module-level sanity assertion (retained onward), or named erasable lemma | **None (100% erased)** |
 | `check P` / `check P else E` | Statement / expression | Always-active runtime guard; retains `P` as a fact afterward | **0 instructions if proved; 1 test otherwise** |
 | `invariant P` | Loop body preamble (`while`, `while!`, `for`) | Holds on entry, across every iteration, and at normal exit | **None (100% erased)** |
 | `decreases E` | Function / `prove rec` / loop preamble | Well-founded non-negative termination measure | **None (100% erased)** |
@@ -32,6 +32,7 @@ All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md))
 6. **Named reusable predicates and lemmas:**
    - Top-level / module-level `require name (p1: T1) ... = P` defines a named erasable predicate obeying standard Clef module visibility and open multi-file merging. It emits zero runtime function code. Calling a named `require` predicate in ordinary runtime code is rejected (`CCS8485`); it MAY be called inside `require`, `ensure`, `prove`, `invariant`, and `check` (where the compiler inline-unfolds it if a runtime guard is needed and erases it completely if proved).
    - Top-level / module-level `prove [rec] name (p1: T1) ... = ...` defines a named erasable lemma. Recursive `prove rec` lemmas (and any recursive function invoked inside a contract) SHALL carry a well-founded `decreases` measure (`CCS8486`, `CCS8487`). Calling a named `prove` lemma outside `prove` is rejected (`CCS8485`).
+   - Top-level / module-level bare `prove (P)` (SHALL be parenthesized immediately after `prove` to disambiguate cleanly in LL(1) from named `prove [rec] name ... = ...`) verifies `P` statically at its declaration site (`CCS8482` if refuted, `CCS8483` if unsettled), emits zero runtime instructions, and retains `P` as a proved module fact from that point onward.
 7. **`check P` and `check P else errExpr`:**
    - `check P` (without `else`) has type `unit`. If `P` is not statically proved, it emits a single runtime test that traps on `false`; subsequent expressions in the enclosing block assume `P`.
    - `check P else errExpr` SHALL be followed by a continuation expression `<rest>` (`CCS8484` if it is the final expression in a block). It desugars to `if P then <rest with fact P> else errExpr` (`errExpr` unifies with `<rest>`), and erases completely to `<rest>` when `P` is proved statically.
