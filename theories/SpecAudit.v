@@ -301,7 +301,11 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ErasableContracts.allow_prove_let_use ErasableContracts.SiteRuntime = false /\
    ErasableContracts.allow_prove_let_use ErasableContracts.SiteProve = true /\
    ErasableContracts.t4_lowering_admitted ErasableContracts.T4ConstantTime (ErasableContracts.mkT4Flags true false) = false /\
-   ErasableContracts.t4_lowering_admitted ErasableContracts.T4ApproxNumeric (ErasableContracts.mkT4Flags true false) = true).
+   ErasableContracts.t4_lowering_admitted ErasableContracts.T4ApproxNumeric (ErasableContracts.mkT4Flags true false) = true /\
+   ErasableContracts.lookup_thm_cache [ErasableContracts.mkThmEntry 1 10 20 ErasableContracts.CVProved] 1 10 20 = ErasableContracts.CVProved /\
+   ErasableContracts.lookup_thm_cache [ErasableContracts.mkThmEntry 1 10 20 ErasableContracts.CVProved] 1 11 20 = ErasableContracts.CVUnsettled /\
+   ErasableContracts.ct_obs_safe ErasableContracts.TaintPublic = ErasableContracts.CVProved /\
+   ErasableContracts.ct_obs_safe (ErasableContracts.taint_join ErasableContracts.TaintPublic ErasableContracts.TaintSecret) = ErasableContracts.CVRefuted).
 Proof.
   repeat split; reflexivity.
 Qed.
