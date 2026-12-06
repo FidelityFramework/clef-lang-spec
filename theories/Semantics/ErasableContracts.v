@@ -231,3 +231,148 @@ Proof.
   intros A B sigReq implReq sigEns implEns f Hreq Hbody Hens x Hx.
   apply Hens. apply Hbody. apply Hreq. exact Hx.
 Qed.
+
+(** ** 7. T3/T4 In-Process Zero-Axiom Proof Kernel, Lexicographic Termination & Lowering Preservation *)
+
+(** Kernel proof steps for in-process equational/inequality chain verification
+    ([Proof.equals] and [Proof.atMost] pipelines). Zero unchecked axioms allowed. *)
+Inductive KernelChainStep : Type :=
+  | KStepEqRefl (x : Z)
+  | KStepEqTrans (mid : Z)
+  | KStepLeTrans (mid : Z)
+  | KStepUncheckedAxiom.
+
+(** Check a transitive chain of [<=] steps from [lhs] to [rhs] inside the in-process kernel.
+    Any unchecked axiom step is rejected immediately as [CVUnsettled] (never [CVProved]). *)
+Fixpoint check_le_chain (cur : Z) (steps : list KernelChainStep) (target : Z) : ContractVerdict :=
+  match steps with
+  | [] =>
+      if (cur <=? target)%Z then CVProved else CVRefuted
+  | KStepEqRefl x :: rest =>
+      if (cur =? x)%Z then check_le_chain x rest target else CVUnsettled
+  | KStepEqTrans mid :: rest =>
+      if (cur =? mid)%Z then check_le_chain mid rest target else CVUnsettled
+  | KStepLeTrans mid :: rest =>
+      if (cur <=? mid)%Z then check_le_chain mid rest target else CVUnsettled
+  | KStepUncheckedAxiom :: _ =>
+      CVUnsettled
+  end.
+
+Theorem in_process_kernel_le_chain_sound :
+  forall steps cur target,
+  check_le_chain cur steps target = CVProved ->
+  (cur <= target)%Z.
+Proof.
+  induction steps as [| st rest IH]; intros cur target H; simpl in H.
+  - destruct (cur <=? target)%Z eqn:Hle; [apply Z.leb_le; exact Hle | discriminate].
+  - destruct st as [x | mid | mid |]; try discriminate.
+    + destruct (cur =? x)%Z eqn:Heq; [| discriminate].
+      apply Z.eqb_eq in Heq. subst x. apply IH. exact H.
+    + destruct (cur =? mid)%Z eqn:Heq; [| discriminate].
+      apply Z.eqb_eq in Heq. subst mid. apply IH. exact H.
+    + destruct (cur <=? mid)%Z eqn:Hle; [| discriminate].
+      apply Z.leb_le in Hle.
+      specialize (IH mid target H). lia.
+Qed.
+
+Theorem in_process_kernel_rejects_unchecked_axiom :
+  forall cur rest target,
+  check_le_chain cur (KStepUncheckedAxiom :: rest) target = CVUnsettled.
+Proof.
+  intros cur rest target. reflexivity.
+Qed.
+
+(** Lexicographic pair [decreases (a, b)] termination check. *)
+Definition check_lex_decreases (e1 e2 r1 r2 : Z) : LemmaCheckResult :=
+  if (0 <=? e1)%Z && (0 <=? e2)%Z &&
+     ((r1 <? e1)%Z || ((r1 =? e1)%Z && (r2 <? e2)%Z))
+  then LemmaAdmitted
+  else LemmaNotWellFounded_CCS8487.
+
+Theorem lex_decreases_sound : forall e1 e2 r1 r2,
+  check_lex_decreases e1 e2 r1 r2 = LemmaAdmitted <->
+  (0 <= e1 /\ 0 <= e2 /\ (r1 < e1 \/ (r1 = e1 /\ r2 < e2)))%Z.
+Proof.
+  intros e1 e2 r1 r2.
+  unfold check_lex_decreases.
+  destruct ((0 <=? e1)%Z && (0 <=? e2)%Z && ((r1 <? e1)%Z || ((r1 =? e1)%Z && (r2 <? e2)%Z))) eqn:H.
+  - split; [intros _ | intros _; reflexivity].
+    apply andb_true_iff in H as [Hnn Hord].
+    apply andb_true_iff in Hnn as [H1 H2].
+    apply Z.leb_le in H1. apply Z.leb_le in H2.
+    apply orb_true_iff in Hord as [Hlt1 | Heq1].
+    + apply Z.ltb_lt in Hlt1. repeat split; auto.
+    + apply andb_true_iff in Heq1 as [He1 Hlt2].
+      apply Z.eqb_eq in He1. apply Z.ltb_lt in Hlt2.
+      repeat split; auto.
+  - split; [discriminate |].
+    intros [H1 [H2 Hord]].
+    assert (Htrue : ((0 <=? e1)%Z && (0 <=? e2)%Z && ((r1 <? e1)%Z || ((r1 =? e1)%Z && (r2 <? e2)%Z))) = true).
+    { apply andb_true_iff. split.
+      - apply andb_true_iff. split; apply Z.leb_le; assumption.
+      - apply orb_true_iff. destruct Hord as [Hlt1 | [He1 Hlt2]].
+        + left. apply Z.ltb_lt. exact Hlt1.
+        + right. apply andb_true_iff. split; [apply Z.eqb_eq | apply Z.ltb_lt]; assumption. }
+    rewrite Htrue in H. discriminate.
+Qed.
+
+(** Erased local [prove let] binding visibility: allowed in contracts/proofs, forbidden at runtime (CCS8485). *)
+Definition allow_prove_let_use (site : NamedUseSite) : bool :=
+  match site with
+  | SiteContract | SiteProve => true
+  | SiteCheck | SiteRuntime => false
+  end.
+
+Theorem prove_let_never_leaks_to_runtime :
+  allow_prove_let_use SiteRuntime = false /\
+  allow_prove_let_use SiteCheck = false /\
+  allow_prove_let_use SiteProve = true /\
+  allow_prove_let_use SiteContract = true.
+Proof.
+  repeat split; reflexivity.
+Qed.
+
+(** Bounded universal comprehension [for i in lo .. hi -> P i] decision soundness. *)
+Fixpoint check_forall_nat (lo : Z) (len : nat) (P : Z -> bool) : bool :=
+  match len with
+  | O => true
+  | S k => P lo && check_forall_nat (lo + 1)%Z k P
+  end.
+
+Theorem check_forall_nat_sound :
+  forall len lo P,
+  check_forall_nat lo len P = true ->
+  forall i, (lo <= i < lo + Z.of_nat len)%Z -> P i = true.
+Proof.
+  induction len as [| k IH]; intros lo P H i [Hlo Hhi].
+  - lia.
+  - simpl in H. apply andb_true_iff in H as [Hp Hrest].
+    destruct (Z.eq_dec i lo) as [-> | Hne].
+    + exact Hp.
+    + apply IH with (lo := (lo + 1)%Z); [exact Hrest | lia].
+Qed.
+
+(** T4 Lowering Preservation: constant-time & numerical refinement require explicit MLIR flags. *)
+Inductive T4Property : Type :=
+  | T4ApproxNumeric
+  | T4ConstantTime.
+
+Record T4LoweringFlags : Type := mkT4Flags {
+  t4_no_fastmath : bool;
+  t4_branchless_select : bool
+}.
+
+Definition t4_lowering_admitted (prop : T4Property) (flags : T4LoweringFlags) : bool :=
+  match prop with
+  | T4ApproxNumeric => t4_no_fastmath flags
+  | T4ConstantTime  => t4_branchless_select flags
+  end.
+
+Theorem t4_lowering_preservation_enforced :
+  t4_lowering_admitted T4ApproxNumeric (mkT4Flags false true) = false /\
+  t4_lowering_admitted T4ApproxNumeric (mkT4Flags true false) = true /\
+  t4_lowering_admitted T4ConstantTime (mkT4Flags true false) = false /\
+  t4_lowering_admitted T4ConstantTime (mkT4Flags false true) = true.
+Proof.
+  repeat split; reflexivity.
+Qed.

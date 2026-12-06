@@ -75,7 +75,18 @@ Under Clef's strict `Reject` policy:
 | `CCS8485` | `ErasedContractUsedAtRuntime` | Named `require` predicate called in runtime code or named `prove` lemma called outside `prove` |
 | `CCS8486` | `LemmaNotTotal` | Recursive `prove rec` lemma or contract-called recursive function missing `decreases` |
 | `CCS8487` | `DecreasesNotWellFounded` | `decreases` measure not non-negative or not strictly falling |
+| `CCS8488` | `KernelProofRejected` | In-process proof kernel rejected a T3/T4 proof certificate, axiom assumption, or lowering-preservation violation |
 
-## 7. Mechanized Verification
+## 7. Inline T3 & T4 Proofs and In-Process Proof Kernel
 
-The laws of this chapter are mechanized with zero axioms in [ErasableContracts.v](../theories/Semantics/ErasableContracts.v) (`ClefSpec.Semantics.ErasableContracts`) and audited as Pillar 18 in [SpecAudit.v](../theories/SpecAudit.v).
+1. **Grammar freeze (0 new keywords):** Active contract keywords SHALL remain frozen at the 6 RFC 0004 keywords (48 active keywords total). Exactly two surface grammar forms are added for T3/T4:
+   - Comprehension-style universal expression: `for <pat> in <domain> -> <bool-expr>` (e.g., `for i in 0 .. xs.Length - 2 -> xs.[i] <= xs.[i + 1]` and `for x in xs -> x > 0`).
+   - Composition of `prove`: bodyless `prove` law declarations inside `signature ... end` (mirroring bodyless `val`), and local erased `prove let <pat> = <expr>` bindings inside runtime functions.
+2. **Zero-leakage `prove let`:** Local `prove let` bindings emit zero runtime instructions and SHALL be referenced only in erased contract/proof sites (`require`, `ensure`, `prove`, `invariant`, `decreases`); reading a `prove let` binding in runtime code is rejected with **`CCS8485`**.
+3. **In-process zero-axiom proof kernel:** Clef verifies T3 and T4 certificates **in-process** via a small, self-contained, zero-axiom proof kernel inside `ClefCompilerService` (zero external proof-checker subprocesses required for Clef proofs). The kernel enforces strict `Proved` / `Refuted` / `Unsettled` tri-state semantics, never promotes `Unsettled` to `Proved`, and rejects unchecked axioms (`CCS8488`).
+4. **Calculational pipelines and lexicographic `decreases`:** Calculational chains compose ordinary erased library combinators (`Proof.equals`, `Proof.atMost`) over `|>` pipelines. Recursive `prove rec` lemmas support structural subterm and lexicographic tuple `decreases (a, b)` measures (`CCS8487`).
+5. **T4 relational proofs and lowering preservation:** Relational judgments name executions directly via ordinary `let` bindings inside `prove`, with erased `Trace.of` / `Distribution.of` combinators for observable traces and probabilistic coupling. T4-witnessed PHG regions stamp mandatory MLIR lowering constraints (`no-fastmath` for numerical refinement; branchless `arith.select` for constant-time `branches`/`memoryAddresses`).
+
+## 8. Mechanized Verification
+
+The laws of this chapter (RFC 0004 Phases 1–2 and T3/T4 in-process kernel, lexicographic termination, `for..in..->`, `prove let`, and T4 lowering preservation) are mechanized with zero axioms in [ErasableContracts.v](../theories/Semantics/ErasableContracts.v) (`ClefSpec.Semantics.ErasableContracts`) and audited as Pillar 18 in [SpecAudit.v](../theories/SpecAudit.v).

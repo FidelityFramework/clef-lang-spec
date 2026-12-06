@@ -293,7 +293,15 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ErasableContracts.allow_named_prove ErasableContracts.SiteCheck = false /\
    ErasableContracts.check_lemma_totality true false 5%Z 4%Z = ErasableContracts.LemmaMissingDecreases_CCS8486 /\
    ErasableContracts.check_lemma_totality true true 5%Z 4%Z = ErasableContracts.LemmaAdmitted /\
-   ErasableContracts.check_lemma_totality true true 5%Z 5%Z = ErasableContracts.LemmaNotWellFounded_CCS8487).
+   ErasableContracts.check_lemma_totality true true 5%Z 5%Z = ErasableContracts.LemmaNotWellFounded_CCS8487 /\
+   ErasableContracts.check_le_chain 1%Z [ErasableContracts.KStepLeTrans 3%Z; ErasableContracts.KStepEqTrans 3%Z] 5%Z = ErasableContracts.CVProved /\
+   ErasableContracts.check_le_chain 1%Z [ErasableContracts.KStepUncheckedAxiom] 5%Z = ErasableContracts.CVUnsettled /\
+   ErasableContracts.check_lex_decreases 3%Z 0%Z 2%Z 9%Z = ErasableContracts.LemmaAdmitted /\
+   ErasableContracts.check_lex_decreases 3%Z 2%Z 3%Z 2%Z = ErasableContracts.LemmaNotWellFounded_CCS8487 /\
+   ErasableContracts.allow_prove_let_use ErasableContracts.SiteRuntime = false /\
+   ErasableContracts.allow_prove_let_use ErasableContracts.SiteProve = true /\
+   ErasableContracts.t4_lowering_admitted ErasableContracts.T4ConstantTime (ErasableContracts.mkT4Flags true false) = false /\
+   ErasableContracts.t4_lowering_admitted ErasableContracts.T4ApproxNumeric (ErasableContracts.mkT4Flags true false) = true).
 Proof.
   repeat split; reflexivity.
 Qed.
