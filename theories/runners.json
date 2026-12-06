@@ -201,7 +201,8 @@
               "C:/wk/ClefWorkspace/clef/src",
               "C:/wk/ClefWorkspace/Alex/src",
               "C:/wk/ClefWorkspace/Composer/src",
-              "C:/wk/ClefWorkspace/BAREWire/clef"
+              "C:/wk/ClefWorkspace/BAREWire/clef",
+              "C:/wk/ClefWorkspace/Farscape/clef"
             ],
             "extensions": [".clef", ".fidproj"],
             "rules": [
@@ -507,6 +508,106 @@
       "workingDir": "C:/wk/ClefWorkspace/clef",
       "watchPaths": [
         "C:/wk/ClefWorkspace/clef/src/ClefCompilerService"
+      ]
+    },
+    {
+      "name": "barewire-clef-tests",
+      "description": "Verify Pure-NTU BAREWire.Clef library (31 live compile-time Clef proof guards) and run the 82-test native binary codec/framing/hardware/schema suite",
+      "enabled": true,
+      "modules": [
+        "Boundary.BareWireCodec"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "clef/run_tests.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/BAREWire",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/BAREWire/clef"
+      ]
+    },
+    {
+      "name": "composer-samples-gate",
+      "description": "Verify all 117 modernized Pure-NTU .fidproj Composer samples (96 accept, 21 expected-reject, 12 native exec) with zero legacy .fs or retired constructs",
+      "enabled": true,
+      "modules": [
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/run_samples_suite.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Composer/samples"
+      ]
+    },
+    {
+      "name": "alex-boundary-gate",
+      "description": "Verify strict ALEX001-ALEX003 boundary decoupling: Alex/Fidelity.PHG.Mlir depends ONLY on Fidelity.PHG with zero ClefArena/ClefCompilerService imports and compiles standalone",
+      "enabled": true,
+      "modules": [
+        "Phg.PhgInvariants",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/test_alex_boundary_gate.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+        "C:/wk/ClefWorkspace/Alex/src"
+      ]
+    },
+    {
+      "name": "farscape-jsir-tests",
+      "description": "Verify Pure-NTU Farscape.Jsir implementation-first JSIR analyzer & Xantham.TypeScript.Wire cross-checker (16 live Clef proof guards, 104 native tests, 16,384-case matrix)",
+      "enabled": true,
+      "modules": [
+        "Semantics.Phase4Substrates",
+        "Boundary.FarscapeBoundary"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "clef/run_jsir_tests.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Farscape",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Farscape/clef"
+      ]
+    },
+    {
+      "name": "composer-jsir-e2e",
+      "description": "Verify end-to-end Google jsir/jshir MLIR target, mechanical jsir_gen unparsing, Node.js execution, §8 interior confinement, CCS8090 [<GradeZero>] trap, and real jsir_gen -> Farscape.Jsir saturation",
+      "enabled": true,
+      "modules": [
+        "Semantics.Phase4Substrates"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/test_jsir_e2e.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Alex/src",
+        "C:/wk/ClefWorkspace/Composer/src",
+        "C:/wk/ClefWorkspace/Farscape/clef"
       ]
     }
   ]
