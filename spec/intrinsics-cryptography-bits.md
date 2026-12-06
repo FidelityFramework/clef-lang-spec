@@ -179,6 +179,30 @@ val ntohl : uint32 -> uint32
 - Converts 32-bit value from network byte order to host byte order
 - Symmetric with `htonl`
 
+### 3.2.5 Bit-Scan, Population Count, Logical Shift, and Branchless Selection
+
+In addition to network byte-order swaps, `Bits` provides four pure word-level intrinsics used by bitset worklists, vectorized PHG scans, and constant-time T4 code:
+
+- **`Bits.ctz : int -> int`** — Counts trailing zero bits in the word (returns `64` on 64-bit targets when input is `0`). Realized via hardware count-trailing-zeros (`llvm.intr.cttz` on LLVM pathways).
+- **`Bits.popcount : int -> int`** — Counts set bits (`1`-bits) in the word. Realized via hardware population count (`llvm.intr.ctpop` on LLVM pathways).
+- **`Bits.shrUnsigned : int -> int -> int`** — Logical (zero-filling) unsigned right shift (`arith.shrui`).
+- **`Bits.select : bool -> int -> int -> int`** — Constant-time branchless conditional selection (`Bits.select cond a b` returns `a` when `cond` is `true` and `b` when `cond` is `false`). On constant-time / T4-witnessed regions (`PHG_T4_BRANCHLESS`), `Bits.select` (and bitwise `abs`) SHALL lower to pure bitwise sign/mask arithmetic (`mask = 0 - zext(cond); (a &&& mask) ||| (b &&& (~~~mask))`) with **zero control-flow branches and zero `arith.select`** instructions so backends cannot re-introduce secret-dependent branches.
+
+### 3.4 Portable 4-Lane SIMD Intrinsics (`Simd` Module)
+
+```fsharp
+module Simd
+```
+
+The `Simd` intrinsic module exposes portable 4-lane word-vector operations (`vector<4xi64>` on 64-bit targets) for zero-allocation columnar SoA scans (e.g., `PhgTheoremStore`, `PhgSimdScan`, e-graph hash-consing, and vectorized lexer scans). All operations are `Pure` and branchless (admitted under T4 constant-time proofs):
+
+| Intrinsic | Type Signature | Semantics |
+|---|---|---|
+| `Simd.matchEq4` | `int -> int -> int -> int -> int -> int` | Compares 4 lanes `(a0, a1, a2, a3)` against `needle` via a single 4-wide vector compare and returns a 4-bit lane mask (`0..15`, bit `k = 1` iff `a_k = needle`). |
+| `Simd.anyNonZero4` | `int -> int -> int -> int -> bool` | Evaluates 4-wide vector non-zero check across `(a0, a1, a2, a3)` and returns `true` iff any lane is non-zero. |
+| `Simd.or4` | `int array -> int -> int array -> int -> int array -> int -> unit` | Computes 4-lane bitwise OR (`dst[dstOff..+3] <- a[aOff..+3] \|\|\| b[bOff..+3]`) as a single 4-wide vector load/or/store. |
+| `Simd.and4` | `int array -> int -> int array -> int -> int array -> int -> unit` | Computes 4-lane bitwise AND (`dst[dstOff..+3] <- a[aOff..+3] &&& b[bOff..+3]`) as a single 4-wide vector load/and/store. |
+
 ### 3.3 No Bit Casting (Reinterpret) — Use BAREWire Instead
 
 This specification **does not** provide a bit-cast /
@@ -223,7 +247,8 @@ Add the following variants to `IntrinsicModule`:
 type IntrinsicModule =
     // ... existing variants ...
     | Cryptography  // Cryptographic operations
-    | Bits          // Byte order operations
+    | Bits          // Byte order, bit-scan, popcount, and branchless selection
+    | Simd          // Portable 4-lane vector operations
  
 ```
 
@@ -238,6 +263,14 @@ type IntrinsicModule =
 | `Bits.ntohs` | `Pure` |
 | `Bits.htonl` | `Pure` |
 | `Bits.ntohl` | `Pure` |
+| `Bits.ctz` | `Pure` |
+| `Bits.popcount` | `Pure` |
+| `Bits.shrUnsigned` | `Pure` |
+| `Bits.select` | `Pure` (branchless constant-time) |
+| `Simd.matchEq4` | `Pure` (vectorized 4-lane) |
+| `Simd.anyNonZero4` | `Pure` (vectorized 4-lane) |
+| `Simd.or4` | `Pure` (vectorized 4-lane) |
+| `Simd.and4` | `Pure` (vectorized 4-lane) |
 
 All operations are `Pure` category - no side effects, deterministic output.
 
@@ -252,6 +285,14 @@ All operations are `Pure` category - no side effects, deterministic output.
 | `Bits.ntohs` | `uint16 -> uint16` |
 | `Bits.htonl` | `uint32 -> uint32` |
 | `Bits.ntohl` | `uint32 -> uint32` |
+| `Bits.ctz` | `int -> int` |
+| `Bits.popcount` | `int -> int` |
+| `Bits.shrUnsigned` | `int -> int -> int` |
+| `Bits.select` | `bool -> int -> int -> int` |
+| `Simd.matchEq4` | `int -> int -> int -> int -> int -> int` |
+| `Simd.anyNonZero4` | `int -> int -> int -> int -> bool` |
+| `Simd.or4` | `int array -> int -> int array -> int -> int array -> int -> unit` |
+| `Simd.and4` | `int array -> int -> int array -> int -> int array -> int -> unit` |
 
 ## 7. Platform Considerations
 

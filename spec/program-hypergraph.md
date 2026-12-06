@@ -315,6 +315,15 @@ The research account in [*Decidable by Construction*](https://arxiv.org/abs/2603
 
 Coeffect analysis enables the **control-flow / dataflow pivot**: declarative, compositional Clef source lowers cleanly to either imperative control-flow (e.g. a `seq` state machine) or dataflow/vectorized target operations while preserving exact source semantics.
 
+### 7.4 Vectorized Contract, Theorem, and Bitset Side-Stores
+
+To keep contract verification zero-overhead on contract-free modules and vectorized on proof-heavy modules while preserving pure SoA immutability (`PHG001`–`PHG003`), the PHG header and side-stores carry four canonical structures:
+
+1. **O(1) contract-free fast-path flag (`PHG_HAS_CONTRACTS`):** Set during PHG construction iff the module contains any contract or proof node. When `PHG_HAS_CONTRACTS = 0` and `PHG_OB_CNT = 0`, contract checking skips in O(1) with zero heap allocations.
+2. **T4 lowering-preservation bitmask (`PHG_T4_FLAGS`):** Carries `PHG_T4_BRANCHLESS` (constant-time non-interference verified via `Trace.ensureSameBranches` / `Trace.ensureSameMemoryAddresses`) and `PHG_T4_NO_FASTMATH` (numerical refinement or probabilistic privacy verified via `Proof.atMost` / `Distribution.ensureDivergenceAtMost`) as reified attributes into emission (§8.11).
+3. **Columnar SoA theorem store (`PhgTheoremStore`):** Stores verified theorem certificates (`THM_STRIDE = 8` contiguous columns keyed by `(thmId, premiseFp, bodyFp)`), scanned via 4-wide `Simd.matchEq4` + `Bits.ctz` without per-query allocation; any premise or body fingerprint change invalidates reuse automatically.
+4. **SIMD-padded bitsets and scans (`PhgBitset`, `PhgSimdScan`):** Reachability and worklist bitsets pad word counts to multiples of 4 (`phgBitsetWords n % 4 = 0`, `phgBitsetWords n * 64 >= n`) so bulk set union/intersection (`Simd.or4`, `Simd.and4`), bit-iteration (`Bits.ctz`), and 4-lane column matching (`Simd.matchEq4`, `Bits.popcount`) execute without scalar fallback loops while preserving dense SoA soft-delete indexing.
+
 ---
 
 ## 8. Normative Requirements and Invariants

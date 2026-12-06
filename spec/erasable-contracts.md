@@ -31,7 +31,7 @@ All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md))
 5. **Loop preamble:** `invariant` and `decreases` on `while`, `while!`, and `for` loops SHALL appear only as leading clauses immediately after `do` (`CCS8484` otherwise).
 6. **Named reusable predicates and lemmas:**
    - Top-level / module-level `require name (p1: T1) ... = P` defines a named erasable predicate obeying standard Clef module visibility and open multi-file merging. It emits zero runtime function code. Calling a named `require` predicate in ordinary runtime code is rejected (`CCS8485`); it MAY be called inside `require`, `ensure`, `prove`, `invariant`, and `check` (where the compiler inline-unfolds it if a runtime guard is needed and erases it completely if proved).
-   - Top-level / module-level `prove [rec] name (p1: T1) ... = ...` defines a named erasable lemma. Recursive `prove rec` lemmas (and any recursive function invoked inside a contract) SHALL carry a well-founded `decreases` measure (`CCS8486`, `CCS8487`). Calling a named `prove` lemma outside `prove` is rejected (`CCS8485`).
+   - Top-level / module-level `prove [rec] name (p1: T1) ... = ...` defines a named erasable lemma whose erased return type is always `unit`. A `prove` lemma MAY terminate directly on a final `ensure P` or `prove P` clause without a trailing `()` literal (unlike runtime `let` functions, which still require a value-producing body expression). Recursive `prove rec` lemmas (and any recursive function invoked inside a contract) SHALL carry a well-founded `decreases` measure (`CCS8486`, `CCS8487`). Calling a named `prove` lemma outside `prove` is rejected (`CCS8485`).
    - Top-level / module-level bare `prove (P)` (SHALL be parenthesized immediately after `prove` to disambiguate cleanly in LL(1) from named `prove [rec] name ... = ...`) verifies `P` statically at its declaration site (`CCS8482` if refuted, `CCS8483` if unsettled), emits zero runtime instructions, and retains `P` as a proved module fact from that point onward.
 7. **`check P` and `check P else errExpr`:**
    - `check P` (without `else`) has type `unit`. If `P` is not statically proved, it emits a single runtime test that traps on `false`; subsequent expressions in the enclosing block assume `P`.
@@ -78,16 +78,65 @@ Under Clef's strict `Reject` policy:
 | `CCS8487` | `DecreasesNotWellFounded` | `decreases` measure not non-negative or not strictly falling |
 | `CCS8488` | `KernelProofRejected` | In-process proof kernel rejected a T3/T4 proof certificate, axiom assumption, or lowering-preservation violation |
 
-## 7. Inline T3 & T4 Proofs and In-Process Proof Kernel
+## 7. Inline T3 & T4 Proofs, Erased Standard Combinators, and In-Process Proof Kernel
+
+### 7.1 Grammar Freeze and Surface Forms
 
 1. **Grammar freeze (0 new keywords):** Active contract keywords SHALL remain frozen at the 6 RFC 0004 keywords (48 active keywords total). Exactly two surface grammar forms are added for T3/T4:
    - Comprehension-style universal expression: `for <pat> in <domain> -> <bool-expr>` (e.g., `for i in 0 .. xs.Length - 2 -> xs.[i] <= xs.[i + 1]` and `for x in xs -> x > 0`).
-   - Composition of `prove`: bodyless `prove` law declarations inside `signature ... end` (mirroring bodyless `val`), and local erased `prove let <pat> = <expr>` bindings inside runtime functions.
+   - Composition of `prove`: bodyless `prove` law declarations inside `signature ... end` (mirroring bodyless `val`), parenthesized module-level `prove (P)`, and local erased `prove let <pat> = <expr>` bindings inside runtime functions.
 2. **Zero-leakage `prove let`:** Local `prove let` bindings emit zero runtime instructions and SHALL be referenced only in erased contract/proof sites (`require`, `ensure`, `prove`, `invariant`, `decreases`); reading a `prove let` binding in runtime code is rejected with **`CCS8485`**.
-3. **In-process zero-axiom proof kernel:** Clef verifies T3 and T4 certificates **in-process** via a small, self-contained, zero-axiom proof kernel inside `ClefCompilerService` (zero external proof-checker subprocesses required for Clef proofs). The kernel enforces strict `Proved` / `Refuted` / `Unsettled` tri-state semantics, never promotes `Unsettled` to `Proved`, and rejects unchecked axioms (`CCS8488`).
-4. **Calculational pipelines and lexicographic `decreases`:** Calculational chains compose ordinary erased library combinators (`Proof.equals`, `Proof.atMost`) over `|>` pipelines. Recursive `prove rec` lemmas support structural subterm and lexicographic tuple `decreases (a, b)` measures (`CCS8487`).
-5. **T4 relational proofs and lowering preservation:** Relational judgments name executions directly via ordinary `let` bindings inside `prove`, with erased `Trace.of` / `Distribution.of` combinators for observable traces and probabilistic coupling. T4-witnessed PHG regions stamp mandatory MLIR lowering constraints (`no-fastmath` for numerical refinement; branchless `arith.select` for constant-time `branches`/`memoryAddresses`).
+
+### 7.2 Standard Erased Proof, Trace, and Distribution Combinators
+
+All T3 calculational and T4 relational/probabilistic proof surfaces are provided as ordinary **erased standard library modules** (`Proof`, `Trace`, `Distribution`) rather than new keywords. Every combinator below emits **zero runtime instructions** and SHALL appear only inside erased `prove` declarations; invoking any of them in runtime code is rejected with **`CCS8485`**.
+
+#### 7.2.1 `Proof` Module (Calculational & Refinement Chains)
+
+| Combinator | Signature | Semantics & Verification |
+|---|---|---|
+| `Proof.equals` | `'T -> 'T -> 'T` | Pipe-friendly calculational equality step (`lhs \|> Proof.equals rhs`). Verifies `lhs = rhs` statically via the T2/T3 kernel (linear normal form, pure function unfolding, e-graph congruence, ADT beta-reduction, and active induction hypotheses) and returns `rhs` for chaining. Refuted step → `CCS8482`; unsettled step → `CCS8488`. |
+| `Proof.atMost` | `int -> int -> int` | Pipe-friendly upper-bound refinement step (`lhs \|> Proof.atMost bound`). Verifies `lhs <= bound` via linear comparison, difference/Octagon bounds, general integer triangle inequality (`abs(A) <= abs(B) + abs(C)` across all sign combinations), and additive monotonicity (`x1 <= y1 && x2 <= y2 => x1 + x2 <= y1 + y2`), returning `bound` for chaining. Whenever either operand involves `abs`, stamps `PHG_T4_NO_FASTMATH` on the enclosing PHG region. Refuted → `CCS8482`; unsettled → `CCS8488`. |
+
+#### 7.2.2 `Trace` Module (Relational Product-PHG, Constant-Time, and BiKAT Loop Alignment)
+
+Relational proofs name two executions directly via ordinary `let` bindings inside `prove` (e.g. `let t1 = Trace.of (f pub secretA)` and `let t2 = Trace.of (f pub secretB)`) and pass `(t1, t2)` through `|>` pipelines:
+
+| Combinator | Signature | Semantics & Verification |
+|---|---|---|
+| `Trace.of` | `'T -> Trace<'T>` | Reifies the observable execution trace of a pure or locally stateful expression into an erased relational handle carrying control-flow branch observations, memory address observations, and final return value. |
+| `Trace.ensureSameBranches` | `(Trace<'T> * Trace<'T>) -> (Trace<'T> * Trace<'T>)` | Proves constant-time control-flow non-interference: secret inputs (arguments differing between the two executions) SHALL NOT influence any branch condition (`if`, `match`, `while`, `for`, short-circuit `&&`/`\|\|`), secret-dependent divisor/dividend/modulo (`/` or `%`), or opaque external/indirect call. Pure branchless built-ins (`Bits.select`, bitwise `abs`, `Bits.ctz`, `Bits.popcount`, `Simd.*`) are admitted as non-branching. On success, stamps **`PHG_T4_BRANCHLESS`** on the witnessed PHG region. Secret branch violation → `CCS8482`; unverified/opaque call → `CCS8488`. |
+| `Trace.ensureSameMemoryAddresses` | `(Trace<'T> * Trace<'T>) -> (Trace<'T> * Trace<'T>)` | Proves constant-time memory-access non-interference: secret inputs SHALL NOT flow into any array/view index, pointer/SIMD offset, or aliased record/array load address across interprocedural helper calls. On success, stamps **`PHG_T4_BRANCHLESS`**. Secret address leak → `CCS8482`; unverified → `CCS8488`. |
+| `Trace.ensureSameResult` | `(Trace<'T> * Trace<'T>) -> unit` | Proves extensional result equivalence of two executions (`result(t1) = result(t2)`), either directly via Product-PHG / T2–T3 equivalence or following a verified `Trace.alignLoops` certificate (checking identical accumulator semantics, SIMD `Bits.popcount (Simd.matchEq4 ...)` vs. scalar count equivalence, and divisibility or verified remainder epilogue coverage for all bounds `n >= 0`). Refuted → `CCS8482`; unsettled → `CCS8488`. |
+| `Trace.alignLoops` | `(int * int) -> (int -> int -> bool) -> (Trace<'T> * Trace<'T>) -> (Trace<'T> * Trace<'T>)` | BiKAT non-lockstep loop alignment combinator (`(t1, t2) \|> Trace.alignLoops (strideA, strideB) (fun iA iB -> relInv)`). Verifies stride-synchronized lockstep progress (`strideA * stepA = strideB * stepB`), relational loop-state invariants (including named conjunctions over loop indices and accumulators), exact array-offset bitmask coverage for unrolled/vectorized loops, and optional 2-loop unroll-and-remainder epilogue coverage for arbitrary non-divisible bounds `n >= 0`. Refuted → `CCS8482`; unsettled → `CCS8488`. |
+
+#### 7.2.3 `Distribution` Module (Probabilistic Coupling & Differential Privacy)
+
+| Combinator | Signature | Semantics & Verification |
+|---|---|---|
+| `Distribution.of` | `'T -> Distribution<'T>` | Reifies a randomized mechanism expression into an erased probabilistic distribution handle for relational coupling proofs. |
+| `Distribution.laplace` | `int -> int -> int` | Erased Laplace noise mechanism model (`Distribution.laplace center scale`) parameterized by query value `center` and noise scale `scale > 0`. |
+| `Distribution.compose` | `(Distribution<'A> * Distribution<'A>) -> (Distribution<'B> * Distribution<'B>) -> (Distribution<'A * 'B> * Distribution<'A * 'B>)` | Sequential composition of two independent differentially private mechanism pairs. Rejects correlated noise reuse (identical distribution bindings passed to both slots, `CCS8482`) and decomposes total privacy budget `eps1 + eps2` additively across the two independent pairs. |
+| `Distribution.ensureDivergenceAtMost` | `int -> (Distribution<'T> * Distribution<'T>) -> unit` | Proves $\varepsilon$-differential privacy ($D_\infty(\mu_1 \,\|\, \mu_2) \le \varepsilon$) for both concrete and symbolic `(eps, scale)` parameters (`scale > 0 && eps >= 0 && abs(x - y) <= eps * scale`) and for sequentially composed mechanisms (`Distribution.compose`). On success, stamps **`PHG_T4_NO_FASTMATH`** on the witnessed PHG region. Violated sensitivity/budget or correlated reuse → `CCS8482`; unverified → `CCS8488`. |
+
+### 7.3 In-Process T2, T3, and T4 Proof Kernel Architecture
+
+1. **In-process zero-axiom proof kernel:** Clef verifies T2, T3, and T4 certificates **in-process** via a small, self-contained, zero-axiom proof kernel inside `ClefCompilerService` (zero external SAT/SMT solver subprocesses required for Clef proofs). The kernel enforces strict `Proved` / `Refuted` / `Unsettled` tri-state semantics, never promotes `Unsettled` to `Proved`, and rejects unchecked axioms (`CCS8488`).
+2. **T2 arithmetic, bitvector, and fact-environment depth:**
+   - GCD-tightened bounded integer Fourier-Motzkin (`QF_LIA`) with overflow-safe constant scaling up to $\pm 10^{15}$ (supporting full `i32`/`u32` multi-variable arithmetic while failing closed on near-`Int64.MaxValue` overflow).
+   - `Bits.ctz`-worklist Octagon difference closure (`x - y <= c`).
+   - Modular `tnum` `(value, mask)` reduced product and bit-slice symbolic recovery (`QF_BV`), plus top-level constant bitwise folding (`~~~`, `&&&`, `|||`, `^^^`, `<<<`, `>>>` with `0 <= shift < 64` guard).
+   - Sound nonlinear monotonicity (`nia`), general disequality table (`x <> c`, `x <> y + d`) with sound mutation invalidation, unit propagation on `not (A && B)` and `A || B`, depth-1 quantified-fact instantiation (`qFacts`), and closed boolean `=`/`<>` evaluation in bounded `for` comprehensions.
+3. **T3 algebraic, inductive, and congruence-closure depth:**
+   - Generic `signature S<'T> ... end` and parameterized module conformance with behavioral `prove` laws (`CCS8460`).
+   - Pooled columnar SoA e-graph with 4-wide `Simd.matchEq4` + `Bits.ctz` hash-consing and congruence rebuilding, trail-logged union-by-rank (`egMark`/`egRollback`), discriminated-union constructor disjointness and injectivity (strictly never applied to general user functions), fuel-bounded acyclic pure ADT beta-reduction, sole non-false arm inversion for boolean `match` hypotheses, and Nelson-Oppen T2↔T3 equality sharing.
+   - Structural ADT subterm and lexicographic tuple `decreases (a, b)` termination verification (`CCS8487`).
+4. **T4 lowering-preservation constraints:** T4-witnessed PHG regions stamp mandatory MLIR lowering constraints (`PHG_T4_NO_FASTMATH` for numerical refinement and probabilistic privacy; `PHG_T4_BRANCHLESS` for constant-time `branches`/`memoryAddresses`, where `Bits.select` and `abs` lower to pure bitwise masking with zero branches and zero `arith.select`).
+
+### 7.4 Dual-Audit Verification Model (Inlined Compiler Proofs + External Rocq Auditor)
+
+To provide continuous base-level assurance directly inside the compiler toolchain without weakening formal rigor, all mechanized invariants from the external Rocq corpus MAY be inlined as localized zero-runtime-overhead `prove` declarations directly beside their implementing Clef definitions (tagged `[DIRECT]` for universal/exhaustive symbolic proofs or `[DECIDABLE-MODEL]` for decidable finite-model counterparts of higher-order `Prop` meta-theorems). Inlined `prove` declarations SHALL erase completely to **0 runtime bytes**, while the external zero-axiom Rocq suite (`rocqchk -norec -o`) remains the independent normative auditor.
 
 ## 8. Mechanized Verification
 
-The laws of this chapter (RFC 0004 Phases 1–2 and T3/T4 in-process kernel, lexicographic termination, `for..in..->`, `prove let`, and T4 lowering preservation) are mechanized with zero axioms in [ErasableContracts.v](../theories/Semantics/ErasableContracts.v) (`ClefSpec.Semantics.ErasableContracts`) and audited as Pillar 18 in [SpecAudit.v](../theories/SpecAudit.v).
+The laws of this chapter — RFC 0004 Phases 1–2, tri-state discharge cascade, `for..in..->`, `prove let`, lexicographic and structural ADT termination, constant-time non-interference, `tnum` bitwise transfer soundness (`tnum_and_wf`, `tnum_and_sound`, `tnum_or_sound`, `tnum_xor_sound`), congruence closure and constructor injectivity/disjointness (`congruence_closure_and_ctor_laws`), BiKAT unroll-and-remainder loop equivalence (`bikat_unroll_and_remainder_sound`), 4-lane SIMD `popcount(matchEq4)` equivalence (`simd_popcount_match4_eq_scalar4`), integer triangle inequality (`triangle_inequality_Z_sound`), sequential Laplace differential privacy composition (`sequential_laplace_composition_sound`), and T4 lowering preservation — are mechanized with zero axioms in [ErasableContracts.v](../theories/Semantics/ErasableContracts.v) (`ClefSpec.Semantics.ErasableContracts`) and audited as Pillar 18 in [SpecAudit.v](../theories/SpecAudit.v).

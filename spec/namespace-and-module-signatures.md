@@ -341,3 +341,27 @@ implementation must conform as follows:
     functions and values).
 - The `static`, `abstract`, and `override` qualifiers must match precisely.
 - Abstract members must be present in the signature if a representation is given for a type.
+
+### Generic Module Signatures and Behavioral `prove` Laws
+
+A module signature MAY declare explicit type parameters (`signature Monoid<'T> = ... end`) and bodyless `prove` law declarations alongside its `val` members:
+
+```fsharp
+signature Monoid<'T> =
+    val empty : 'T
+    val combine : 'T -> 'T -> 'T
+    prove leftIdentity : x:'T -> combine empty x = x
+    prove associative : a:'T -> b:'T -> c:'T -> combine (combine a b) c = combine a (combine b c)
+end
+
+module IntAdd : Monoid<int> =
+    let empty : int = 0
+    let combine (a: int) (b: int) : int = a + b
+    prove leftIdentity (x: int) =
+        ensure (combine empty x = x)
+    prove associative (a: int) (b: int) (c: int) =
+        ensure (combine (combine a b) c = combine a (combine b c))
+```
+
+1. **Zero-parameter value conformance:** A zero-parameter `val empty : 'T` in a signature is satisfied by a zero-parameter module value binding `let empty : T = expr` (lowered as a 0-argument direct call or constant without closure overhead).
+2. **Behavioral law conformance (`CCS8460`):** Every `prove` law declared in a signature SHALL be matched by a corresponding `prove` declaration in any implementing module `module M : Sig<T1, ...> = ...`, verified statically under the instantiated type arguments (`T1, ...`) and erased completely before emission ([Erasable Contracts §5.4](erasable-contracts.md)). Missing or unproved laws SHALL be rejected with **`CCS8460`**.
