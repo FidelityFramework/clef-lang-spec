@@ -46,6 +46,8 @@
         "rounding",
         "memory-regions",
         "access-kinds",
+        "fractional-permissions",
+        "negative-and-fractional-types",
         "modular-blob-storage",
         "credential-authority",
         "namespace-storage",

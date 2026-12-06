@@ -176,6 +176,8 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 - [Program Hypergraph](program-hypergraph.md) — the hyperedge formalism the delimiter edge and the frame's obligations reside in, the saturation/state-machine node vocabulary this chapter generalizes, and the emission-transport rule the witness follows.
 - [Synchronous RPC and Liveness](synchronous-rpc-liveness.md) — one specified cut (the actor reply wait) whose wait-for edge is rank-checked.
 - [Native Type Mappings](native-type-mappings.md) — which computation-expression regions saturate through this recipe and which compile to data flow.
+- [Fractional Permissions and Execution Lanes](fractional-permissions.md) — three-lane `DCont` / `Tensor` / `Inet` routing and fractional share splitting across `and!`.
+- [Negative and Fractional Types](negative-and-fractional-types.md) — optional compact-closed `Neg<'A>` / `Frac<'A>` duals over the PHG.
 
 ## References
 

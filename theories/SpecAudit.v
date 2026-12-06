@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -248,7 +248,33 @@ Theorem clef_workspace_non_vacuity_witnesses :
    Phase5InteractiveAndConcurrency.differential_cutoff_applies 7 7 11 12 = false /\
    Phase5InteractiveAndConcurrency.cs_executed_rev
      (Phase5InteractiveAndConcurrency.clefx_check
-       (Phase5InteractiveAndConcurrency.mkClefxSession 0 1 false None) true) = None).
+       (Phase5InteractiveAndConcurrency.mkClefxSession 0 1 false None) true) = None) /\
+  (* 16. FractionalPermissions: Boyland split/join conservation, ReadOnly downgrade, WriteOnly reject, deterministic use exit & three-lane routing *)
+  (FractionalPermissions.share_is_fractional (FractionalPermissions.share_split_arm FractionalPermissions.share_one 2) = true /\
+   FractionalPermissions.can_dispose (FractionalPermissions.share_split_arm FractionalPermissions.share_one 2) = false /\
+   FractionalPermissions.split_permitted accWriteOnly = false /\
+   FractionalPermissions.check_join 7 7 (FractionalPermissions.share_sum_arms (FractionalPermissions.share_split_arm FractionalPermissions.share_one 2) 2) =
+     FractionalPermissions.JoinRestoredExclusive /\
+   FractionalPermissions.check_use_exit (FractionalPermissions.share_split_arm FractionalPermissions.share_one 2) false =
+     FractionalPermissions.UseLeakOrImbalance_CCS8471 /\
+   FractionalPermissions.classify_lane (FractionalPermissions.mkRegionFacts false false true true) =
+     FractionalPermissions.LaneInetParallel /\
+   FractionalPermissions.classify_lane (FractionalPermissions.mkRegionFacts true false true true) =
+     FractionalPermissions.LaneDContSequential) /\
+  (* 17. NegativeAndFractionalTypes: strict linearity, snake cancellation, tiered discharge & rounding reversal guard *)
+  (NegativeAndFractionalTypes.check_linear_uses 1 = NegativeAndFractionalTypes.LinearOk /\
+   NegativeAndFractionalTypes.check_linear_uses 0 = NegativeAndFractionalTypes.LinearDropped_CCS8475 /\
+   NegativeAndFractionalTypes.check_linear_uses 2 = NegativeAndFractionalTypes.LinearDuplicated_CCS8475 /\
+   NegativeAndFractionalTypes.frac_discharge_runtime 42%Z 42%Z = true /\
+   NegativeAndFractionalTypes.classify_frac_discharge NegativeAndFractionalTypes.SVUnsat false =
+     NegativeAndFractionalTypes.DischargeElidedStatic /\
+   NegativeAndFractionalTypes.classify_frac_discharge NegativeAndFractionalTypes.SVSat true =
+     NegativeAndFractionalTypes.DischargeTrap_CCS8477 /\
+   NegativeAndFractionalTypes.check_closed_boundary 1 0 = NegativeAndFractionalTypes.ResidualEscaped_CCS8476 /\
+   NegativeAndFractionalTypes.check_adjoint_numerics NegativeAndFractionalTypes.DomLossyFloat false =
+     NegativeAndFractionalTypes.AdjointUnwitnessedRounding_CCS8478 /\
+   NegativeAndFractionalTypes.check_adjoint_numerics NegativeAndFractionalTypes.DomExactInteger false =
+     NegativeAndFractionalTypes.AdjointAdmitted).
 Proof.
   repeat split; reflexivity.
 Qed.
