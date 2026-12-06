@@ -305,7 +305,11 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ErasableContracts.lookup_thm_cache [ErasableContracts.mkThmEntry 1 10 20 ErasableContracts.CVProved] 1 10 20 = ErasableContracts.CVProved /\
    ErasableContracts.lookup_thm_cache [ErasableContracts.mkThmEntry 1 10 20 ErasableContracts.CVProved] 1 11 20 = ErasableContracts.CVUnsettled /\
    ErasableContracts.ct_obs_safe ErasableContracts.TaintPublic = ErasableContracts.CVProved /\
-   ErasableContracts.ct_obs_safe (ErasableContracts.taint_join ErasableContracts.TaintPublic ErasableContracts.TaintSecret) = ErasableContracts.CVRefuted).
+   ErasableContracts.ct_obs_safe (ErasableContracts.taint_join ErasableContracts.TaintPublic ErasableContracts.TaintSecret) = ErasableContracts.CVRefuted /\
+   ErasableContracts.check_stride_alignment 1%Z 4%Z 4%Z 1%Z = ErasableContracts.CVProved /\
+   ErasableContracts.check_stride_alignment 1%Z 2%Z 4%Z 1%Z = ErasableContracts.CVRefuted /\
+   ErasableContracts.check_laplace_coupling 2%Z 2%Z 1%Z = ErasableContracts.CVProved /\
+   ErasableContracts.check_laplace_coupling 5%Z 2%Z 1%Z = ErasableContracts.CVRefuted).
 Proof.
   repeat split; reflexivity.
 Qed.

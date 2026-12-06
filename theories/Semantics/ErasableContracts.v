@@ -471,3 +471,78 @@ Theorem abs_refinement_iff_two_bounds :
 Proof.
   intros hw ex eps. lia.
 Qed.
+
+(** ** 9. Phase T4b: Non-Lockstep Stride Alignment & Probabilistic Coupling Divergence *)
+
+(** Positive stride-pair admissibility for [Trace.alignLoops (sA, sB)]. *)
+Definition check_stride_alignment (sA sB stepA stepB : Z) : ContractVerdict :=
+  if (0 <? sA)%Z && (0 <? sB)%Z && (0 <? stepA)%Z && (0 <? stepB)%Z then
+    if (sA * stepA =? sB * stepB)%Z then CVProved else CVRefuted
+  else CVRefuted.
+
+Theorem stride_alignment_sound :
+  forall sA sB stepA stepB,
+  check_stride_alignment sA sB stepA stepB = CVProved <->
+  (0 < sA /\ 0 < sB /\ 0 < stepA /\ 0 < stepB /\ sA * stepA = sB * stepB)%Z.
+Proof.
+  intros sA sB stepA stepB.
+  unfold check_stride_alignment.
+  destruct ((0 <? sA)%Z && (0 <? sB)%Z && (0 <? stepA)%Z && (0 <? stepB)%Z) eqn:Hpos.
+  - destruct (sA * stepA =? sB * stepB)%Z eqn:Heq.
+    + split; [intros _ | intros _; reflexivity].
+      apply andb_true_iff in Hpos as [Hp123 H4].
+      apply andb_true_iff in Hp123 as [Hp12 H3].
+      apply andb_true_iff in Hp12 as [H1 H2].
+      apply Z.ltb_lt in H1. apply Z.ltb_lt in H2.
+      apply Z.ltb_lt in H3. apply Z.ltb_lt in H4.
+      apply Z.eqb_eq in Heq. repeat split; assumption.
+    + split; [discriminate | intros [_ [_ [_ [_ He]]]]].
+      apply Z.eqb_neq in Heq. contradiction.
+  - split; [discriminate | intros [H1 [H2 [H3 [H4 _]]]]].
+    assert (Ht : ((0 <? sA)%Z && (0 <? sB)%Z && (0 <? stepA)%Z && (0 <? stepB)%Z) = true).
+    { repeat (apply andb_true_iff; split); apply Z.ltb_lt; assumption. }
+    rewrite Ht in Hpos. discriminate.
+Qed.
+
+(** Non-lockstep aligned loop invariant induction over [k] stride blocks of [(sA, sB)]. *)
+Theorem aligned_stride_blocks_preserve_invariant :
+  forall (A B : Type) (Inv : A -> B -> Prop) (stepA : A -> A) (stepB : B -> B) (sA sB k : nat) (a0 : A) (b0 : B),
+  Inv a0 b0 ->
+  (forall a b, Inv a b -> Inv (Nat.iter sA stepA a) (Nat.iter sB stepB b)) ->
+  Inv (Nat.iter (k * sA) stepA a0) (Nat.iter (k * sB) stepB b0).
+Proof.
+  intros A B Inv stepA stepB sA sB k a0 b0 Hinit Hblock.
+  induction k as [| m IH].
+  - simpl. exact Hinit.
+  - replace (S m * sA) with (sA + m * sA) by lia.
+    replace (S m * sB) with (sB + m * sB) by lia.
+    rewrite !Nat.iter_add.
+    apply Hblock. exact IH.
+Qed.
+
+(** Laplace differential privacy coupling bound: [|x - y| <= eps * scale] with [scale > 0, eps >= 0]. *)
+Definition check_laplace_coupling (delta scale eps : Z) : ContractVerdict :=
+  if (0 <? scale)%Z && (0 <=? eps)%Z then
+    if (Z.abs delta <=? eps * scale)%Z then CVProved else CVRefuted
+  else CVRefuted.
+
+Theorem laplace_coupling_sound :
+  forall delta scale eps,
+  check_laplace_coupling delta scale eps = CVProved <->
+  (0 < scale /\ 0 <= eps /\ Z.abs delta <= eps * scale)%Z.
+Proof.
+  intros delta scale eps.
+  unfold check_laplace_coupling.
+  destruct ((0 <? scale)%Z && (0 <=? eps)%Z) eqn:Hp.
+  - destruct (Z.abs delta <=? eps * scale)%Z eqn:Hb.
+    + split; [intros _ | intros _; reflexivity].
+      apply andb_true_iff in Hp as [Hs He].
+      apply Z.ltb_lt in Hs. apply Z.leb_le in He. apply Z.leb_le in Hb.
+      repeat split; assumption.
+    + split; [discriminate | intros [_ [_ Hle]]].
+      apply Z.leb_gt in Hb. lia.
+  - split; [discriminate | intros [Hs [He _]]].
+    assert (Ht : ((0 <? scale)%Z && (0 <=? eps)%Z) = true).
+    { apply andb_true_iff; split; [apply Z.ltb_lt | apply Z.leb_le]; assumption. }
+    rewrite Ht in Hp. discriminate.
+Qed.
