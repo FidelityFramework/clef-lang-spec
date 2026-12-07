@@ -225,7 +225,7 @@ by using the text of the keyword itself.
 String literals may be specified for two types:
 
 - Unicode strings, type `string` (a UTF-8 `memref<?xi8>` view per [Native Type Mappings](native-type-mappings.md))
-- Unsigned byte arrays, type `byte[]`
+- Octet-ranged integer arrays, type `array<int>` with element range `[0, 255]` (settled to 8-bit `i8` storage per [NTU Types §4.1](ntu-types.md))
 
 Literals may also be specified by using C#-like verbatim forms that interpret `\` as a literal character
 rather than an escape sequence. In a UTF-8-encoded file, you can directly embed the following in a
@@ -278,9 +278,9 @@ regexp verbatim-string-char =
 
 token verbatim-string = @" verbatim-string-char * "
 
-token bytechar = ' simple-or-escape-char 'B
-token bytearray = " string-char * "B
-token verbatim-bytearray = @" verbatim-string-char * "B
+token octetchar = ' simple-or-escape-char 'B
+token octetarray = " string-char * "B
+token verbatim-octetarray = @" verbatim-string-char * "B
 token simple-or-escape-char = escape-char | simple-char
 token simple-char = any char except newline,return,tab,backspace,',\,"
 
@@ -315,7 +315,7 @@ the following assigns the value `"abc\def"` to `s`.
 let s = @"abc\def"
 ```
 
-String-like and character-like literals can also be specified for unsigned byte arrays (type `byte[]`).
+String-like and character-like literals can also be specified for octet-ranged `array<int>` (`[0, 255]`, settled to 8-bit `i8` elements per [NTU Types §4.1](ntu-types.md)).
 These tokens cannot contain Unicode characters that have surrogate-pair UTF-16 encodings or UTF-
 16 encodings greater than 127.
 
@@ -480,7 +480,7 @@ The following numeric literal token forms are reserved:
 
 ```fsgrammar
 token reserved-literal-formats =
-    | (xint | ieee32 | ieee64) ident-char+
+    | (int-literal | float-literal) ident-char+
 ```
 
 ### Shebang

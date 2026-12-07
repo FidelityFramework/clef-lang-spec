@@ -280,8 +280,7 @@ A value that has the `Literal` attribute is subject to the following restriction
 - It may not also have the `ThreadStatic` or `ContextStatic` attributes.
 - The right-hand side expression must be a _literal constant expression_ that is both a valid
     expression after checking, and is made up of either:
-  - A simple constant expression, with the exception of `()`, native integer literals, unsigned native
-       integer literals, byte array literals, BigInteger literals, and user-defined numeric literals.
+  - A simple constant expression, with the exception of `()` and octet-array literals.
 
     or
 

@@ -681,10 +681,7 @@ The example defines the enum type `Color`, which has the values `Red`, `Green`, 
 the constants `0`, `1`, and `2` respectively. The values are accessed by their qualified names: `Color.Red`,
 `Color.Green`, and `Color.Blue`.
 
-Each case must be given a constant value of the same type. The constant values dictate the
-_underlying type_ of the enum, and must be one of the following types:
-
-- `sbyte`, `int16`, `int32`, `int64` , `byte`, `uint16`, `uint32`, `uint64`, `char`
+Each case MUST be given a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CCS8012`).
 
 The declaration of an enumeration type in an implementation file has the following effects on the
 typing environment:
@@ -1241,7 +1238,7 @@ optional arguments of types that have no explicit default value.
 
 The `DefaultParameterValue` attribute accepts the following types of values:
 
-- **Primitive Types**: Constant values for `sbyte`, `byte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float`, and `string`.
+- **Primitive Types**: Constant values for `int`, `float`, `bool`, `char`, and `string`.
 - **Value Types**: The only allowed default value is the default value of the struct.
 
 ##### Usage and Considerations

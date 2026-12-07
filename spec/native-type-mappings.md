@@ -286,7 +286,7 @@ The `[<Align(n)>]` attribute requests specific alignment:
 ```fsharp
 [<Align(64)>]
 [<Struct>]
-type CacheAligned = { Value: int64 }
+type CacheAligned = { Value: int }   // settled 64-bit i64 carrier on 64-bit targets
 ```
 
 NORMATIVE: The compiler SHALL respect alignment requests that are:

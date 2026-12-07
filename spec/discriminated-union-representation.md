@@ -229,7 +229,7 @@ Tag values are assigned in declaration order, starting from 0.
 **Platform considerations**:
 - On memory-constrained targets (e.g., Cortex-M with 32KB RAM), use minimum widths
 - On word-aligned 64-bit targets, platforms MAY use `i64` tags to avoid padding
-- Example: `option<int64>` with `i8` tag = `{i8, 7 padding, i64}` = 16 bytes
+- Example: `option<int>` (with settled `i64` payload) and `i8` tag = `{i8, 7 padding, i64}` = 16 bytes
 - Same type with `i64` tag = `{i64, i64}` = 16 bytes, but naturally aligned
 
 The choice is a platform optimization, not a semantic requirement. All platforms MUST support at least the minimum widths.

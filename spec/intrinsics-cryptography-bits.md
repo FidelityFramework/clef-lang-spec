@@ -47,7 +47,7 @@ The Cryptography module provides cryptographic primitives. All operations are pu
 ### 2.2 SHA-1 Hash
 
 ```fsharp
-val sha1 : byte[] -> byte[]
+val sha1 : array<int> -> array<int>   // octet-ranged elements [0, 255]
 ```
 
 **Semantics:**
@@ -70,7 +70,7 @@ let hash = Cryptography.sha1 data  // hash.Length = 20
 ### 2.3 Base64 Encoding
 
 ```fsharp
-val base64Encode : byte[] -> string
+val base64Encode : array<int> -> string   // octet-ranged elements [0, 255]
 ```
 
 **Semantics:**
@@ -84,7 +84,7 @@ val base64Encode : byte[] -> string
 
 **Example:**
 ```fsharp
-let encoded = Cryptography.base64Encode [| 72uy; 101uy; 108uy; 108uy; 111uy |]
+let encoded = Cryptography.base64Encode [| 72; 101; 108; 108; 111 |]
 // encoded = "SGVsbG8="
  
 ```
@@ -92,7 +92,7 @@ let encoded = Cryptography.base64Encode [| 72uy; 101uy; 108uy; 108uy; 111uy |]
 ### 2.4 Base64 Decoding
 
 ```fsharp
-val base64Decode : string -> byte[]
+val base64Decode : string -> array<int>   // octet-ranged elements [0, 255]
 ```
 
 **Semantics:**
@@ -107,7 +107,7 @@ val base64Decode : string -> byte[]
 **Example:**
 ```fsharp
 let decoded = Cryptography.base64Decode "SGVsbG8="
-// decoded = [| 72uy; 101uy; 108uy; 108uy; 111uy |]
+// decoded = [| 72; 101; 108; 108; 111 |]
  
 ```
 
@@ -153,7 +153,7 @@ val htons : int -> int   // protocol boundary width: 16-bit unsigned
 #### 3.2.2 Network to Host (16-bit)
 
 ```fsharp
-val ntohs : uint16 -> uint16
+val ntohs : int -> int   // protocol boundary width: 16-bit unsigned
 ```
 
 **Semantics:**
@@ -163,7 +163,7 @@ val ntohs : uint16 -> uint16
 #### 3.2.3 Host to Network (32-bit)
 
 ```fsharp
-val htonl : uint32 -> uint32
+val htonl : int -> int   // protocol boundary width: 32-bit unsigned
 ```
 
 **Semantics:**
@@ -172,7 +172,7 @@ val htonl : uint32 -> uint32
 #### 3.2.4 Network to Host (32-bit)
 
 ```fsharp
-val ntohl : uint32 -> uint32
+val ntohl : int -> int   // protocol boundary width: 32-bit unsigned
 ```
 
 **Semantics:**
@@ -211,7 +211,7 @@ type-punning of a typed value into its raw representation). The C and C++ idiom 
 reinterpreting an IEEE-754 float as an integer to inspect or transmit its bit
 pattern is a deliberate **non-feature** in Clef, for three reasons:
 
-1. **It discards the type.** A `float<newtons>` reinterpreted as `int32` has lost its
+1. **It discards the type.** A `float<newtons>` reinterpreted as a raw `i32` integer has lost its
    dimension, its unit, and its place in the dimensional algebra. Nothing downstream
    can recover that the integer "was" a force. The whole point of the type system is
    that this information is carried, not punned away.
@@ -278,13 +278,13 @@ All operations are `Pure` category - no side effects, deterministic output.
 
 | Intrinsic | Type Signature |
 |-----------|----------------|
-| `Cryptography.sha1` | `byte[] -> byte[]` |
-| `Cryptography.base64Encode` | `byte[] -> string` |
-| `Cryptography.base64Decode` | `string -> byte[]` |
-| `Bits.htons` | `uint16 -> uint16` |
-| `Bits.ntohs` | `uint16 -> uint16` |
-| `Bits.htonl` | `uint32 -> uint32` |
-| `Bits.ntohl` | `uint32 -> uint32` |
+| `Cryptography.sha1` | `array<int> -> array<int>` (octet-ranged `[0, 255]`) |
+| `Cryptography.base64Encode` | `array<int> -> string` (octet-ranged `[0, 255]`) |
+| `Cryptography.base64Decode` | `string -> array<int>` (octet-ranged `[0, 255]`) |
+| `Bits.htons` | `int -> int` (16-bit unsigned boundary width) |
+| `Bits.ntohs` | `int -> int` (16-bit unsigned boundary width) |
+| `Bits.htonl` | `int -> int` (32-bit unsigned boundary width) |
+| `Bits.ntohl` | `int -> int` (32-bit unsigned boundary width) |
 | `Bits.ctz` | `int -> int` |
 | `Bits.popcount` | `int -> int` |
 | `Bits.shrUnsigned` | `int -> int -> int` |
@@ -352,7 +352,7 @@ CCS Type Checking (Expressions/Intrinsics.fs, Expressions/Coordinator.fs)
     - Coordinator dispatches to Intrinsics module for intrinsic resolution
     - Recognizes "Cryptography.sha1" pattern
     - Creates IntrinsicInfo { Module=Cryptography, Operation="sha1", Category=Pure }
-    - Assigns type: byte[] -> byte[]
+    - Assigns type: array<int> -> array<int> (octet-ranged [0, 255])
     - Creates PHG node with SemanticKind.Intrinsic(info)
     ↓
 PHG Construction (complete graph)
@@ -388,7 +388,7 @@ These new modules complement existing intrinsics:
 
 | Module | Purpose | Relationship |
 |--------|---------|--------------|
-| `Cryptography` | Hash/encoding | Uses `byte[]` from `Array` module |
+| `Cryptography` | Hash/encoding | Uses octet-ranged `array<int>` (`[0, 255]`) from `Array` module |
 | `Bits` | Byte order | Network protocol byte order conversion |
 | `String` | String handling | `Cryptography.base64Encode` produces strings |
 

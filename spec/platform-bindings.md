@@ -40,25 +40,25 @@ module Sys =
     /// buffer: bounded stack array holding the data
     /// count: number of bytes to write
     /// Returns: number of bytes written, or negative on error
-    val write : fd:int -> buffer:array<byte, 'n, Stack> -> count:int -> int
+    val write : fd:int -> buffer:array<int, 'n, Stack> -> count:int -> int
 
     /// Read bytes from a file descriptor
     /// fd: file descriptor
-    /// buffer: bounded stack array to receive the data
+    /// buffer: bounded stack array to receive the data (octet-ranged [0, 255])
     /// maxCount: maximum bytes to read
     /// Returns: number of bytes read, or negative on error
-    val read : fd:int -> buffer:array<byte, 'n, Stack> -> maxCount:int -> int
+    val read : fd:int -> buffer:array<int, 'n, Stack> -> maxCount:int -> int
 
     /// Exit the process with the specified code
     /// This function never returns
     val exit : code:int -> 'T
 ```
 
-The buffer parameter carries the bounded stack array whose bound the compiler knows, not a raw pointer. There is no `nativeptr<byte>` surface for an intrinsic argument. The interior mechanism that carries the buffer's address to the target pathway is not user-denotable; source code names only the array.
+The buffer parameter carries the bounded stack array whose bound the compiler knows (with octet element range `[0, 255]`), not a raw pointer. There is no `nativeptr` surface for an intrinsic argument. The interior mechanism that carries the buffer's address to the target pathway is not user-denotable; source code names only the array.
 
 ### Buffer and Register Surfaces
 
-Layer 1 exposes no raw-pointer module. A buffer is a bounded stack array (`array<byte, 'n, Stack>`), whose bound the compiler carries so an intrinsic reads and writes within it without a denotable pointer. A memory-mapped register is the width-typed [`Mmio`](ffi-boundary.md) handle. A pointer returned by a C binding is the opaque [`CHandle<'T>`](ffi-boundary.md), which is non-arithmetic and non-dereferenceable and exists only to be handed back across the boundary. The interior pointer mechanism is the flat closure. None of `nativeptr<'T>`, `voidptr`, `nativeint`-as-pointer, or a `NativePtr.*` operation is denotable in Clef source, at the Layer 1 boundary or anywhere else.
+Layer 1 exposes no raw-pointer module. A buffer is a bounded stack array (`array<int, 'n, Stack>` with octet element range `[0, 255]`), whose bound the compiler carries so an intrinsic reads and writes within it without a denotable pointer. A memory-mapped register is the width-typed [`Mmio`](ffi-boundary.md) handle. A pointer returned by a C binding is the opaque [`CHandle<'T>`](ffi-boundary.md), which is non-arithmetic and non-dereferenceable and exists only to be handed back across the boundary. The interior pointer mechanism is the flat closure. None of `nativeptr<'T>`, `voidptr`, `nativeint`-as-pointer, or a `NativePtr.*` operation is denotable in Clef source, at the Layer 1 boundary or anywhere else.
 
 ### Intrinsic Recognition
 
@@ -259,7 +259,7 @@ open Memory
 let gtkWindowDescriptor: Expr<TypeDescriptor> = <@
     { TypeName = "GtkWindow"
       CName = "GtkWindow"
-      Layout = { Size = 24un; Alignment = 8un }
+      Layout = { Size = 24; Alignment = 8 }
       Ownership = Unmanaged
       RefCounted = true
       Destructor = Some "gtk_widget_destroy" }
@@ -376,9 +376,9 @@ type FunctionDescriptor = {
 /// Hardware register descriptor (for embedded)
 type RegisterDescriptor = {
     Name: string              // Register name
-    Address: usize            // Memory-mapped address (platform-word integer, as the Mmio handle carries it)
+    Address: int              // Memory-mapped address (platform Pointer-width integer, as the Mmio handle carries it)
     AccessKind: AccessKind    // ReadOnly | WriteOnly | ReadWrite | Volatile
-    ResetValue: uint32        // Value after reset
+    ResetValue: int           // Value after reset (settled to register width)
     Fields: FieldInfo[]       // Bit field definitions
 }
 
@@ -653,7 +653,7 @@ let inline write (s: string) : unit =
 
 let inline writeln (s: string) : unit =
     write s
-    let nl : array<byte, 1, Stack> = [| 0x0Auy |]
+    let nl : array<int, 1, Stack> = [| 0x0A |]
     Sys.write 1 nl 1 |> ignore
 ```
 
@@ -764,7 +764,7 @@ type FreestandingStartup =
     /// Hosted freestanding ELF (Linux, no libc): a named entry symbol the linker
     /// points at, and a numbered exit syscall. "_start"/60 is this convention, not
     /// a universal freestanding one.
-    | HostedElf of EntrySymbol: string * ExitSyscall: int64
+    | HostedElf of EntrySymbol: string * ExitSyscall: int
     /// Bare-metal M33: control arrives at the reset vector, there is no
     /// _start symbol, no linker entry flag, no argv, and no syscall. Exit is a halt.
     | ResetVector of ResetHandler: string
@@ -817,7 +817,7 @@ let platform: Expr<PlatformDescriptor> = <@
           SyscallNumberRegister = RAX
           SyscallInstruction = Syscall }
       MemoryRegions = (* ... *)
-      FreestandingStartup = Some (HostedElf ("_start", 60L))
+      FreestandingStartup = Some (HostedElf ("_start", 60))
     }
 @>
 ```

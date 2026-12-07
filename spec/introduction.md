@@ -160,11 +160,11 @@ The next line of the sample program defines a function called `square`, which sq
 let square x = x * x
 ```
 
-Most statically-typed languages require that you specify type information for a function declaration. However, F# typically infers this type information for you. This process is referred to as *type inference*.
+Most statically-typed languages require that you specify type information for a function declaration. However, Clef typically infers this type information for you. This process is referred to as *type inference*.
 
-From the function signature, F# knows that `square` takes a single parameter named `x` and that the function returns `x * x`. The last thing evaluated in an F# function body is the return value; hence there is no "return" keyword here. Many primitive types support the multiplication (*) operator (such as `int8`, `int64`, and `float`); however, for arithmetic operations, F# infers the type `int` by default.
+From the function signature, Clef knows that `square` takes a single parameter named `x` and that the function returns `x * x`. The last thing evaluated in a Clef function body is the return value; hence there is no "return" keyword here. Both numeric kinds (`int` and `float`) support the multiplication (`*`) operator; for unconstrained arithmetic operations, Clef infers the integer kind `int` by default.
 
-> **Clef Note**: In Clef, `int` is the platform word size (4 bytes/32 bits on 32-bit targets such as thumbv8m, 8 bytes/64 bits on x86-64), not a fixed 32-bit integer. See [Native Type Mappings](native-type-mappings.md) for details.
+> **Clef Note**: In Clef, `int` is the sole integer kind; its concrete bit-width is derived statically from its analyzed value range ([Width Inference §3](width-inference.md)) and settled to a covering target carrier (defaulting to the platform word — 4 bytes/32 bits on 32-bit targets such as thumbv8m, 8 bytes/64 bits on x86-64 — when unconstrained). See [Native Type Mappings](native-type-mappings.md) for details.
 
 Although F# can typically infer types on your behalf, occasionally you must provide explicit type annotations in F# code. For example, the following code uses a type annotation for one of the parameters to tell the compiler the type of the input.
 
@@ -284,8 +284,8 @@ Clef compiles to standalone native executables. Platform-specific operations use
 // Sys intrinsics are recognized by CCS during type checking
 // CCS/Baker settles their contracts; Composer's backend realizes target code
 module Sys =
-    val write : int -> array<byte> -> int -> int  // buf, count; syscall on Unix
-    val read  : int -> array<byte> -> int -> int  // buf, count; syscall on Unix
+    val write : int -> array<int> -> int -> int   // octet-ranged [0, 255] buf, count; syscall on Unix
+    val read  : int -> array<int> -> int -> int   // octet-ranged [0, 255] buf, count; syscall on Unix
     val exit  : int -> 'T                         // never returns
  
 ```

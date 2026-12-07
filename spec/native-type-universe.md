@@ -247,14 +247,14 @@ Tuples are **unboxed** - no heap allocation, no indirection, no headers. Fields 
 **Padding and Alignment Rules**:
 
 ```fsharp
-// This tuple has internal padding for alignment
-let t : int8 * int64 * int8 = (1y, 100L, 2y)
+// This tuple has internal padding when its fields settle to i8, i64, and i8
+let t : int * int * int = (1, 10000000000, 2)
 ```
 
 ```
-Memory Layout (with padding):
+Memory Layout (with settled field widths i8, i64, i8 and padding):
 ┌────────┬─────────┬──────────┬────────┬─────────┐
-│ int8   │ padding │ int64    │ int8   │ padding │
+│ i8     │ padding │ i64      │ i8     │ padding │
 └────────┴─────────┴──────────┴────────┴─────────┘
   1 byte   7 bytes   8 bytes    1 byte   7 bytes  = 24 bytes
 ```
@@ -330,16 +330,16 @@ Alignment, padding and actual field representations require target facts.
 ```fsharp
 // HOT fields together - accessed frequently
 type OptimizedActor = {
-    // Hot path - first cache line (64 bytes)
-    MessageCount: int64          // 8 bytes, offset 0
-    LastProcessed: int64         // 8 bytes, offset 8
+    // Hot path - first cache line (64 bytes; illustrative settled widths i64 / i32)
+    MessageCount: int            // settled i64, 8 bytes, offset 0
+    LastProcessed: int           // settled i64, 8 bytes, offset 8
     State: ActorState            // 16 bytes, offset 16
-    mutable Flags: uint32        // 4 bytes, offset 32
+    mutable Flags: int           // settled i32, 4 bytes, offset 32
     // padding: 28 bytes to fill cache line
     
     // Cold path - second cache line
     Name: string                 // 16 bytes, offset 64
-    CreatedAt: int64             // 8 bytes, offset 80
+    CreatedAt: int               // settled i64, 8 bytes, offset 80
     Config: ActorConfig          // varies
 }
 ```
@@ -357,10 +357,10 @@ ownership for the relevant accesses.
 [<Struct>]
 type ThreadCounters = {
     [<CacheLineAligned>]  // Align to the target's declared cache-line boundary
-    mutable Counter1: int64
+    mutable Counter1: int
     
     [<CacheLineAligned>]  // Separate cache line
-    mutable Counter2: int64
+    mutable Counter2: int
 }
 ```
 
@@ -416,7 +416,7 @@ type Result<'T, 'E> = Ok of 'T | Error of 'E
 ```fsharp
 type Message =
     | Ping                              // Tag only: 1 byte + padding
-    | Data of payload: array<byte>      // Tag + memref<?xi8> view: 24 bytes on x86-64 (1 tag + 7 pad + 2 platform words); 12 bytes on thumbv8m
+    | Data of payload: array<int>       // Octet-ranged [0, 255] -> Tag + memref<?xi8> view: 24 bytes on x86-64 (1 tag + 7 pad + 2 platform words); 12 bytes on thumbv8m
     | Error of code: int * msg: string  // Tag + int + string: 1 + 7 + 8 + 16 = 32 bytes
  
 ```
@@ -597,7 +597,7 @@ array<'T> = memref<?xT>
 | **Empty array** | A view of dimension 0 over a valid buffer; never a null. `Array.isEmpty` is the literal comparison `memref.dim = 0` |
 | **MLIR** | `memref<?xT>` |
 
-**Monomorphized Layout**: Unlike uniform representations that box generic elements, Clef arrays are monomorphized - `array<int>` stores unboxed integers contiguously. Sequential access is cache-optimal (8 `int64` or 16 `int32` values per 64-byte cache line).
+**Monomorphized Layout**: Unlike uniform representations that box generic elements, Clef arrays are monomorphized - `array<int>` stores unboxed integers contiguously at their settled element width. Sequential access is cache-optimal (8 `i64` or 16 `i32` values per 64-byte cache line).
 
 **Fixed Size After Creation**:
 ```fsharp
@@ -1220,15 +1220,12 @@ judgments and execution products.
 
 ## Appendix A: Type Mapping to MLIR
 
-| F# Type | MLIR Type |
-|---------|-----------|
+| Clef Type | MLIR Type |
+|-----------|-----------|
 | `unit` | (none - ZST) |
 | `bool` | `i8` |
-| `int` | `index` |
-| `int32` | `i32` |
-| `int64` | `i64` |
-| `float` | `f64` |
-| `float32` | `f32` |
+| `int` | `i<w>` (settled from range analysis; `index` for arena/dimension links) |
+| `float` | `f32`, `f64`, posit, or fixed-point (selected per `numeric-selection.md`) |
 | `string` | `memref<?xi8>` |
 | `option<'T>` | `memref<Exi8>` — `{tag, payload}`, stack-placed ([Option Operations](option-operations-representation.md)) |
 | `'a * 'b` | `tuple<A, B>` |

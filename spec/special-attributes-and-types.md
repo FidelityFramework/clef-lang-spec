@@ -185,12 +185,7 @@ Stack overflow can occur with deeply recursive functions. Clef provides:
 
 ## Platform-Specific Types
 
-Clef provides the following types for platform interaction:
-
-| Type | Description |
-| --- | --- |
-| `nativeint` | Platform-sized signed integer (32 bits on 32-bit platforms, 64 bits on 64-bit platforms). Numeric type only; not a user-facing pointer. |
-| `unativeint` | Platform-sized unsigned integer. Numeric type only; not a user-facing pointer. |
+Platform-word integers are written as `int` values bound to the platform's `Pointer` width at FFI and platform boundaries (width-named aliases such as `nativeint` and `unativeint` are rejected per [Native Type Universe](native-type-universe.md) and `CCS8706`), alongside opaque `Mmio` register handles and `CHandle<'T>` foreign handles.
 
 > **Clef Note**: Clef has no user-denotable raw-pointer surface and no `Ptr.*` pointer-arithmetic module. `nativeptr<'T>`, `voidptr`, `NativePtr.*`, and the `fixed`/`stackalloc`/`&&` forms are not available in Clef source, neither in interior code nor at a binding boundary. Pointers exist strictly below the portable MLIR witness boundary inside target backends. Use the sanctioned surface instead: bounded arrays and views (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`) for buffers, opaque `Mmio.bind8/16/32` handles for hardware registers, opaque `CHandle<'T>` for pointers returned from C bindings, and flat closures for callables. On a freestanding no-heap target there is no FFI boundary (no libc, no `malloc`), so no binding-boundary handle arises there at all.
 

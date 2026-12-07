@@ -95,7 +95,7 @@ Every expression in an F# program is given a unique inferred static type, possib
 more explicit or implicit generic parameters.
 
 For the remainder of this specification we use the same syntax to represent syntactic types and
-static types. For example `int32 * int32` is used to represent the syntactic type that appears in
+static types. For example `int * int` is used to represent the syntactic type that appears in
 source code and the static type that is used during checking and type inference.
 
 The conversion from syntactic types to static types happens in the context of a _name resolution
@@ -445,8 +445,7 @@ typar : unmanaged
 During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : unmanaged` is met if `type` is unmanaged as
 specified below:
 
-- Types sbyte, `byte`, `char`, `nativeint`, `unativeint`, `float32`, `float`, `int16`, `uint16`, `int32`, `uint32`,
-  `int64`, `uint64`, `decimal` are unmanaged.
+- Primitive value types `int`, `float`, `bool`, `char`, `decimal`, and all `enum` types are unmanaged.
 - Type `nativeptr<type>` is unmanaged (F#; not denotable in Clef — see the Clef Note below).
 - A non-generic struct type whose fields are all unmanaged types is unmanaged.
 
@@ -595,17 +594,14 @@ Two static types are considered equivalent and indistinguishable if they are equ
 
 > **Clef Note**: In Clef, type abbreviations like `int`, `string`, and `option` are resolved directly to their native representations by CCS (Clef Compiler Service). There is no mapping to BCL types like `System.Int32` or `System.String`.
 
-For example, `int` is a native type abbreviation for the platform word-sized integer:
+For example, `int` is Clef's sole integer kind; its concrete carrier width is derived statically from its analyzed value range ([Width Inference §3](width-inference.md)) and settled to a covering target carrier:
 
 ```fsharp
-// int in Clef = platform word (64-bit on x86-64, 32-bit on thumbv8m/M33)
-// NOT an abbreviation for System.Int32
- 
+// int in Clef = Pure-NTU integer kind (width derived statically from range analysis;
+// defaults to platform word when unconstrained — NOT an abbreviation for System.Int32)
 ```
 
-The types `int` and `int32` are distinct in Clef:
-- `int` = platform word (64-bit on x86-64, 32-bit on thumbv8m/M33)
-- `int32` = fixed 32-bit integer
+Width-named integer aliases (`int8`..`int64`, `uint8`..`uint64`, `sbyte`, `byte`, `nativeint`, `unativeint`) are not user-denotable types in Clef (`CCS8706`); range constraints and target boundaries determine the concrete bit-width.
 
 Likewise, consider the process of checking this function:
 
@@ -616,7 +612,7 @@ let checkString (x: string) y =
 
 During checking, fresh type inference variables are created for values `x` and `y`; let's call them `ty1` and `ty2`. Checking imposes the constraints `ty1 = string` and `ty1 = ty2`. The second constraint results from the use of the generic `=` operator. As a result of constraint solving, `ty2 = string` is inferred, and thus the type of `y` is `string`.
 
-All relations on static types are considered after the elimination of all equational inference constraints and type abbreviations. For example, we say `int32` is a struct type because it has direct (non-pointer) representation.
+All relations on static types are considered after the elimination of all equational inference constraints and type abbreviations. For example, we say `int` is a value type because it has direct (non-pointer) representation.
 
 > Note: Implementations should attempt to preserve type abbreviations when reporting types and errors to users. This typically means that type abbreviations should be preserved in the logical structure of types throughout the checking process.
 
@@ -792,13 +788,7 @@ Type coercion in Clef follows the static type hierarchy. A type `ty1` coerces to
 
 Arrays of compatible element types can be reinterpreted, verified at compile time:
 
-- `int32[]` and `uint32[]` (reinterpret cast - same bit pattern)
-- `int16[]` and `uint16[]`
-- `int64[]` and `uint64[]`
-- `nativeint[]` and `unativeint[]`
-- `enum[]` and `underlying-type[]` (where enum has that underlying type)
-
-These conversions are zero-cost reinterpret casts at the memory level.
+- `enum[]` and `int[]` (or `char[]`) where both arrays share the same settled underlying carrier width and signedness (zero-cost reinterpret cast at the memory level).
 
 **No Dynamic Type Tests**:
 

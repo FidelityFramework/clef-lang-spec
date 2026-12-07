@@ -215,9 +215,7 @@ Atomic operations are constrained to types that can be atomically accessed by ha
 // ARM64: 1, 2, 4, 8 byte aligned types
 
 // Valid
-Atomic.SeqCst.load<int32> cell
-Atomic.SeqCst.load<int64> cell
-Atomic.SeqCst.load<usize> cell
+Atomic.SeqCst.load<int> cell   // settled to a hardware-atomic carrier width (i8, i16, i32, or i64)
 
 // Invalid (too large for hardware atomic)
 Atomic.SeqCst.load<LargeStruct> cell  // Compile error

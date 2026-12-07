@@ -231,17 +231,14 @@ Simple constant expressions are numeric, string, Boolean and unit constants. For
 3               // int, point range [3, 3]
 86              // int, point range [86, 86]
 99999999        // int, point range [99999999, 99999999]
-1.              // float/double
-1.01            // float/double
-1.01e10         // float/double
-1.0f            // float32/single
-1.01f           // float32/single
-1.01e10f        // float32/single
+1.              // float (representation selected per numeric-selection.md)
+1.01            // float
+1.01e10         // float
 'a'             // char         (Unicode scalar value)
 "3"             // string       (UTF-8 string)
 "c:\\home"      // string       (UTF-8 string)
 @"c:\home"      // string       (Verbatim, UTF-8 string)
-"ASCII"B        // byte[]
+"ASCII"B        // array<int>   (octet-ranged [0, 255], settled to i8)
 ()              // unit         (zero-sized type)
 false           // bool         (8-bit boolean)
 true            // bool         (8-bit boolean)
@@ -1368,12 +1365,12 @@ where:
 | `%b` | `bool` |
 | `%s` | `string` |
 | `%c` | `char` |
-| `%d, %i` | One of the basic integer types.</br>A basic integer type is `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `nativeint`, `unativeint`, or one of these types with a unit of measure |
-| `%u` | Basic integer type formatted as an unsigned integer |
-| `%x` | Basic integer type formatted as an unsigned hexadecimal integer with lowercase letters a through f. |
-| `%X` | Basic integer type formatted as an unsigned hexadecimal integer with uppercase letters A through F. |
-| `%o` | Basic integer type formatted as an unsigned octal integer. |
-| `%e, %E, %f, %F, %g, %G` | `float` or `float32`, possibly with a unit of measure|
+| `%d, %i` | `int` (or `enum`), optionally with a unit of measure |
+| `%u` | `int` (or `enum`) formatted as an unsigned integer |
+| `%x` | `int` (or `enum`) formatted as an unsigned hexadecimal integer with lowercase letters a through f. |
+| `%X` | `int` (or `enum`) formatted as an unsigned hexadecimal integer with uppercase letters A through F. |
+| `%o` | `int` (or `enum`) formatted as an unsigned octal integer. |
+| `%e, %E, %f, %F, %g, %G` | `float`, optionally with a unit of measure |
 | `%M` | `decimal`, possibly with a unit of measure |
 | `%O` | Any type with SRTP-resolved `ToString` member |
 | `%A` | Any type with SRTP-resolved formatting |

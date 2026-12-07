@@ -198,7 +198,7 @@ Example JSON output:
   "kind": "Intrinsic",
   "name": "Sys.write",
   "arguments": [
-    {"kind": "Literal", "value": "Int32 1"},
+    {"kind": "Literal", "value": "Int 1"},
     {"kind": "Variable", "name": "bufPtr"},
     {"kind": "Variable", "name": "len"}
   ],
@@ -508,7 +508,7 @@ Module HelloWorldDirect:
         App(Var(Console.Write -> 12356), [Literal(String "Hello, World!")])
         Seq:
           App(Var(Console.WriteLine -> 12362), [Literal(String "")])
-          Literal(Int32 0)
+          Literal(Int 0)
 ```
 
 Key features:

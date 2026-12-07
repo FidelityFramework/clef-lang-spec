@@ -167,25 +167,12 @@ formats for the different constants are defined in [§](lexical-analysis.md#lexi
 
 ```fsgrammar
 const :=
-    | sbyte
-    | int16
-    | int32
-    | int64                 -- 8, 16, 32 and 64-bit signed integers
-    | byte
-    | uint16
-    | uint32
-    | int                   -- 32 - bit signed integer
-    | uint64                -- 8, 16, 32 and 64-bit unsigned integers
-    | ieee32                -- 32 - bit number of type "float32"
-    | ieee64                -- 64 - bit number of type "float"
-    | bignum                -- User or library-defined integral literal type
+    | int-literal           -- Exact integer literal of type "int" with point range [v, v] (see width-inference.md)
+    | float-literal         -- Exact real literal of type "float" (see numeric-selection.md)
     | char                  -- Unicode character of type "char"
-    | string v              -- String of type "string" (UTF-8)
+    | string                -- String of type "string" (UTF-8)
     | verbatim-string       -- String of type "string" (UTF-8)
     | triple-quoted-string  -- String of type "string" (UTF-8)
-    | bytestring            -- String of type "byte[]"
-    | verbatim-bytearray    -- String of type "byte[]"
-    | bytechar              -- Char of type "byte"
     | false | true          -- Boolean constant of type "bool"
     | '(' ')'               -- unit constant of type "unit"
 ```
