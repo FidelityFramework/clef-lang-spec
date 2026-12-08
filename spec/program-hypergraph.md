@@ -82,7 +82,7 @@ Every executable node has a settled **emission strategy** classifying how Alex w
 |----------|-----------|
 | `Inline` | Emit inline at point of use |
 | `SeparateFunction` | Emit as a separate function (lambdas, closures, state-machine step functions, non-inlined callables) |
-| `MainPrologue` | Emit in the program's initialization prologue (module initialization) |
+| `MainPrologue` | Emit in the program's initialization prologue (explicit eager module-level bindings `let x = eager expr` and top-level `do` frontiers) |
 
 Modules are classified into three structural roles derived from that contract:
 
