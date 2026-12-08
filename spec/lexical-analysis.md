@@ -23,39 +23,20 @@ Whitespace tokens `whitespace-or-newline` are discarded from the returned token 
 
 ## Comments
 
-Block comments are delimited by `(*` and `*)` and may be nested. Single-line comments begin with
-two backslashes (`//`) and extend to the end of the line.
+All Clef comments share the single `//` prefix with orthogonal line and nestable block forms:
 
 ```fsgrammar
-token block-comment-start = "(*"
-token block-comment-end = "*)"
-token end-of-line-comment = "//" [^'\n' '\r']*
+token doc-block-comment-start = "///{"
+token doc-block-comment-end   = "}///"
+token doc-line-comment        = "///" (not ("/" | "{")) [^'\n' '\r']*
+token block-comment-start     = "//{"
+token block-comment-end       = "}//"
+token end-of-line-comment     = "//" [^'\n' '\r']*
 ```
 
-When the input stream matches a `block-comment-start` token, the subsequent text is tokenized
-recursively against the tokens that are described in §3 until a `block-comment-end` token is found. The
-intermediate tokens are discarded.
+When the input stream matches `//` outside a string or character literal, longest-match dispatch selects `///{` (nestable doc block comment), `////` (ordinary line comment), `///` (doc line comment), `//{` (nestable block comment), or `//` (ordinary line comment). Inside an active block comment (`depth >= 1`), the lexer scans strictly for balanced `///{`, `//{`, `}///` (checked before `}//`), and `}//` delimiters without tokenizing embedded string or character literals; apostrophes and quotes inside block comments never trigger unclosed-string errors. Legacy `(* ... *)` and `(** ... *)` comments are retired, leaving `(*)` and `(**)` free as ordinary symbolic operators.
 
-For example, comments can be nested, and strings that are embedded within comments are
-tokenized by the rules for `string`, `verbatim-string` , and `triple-quoted string`. In particular, strings
-that are embedded in comments are tokenized in their entirety, without considering closing `*)`
-marks. As a result of this rule, the following is a valid comment:
-
-```fsharp
-(* Here's a code snippet: let s = "*)" *)
-```
-
-The following construct produces a syntax error because a
-closing comment token *) followed by a triple-quoted mark is parsed as part of a string:
-
-```fsharp
-(* """ *)
-```
-
-For the purposes of this specification, comment tokens are discarded from the returned lexical
-stream. In practice, XML documentation tokens are `end-of-line-comments` that begin with ///. The
-delimiters are retained and are associated with the remaining elements to generate XML
-documentation.
+For compilation, all comment tokens are discarded from the lexical stream with zero AST or PHG allocation. For documentation attachment, Markdown content, `@`-tags, intra-doc symbol links, ProofKernel auto-projection, and `FileDocs` / `clef.doc.v1` extraction, see [Source Documentation, Unified Comments, and Proof Projection](source-documentation.md).
 
 ## Conditional Compilation
 
@@ -339,6 +320,32 @@ let catalog = """
 """
 ```
 
+### Interpolated Strings
+
+Interpolated strings embed Clef expressions directly inside single-quoted (`$"..."`) or triple-quoted (`$"""..."""`) string literals:
+
+```fsgrammar
+token interp-string-full =
+    $" interp-string-char* "
+  | $""" interp-triple-char* """
+
+token interp-string-start =
+    $" interp-string-char* {
+  | $""" interp-triple-char* {
+
+token interp-string-mid =
+    } interp-string-char* {
+  | } interp-triple-char* {
+
+token interp-string-end =
+    } interp-string-char* "
+  | } interp-triple-char* """
+```
+
+1. **Escaped Braces:** Inside interpolated string literal segments, `{{` denotes a literal `{` character and `}}` denotes a literal `}` character.
+2. **Balanced Hole Expressions:** Each `{ expr }` hole lexes arbitrary Clef expressions using balanced `{ ... }` brace tracking (supporting nested record literals `{ a = 1 }`, nested computation expressions, nested strings, and nested interpolated strings `$"outer {$"inner {x}"}"`).
+3. **Triple-Quoted Interpolated Strings (`$"""..."""`):** Interpret literal `"` quotes and newlines verbatim without requiring `\"` escapes, terminating only at three consecutive `"""` quotes outside a hole.
+
 ## Symbolic Keywords
 
 The following symbolic or partially symbolic character sequences are treated as keywords:
@@ -348,7 +355,7 @@ token symbolic-keyword =
     let! use! do! yield! return! match!
     | -> <- . : ( ) [ ] [< >] [| |] { }
     ' # :?> :? :> .. :: := ;; ; =
-    _? ?? (*) <@ @> <@@ @@>
+    _? ?? <@ @> <@@ @@>
 ```
 
 The following symbols are reserved:

@@ -207,6 +207,7 @@ process of recursively elaborating sub-expressions.
 This section describes the following data expressions:
 
 - Simple constant expressions
+- Interpolated string expressions (`$"..."`, `$"""..."""`, and `[<InterpolatedHandler>]`)
 - Tuple expressions
 - List expressions
 - Array expressions
@@ -260,6 +261,40 @@ not translate custom integer suffixes into `NumericLiteral` module calls.
 A hosted compiler that cannot retain an integer literal's exact value must report that
 limitation. It must not truncate, wrap or change the value to fit its internal storage.
 That implementation limit does not introduce another source integer kind.
+
+### Interpolated String Expressions and Pure-NTU `[<InterpolatedHandler>]`
+
+An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-quoted `$"""..."""`) elaborates in one of two Pure-NTU modes based on the expected type at the expression site, with **zero CLR `obj` boxing, zero RTTI, and zero runtime format-string parsing**:
+
+1. **Plain `string` Mode (Default):**
+   When the expected type is `string` or unconstrained, each hole `e_i` is type-checked in left-to-right evaluation order and formatted via static compile-time NTU dispatch:
+   - `string` — used directly without allocation
+   - `int` (and settled fixed-width integers) — formatted via `Format.int`
+   - `float` (including dimensioned floats) — formatted via `Format.float`
+   - `bool` — `"true"` or `"false"`
+   - `char` — single-character UTF-8 string
+   - Any other aggregate, DU, record, or function type — **SHALL** fail closed at compile time with **`CCS0001 [TypeMismatch]`** (Clef has no implicit universal `.ToString()`).
+   All non-empty literal chunks and formatted holes concatenate left-to-right via `String.concat2`. All ProofKernel contracts and bounds obligations inside hole expressions (e.g., `$"val={arr.[i]}"`) are preserved and verified statically.
+
+2. **Structured Handler Mode (`[<InterpolatedHandler>]`):**
+   A module annotated with `[<InterpolatedHandler>]` defines a Pure-NTU structured template builder exposing:
+   - `Init (literalCount: int) (holeCount: int) -> 'Builder`
+   - `AppendLiteral (b: 'Builder) (lit: string) -> unit`
+   - `AppendHole (b: 'Builder) (value: <T>) -> unit` (overloaded per NTU type using the 4-level specificity lattice of [User-Defined Computation Expressions §4.2](computation-expressions.md), supporting distinct hole types such as `string`, `int`, and `string array`)
+   - `Run (b: 'Builder) -> 'Target`
+
+   When an interpolated string appears where the expected type matches a unique `[<InterpolatedHandler>]` module's `Run` return type `'Target` (for example, `cmd $"dotnet build {project} {flags}"` where `cmd : CmdSpec -> ...`), the compiler **SHALL** lower the expression directly to:
+
+   ```clef
+   let __h = Handler.Init litCount holeCount
+   Handler.AppendLiteral __h lit_0
+   Handler.AppendHole __h e_0
+   ...
+   Handler.AppendLiteral __h lit_k
+   Handler.Run __h
+   ```
+
+   This guarantees literal segments and interpolated values remain structurally separate (preventing shell/SQL/HTML injection without runtime escaping heuristics), allocates zero closures, and preserves full ProofKernel contract checking on `Init`, `AppendLiteral`, `AppendHole`, and `Run`. If two or more `[<InterpolatedHandler>]` modules produce the same `'Target` type, elaboration **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
 
 ### Tuple Expressions
 
@@ -563,6 +598,8 @@ proving preservation of its effects, termination and ordering. Violated admissio
 or correctness requirements retain their required diagnostics.
 
 ### Computation Expressions
+
+> **Normative Clef Specification**: For Clef's Pure-NTU user-defined computation expression mechanism — including module/parameterized/record/signature-sealed builders, `[<CeOp>]` / `[<CustomOperation>]` named overload sets, 4-level type-directed specificity resolution, `[<CeExtends>]` / `[<CeExtension>]` extensibility, `[<CeFlatYield>]`, hygienic beta-inlining and `Source`+`Bind` deforestation, ProofKernel contract passthrough, fractional-permission `and!`, dual-target `[<CeAsync>]` / `[<CeSeq>]` lowering, and `CCS8300` / `CCS8490`–`CCS8493` diagnostics — see [User-Defined Computation Expressions](computation-expressions.md).
 
 The following expression forms are all _computation expressions_ :
 

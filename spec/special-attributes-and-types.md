@@ -17,7 +17,12 @@ These attributes control Clef language semantics:
 
 | Attribute | Description |
 | --- | --- |
-| `[<Obsolete(...)>]` | Indicates that the construct is obsolete and gives a warning or error depending on the settings in the attribute. |
+| `[<Obsolete(...)>]` | Indicates that the construct is obsolete and gives a warning or error depending on the settings in the attribute (`CCS8902`). Automatically projected in documentation ([Source Documentation](source-documentation.md)). |
+| `[<Experimental(...)>]` | Marks a public API as experimental/opt-in, emitting notice `CCS8901` on use and projecting an Experimental badge in hover, `clef doc`, and `clef.doc.v1`. |
+| `[<MustUse>]` / `[<MustUse(...)>]` | Applied to a type or function; instructs CCS and `clef-lsp` to warn (`CCS8900`) if a caller silently discards the return value without binding or explicitly passing it to `ignore`. |
+| `[<Unlisted>]` | Keeps a public symbol callable by name and Go-to-Definition navigable while omitting it from `clef-lsp` completion outside its defining module, `clef doc` HTML indexes, and `clef doc --llms`. |
+| `[<Advanced>]` | Demotes a low-level or expert public symbol below normal completions in `clef-lsp`/`clefx` and groups it under a secondary Advanced section in `clef doc`. |
+| `[<DocGroup(...)>]` | Groups related items within a module under a named documentation section in `clef doc`, `ClefPak`, and IDE outlines. |
 | `[<Conditional(...)>]` | Emits code to call the function only if the corresponding conditional compilation symbol is defined. Conditional compilation uses the `FIDELITY` symbol for native compilation. |
 | `[<CompiledName(...)>]` | Changes the compiled symbol name of a Clef construct. |
 | `[<CompilationRepresentation(...)>]` | Adjusts the compiled representation of a type. |
