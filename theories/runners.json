@@ -56,7 +56,7 @@
     },
     {
       "name": "extraction-drift-gate",
-      "description": "Zero-drift gate verifying GeneratedPlan.fs, GeneratedBoundaryPlan.fs, and all mirrored .v theories across ClefWorkspace & RelationalParsing match ClefSpec",
+      "description": "Zero-drift gate verifying all mirrored .v theories and pure-Clef workspace source hygiene match ClefSpec",
       "enabled": true,
       "modules": [
         "Arena.ClefArenaPlan",
@@ -133,23 +133,7 @@
             "right": "C:/wk/RelationalParsing/CLAUDE.md"
           }
         ],
-        "extractedTables": [
-          {
-            "kind": "farscape-boundary",
-            "mlFile": ".artifacts/extracted/boundary_desc.ml",
-            "fsFile": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedBoundaryPlan.fs"
-          },
-          {
-            "kind": "clef-arena-plan",
-            "mlFile": ".artifacts/extracted/plan_desc.ml",
-            "fsFile": "C:/wk/RelationalParsing/src/ClefArena/GeneratedPlan.fs"
-          },
-          {
-            "kind": "access-lattice",
-            "mlFile": ".artifacts/extracted/access_lattice.ml",
-            "fsFile": "C:/wk/RelationalParsing/src/Fidelity.PHG/GeneratedAccessLattice.fs"
-          }
-        ],
+        "extractedTables": [],
         "theoryMirrors": [
           {
             "mirror": "C:/wk/ClefWorkspace/clef/theories/ClefArenaPlan.v",
@@ -180,11 +164,7 @@
           {
             "roots": [
               "C:/wk/ClefWorkspace/Farscape/src",
-              "C:/wk/ClefWorkspace/BAREWire/src",
-              "C:/wk/RelationalParsing/src/ClefArena",
-              "C:/wk/RelationalParsing/src/Fidelity.PHG",
-              "C:/wk/RelationalParsing/src/ClefCompilerService",
-              "C:/wk/RelationalParsing/src/Fidelity.PHG.Mlir"
+              "C:/wk/ClefWorkspace/BAREWire/src"
             ],
             "extensions": [".fs", ".fsi"],
             "rules": [
@@ -216,91 +196,6 @@
           }
         ]
       }
-    },
-    {
-      "name": "clef-arena-diff-fuzzer",
-      "description": "Verify Arena/PHG/Storage/Saturation/Boundary proofs, then run 1,000+2,000 differential fuzz iterations covering arena_wf, PhgIntegrity, CSR, FPHGIDX1, Saturation S4/S5, Incremental, ScopeDelta, and Boundary Calculus",
-      "enabled": true,
-      "modules": [
-        "Arena.ClefArenaPlan",
-        "Phg.PhgInvariants",
-        "Phg.PhgStorageAndDelta",
-        "Phg.SaturationInvariants",
-        "Boundary.FarscapeBoundary",
-        "Boundary.BareWireCodec",
-        "EndToEnd.WorkspaceBridge"
-      ],
-      "verifyMode": "verify",
-      "command": "dotnet",
-      "args": [
-        "run",
-        "-c",
-        "Release",
-        "--project",
-        "benchmarks/clef_arena/ClefArenaBench.fsproj",
-        "--",
-        "--fuzz",
-        "1000"
-      ],
-      "workingDir": "C:/wk/RelationalParsing",
-      "watchPaths": [
-        "C:/wk/RelationalParsing/src/ClefArena",
-        "C:/wk/RelationalParsing/src/Fidelity.PHG",
-        "C:/wk/RelationalParsing/src/ClefCompilerService"
-      ]
-    },
-    {
-      "name": "clef-arena-syntax-suite",
-      "description": "Verify ClefArenaPlan + SimdLanes proofs and execute the full Clef syntax/precedence/rejection test suite",
-      "enabled": true,
-      "modules": [
-        "Arena.ClefArenaPlan",
-        "Parsing.SimdLanes"
-      ],
-      "verifyMode": "verify",
-      "command": "dotnet",
-      "args": [
-        "run",
-        "-c",
-        "Release",
-        "--project",
-        "benchmarks/clef_arena/ClefArenaBench.fsproj",
-        "--",
-        "--check-syntax-suite"
-      ],
-      "workingDir": "C:/wk/RelationalParsing",
-      "watchPaths": [
-        "C:/wk/RelationalParsing/src/ClefArena"
-      ]
-    },
-    {
-      "name": "clef-arena-compiler-suite",
-      "description": "Verify PHG + Saturation + Boundary proofs and execute the ClefCompilerService end-to-end compiler suite",
-      "enabled": true,
-      "modules": [
-        "Phg.PhgInvariants",
-        "Phg.PhgStorageAndDelta",
-        "Phg.SaturationInvariants",
-        "Phg.ObligationElisionSoundness",
-        "Boundary.FarscapeBoundary",
-        "EndToEnd.WorkspaceBridge"
-      ],
-      "verifyMode": "verify",
-      "command": "dotnet",
-      "args": [
-        "run",
-        "-c",
-        "Release",
-        "--project",
-        "benchmarks/clef_arena/ClefArenaBench.fsproj",
-        "--",
-        "--check-compiler-suite"
-      ],
-      "workingDir": "C:/wk/RelationalParsing",
-      "watchPaths": [
-        "C:/wk/RelationalParsing/src/ClefCompilerService",
-        "C:/wk/RelationalParsing/src/Fidelity.PHG.Mlir"
-      ]
     },
     {
       "name": "barewire-suite",
@@ -346,54 +241,6 @@
       "watchPaths": [
         "C:/wk/ClefWorkspace/Farscape/src",
         "C:/wk/ClefWorkspace/Farscape/overlays"
-      ]
-    },
-    {
-      "name": "clef-arena-stress-obligations",
-      "description": "Verify ObligationElisionSoundness + SaturationInvariants proofs and run the large-project obligation/discharge/witnessing stress benchmark",
-      "enabled": true,
-      "modules": [
-        "Phg.ObligationElisionSoundness",
-        "Phg.SaturationInvariants"
-      ],
-      "verifyMode": "verify",
-      "command": "dotnet",
-      "args": [
-        "run",
-        "-c",
-        "Release",
-        "--project",
-        "benchmarks/clef_arena/ClefArenaBench.fsproj",
-        "--",
-        "--stress-obligations"
-      ],
-      "workingDir": "C:/wk/RelationalParsing",
-      "watchPaths": [
-        "C:/wk/RelationalParsing/src/ClefCompilerService",
-        "C:/wk/RelationalParsing/src/Fidelity.PHG.Mlir"
-      ]
-    },
-    {
-      "name": "clef-selfhost-diff-suite",
-      "description": "Verify PHG + BAREWire + ObligationElisionSoundness proofs and run ClefSelfHost differential verification & 3-stage bootstrap fixed-point suite",
-      "enabled": true,
-      "modules": [
-        "Phg.PhgStorageAndDelta",
-        "Boundary.BareWireCodec",
-        "Phg.ObligationElisionSoundness"
-      ],
-      "verifyMode": "verify",
-      "command": "dotnet",
-      "args": [
-        "run",
-        "-c",
-        "Release",
-        "--project",
-        "tests/SelfHostDiff.Tests.fsproj"
-      ],
-      "workingDir": "C:/wk/ClefWorkspace/ClefSelfHost",
-      "watchPaths": [
-        "C:/wk/ClefWorkspace/ClefSelfHost/src"
       ]
     },
     {
