@@ -163,26 +163,14 @@
         "sourceHygiene": [
           {
             "roots": [
-              "C:/wk/ClefWorkspace/Farscape/src",
-              "C:/wk/ClefWorkspace/BAREWire/src"
-            ],
-            "extensions": [".fs", ".fsi"],
-            "rules": [
-              { "name": "DotFbnd", "pattern": "\\.fbnd\\b", "ignoreCase": true, "stripLineComments": false },
-              { "name": "FarscapeV2", "pattern": "\\bFarscapeV2\\b", "ignoreCase": false, "stripLineComments": false },
-              { "name": "Thuja", "pattern": "\\bThuja\\b", "ignoreCase": true, "stripLineComments": false },
-              { "name": "FSharpSymbol", "pattern": "\\b(FSharpSymbol|SynExpr)\\b", "ignoreCase": false, "stripLineComments": false },
-              { "name": "Fidelity_PSG_Code", "pattern": "Fidelity\\.PSG\\b", "ignoreCase": false, "stripLineComments": true }
-            ]
-          },
-          {
-            "roots": [
               "C:/wk/ClefWorkspace/Fidelity.PHG/src",
               "C:/wk/ClefWorkspace/clef/src",
               "C:/wk/ClefWorkspace/Alex/src",
               "C:/wk/ClefWorkspace/Composer/src",
+              "C:/wk/ClefWorkspace/Fidelity.Data/clef",
               "C:/wk/ClefWorkspace/BAREWire/clef",
-              "C:/wk/ClefWorkspace/Farscape/clef"
+              "C:/wk/ClefWorkspace/Farscape/clef",
+              "C:/wk/ClefWorkspace/ClefPak/packages"
             ],
             "extensions": [".clef", ".fidproj"],
             "rules": [
@@ -198,30 +186,8 @@
       }
     },
     {
-      "name": "barewire-suite",
-      "description": "Verify BareWireCodec + AccessLattice proofs and run the full BAREWire test suite",
-      "enabled": true,
-      "modules": [
-        "Boundary.BareWireCodec",
-        "Semantics.AccessLattice",
-        "EndToEnd.WorkspaceBridge"
-      ],
-      "verifyMode": "verify",
-      "command": "dotnet",
-      "args": [
-        "test",
-        "-c",
-        "Release",
-        "tests/BAREWire.Tests.fsproj"
-      ],
-      "workingDir": "C:/wk/ClefWorkspace/BAREWire",
-      "watchPaths": [
-        "C:/wk/ClefWorkspace/BAREWire/src"
-      ]
-    },
-    {
-      "name": "farscape-suite",
-      "description": "Verify FarscapeBoundary + BareWireCodec + AccessLattice proofs and run the full Farscape.Tests FFI suite",
+      "name": "farscape-c-tests",
+      "description": "Verify FarscapeBoundary + BareWireCodec + AccessLattice proofs and run pure-Clef Farscape C-header generator & adversarial test suite (vectorized Fidelity.Data + BAREWire.Clef)",
       "enabled": true,
       "modules": [
         "Boundary.FarscapeBoundary",
@@ -229,17 +195,15 @@
         "Semantics.AccessLattice"
       ],
       "verifyMode": "verify",
-      "command": "dotnet",
+      "command": "pwsh",
       "args": [
-        "run",
-        "-c",
-        "Release",
-        "--project",
-        "tests/Farscape.Tests.fsproj"
+        "-NoProfile",
+        "-File",
+        "clef/run_c_tests.ps1"
       ],
       "workingDir": "C:/wk/ClefWorkspace/Farscape",
       "watchPaths": [
-        "C:/wk/ClefWorkspace/Farscape/src",
+        "C:/wk/ClefWorkspace/Farscape/clef",
         "C:/wk/ClefWorkspace/Farscape/overlays"
       ]
     },
