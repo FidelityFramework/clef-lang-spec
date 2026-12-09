@@ -71,7 +71,8 @@ Non-volatile `ReadOnly` scalars are ordinary Clef values (e.g., `int`, `string`)
 ```fsharp
 // Program-lifetime immutable values live in Flash with permitted = ReadOnly
 let threshold = 1024
-let lookupTable = [| 0; 1; 4; 9; 16 |]
+let lookupTable = [ 0; 1; 4; 9; 16 ]
+let scratchBuf = mutable [ 0; 0; 0; 0 ]
 
 let readEntry (i: int) : int =
     lookupTable.[i]        // OK: used = Read (01) <= ReadOnly (01)
@@ -116,6 +117,15 @@ let summarize (buf: View<int>) =
     let ro = View.asReadOnly buf   // Explicit ReadWrite (11) -> ReadOnly (01) graph node
     View.length ro
 ```
+
+## View Disjointness (`View.disjoint`) and Two-Tier Inferred `StructOfArrays`
+
+`View.disjoint : ReadOnlyView<'A> -> ReadOnlyView<'B> -> bool` is an erased ghost intrinsic proving storage non-interference between two views without exposing raw addresses. It discharges at zero runtime cost under four sound rules: (1) distinct element types `T_i <> T_j`, (2) distinct storage roots or memory regions (`Flash` vs `Arena`, distinct bindings/allocations), (3) distinct same-arena allocations or non-overlapping `View.slice` intervals `[p_1, p_1 + s_1)` and `[p_2, p_2 + s_2)` with `p_1 + s_1 <= p_2` in `QF_LIA`, or (4) projection inheritance from distinct columns of a Tier-2 `StructOfArrays` record.
+
+An immutable `[<Struct>]` record with `K >= 2` `View<'T>` / `ReadOnlyView<'T>` / `array<'T>` fields settles to:
+- **Tier 1 (`SharedLength`)** when its header-only `invariant` proves equal column lengths (sound even when columns alias): canonical `(K + 1)`-word `{ len, bare_ptr_0..K-1 }` layout and unified bounds proof across sibling columns, retaining per-column `(AccessPerm_j, MemoryRegion_j, Lifetime_j)` coeffects.
+- **Tier 2 (`DisjointColumns`)** when Tier 1 holds and `View.disjoint` is proved for every column pair where at least one column permits `Write` (two `ReadOnlyView` columns may safely alias): additionally licenses `noalias` SIMD (`DpLoopSimd4`), concurrent `and!` fractional splits, independent FPGA BRAM banks, parallel AIE DMA BDs, and single-slab aligned `Arena` fusion.
+- **Ordinary `Sequential Views`** when no equal-length invariant is proved (or a column field is `mutable`).
 
 ## External Boundaries: Hardware MMIO and FFI
 

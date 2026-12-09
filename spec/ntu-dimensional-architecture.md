@@ -297,6 +297,10 @@ Identity is exact on every dimensional component: unit, memory space, and region
 
 The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
 
+#### 7.2.1 Separation from Dependent and Refinement Type Systems
+
+**NORMATIVE:** Clef's source type system is Hindley-Milner extended with the Dimensional Type System (DTS), not a dependent or refinement source type system ([DBC §2](https://arxiv.org/abs/2603.25414), [DTS/DMM §5.2](https://arxiv.org/abs/2603.16437)). Nominal types SHALL NOT be indexed by runtime values or arbitrary term-level propositions (no $\Pi$/$\Sigma$ value-indexed types in type unification). Value ranges, bit-packed field layouts, shared-length equalities, and storage disjointness are compiler-managed Program Hypergraph relations and settled coeffects discharged in decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA`, and DMM region/access lattices). Declared domain boundaries (including record `invariant` predicates where admitted) supply Tier-2 premises to PHG analyses and coeffect settlement; they SHALL NOT alter Hindley-Milner type equality or introduce runtime proof witnesses.
+
 ### 7.3 BAREWire Contract Verification
 
 CCS SHALL verify that both sides of a BAREWire contract are dimensionally

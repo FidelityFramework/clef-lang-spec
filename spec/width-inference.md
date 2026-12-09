@@ -72,6 +72,14 @@ The inferred width is the minimum required by the range. The following are infer
 
 On the FPGA, each `seq.compreg` register is sized to the inferred width, with corresponding changes to its carry chain. No width is declared by hand. A non-negative range spends no sign bit: signedness is a fact of the range (§1), and the zero-extension or sign-extension an operand needs when it meets a wider operand follows from that fact, never from a type name. An implementation that adds a sign bit to every range, or extends by a fixed rule, does not conform to this section.
 
+### 3.1 Compositional Product Bit-Packing (`LayoutKind.BitPacked`)
+
+Standalone scalar integers use the unbiased width rule in §3 above. When a `[<Struct>]` record carries `[<StructLayout(LayoutKind.BitPacked)>]` ([Special Attributes and Types](special-attributes-and-types.md)), width inference lifts compositionally to the product using **biased cardinality width** over declaration-local finite enclosures \([a_i, b_i]\) (`bool`, closed `enum`, `[<Flags>]`, single-field domain structs, nested `BitPacked` structs, and the record's own declared `invariant` — never global call-site ranges):
+
+\[w_i = \begin{cases} 0 & a_i = b_i \\ \lceil \log_2(b_i - a_i + 1) \rceil & a_i < b_i \end{cases}, \qquad W = \sum_i w_i\]
+
+Each field value \(f_i \in [a_i, b_i]\) is stored as the unsigned offset \(u_i = f_i - a_i \in [0, b_i - a_i]\), packed MSB-first in declaration order with upper padding bits \([W, C - 1]\) canonically zero. On FPGA (CIRCT) the carrier width is exact \(C = W\); on CPU/MCU/WASM/GPU/AIE/JSIR the carrier width is the smallest legal power-of-two byte width \(C \in \{8, 16, 32, 64\}\) covering \(W \le \mathrm{Register}\) (else `CCS8532`), and any field lacking a declaration-local finite enclosure fails closed with `CCS8531`. Because biased unsigned encoding preserves strict ordering (\(x < y \iff (x - a_i) <_u (y - a_i)\)), structural equality and declaration-order lexicographic comparison lower to single carrier `eq` / `ult` operations.
+
 ## 4. Representation Selection (Reals)
 
 For real-valued quantities, the analyzed range selects a *representation*, not merely a width. Following the dimensional-type model, representation selection is a deterministic compile-time function of the range and the target's available formats:
@@ -129,6 +137,13 @@ Integer exactness supplies the carrier-level argument for fixed-point arithmetic
 | JavaScript (JSIR pathway) | Inferred widths at or below 32 bits realize as host numbers with integer semantics; widths in (32, 53] realize exactly as binary64-backed host numbers; widths above 53 require the pathway's documented wide-integer realization. Reals realize as binary64. |
 
 The JavaScript row rests on the host number model: IEEE-754 binary64, in which every integer of magnitude at most 2⁵³ is exact. Three consequences bind an implementation claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)). First, the wide-integer realization for widths above 53 bits (host `BigInt`, or a paired-word emulation) is implementation-defined and SHALL be documented ([Behavior Classification §2](behavior-classification.md)). Second, the no-narrowing clause of requirement 2 binds against that documented realization: a range that exceeds the exact envelope of the chosen realization SHALL be diagnosed under the coverage discipline of [Numeric Selection §2.1](numeric-selection.md), never silently realized in binary64. Third, the source arithmetic of §7, including deliberate modular operations, SHALL be preserved observably; host bitwise coercions SHALL NOT introduce unintended wrapping.
+
+### 8.2 Declaration-Local `LayoutKind.BitPacked` Carriers
+
+For a `[<Struct; StructLayout(LayoutKind.BitPacked)>]` record `R`, each field's finite bounds `[a_i, b_i]` SHALL be derived strictly from `decl(R)` alone (`bool`, closed `enum`, `[<Flags>]`, single-field invariant `[<Struct>]`, nested `BitPacked`, and `R`'s own `invariant`, never global call-site ranges; unbounded fields fail closed with `CCS8531`). Each field is stored MSB-first as biased unsigned `u_i = f_i - a_i` in `w_i = ceil(log2(b_i - a_i + 1))` bits (`0` bits for singletons) with canonical zero upper padding `[W, C - 1]`, yielding 1-op `eq` / `ult` equality and lexicographic ordering. Target carriers settle to:
+- **FPGA (CIRCT):** exact `i<W>` wires (`comb.extract` / `comb.concat`, `seq.firmem<N x W>`).
+- **CPU / MCU / WASM / GPU / AIE:** `C = nextPow2Byte(W) ∈ {8, 16, 32, 64}` (`{32, 64}` on WGSL), requiring `W <= platform.Register` (else `CCS8532`). Whole-carrier `Atomic<T>` is admitted when `W <= platform.Register` on CAS-capable targets.
+- **JavaScript (JSIR):** `W <= 31` realizes as unboxed SMI + `Uint8/16/32Array` (zero `>>> 0`); `W = 32` uses `Uint32Array` + `>>> 0` on pack/update; `32 < W <= 64` uses `BigUint64Array` + `BigInt` bitwise operations (never applying 32-bit JS bitwise operators to `(32, 53]` numbers).
 
 Width inference is the *spatial* dimension of hardware lowering. It is necessary but not sufficient: a design may meet its width budget yet still violate timing through combinational depth, which a companion *pipeline* (temporal) inference addresses. The two are distinct analyses; this chapter specifies only the spatial one.
 

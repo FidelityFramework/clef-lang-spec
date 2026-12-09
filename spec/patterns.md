@@ -31,8 +31,8 @@ pat :=
     list-pat                            -- list pattern
     array-pat                           -- array pattern
     record-pat                          -- record pattern
-    :? atomic-type                      -- dynamic type test pattern
-    :? atomic-type as ident             -- dynamic type test pattern
+    :? atomic-type                      -- legacy syntax rejected in native Clef (CCS8500; see closed-set-type-constraints.md)
+    :? atomic-type as ident             -- legacy syntax rejected in native Clef (CCS8500; see closed-set-type-constraints.md)
     null                                -- tooling compatibility syntax; not native Clef
     attributes pat                      -- pattern with attributes
 
@@ -79,9 +79,10 @@ native operation; in particular, see [Null Patterns](#null-patterns).
 
 - Conditionals on integers and other constants
 - Switches on union cases
-- Conditionals on runtime types
 - Value definitions
 - An array of pattern-match targets referred to by index
+
+> **Note (Static Type Matching):** Native Clef has no runtime type-test conditionals (`:?` / `:?>` are rejected with `CCS8500`). For static compile-time dispatch over finite closed-set type parameters, see [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md).
 
 ## Simple Constant Patterns
 
@@ -404,30 +405,50 @@ both patterns.
 
 ## List Patterns
 
-The pattern `pat :: pat` is a union case pattern that matches the “cons” union case of F# list values.
-
-The pattern `[]` is a union case pattern that matches the “nil” union case of F# list values.
-
-The pattern `[ pat1 ; ... ; patn ]` is shorthand for a series of `::` and empty list patterns
-`pat1 :: ... :: patn :: []`.
-
-For example:
+Singly-linked arena cons lists (`list<'T>`) match exclusively against the canonical empty constructor **`Empty`** (tag `0` arena sentinel) and right-associative **`pat :: pat`** (`Cons`, tag `1`):
 
 ```fsharp
-let rec count x =
-    match x with
-    | [] -> 0
-    | h :: t -> h + count t
-
-let result1 = count [1;2;3]
-
-let result2 =
-    match [1;2;3] with
-    | [a;b;c] -> a + b + c
-    | _ -> 0
+let rec sumList (xs: list<int>) : int =
+    match xs with
+    | Empty -> 0
+    | h :: t -> h + sumList t
 ```
 
-In this example, both `result1` and `result2` are given the value `6`.
+The empty bracket pattern `[]` does **not** match `list<'T>` (it matches contiguous buffers exclusively).
+
+## Array and View Patterns (`[]`, `[ p1; ...; pn ]`, and Zero-Copy `head :: tail`)
+
+Contiguous buffers (`array<'T>`, `View<'T>`, and `ReadOnlyView<'T>`) support both fixed-length bracket patterns and zero-copy `head :: tail` view destructuring:
+
+```fsgrammar
+array-pat :=
+    '[' ']'
+  | '[' pat ( (';' | newline-at-col) pat )* ';'? ']'
+
+cons-pat :=
+    pat '::' pat
+```
+
+- **Fixed-length patterns (`[]`, `[ p1; ...; pn ]`):** Match `array<'T>`, `View<'T>`, or `ReadOnlyView<'T>` when `memref.dim = n` (`0` for `[]`). All element loads `0 <= k < n` are dominated by `memref.dim = n` and discharged statically in `QF_LIA`. Deprecated `[| pat ; ... ; pat |]` emits **`CCS8520`**.
+- **Zero-copy `head :: tail` lens (`p1 :: ... :: pk :: tailPat`):**
+  - Coalesces `k` consecutive heads into a single `memref.dim >= k` guard, `k` bounds-elided element loads, and a single O(1) `memref.subview %xs[k][dim - k][1]` (or O(1) `{ buf, off + k, len - k }` on JSIR) with zero allocation.
+  - **Coeffect-independent tail nominal type (`CCS8503` preserved):** On `array<'T>` and `View<'T>`, `tailPat` ALWAYS has Tier 1 nominal type **`View<'T>`** with `tail.permitted = projectPerm scrut.permitted ReadWrite` (blocking writes on tails of `ReadOnly` `[ ... ]` with `CCS8020`); on `ReadOnlyView<'T>`, `tailPat` has nominal type **`ReadOnlyView<'T>`** (`ReadOnly`).
+  - **Termination & `QF_LIA` exhaustiveness:** ProofKernel records `tail.Length = scrut.Length - k` and `scrut.Length >= k`, discharging `decreases (View.length xs)` and `QF_LIA` exhaustiveness (`dim = 0 \/ dim >= 1`, or `dim = 0 \/ ... \/ dim = k - 1 \/ dim >= k`) without requiring a `_` catch-all. Non-exhaustive contiguous matches fail closed with **`CCS8521 [NonExhaustiveContiguousMatch]`**.
+  - **Fail-closed unannotated disambiguation:** Matching an unannotated, unconstrained parameter solely against `h :: t` (with no `[]`, `Empty`, annotation, or closed-set constraint) fails closed with **`CCS8522 [AmbiguousConsPattern]`**.
+  - **Transitive access propagation:** Extracted head and tail bindings inherit `parent.permitted &&& child.intrinsicPermitted`, blocking nested writes through `ReadOnly` containers with `CCS8020`.
+
+```fsharp
+let rec sumView (xs: ReadOnlyView<int>) : int =
+    match xs with
+    | [] -> 0
+    | h :: t -> h + sumView t
+
+let firstTwoOrSum (arr: array<int>) : int =
+    match arr with
+    | [] -> 0
+    | [ a ] -> a
+    | a :: b :: rest -> a + b + View.length rest
+```
 
 ## Type-annotated Patterns
 
@@ -477,21 +498,7 @@ specified in the pattern.
 
 ## Array Patterns
 
-An _array pattern_ matches an array of a partciular length:
-
-```fsgrammar
-[| pat ; ... ; pat |]
-```
-
-For example:
-
-```fsharp
-let checkPackets data =
-    match data with
-    | [| "HeaderA"; data1; data2 |] -> (data1, data2)
-    | [| "HeaderB"; data2; data1 |] -> (data1, data2)
-    | _ -> failwith "unknown packet"
-```
+See [Array and View Patterns](#array-and-view-patterns) above. Legacy `[| pat ; ... ; pat |]` is deprecated (`CCS8520`) in favor of `[ pat ; ... ; pat ]` and `[]`.
 
 ## Null Patterns
 

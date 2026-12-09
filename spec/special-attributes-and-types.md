@@ -53,10 +53,10 @@ These attributes control memory layout for native compilation:
 
 | Attribute | Description |
 | --- | --- |
-| `[<StructLayout(...)>]` | Specifies the memory layout of a struct type. Supports `LayoutKind.Sequential` (default) and `LayoutKind.Explicit` for precise field placement. |
+| `[<StructLayout(...)>]` | Pure single-struct representation metadata (SHALL NEVER add, remove, or alter public members or constructors). Supports `LayoutKind.Sequential` (default, optional `Pack = 1`), `LayoutKind.Explicit` (with `[<FieldOffset(...)>]`), and `LayoutKind.BitPacked` (declaration-local MSB-first biased-unsigned packing into a legal carrier `i<C>`, disallowing per-field `byref` with `CCS8533`). Optional `Alignment = AlignmentKind.Natural \| CacheLine \| Page` binds the NTU alignment dimension. Invalid arguments emit `CCS8535`; unbounded fields emit `CCS8531`; `W > platform.Register` on CPU/WASM/GPU/AIE/JSIR emits `CCS8532`. |
 | `[<FieldOffset(...)>]` | When applied to a field within a struct with explicit layout, specifies the byte offset of the field from the start of the struct. |
 | `[<VolatileField>]` | When applied to a mutable field, indicates that accesses to the field should use volatile memory semantics. Essential for memory-mapped I/O and peripheral access. |
-| `[<DefaultValue(...)>]` | When added to a field declaration, specifies that the field should be zero-initialized. In Clef, this initializes to the zero bit pattern for the field's type. |
+| `[<DefaultValue(...)>]` | When added to a field declaration, specifies that the field should be zero-initialized. Requires compiler-derived `ZeroInhabited('T)` (checking logical zero across all fields, closed enums, `BitPacked` biased ranges, and attached invariants); otherwise rejected with `CCS8530`. |
 
 > **Clef Note**: The `StructLayout` and `FieldOffset` attributes are critical for defining types that must match specific memory layouts, such as hardware register descriptors or wire protocol structures. See [Memory Regions](memory-regions.md) for memory placement semantics.
 

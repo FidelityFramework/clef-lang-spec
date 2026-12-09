@@ -280,7 +280,7 @@ src/Main.clef(12,5)-(12,15): error CCS8010: 'null' is not permitted in Clef; use
 
 #### Error Codes
 
-CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser diagnostics and `CCS8000`–`CCS8499` for native semantic, memory, platform, effect, and code-generation diagnostics):
+CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser diagnostics and `CCS8000`–`CCS8599` for native semantic, memory, platform, effect, code-generation, and closed-set type-matching diagnostics):
 
 | Range | Category |
 |-------|----------|
@@ -290,6 +290,7 @@ CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser
 | CCS8200-CCS8299 | Platform bindings |
 | CCS8300-CCS8399 | Effect system and disallowed exception constructs |
 | CCS8400-CCS8499 | Code generation, witness lowering, and FFI/BAREWire buffer obligations |
+| CCS8500-CCS8599 | Closed-set type constraints and static type matching (`CCS8500`–`CCS8514`, [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md)), and native contiguous array/view syntax & exhaustiveness (`CCS8520`–`CCS8522`, [Expressions](expressions.md), [Patterns](patterns.md)) |
 
 #### The CCS code table
 
@@ -372,6 +373,25 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8425 | Error | `BUF-RETENTION`: Storage backing a zero-copy foreign buffer, `EntrySentinel` retention (`SQLITE_STATIC`), or borrowed result view fails to dominate every retained interval or invalidation frontier (`OwnerCall`/`AnyOwnerCall`), or outlives its region ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
 | CCS8426 | Error | `BUF-ACCESS`: A foreign buffer crossing violates `ReadOnly` vs `ReadWrite` access exclusivity, aliases conflicting Clef or foreign mutation during the shared interval, or writes through `ReadOnly` storage ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
 | CCS8427 | Error | `BUF-ABSENCE`: An optional foreign buffer parameter supplies `None` without an admitted `BufferAbsenceContract`, conflicts with declared nonnull evidence, or attempts to lower a null pointer outside the immediate foreign boundary ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [Platform Bindings](platform-bindings.md#buffer-absence-contracts)) |
+| CCS8480 | Error | `ContractImpureExpression`: Side effect, mutation, loop, FFI/MMIO, or non-total call inside an erased contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8481 | Error | `ContractUndefinedOperation`: Unguarded `/`, `%`, shift, or indexing inside a contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8482 | Error | `ContractRefuted`: Statically refuted `require`, `ensure`, `prove`, `check`, loop `invariant`, or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8483 | Error | `ContractUnsettled`: Unsettled (`unknown`) `require`, `ensure`, `prove`, loop `invariant`, or type `invariant` under strict `Reject` policy ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8484 | Error | `ContractPlacementInvalid`: Misplaced contract clause, `Contract.old` outside `ensure`, malformed `check P then A else B`, refutable type `invariant` pattern, or `require let` anti-divergence/shadowing violation ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8485 | Error | `ErasedContractUsedAtRuntime`: Erased `require`/`require let`/`prove`/`prove let` symbol used in runtime code, `prove`/`prove let` used in `check` tier, or unapplied payload DU constructor on an invariant-bearing DU ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8486 | Error | `LemmaNotTotal`: Recursive `prove rec`/`prove let rec` or contract-called recursive function missing `decreases`, or forward/cyclic helper call in an erased helper or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8487 | Error | `DecreasesNotWellFounded`: `decreases` measure not non-negative or not strictly falling ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8488 | Error | `KernelProofRejected`: In-process proof kernel rejected a proof certificate, budget/capacity overflow, or lowering-preservation violation ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8489 | Error | `TypeInvariantInvalidTarget`: Type-attached `invariant` on a disallowed target (enum, abbreviation, mutable/view/`JsValue`/`JsRef` type, heap-dependent predicate, or untrusted foreign boundary) ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8520 | Warning | `DeprecatedArrayPipeSyntax`: Legacy `[| ... |]` delimiter is deprecated; use `[ ... ]` (`ReadOnly`) or `mutable [ ... ]` (`ReadWrite`) ([Expressions](expressions.md), [Patterns](patterns.md)) |
+| CCS8521 | Error | `NonExhaustiveContiguousMatch`: Pattern match over `array<'T>`, `View<'T>`, or `ReadOnlyView<'T>` does not provably cover all lengths `dim >= 0` in `QF_LIA` ([Patterns](patterns.md)) |
+| CCS8522 | Error | `AmbiguousConsPattern`: Unannotated, unconstrained scrutinee matched solely against `h :: t` without `[]`, `Empty`, type annotation, or closed-set constraint to disambiguate `list<'T>` vs contiguous buffers ([Patterns](patterns.md)) |
+| CCS8530 | Error | `NonZeroInhabited`: `Array.zeroCreate`, zero-filling `Arena.alloc`, or `[<DefaultValue>]` used on a type where compiler-derived `ZeroInhabited('T)` is false (non-zero closed enum, biased `BitPacked` field excluding logical `0`, or invariant excluding logical `0`); use `Array.create`, `Arena.allocFill`, or `Arena.allocInit` ([Special Attributes and Types](special-attributes-and-types.md)) |
+| CCS8531 | Error | `BitPackedFieldUnbounded`: Field of a `LayoutKind.BitPacked` struct lacks declaration-local finite integer bounds `[a_i, b_i]` derivable strictly from `decl(R)` ([Width Inference](width-inference.md)) |
+| CCS8532 | Error | `BitPackedWidthOverflow`: Settled `LayoutKind.BitPacked` bit width `W` exceeds `platform.Register` on CPU, WASM, GPU, AIE, or JSIR ([Width Inference](width-inference.md)) |
+| CCS8533 | Error | `BitPackedInvalidTarget`: `LayoutKind.BitPacked` applied to a non-`[<Struct>]` or non-record type, taking a `byref` to an individual sub-byte `BitPacked` field, or specifying `Pack` on a non-`Sequential` layout ([Special Attributes and Types](special-attributes-and-types.md)) |
+| CCS8534 | Error | `ArenaAlignmentInsufficient`: `Arena.fromArray` wraps an under-aligned external array whose backing alignment cannot satisfy an aligned `Arena` or `StructOfArrays` allocation ([Memory Regions](memory-regions.md)) |
+| CCS8535 | Error | `StructLayoutInvalidArg`: Invalid `LayoutKind`, `Pack`, or `Alignment` argument on `[<StructLayout(...)>]` ([Special Attributes and Types](special-attributes-and-types.md)) |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
 | CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |

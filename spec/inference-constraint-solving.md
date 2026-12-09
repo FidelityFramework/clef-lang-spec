@@ -516,6 +516,7 @@ following expressions are generalizable:
 - A union case expression, all of whose arguments are generalizable
 - An exception expression, all of whose arguments are generalizable
 - An empty array expression
+- A `ReadOnly` array literal or pure constructor/call with no escaping mutable storage (generalizing free closed-set-constrained and unconstrained phantom type parameters per [Closed-Set Type Constraints and Static Type Matching §3.5.3](closed-set-type-constraints.md))
 - A simple constant expression
 - An application of a type function that has the `GeneralizableValue` attribute.
 

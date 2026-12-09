@@ -99,17 +99,18 @@ Every function in a Clef module retains a unique symbol name. A public, non-eras
 2. `[<CeOp("OpName")>]` — canonical operation bucket `OpName`, or
 3. Canonical function name (`Bind`, `Return`, `Source`, `MergeSources`, `Bind3Return`, `YieldInto`, etc.) — corresponding canonical bucket.
 
-### 4.2 Type-Directed Resolution and 4-Level Specificity Lattice
+### 4.2 Type-Directed Resolution and 5-Level Specificity Lattice
 
-Unlike syntactic-first desugaring, Clef **SHALL** infer the operand's NTU type *prior* to selecting a builder operation overload. Both concrete functions and polymorphic generic template operations (`FN_FLAG_GENERIC_TMPL`, such as `Bind (m: Result<'A, 'E>) ...`) participate in type-directed dispatch under a strict 4-level specificity lattice:
+Unlike syntactic-first desugaring, Clef **SHALL** infer the operand's NTU type *prior* to selecting a builder operation overload. Both concrete functions and polymorphic generic template operations (`FN_FLAG_GENERIC_TMPL`, such as `Bind (m: Result<'A, 'E>) ...` or closed-set `YieldInto<'Child when 'Child : (...)>`) participate in type-directed dispatch under a strict 5-level specificity lattice (after expanding constrained type abbreviations on builder parameters, [Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)):
 
 1. **Per-Parameter Match Score:**
-   - **Exact concrete NTU type match** (`paramTy = argTy`): score **`3`**
-   - **Parametric type-constructor family match** (generic template parameter matching `Result<_, _>`, `Option<_>`, `_ array`, tuple, or function family): score **`2`**
+   - **Exact concrete NTU type match** (`paramTy = argTy`): score **`4`**
+   - **Parametric type-constructor family match** (generic template parameter matching `Result<_, _>`, `Option<_>`, `_ array`, tuple, or function family): score **`3`**
+   - **Closed-set-constrained type parameter** (`'Child : S` where `argTy ∈ S` or head-directed filtering selects a unique member $M \in S$): score **`2`**
    - **Unconstrained polymorphic type variable** (`'A`, `TY_TVAR_BASE`, or unknown): score **`1`**
    - **Incompatible type:** score **`0`** (candidate eliminated)
 2. **Total Candidate Score:**
-   `score(c) = 4 * (1 + sum_i paramScore(p_i, argTy_i)) + directness(c)`, where `directness(c) = 1` if `c` is declared directly on the builder or comes from an active `[<CeExtension>]`, and `0` if `c` is inherited via `[<CeExtends>]`.
+   `score(c) = 5 * (1 + sum_i paramScore(p_i, argTy_i)) + directness(c)`, where `directness(c) = 1` if `c` is declared directly on the builder or comes from an active `[<CeExtension>]`, and `0` if `c` is inherited via `[<CeExtends>]`.
 3. **Fail-Closed Selection:**
    - If 0 candidates match, attempt unique `Source` lifting (§4.3); if still 0 matches, **SHALL** fail with **`CCS8490 [CeNoMatchingOverload]`**.
    - If two or more distinct functions tie for the maximum score, **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**. The compiler **SHALL NOT** disambiguate ties by declaration order or `open` order.
@@ -144,7 +145,7 @@ Implicit yielding of bare expressions is **opt-in** per builder module via `[<Ce
    2. Local bindings and mutations (`let`, `let!`, `and!`, `use`, `use!`, `<-`)
    3. Explicit CE keywords (`yield`, `yield!`, `return`, `return!`, `do!`, `match!`)
    4. Registered `[<CustomOperation>]` calls
-   5. **Implicit `yield`:** Any remaining bare expression `e` whose inferred NTU type `T` is neither `unit` nor unknown, and which resolves against `YieldInto` (under `[<CeFlatYield>]`) or `Yield` (under monadic/applicative builders) with per-parameter specificity score **`>= 2`** (exact concrete type or parametric constructor family; an unconstrained `'T` wildcard **SHALL NOT** match implicitly).
+   5. **Implicit `yield`:** Any remaining bare expression `e` whose inferred NTU type `T` is neither `unit` nor unknown, and which resolves against `YieldInto` (under `[<CeFlatYield>]`) or `Yield` (under monadic/applicative builders) with per-parameter specificity score **`>= 2`** (exact concrete type, parametric constructor family, or closed-set-constrained parameter; an unconstrained `'T` wildcard **SHALL NOT** match implicitly).
    6. Otherwise `e` remains an ordinary statement so `[<MustUse>]` (**`CCS8900`**) continues to diagnose accidentally discarded values.
 2. **Fail-Closed Ambiguity:** If two or more `YieldInto`/`Yield` overloads tie at maximum specificity (`>= 2`) for `e`, elaboration **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
 
@@ -183,7 +184,7 @@ When a builder defines `Init` (and `[<CustomOperation>]`s) without `[<CeFlatYiel
 
 ### 6.3 Hygienic Beta-Inlining, Direct Pattern Fusion, and `Source`+`Bind` Deforestation
 
-1. **Transparency Criterion:** A builder operation `fi` (concrete or polymorphic generic template `FN_FLAG_GENERIC_TMPL`) is eligible for direct AST beta-inlining iff it is non-extern, non-recursive, non-erased, not owned by a `signature`-sealed module, contains no `require`/`ensure` contract clauses, and introduces no free-variable capture collision with the continuation body.
+1. **Transparency Criterion:** A builder operation `fi` (concrete or polymorphic generic template `FN_FLAG_GENERIC_TMPL`) is eligible for direct AST beta-inlining iff it is non-extern, non-recursive, non-erased, not owned by a `signature`-sealed module, contains no `require`/`ensure` contract clauses, contains no unresolved `match 'T with` whose scrutinee `'T` is not already resolved at the call site ([Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), and introduces no free-variable capture collision with the continuation body.
 2. **Deep Pattern Cloning and Direct Pattern Fusion:**
    - Every beta-inlined `match` arm **SHALL** deep-clone its pattern AST nodes (`ceClonePat`) so multiple polymorphic instantiations in the same CE (`Result<int, string>`, `Result<bool, string>`, `Result<int array, string>`) receive independent type slots.
    - When a transparent `Bind` arm has the canonical shape `| Ctor pv -> f pv` (and in `Source`+`Bind` fusion, `| SrcCtor ipv -> Ctor ipv`), the elaborator **SHALL** fuse the user's `let!` binder (`x`, `_`, or `(a, b)`) directly into the constructor pattern (`| Ctor x -> cont`, `| Ctor (a, b) -> cont`, `| SrcCtor x -> cont`), eliminating intermediate bindings, preventing JavaScript Temporal Dead Zone self-shadowing (`let [v, s] = v`), and guaranteeing zero capture of outer user variables sharing the builder's internal parameter names (`v`, `m`).

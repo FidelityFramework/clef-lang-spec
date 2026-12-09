@@ -28,11 +28,11 @@ expr :=
     { new base-call object-members interface-impls } -- object expression
     { field-initializers }              -- record expression
     { expr with field-initializers }    -- record cloning expression
-    [ expr ; ... ; expr ]               -- list expression
-    [| expr ; ... ; expr |]             -- array expression
+    'mutable'~opt [ expr ; ... ; expr ] -- native contiguous array literal (ReadOnly by default; ReadWrite with mutable)
+    'mutable'~opt [ comp-or-range-expr ] -- computed native contiguous array expression
+    [| expr ; ... ; expr |]             -- deprecated array literal alias (CCS8520 warning; scheduled for removal)
     expr { comp-or-range-expr }         -- computation expression
-    [ comp-or-range-expr ]              -- computed list expression
-    [| comp-or-range-expr |]            -- computed array expression
+    expr :: expr                        -- singly-linked cons list construction (`list<'T>`)
     lazy expr                           -- delayed expression
     eager expr                          -- explicit shallow-demand expression
     expr : type                         -- type annotation
@@ -280,7 +280,7 @@ An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-q
    A module annotated with `[<InterpolatedHandler>]` defines a Pure-NTU structured template builder exposing:
    - `Init (literalCount: int) (holeCount: int) -> 'Builder`
    - `AppendLiteral (b: 'Builder) (lit: string) -> unit`
-   - `AppendHole (b: 'Builder) (value: <T>) -> unit` (overloaded per NTU type using the 4-level specificity lattice of [User-Defined Computation Expressions §4.2](computation-expressions.md), supporting distinct hole types such as `string`, `int`, and `string array`)
+   - `AppendHole (b: 'Builder) (value: <T>) -> unit` (overloaded per NTU type using the 5-level specificity lattice of [User-Defined Computation Expressions §4.2](computation-expressions.md), supporting distinct hole types such as `string`, `int`, and `string array`)
    - `Run (b: 'Builder) -> 'Target`
 
    When an interpolated string appears where the expected type matches a unique `[<InterpolatedHandler>]` module's `Run` return type `'Target` (for example, `cmd $"dotnet build {project} {flags}"` where `cmd : CmdSpec -> ...`), the compiler **SHALL** lower the expression directly to:
@@ -320,31 +320,21 @@ Tuple types `ty1 * ... * tyn` are compiled to native product types with sequenti
 
 > **Clef Note**: In Clef, tuples are compiled directly to unboxed product types with deterministic memory layout. Fields are laid out sequentially with natural alignment. There is no distinction between "reference tuples" and "struct tuples" - both compile to value types with the same representation. The `struct` keyword on tuples is accepted for source compatibility with managed F#.
 
-### List Expressions
+### Array Expressions (`[ ... ]`, `mutable [ ... ]`, and Computed Arrays)
 
-An expression of the form `[expr1 ; ...; exprn]` is a _list expression_. The initial type of the expression is
-asserted to be `FSharp.Collections.List<ty>` for a fresh type `ty`.
+An expression of the form `[ expr1 ; ... ; exprn ]` (or newline-separated elements with optional trailing `;`) is a **native contiguous array literal** of nominal Tier 1 type `array<'T>` (synonymous with `'T array` and `'T[]`, backed by `memref<?xT>`) and default access coeffect **`permitted = ReadOnly (01)`** ([Access Kinds](access-kinds.md)). Prefixing the bracket with `mutable` (`mutable [ expr1 ; ... ; exprn ]`) produces the exact same nominal type `array<'T>` with **`permitted = ReadWrite (11)`** (`Stack`, `Arena`, or `Heap`; never `Flash`).
 
-If `ty` is a named type, each expression `expri` is checked using a fresh type `ty'` as its initial type, with
-the constraint `ty' :> ty`. Otherwise, each expression `expri` is checked using `ty` as its initial type.
+- **No implicit `list<'T>` coercion:** `[ ... ]` and `mutable [ ... ]` elaborate uniquely to `array<'T>` (syntactic head `array<_>`); passing `[ ... ]` where `list<'T>` is expected is rejected with `CCS0001`.
+- **Element unification & closed-set `meet`:** All `expri` unify against a single element type `'T` under exact nominal NTU identity (intersecting closed-set constraints via `meet`, `CCS8502` on empty intersection).
+- **Pure-value generalization:** Plain `ReadOnly` `[ ... ]` literals carry no escaping mutable storage and generalize free closed-set and phantom parameters when pure; `mutable [ ... ]` allocates writable storage and enforces value restriction (`CCS8506`).
+- **Static length & `Flash` placement:** `[ e1; ...; en ]` attaches the exact ProofKernel length fact `Array.length arr = n` (`0` for `[]`). Constant `ReadOnly` scalar integer-backed literals and empty `[]` qualify as initialization constant expressions placed in `Flash` (`memref.global constant`, zero call-by-need memo cell); dynamic `[ ... ]`, `mutable [ ... ]`, and non-scalar module-level arrays are call-by-need by default (running at startup only under explicit `eager`).
+- **Computed array expressions (`[ lo .. hi ]`, `[ lo .. step .. hi ]`, `[ for ... -> ... ]`, `[ for ... do yield ... ]`):** Known-exact-extent comprehensions allocate a single buffer of extent `N` upfront and seal `permitted = ReadOnly (01)` unless prefixed with `mutable`. Stepped ranges `[ lo .. step .. hi ]` require `step <> 0` (`OB_DIV_NONZERO`, `CCS8350`), computing `N = if lo <= hi then (hi - lo) / step + 1 else 0` for `step > 0` and `N = if lo >= hi then (lo - hi) / (-step) + 1 else 0` for `step < 0`. Dynamic-extent comprehensions (`if cond then yield e`, `yield! xs`, `while`) **SHALL** support automatic ambient arena inference and ProofKernel `QF_LIA` upper bounds unconditionally, with `Arena.array &arena [ for ... ]` standardized strictly as an opt-in explicit form.
+- **Canonical indexing:** `arr.[i]` and `arr.[i] <- v` are the sole canonical indexed access forms; dotless `arr[i]` is rejected so `f [ x ]` is unambiguous.
+- **Deprecated `[| ... |]` delimiter:** Legacy `[| ... |]` is deprecated and emits **`CCS8520 [DeprecatedArrayPipeSyntax]`** (warning during transition) ahead of grammar removal.
 
-List expressions elaborate to uses of `FSharp.Collections.List<_>` as
-`op_Cons(expr1 ,(op_Cons(_expr2 ... op_Cons(exprn, op_Nil) ...)` where `op_Cons` and `op_Nil` are the
-union cases with symbolic names `::` and `[]` respectively.
+### List Construction Expressions (`Empty`, `::`, `List.of`)
 
-### Array Expressions
-
-An expression of the form `[|expr1; ...; exprn|]` is an _array expression_. The initial type of the
-expression is asserted to be `ty[]` for a fresh type `ty`.
-
-If this assertion determines that `ty` is a named type, each expression `expri` is checked using a fresh
-type `ty'` as its initial type, with the constraint `ty' :> ty`. Otherwise, each expression `expri` is
-checked using `ty` as its initial type.
-
-Array expressions are a primitive elaborated form.
-
-Constant arrays are placed in read-only data sections of the binary and initialized
-directly from the executable image.
+Singly-linked persistent cons lists (`list<'T>`) are constructed explicitly via the tag-0 sentinel `Empty`, right-associative infix cons `head :: tail` (`'T -> list<'T> -> list<'T>`), or explicit conversion `List.of [ e1; ...; en ]`. In expression position, `::` constructs `list<'T>` exclusively (never `array<'T>` or `View<'T>`).
 
 ### Record Expressions
 
@@ -599,7 +589,7 @@ or correctness requirements retain their required diagnostics.
 
 ### Computation Expressions
 
-> **Normative Clef Specification**: For Clef's Pure-NTU user-defined computation expression mechanism — including module/parameterized/record/signature-sealed builders, `[<CeOp>]` / `[<CustomOperation>]` named overload sets, 4-level type-directed specificity resolution, `[<CeExtends>]` / `[<CeExtension>]` extensibility, `[<CeFlatYield>]`, hygienic beta-inlining and `Source`+`Bind` deforestation, ProofKernel contract passthrough, fractional-permission `and!`, dual-target `[<CeAsync>]` / `[<CeSeq>]` lowering, and `CCS8300` / `CCS8490`–`CCS8493` diagnostics — see [User-Defined Computation Expressions](computation-expressions.md).
+> **Normative Clef Specification**: For Clef's Pure-NTU user-defined computation expression mechanism — including module/parameterized/record/signature-sealed builders, `[<CeOp>]` / `[<CustomOperation>]` named overload sets, 5-level type-directed specificity resolution (including closed-set type parameters, [Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), `[<CeExtends>]` / `[<CeExtension>]` extensibility, `[<CeFlatYield>]`, hygienic beta-inlining and `Source`+`Bind` deforestation, ProofKernel contract passthrough, fractional-permission `and!`, dual-target `[<CeAsync>]` / `[<CeSeq>]` lowering, and `CCS8300` / `CCS8490`–`CCS8493` diagnostics — see [User-Defined Computation Expressions](computation-expressions.md).
 
 The following expression forms are all _computation expressions_ :
 
@@ -1625,7 +1615,14 @@ instead of Item.
 
 ### Slice Expressions
 
-Slice expressions are defined by syntactic translation:
+For native contiguous containers (`array<'T>`, `View<'T>`, and `ReadOnlyView<'T>`), 1-D slice expressions `arr.[lo..hi]`, `arr.[lo..]`, `arr.[..hi]`, and `arr.[*]` **SHALL** return a **zero-copy borrowed view** lowered directly to `memref.subview` (and O(1) `{ buf, off, len }` on JSIR), never copying elements:
+
+- Slicing `array<'T>` or `View<'T>` produces nominal Tier 1 type **`View<'T>`** (coeffect-independent) with `slice.permitted = projectPerm parent.permitted ReadWrite` (blocking writes on slices of `ReadOnly` `[ ... ]` with `CCS8020`).
+- Slicing `ReadOnlyView<'T>` produces nominal Tier 1 type **`ReadOnlyView<'T>`** (`permitted = ReadOnly (01)`).
+- ProofKernel discharges `0 <= lo /\ hi + 1 <= dim` (when `lo <= hi`, with `View.length slice = max(0, hi - lo + 1)`) in `QF_LIA` (`CCS8350` on static out-of-bounds). Slices are not l-values (`arr.[lo..hi] <- v` is rejected).
+- Callers requiring a fresh owned `array<'T>` copy use explicit library functions: `Array.slice lo len arr`, `Array.take n arr`, `Array.skip n arr`, `Array.copy arr`, or `View.toArray slice`.
+
+For user-defined sliceable types, multi-dimensional slice expressions translate as:
 
 `e1.[sliceArg1, ,,, sliceArgN]` → `e1.GetSlice(args1, ..., argsN)`
 

@@ -453,7 +453,7 @@ UserId = int (no wrapping, no tag)
 **Recursive Unions**:
 
 ```fsharp
-type List<'T> = Nil | Cons of head: 'T * tail: List<'T>
+type List<'T> = Empty | Cons of head: 'T * tail: List<'T>
 type Tree<'T> = Leaf of 'T | Node of left: Tree<'T> * value: 'T * right: Tree<'T>
 ```
 
@@ -575,8 +575,9 @@ same conversion contract for snapshot lifetime and refusal rules.
 ### 4.2 Array
 
 ```fsharp
-let numbers : array<int> = [| 1; 2; 3; 4; 5 |]
-let empty : array<int> = [| |]
+let numbers : array<int> = [ 1; 2; 3; 4; 5 ]         // ReadOnly (01) default
+let scratch : array<int> = mutable [ 1; 2; 3; 4; 5 ] // ReadWrite (11) opt-in
+let empty   : array<int> = []                        // ReadOnly dim-0 Flash sentinel
 ```
 
 **Memory Layout** (`memref<?xT>`):

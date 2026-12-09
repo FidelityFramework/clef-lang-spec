@@ -790,20 +790,6 @@ Arrays of compatible element types can be reinterpreted, verified at compile tim
 
 - `enum[]` and `int[]` (or `char[]`) where both arrays share the same settled underlying carrier width and signedness (zero-cost reinterpret cast at the memory level).
 
-**No Dynamic Type Tests**:
+**No Dynamic Type Tests (`CCS8500`):**
 
-The `:?` and `:?>` operators for dynamic type testing are resolved statically in Clef:
-
-```fsharp
-// Statically resolvable - OK
-let isString (x: obj) =
-    match x with
-    | :? string as s -> Some s  // Resolved at compile time for known type
-    | _ -> None
-
-// Not resolvable - compile error
-let unknown (x: obj) = x :? SomeType  // Error if relationship unknown
- 
-```
-
-Pattern matching type tests work when the type relationship can be determined at compile time from the type hierarchy.
+Native Clef forbids dynamic runtime type tests and downcasts (`:?`, `:?>`, and `match x with | :? T as y -> ...`); implementations **SHALL** reject them with **`CCS8500 [LegacyRuntimeTypeTestForbidden]`**. Use compile-time static type matching (`match 'T with`) over closed-set type constraints (`'T : (T_1 | ... | T_n)`) for static polymorphism, or discriminated unions for runtime heterogeneity. See [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md).

@@ -93,10 +93,14 @@ Arena.reset &arena  // Position back to the arena's floor (0, or the sentinel sl
 | Operation | Type | Description |
 |-----------|------|-------------|
 | `fromArray` | `array<'T> -> Arena<'lifetime>` | Create arena from a bounded backing array |
-| `alloc` | `Arena<'lifetime> byref -> int -> View<'T>` | Bump allocate a bounded writable view in the `Arena` region |
+| `alloc` | `Arena<'lifetime> byref -> int -> View<'T>` | Bump allocate a bounded writable view in the `Arena` region (requires `ZeroInhabited('T)`, else `CCS8530`) |
+| `allocFill` | `Arena<'lifetime> byref -> int -> 'T -> View<'T>` | Atomic bump allocation + single-word SIMD splat of validated `initVal` (admits non-`ZeroInhabited` types) |
+| `allocInit` | `Arena<'lifetime> byref -> int -> ([<InlineIfLambda>] int -> 'T) -> View<'T>` | Atomic bump allocation + inlined element initializer (admits non-`ZeroInhabited` types) |
 | `allocAligned` | `Arena<'lifetime> byref -> int -> int -> View<'T>` | Aligned bump allocation returning a `View<'T>` |
 | `remaining` | `Arena<'lifetime> -> int` | Query remaining capacity |
 | `reset` | `Arena<'lifetime> byref -> unit` | Reset position to the arena's floor (see Floor below) |
+
+**Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` via single-pass bitwise OR over aligned allocations (`CCS8534` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
 
 Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`, or inferred through escape analysis; see [Inline Functions and Escape Analysis](special-attributes-and-types.md#inline-functions-and-escape-analysis).
 

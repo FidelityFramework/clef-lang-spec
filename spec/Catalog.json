@@ -14,6 +14,7 @@
         "basic-grammar-elements",
         "lexical-filtering",
         "types-and-type-constraints",
+        "closed-set-type-constraints",
         "type-representation-architecture",
         "native-type-universe",
         "native-type-mappings",

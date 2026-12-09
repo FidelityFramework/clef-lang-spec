@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes ErasableContracts.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes ErasableContracts ContiguousViewPatterns ClosedSetTypeConstraints.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -309,7 +309,48 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ErasableContracts.check_stride_alignment 1%Z 4%Z 4%Z 1%Z = ErasableContracts.CVProved /\
    ErasableContracts.check_stride_alignment 1%Z 2%Z 4%Z 1%Z = ErasableContracts.CVRefuted /\
    ErasableContracts.check_laplace_coupling 2%Z 2%Z 1%Z = ErasableContracts.CVProved /\
-   ErasableContracts.check_laplace_coupling 5%Z 2%Z 1%Z = ErasableContracts.CVRefuted).
+   ErasableContracts.check_laplace_coupling 5%Z 2%Z 1%Z = ErasableContracts.CVRefuted /\
+   ErasableContracts.elaborate_contract ErasableContracts.CKTypeInvariant ErasableContracts.CVProved =
+     ErasableContracts.EmitZeroOps /\
+   ErasableContracts.elaborate_contract ErasableContracts.CKTypeInvariant ErasableContracts.CVUnsettled =
+     ErasableContracts.RejectUnsettled_8483 /\
+   ErasableContracts.allow_require_let_in_tier ErasableContracts.TierCheck = true /\
+   ErasableContracts.allow_require_let_in_tier ErasableContracts.TierRuntime = false /\
+   ErasableContracts.allow_prove_let_in_tier ErasableContracts.TierCheck = false /\
+   ErasableContracts.allow_prove_let_in_tier ErasableContracts.TierProof = true) /\
+  (* 19. ClosedSetTypeConstraints: bitset lattice, sig widening, guard tri-state, outer-param collision, OutsideIn, CE quarantine & structural bounds *)
+  (ClosedSetTypeConstraints.cs_entails 3%Z 7%Z = true /\
+   ClosedSetTypeConstraints.cs_entails 7%Z 3%Z = false /\
+   ClosedSetTypeConstraints.cs_sig_conforms 3%Z 7%Z 1%Z 3%Z = true /\
+   ClosedSetTypeConstraints.cs_sig_conforms 7%Z 3%Z 1%Z 1%Z = false /\
+   ClosedSetTypeConstraints.cs_sig_conforms 3%Z 3%Z 3%Z 1%Z = false /\
+   ClosedSetTypeConstraints.guard_and 0%Z (-1)%Z = 0%Z /\
+   ClosedSetTypeConstraints.guard_cmp_eq 1%Z 1%Z 1%Z 1%Z = 1%Z /\
+   ClosedSetTypeConstraints.guard_cmp_eq 1%Z 0%Z 1%Z 1%Z = (-1)%Z /\
+   ClosedSetTypeConstraints.guard_depth_gate 32%Z 32%Z 1%Z = (-1)%Z /\
+   ClosedSetTypeConstraints.world_rem_after 3%Z 1%Z 1%Z = 0%Z /\
+   ClosedSetTypeConstraints.world_rem_after 3%Z 1%Z 0%Z = 2%Z /\
+   ClosedSetTypeConstraints.outer_unify_depth_gate 32%Z 32%Z false = true /\
+   ClosedSetTypeConstraints.outer_param_collision_reject false true = true /\
+   ClosedSetTypeConstraints.outsidein_touchable 0%Z 1%Z = false /\
+   ClosedSetTypeConstraints.head_filter_classify 0%Z 5%Z = (-1)%Z /\
+   ClosedSetTypeConstraints.head_filter_classify 2%Z 5%Z = (-2)%Z /\
+   ClosedSetTypeConstraints.ce_can_beta_inline true true = false /\
+   ClosedSetTypeConstraints.wit_tok_in_bounds 10%Z 2%Z 60%Z = true /\
+   ClosedSetTypeConstraints.wit_tok_in_bounds 10%Z 2%Z 50%Z = false /\
+   ClosedSetTypeConstraints.cs_tp_budget_ok 8%Z 8%Z = true /\
+   ClosedSetTypeConstraints.cs_tp_budget_ok 9%Z 8%Z = false /\
+   ClosedSetTypeConstraints.cs_abbrev_cyclic_flag_valid 0%Z = true /\
+   ClosedSetTypeConstraints.cs_abbrev_cyclic_flag_valid (-1)%Z = false /\
+   ClosedSetTypeConstraints.ce_score_join 4%Z 2%Z = 2%Z /\
+   ClosedSetTypeConstraints.ce_score_join 4%Z 0%Z = 0%Z /\
+   ClosedSetTypeConstraints.fnsig_ty_disjoint 0%Z = true /\
+   ClosedSetTypeConstraints.fnsig_ty_disjoint 6000%Z = true /\
+   ClosedSetTypeConstraints.fnsig_ty_disjoint 7000%Z = false /\
+   ClosedSetTypeConstraints.mask_has_two_bits 4%Z = false /\
+   ClosedSetTypeConstraints.mask_has_two_bits 6%Z = true /\
+   ClosedSetTypeConstraints.two_phase_header_ok 1%Z 2%Z 3%Z = true /\
+   ClosedSetTypeConstraints.scan_loop_depth_gate 8%Z 8%Z true = false).
 Proof.
   repeat split; reflexivity.
 Qed.

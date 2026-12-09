@@ -51,6 +51,8 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 **dimensional type** — a type carrying a dimension drawn from a finitely generated free abelian group of base dimensions with integer exponents. Defined across [Units of Measure](units-of-measure.md) and [NTU Dimensional Architecture](ntu-dimensional-architecture.md).
 
+**dimensional type identity** versus **settled coeffects** — *dimensional type identity* covers the exact Tier-1 components of a type (physical/abstract unit of measure, memory space, and region), checked by equality during Hindley-Milner + DTS unification; *settled coeffects* are Tier-2 PHG codata carried beside the type (value ranges, derived widths, numeric representation, access permissions, bit-packed and columnar layouts, alignment, and escape class), discharged in decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA`, and DMM lattices) and transported to lowering ([Program Hypergraph §5](program-hypergraph.md#5-emission-transport)). Neither introduces dependent or value-indexed source types ([NTU Dimensional Architecture §7.2.1](ntu-dimensional-architecture.md#721-separation-from-dependent-and-refinement-type-systems)).
+
 **dimension** versus **range** — a value's *dimension* establishes its kind (e.g. *meters*); its *range* `[a, b]` establishes the concrete interval it occupies. Numeric selection takes the **range**, not the dimension, as its input. See [Numeric Selection §1](numeric-selection.md).
 
 **grade** — the algebraic grade (scalar, vector, bivector, …) of a value in the geometric/Clifford algebra; a structural property the type system preserves.

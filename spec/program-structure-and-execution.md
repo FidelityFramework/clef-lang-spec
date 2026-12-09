@@ -253,6 +253,7 @@ The following definitions in modules never require runtime memoization or startu
   - A use of one of the unary or binary operators `=`, `<>`, `<`, `>`, `<=`, `>=`, `+`, `-`, `*`, `<<<`, `>>>`, `|||`, `&&&`, `^^^`, `~~~`, `enum<_>`, `not`, `compare`, prefix `-`, and prefix `+` on one or two arguments, respectively. The arguments themselves must be initialization constant expressions, but cannot be operations on decimals or strings.
   - A use of a `[<Literal>]` value.
   - A use of a case from an enumeration type.
+  - A `ReadOnly` scalar integer-backed array literal `[ c1; ...; cn ]` whose elements are initialization constant integer/bool/char/enum expressions, empty `[]`, or the built-in `list<'T>` `Empty` sentinel (`Flash`, zero call-by-need memo cell; dynamic `[ ... ]`, `mutable [ ... ]`, and non-scalar module-level arrays use call-by-need by default unless marked `eager`).
   - A use of a value that is defined in the same compilation unit and does not have observable initialization.
 
 The startup activation evaluates each explicit eager startup frontier once before
@@ -282,7 +283,8 @@ let x = 1.0
 let x = "two"
 let x = enum<DayOfWeek>(0)
 let x = 1 + 1
-let x : int list = []
+let x : int list = Empty
+let ys : int array = [ 1; 2; 3 ]
 let x : int option = None
 let x = compare 1 1
 let x = match true with true -> 1 | false -> 2

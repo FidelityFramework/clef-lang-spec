@@ -315,7 +315,10 @@ type OrderedKeyed<'T when 'T : comparison> = Keyed<'T>
 ```
 
 The right side of a type abbreviation must use all the declared type variables that appear on the left
-side. For this purpose, the order of type variables that are used on the right-hand side of a type
+side, **except** when a declared type variable is referenced by a `when` constraint clause on the
+abbreviation (for example `type StrAttr<'Inst, 'V when 'V : (string | ('Inst -> string))> = 'V`,
+see [Closed-Set Type Constraints and Static Type Matching §3.3.1](closed-set-type-constraints.md)).
+For this purpose, the order of type variables that are used on the right-hand side of a type
 definition is determined by their left-to-right occurrence in the type.
 
 For example, the following is not a valid type abbreviation.
