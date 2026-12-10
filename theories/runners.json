@@ -71,11 +71,12 @@
           ".artifacts/extracted/access_lattice.ml",
           ".artifacts/extracted/plan_desc.ml",
           ".artifacts/extracted/boundary_desc.ml",
-          "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG.fidproj",
-          "C:/wk/ClefWorkspace/clef/src/ClefArena/ClefArena.fidproj",
-          "C:/wk/ClefWorkspace/clef/src/ClefCompilerService/ClefCompilerService.fidproj",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/Fidelity.PHG.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Arena/Clef.Arena.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service/Clef.Compiler.Service.fidproj",
           "C:/wk/ClefWorkspace/clef/src/Clef.LSP/Clef.LSP.fidproj",
-          "C:/wk/ClefWorkspace/Alex/src/Fidelity.PHG.Mlir.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Interactive/Clef.Interactive.fidproj",
+          "C:/wk/ClefWorkspace/Alex/src/Alex/Alex.fidproj",
           "C:/wk/ClefWorkspace/Composer/src/Composer.Hosting/Composer.Hosting.fidproj",
           "C:/wk/ClefWorkspace/Composer/src/Composer.fidproj",
           "C:/wk/ClefWorkspace/AGENTS.md",
@@ -209,7 +210,7 @@
     },
     {
       "name": "composer-selfhost-fixedpoint",
-      "description": "Verify pure-Clef 4-repo workspace compiler (Fidelity.PHG + clef + Alex/Fidelity.PHG.Mlir + Composer) self-compiles to a 2-stage SHA-256 fixed point with zero .NET",
+      "description": "Verify pure-Clef 4-repo workspace compiler (Fidelity.PHG + clef + Alex + Composer) self-compiles to a 2-stage SHA-256 fixed point with zero .NET",
       "enabled": true,
       "modules": [
         "Arena.ClefArenaPlan",
@@ -250,7 +251,7 @@
       ],
       "workingDir": "C:/wk/ClefWorkspace/clef",
       "watchPaths": [
-        "C:/wk/ClefWorkspace/clef/src/ClefCompilerService",
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service",
         "C:/wk/ClefWorkspace/Fidelity.PHG/src",
         "C:/wk/ClefWorkspace/Alex/src"
       ]
@@ -271,7 +272,7 @@
       ],
       "workingDir": "C:/wk/ClefWorkspace/clef",
       "watchPaths": [
-        "C:/wk/ClefWorkspace/clef/src/ClefCompilerService",
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service",
         "C:/wk/ClefWorkspace/Fidelity.PHG/src",
         "C:/wk/ClefWorkspace/Alex/src"
       ]
@@ -292,7 +293,7 @@
       ],
       "workingDir": "C:/wk/ClefWorkspace/clef",
       "watchPaths": [
-        "C:/wk/ClefWorkspace/clef/src/ClefCompilerService"
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service"
       ]
     },
     {
@@ -335,7 +336,7 @@
     },
     {
       "name": "alex-boundary-gate",
-      "description": "Verify strict ALEX001-ALEX003 boundary decoupling: Alex/Fidelity.PHG.Mlir depends ONLY on Fidelity.PHG with zero ClefArena/ClefCompilerService imports and compiles standalone",
+      "description": "Verify strict ALEX001-ALEX003 boundary decoupling: Alex depends ONLY on Fidelity.PHG with zero Clef.Arena/Clef.Compiler.Service imports and compiles standalone",
       "enabled": true,
       "modules": [
         "Phg.PhgInvariants",
@@ -412,7 +413,7 @@
       ],
       "workingDir": "C:/wk/ClefWorkspace/clef",
       "watchPaths": [
-        "C:/wk/ClefWorkspace/clef/src/ClefCompilerService"
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service"
       ]
     },
     {
