@@ -213,7 +213,10 @@ An **erased union** is a binding-layer construct: its introduction and eliminati
    - **Tier 2 (Contradiction Trap):** JSIR implementation contradicts the `.d.ts` declaration (e.g., implementation throws or returns `null`/`undefined` where `.d.ts` declares non-throwing or non-nullable `T`). The generator SHALL diagnose the disagreement at generation time and SHALL emit a safe trap/guard rather than trusting the unsound `.d.ts` claim.
    - **Tier 3 (`HostOpaque`):** Host implementation is absent, dynamically escaped, or native/C++ built-in; the position SHALL be treated conservatively with full narrowing and exception interception (`JsValue` / `Result`).
 3. A generator SHOULD support a per-position override mechanism for audited sites and SHALL document each override it applies.
-4. On the outbound compilation pathway (`--target jsir`), Clef/Alex SHALL emit genuine `jsir`/`jshir` MLIR dialect operations and unparse mechanically to ES2022 JavaScript via `jsir_gen --passes=jsir2ast,ast2source` with **zero opaque optimization passes** ([Backend Lowering Architecture §2.0](backend-lowering-architecture.md)).
+4. On the outbound compilation pathway (`--target jsir`), Clef/Alex SHALL emit genuine `jsir`/`jshir` MLIR dialect operations and unparse mechanically to ES2022 JavaScript via `jsir_gen --passes=jsir2ast,ast2source` with **zero opaque optimization passes** ([Backend Lowering Architecture §2.0](backend-lowering-architecture.md)). In particular:
+   - Signed 64-bit `int` literals, arithmetic, bitwise, and shift operations SHALL preserve bit-exact `i64` parity with native CPU lowering via the normalized SMI/`BigInt` carrier documented in [Width Inference §8](width-inference.md#8-target-lowering).
+   - `ignore e` SHALL lower as an expression (`void (e)`) so side effects execute identically in ternary `if`, `match`, single-expression lambdas, and `let` bindings.
+   - An `[<EntryPoint>]` wrapper (`__clef_run_entry`) executed directly under Node.js SHALL propagate any non-zero numeric return status to `process.exitCode` while leaving ESM `import` harnesses unaffected.
 
 ### 7.3 Generated Binding Structure
 

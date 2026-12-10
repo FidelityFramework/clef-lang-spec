@@ -145,7 +145,7 @@ Implicit yielding of bare expressions is **opt-in** per builder module via `[<Ce
    2. Local bindings and mutations (`let`, `let!`, `and!`, `use`, `use!`, `<-`)
    3. Explicit CE keywords (`yield`, `yield!`, `return`, `return!`, `do!`, `match!`)
    4. Registered `[<CustomOperation>]` calls
-   5. **Implicit `yield`:** Any remaining bare expression `e` whose inferred NTU type `T` is neither `unit` nor unknown, and which resolves against `YieldInto` (under `[<CeFlatYield>]`) or `Yield` (under monadic/applicative builders) with per-parameter specificity score **`>= 2`** (exact concrete type, parametric constructor family, or closed-set-constrained parameter; an unconstrained `'T` wildcard **SHALL NOT** match implicitly).
+   5. **Implicit `yield`:** Any remaining bare expression `e` whose inferred NTU type `T` is neither `unit` nor unknown, and which resolves against `YieldInto` (or a 2-argument `Yield` fallback under `[<CeFlatYield>]`) or `Yield` (under monadic/applicative builders) with per-parameter specificity score **`>= 2`** (exact concrete type, parametric constructor family, or closed-set-constrained parameter; an unconstrained `'T` wildcard **SHALL NOT** match implicitly). When a nested CE's `Run` or a bare helper function is a generic template (`FN_FLAG_GENERIC_TMPL`) whose declared return annotation resolves to a concrete nominal type (record, DU, or enum), the elaborator **SHALL** infer that concrete return type from the declaration's return annotation so nested CEs and generic helpers implicitly yield cleanly.
    6. Otherwise `e` remains an ordinary statement so `[<MustUse>]` (**`CCS8900`**) continues to diagnose accidentally discarded values.
 2. **Fail-Closed Ambiguity:** If two or more `YieldInto`/`Yield` overloads tie at maximum specificity (`>= 2`) for `e`, elaboration **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
 
@@ -154,9 +154,10 @@ Implicit yielding of bare expressions is **opt-in** per builder module via `[<Ce
 ### 5.1 Derived Builders — `[<CeExtends(Base1, Base2, ...)>]`
 
 1. **Flag Inheritance:** A derived builder inherits flavor flags (`MOD_FLAG_CE_FLAT_YIELD`, `MOD_FLAG_CE_ASYNC`, `MOD_FLAG_CE_SEQ`, `MOD_FLAG_CE_IMPLICIT_YIELD`) transitively from all listed base builders under a bounded fixed-point (guarding cyclic graphs from non-termination).
-2. **Operation Inheritance and Override:** All public CE operations of each base builder are inherited into the derived builder with `CE_OP_INHERITED_BIT` set.
+2. **Operation Inheritance and Override (Parent-Edge Graph Lookup):** `[<CeExtends>]` edges are stored in a dedicated builder parent-edge table (`SymRegion.CeExtendsBase`) and walked transitively (BFS) during overload resolution rather than eagerly duplicating every base operation row per derived builder.
    - An operation declared directly on the derived builder beats an inherited operation of identical type specificity via the `+1` directness tie-breaker (explicit override).
    - Two inherited operations from distinct bases (`Base1`, `Base2`) with equal type specificity tie and **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`** unless the derived builder defines an overriding operation.
+   - Exceeding CE operation or parent-edge table capacity **SHALL** fail closed with **`CCS8514 [ClosedSetResourceBudgetExceeded]`** rather than silently dropping operations.
 3. **Unresolved Base:** Referencing an unknown module in `[<CeExtends(...)>]` **SHALL** fail with **`CCS8492 [CeBuilderNotResolved]`**.
 
 ### 5.2 Scoped In-Place Extensions — `[<CeExtension(TargetBuilder)>]`
@@ -184,10 +185,11 @@ When a builder defines `Init` (and `[<CustomOperation>]`s) without `[<CeFlatYiel
 
 ### 6.3 Hygienic Beta-Inlining, Direct Pattern Fusion, and `Source`+`Bind` Deforestation
 
-1. **Transparency Criterion:** A builder operation `fi` (concrete or polymorphic generic template `FN_FLAG_GENERIC_TMPL`) is eligible for direct AST beta-inlining iff it is non-extern, non-recursive, non-erased, not owned by a `signature`-sealed module, contains no `require`/`ensure` contract clauses, contains no unresolved `match 'T with` whose scrutinee `'T` is not already resolved at the call site ([Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), and introduces no free-variable capture collision with the continuation body.
-2. **Deep Pattern Cloning and Direct Pattern Fusion:**
+1. **Transparency Criterion:** A builder operation `fi` (concrete or polymorphic generic template `FN_FLAG_GENERIC_TMPL`) is eligible for direct AST beta-inlining iff it is non-extern, non-recursive, non-erased, not owned by a `signature`-sealed module, contains no `require`/`ensure` contract clauses, contains no unresolved `match 'T with` whose scrutinee `'T` is not already resolved at the call site ([Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), does not forward explicit `<...>` type arguments referencing its own type parameters, is not a non-continuation generic operation whose return annotation fixes concrete type arguments (such as `Return (x: 'T) : Result<'T, string> = Ok x`, whose concrete `string` error type must be preserved), and introduces no free-variable capture collision with the continuation body.
+2. **Deep Pattern Cloning, Direct Pattern Fusion, and Span Preservation:**
    - Every beta-inlined `match` arm **SHALL** deep-clone its pattern AST nodes (`ceClonePat`) so multiple polymorphic instantiations in the same CE (`Result<int, string>`, `Result<bool, string>`, `Result<int array, string>`) receive independent type slots.
    - When a transparent `Bind` arm has the canonical shape `| Ctor pv -> f pv` (and in `Source`+`Bind` fusion, `| SrcCtor ipv -> Ctor ipv`), the elaborator **SHALL** fuse the user's `let!` binder (`x`, `_`, or `(a, b)`) directly into the constructor pattern (`| Ctor x -> cont`, `| Ctor (a, b) -> cont`, `| SrcCtor x -> cont`), eliminating intermediate bindings, preventing JavaScript Temporal Dead Zone self-shadowing (`let [v, s] = v`), and guaranteeing zero capture of outer user variables sharing the builder's internal parameter names (`v`, `m`).
+   - Single-parameter identity operations such as `ReturnFrom m = m` **SHALL** substitute the argument directly without hoisting an unannotated intermediate `let m = ...` binding, preserving the enclosing expected type across `return!` and anchoring diagnostics on the real source token span (never a phantom `1:1` span on synthetic block nodes).
 3. **Identity `Delay`/`Run` Elimination:** Transparent `Delay f = f` paired with `Run f = f ()` beta-reduces directly to the elaborated body with zero closure allocation.
 4. **Commuting-Conversion `Source`+`Bind` Deforestation:** When `Bind` is inlined over a `Source`-lifted `match` whose arms construct `Ok`/`Error`/`Some` values directly matched by `Bind`, the elaborator fuses `Bind`'s arms directly into `Source`'s arms under fail-closed hygiene verification, eliminating intermediate wrapper allocations.
 
@@ -237,3 +239,4 @@ To preserve sound cross-project incremental invalidation in `clef-lsp` and `CLEF
 | **`CCS8491`** | `CeCustomOpInvalidContext` | Custom operation used outside a compatible builder context. |
 | **`CCS8492`** | `CeBuilderNotResolved` | Builder expression (or `[<CeExtends>]` / `[<CeExtension>]` target) does not resolve to a valid module or record builder. |
 | **`CCS8493`** | `CeAmbiguousOverload` | Two or more equally specific overloads match (same builder, diamond `[<CeExtends>]`, or colliding opened `[<CeExtension>]`s). |
+| **`CCS8514`** | `ClosedSetResourceBudgetExceeded` | CE operation or `[<CeExtends>]` parent-edge table capacity exceeded (fail-closed; operations are never silently dropped). |

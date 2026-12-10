@@ -60,7 +60,7 @@ Every projection edge in the hypergraph (record field access, array/view indexin
 child.permitted = parent.permitted &&& child.intrinsicPermitted
 ```
 
-If a `ReadOnly` container holds a record containing a `mutable` field or an `array<'T>`, writes through that projection (`c.mutableField <- 5`, `c.items.[i] <- 5`) still violate `used ⊆ permitted` and are rejected with `CCS8020`. Where a `ReadOnly` view borrows from writable backing storage (`Stack`, `Sram`, `Arena`, or shared FFI buffer), the hypergraph additionally enforces aliasing exclusion so no conflicting mutable alias can write during the active read-only interval ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
+If a `ReadOnly` container holds a record containing a `mutable` field or an `array<'T>`, writes through that projection (`c.mutableField <- 5`, `c.items.[i] <- 5`) still violate `used ⊆ permitted` and are rejected with `CCS8020`. Similarly, CCS tracks record-field write sites across indexed stores, `Array.blit`, local field aliases, and mutating callees: initializing a mutated record field with a `ReadOnly` array or buffer violates permission non-widening and **SHALL** be rejected with **`CCS8022`**, and mutating a `ReadOnly` function return value (across `Block`, `If`, or `Match` return paths) **SHALL** be rejected with **`CCS8020`**. Where a `ReadOnly` view borrows from writable backing storage (`Stack`, `Sram`, `Arena`, or shared FFI buffer), the hypergraph additionally enforces aliasing exclusion so no conflicting mutable alias can write during the active read-only interval ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
 
 ## Interior Usage Semantics
 

@@ -468,6 +468,8 @@ An expression of the form `fun pat1 ... patn -> expr` is a _function expression_
 (fun (x,y) (z,w) -> x + y + z + w)
 ```
 
+An unparenthesized function expression `fun pat1 ... patn -> expr` is also admitted directly as the right-hand operand of the forward pipe operator (`lhs |> fun x -> expr`). When `fun` starts mid-line (such as after `|>`), its body offside floor is bounded by the enclosing statement's minimum column (`minCol + 1`), allowing chained multi-line piped lambdas without redundant parentheses. The polymorphic prelude intrinsic `id<'T> (value: 'T) : 'T` (declared in `Clef.Core`) serves as the zero-cost identity pass-through in pipelines (`lhs |> id`).
+
 Function expressions that involve only variable patterns are a primitive elaborated form. Function
 expressions that involve non-variable patterns elaborate as if they had been written as follows:
 

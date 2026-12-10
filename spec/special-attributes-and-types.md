@@ -30,7 +30,7 @@ These attributes control Clef language semantics:
 | `[<CustomEquality>]` | When applied to a Clef structural type, indicates that the type supplies a user-defined equality witness. |
 | `[<DefaultAugmentation(...)>]` | When applied to a discriminated union type with value `false`, suppresses generation of standard helper tester, constructor, and accessor members. |
 | `[<GeneralizableValue>]` | When applied to a value, indicates that uses of the attribute can result in generic code through type inference. The value must have no observable side effects. |
-| `[<Literal>]` | When applied to a value, compiles the value as a compile-time literal constant. |
+| `[<Literal>]` | When applied to a value, compiles the value as a compile-time literal constant. Supports `int`, `bool`, `char`, `float` (positive, negative, and scientific notation), and `string` constants across type checking, native MLIR lowering, JSIR lowering, and `clef-lsp` hover display. |
 | `[<CompilerMessage(...)>]` | When applied to a construct, instructs CCS to emit a diagnostic message when the construct is used. |
 | `[<Struct>]` | Indicates that a type is a struct type with inline value semantics and deterministic stack or arena layout. |
 | `[<Measure>]` | Indicates that a type or generic parameter is a unit of measure definition or annotation. Units of measure are erased at compile time. |
