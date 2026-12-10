@@ -73,6 +73,7 @@
           ".artifacts/extracted/boundary_desc.ml",
           "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/Fidelity.PHG.fidproj",
           "C:/wk/ClefWorkspace/clef/src/Clef.Arena/Clef.Arena.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Core/Clef.Core.fidproj",
           "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service/Clef.Compiler.Service.fidproj",
           "C:/wk/ClefWorkspace/clef/src/Clef.LSP/Clef.LSP.fidproj",
           "C:/wk/ClefWorkspace/clef/src/Clef.Interactive/Clef.Interactive.fidproj",
@@ -434,6 +435,29 @@
       "watchPaths": [
         "C:/wk/ClefWorkspace/Alex/src",
         "C:/wk/ClefWorkspace/Composer/src"
+      ]
+    },
+    {
+      "name": "clef-core-parity",
+      "description": "Verify 1:1 parity between compiler intrinsics/attributes and installed Clef.Core, negative user-code attribute restrictions, zero-warning clef doc, and clef-lsp Go-to-Definition/Hover/Completion",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/clef_core/test_clef_core_parity.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/Clef.Core",
+        "C:/wk/ClefWorkspace/clef/src/Clef.Arena",
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service",
+        "C:/wk/ClefWorkspace/clef/src/Clef.LSP"
       ]
     }
   ]

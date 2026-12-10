@@ -46,6 +46,13 @@ These attributes control Clef language semantics:
 > scope. This eliminates implicit-scope-injection behavior that complicates name resolution and
 > code review. Code that applies `[<AutoOpen>]` is not Clef-conformant; CCS reports a diagnostic
 > and rejects the input.
+>
+> **Compiler-Reserved Prelude Attributes (`Clef.Core`)**: The compiler's installed standard
+> prelude project (`Clef.Core`) declares documented `val` signatures for compiler-native
+> intrinsics and recognized attributes using `[<ClefCorePrelude>]`, `[<ClefIntrinsic("...")>]`,
+> and `[<ClefAttribute("...")>]`. These three markers are reserved exclusively for `Clef.Core`;
+> applying them in user code SHALL be rejected by CCS (`CCS0039` `CoreRestrictedAttribute`),
+> preserving the prohibition against user-defined implicit scope injection.
 
 ### Memory and Layout Attributes
 
