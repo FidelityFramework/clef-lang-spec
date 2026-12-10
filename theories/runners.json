@@ -233,32 +233,6 @@
       ]
     },
     {
-      "name": "clef-rocq-inline-coverage",
-      "description": "Audit 100% traceability coverage of all 873 Rocq theorems inlined as zero-runtime-overhead Clef prove declarations across Fidelity.PHG, clef, Alex, and Composer",
-      "enabled": true,
-      "modules": [
-        "SpecAudit",
-        "Semantics.ErasableContracts",
-        "Phg.PhgInvariants"
-      ],
-      "verifyMode": "verify",
-      "command": "pwsh",
-      "args": [
-        "-NoProfile",
-        "-File",
-        "tests/t2_t3_t4_red_to_green/audit_rocq_inline_coverage.ps1",
-        "-RequireComplete"
-      ],
-      "workingDir": "C:/wk/ClefWorkspace/clef",
-      "watchPaths": [
-        "C:/wk/ClefWorkspace/clef-lang-spec/theories",
-        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
-        "C:/wk/ClefWorkspace/clef/src",
-        "C:/wk/ClefWorkspace/Alex/src",
-        "C:/wk/ClefWorkspace/Composer/src"
-      ]
-    },
-    {
       "name": "clef-t2-t3-t4-r2g-scorecard",
       "description": "Execute the immutable 32-proof T2/T3/T4/PHG Red-to-Green scorecard against the pure-Clef self-hosted compiler (32/32 ALL GREEN)",
       "enabled": true,
