@@ -1622,7 +1622,7 @@ For native contiguous containers (`array<'T>`, `View<'T>`, and `ReadOnlyView<'T>
 - Slicing `array<'T>` or `View<'T>` produces nominal Tier 1 type **`View<'T>`** (coeffect-independent) with `slice.permitted = projectPerm parent.permitted ReadWrite` (blocking writes on slices of `ReadOnly` `[ ... ]` with `CCS8020`).
 - Slicing `ReadOnlyView<'T>` produces nominal Tier 1 type **`ReadOnlyView<'T>`** (`permitted = ReadOnly (01)`).
 - ProofKernel discharges `0 <= lo /\ hi + 1 <= dim` (when `lo <= hi`, with `View.length slice = max(0, hi - lo + 1)`) in `QF_LIA` (`CCS8350` on static out-of-bounds). Slices are not l-values (`arr.[lo..hi] <- v` is rejected).
-- Callers requiring a fresh owned `array<'T>` copy use explicit library functions: `Array.slice lo len arr`, `Array.take n arr`, `Array.skip n arr`, `Array.copy arr`, or `View.toArray slice`.
+- Callers requiring a fresh owned `array<'T>` copy use explicit library functions: `Array.slice lo hi arr` (inclusive `lo..hi`, matching `arr.[lo..hi]` and `View.slice lo hi v`), `Array.take n arr`, `Array.skip n arr`, `Array.copy arr`, or `View.toArray slice`.
 
 For user-defined sliceable types, multi-dimensional slice expressions translate as:
 
