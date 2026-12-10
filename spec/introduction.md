@@ -7,24 +7,24 @@ status: informative
 
 Clef is a concurrent, natively compiled language in the ML family. It produces standalone executables for CPUs, GPUs, NPUs, FPGAs, and other accelerators without runtime dependencies. Clef uses ML-family syntax rooted in F# and shares common constructs with [OCaml](https://ocaml.org/), while incorporating influences from F\* (proof-carrying compilation), Scheme (nanopass compilation architecture), and hardware-oriented concurrency models.
 
-Clef's type system resolves types to native representations at compile time rather than to .NET Base Class Library (BCL) types. Concurrency is a first-class language concern: the actor model, `[Incremental<'T>](incremental-computation.md)`, delimited continuations, and interaction nets are foundational primitives. This specification defines those native and concurrent semantics.
+Clef's type system resolves types to native representations at compile time rather than to .NET Base Class Library (BCL) types. Concurrency is a first-class language concern: the actor model, [`Incremental<'T>`](incremental-computation.md), delimited continuations, and interaction nets are foundational primitives. This specification defines those native and concurrent semantics.
 
 ## Clef Compiler Service (CCS)
 
-The Clef Compiler Service (CCS) is the compiler frontend that implements this specification. CCS originated from the F# Compiler Services (FCS) codebase but has diverged substantially, with native type semantics, a nanopass compilation architecture, and [Program Semantic Graph](program-semantic-graph.md) (PSG) construction that has no FCS counterpart.
+The Clef Compiler Service (CCS) is the compiler frontend that implements this specification. CCS originated from the F# Compiler Services (FCS) codebase but has diverged substantially, with native type semantics, a nanopass compilation architecture, and [Program Hypergraph](program-hypergraph.md) (PHG) construction that has no FCS counterpart.
 
 ### What CCS Provides
 
-CCS constitutes the front end of the Composer compiler pipeline. It performs parsing, type inference, constraint resolution, and Program Semantic Graph (PSG) construction for Clef programs:
+CCS constitutes the front end of the Composer compiler pipeline. It performs parsing, type inference, constraint resolution, and Program Hypergraph (PHG) construction for Clef programs:
 
 | Capability | Description |
 |------------|-------------|
 | **Parsing** | Clef syntax analysis producing syntax trees |
 | **Type Checking** | Type inference with native type resolution |
 | **SRTP Resolution** | Statically resolved type parameters against native witnesses |
-| **PSG Construction** | Program Semantic Graph with fully resolved types and concurrency annotations |
+| **PHG Construction** | Program Hypergraph with fully resolved types and concurrency annotations |
 
-CCS outputs a PSG with native types attached. This graph flows to downstream stages of the Composer pipeline for code generation targeting CPUs, GPUs, and other accelerators.
+CCS outputs a PHG with native types attached. This graph flows to downstream stages of the Composer pipeline for code generation targeting CPUs, GPUs, and other accelerators.
 
 ### Distinction from FCS
 
@@ -37,7 +37,7 @@ CCS is not an extension or plugin to FCS. It is a separate compiler frontend wit
 | **Option Types** | Reference type, nullable | `option<'T>` with value semantics, stack-allocated, non-nullable |
 | **SRTP Resolution** | .NET method tables | Native witness hierarchy |
 | **Base Type** | `System.Object` (`obj`) | None - no universal base type |
-| **Output** | IL generation | Program Semantic Graph (PSG) for Composer pipeline |
+| **Output** | IL generation | Program Hypergraph (PHG) for Composer pipeline |
 
 ### Architectural Principles
 
@@ -51,7 +51,7 @@ CCS adheres to these principles:
 
 **SRTP Against Native Witnesses**: Statically resolved type parameters resolve against the native witness hierarchy. This enables compile-time polymorphism without runtime overhead.
 
-**PSG Fidelity**: CCS produces a Program Semantic Graph that preserves full type information, constraint resolutions, SRTP witness selections, and concurrency annotations. Downstream stages of the Composer pipeline consume this graph directly. The typed representation is defined by [`ClefExpr`](clef-expr.md), CCS's native expression type that replaces FCS's `FSharpExpr`.
+**PHG Fidelity**: CCS produces a Program Hypergraph that preserves full type information, constraint resolutions, SRTP witness selections, and concurrency annotations. Downstream stages of the Composer pipeline consume this graph directly. The typed representation is defined by [`ClefExpr`](clef-expr.md), CCS's native expression type that replaces FCS's `FSharpExpr`.
 
 ### Layer Separation
 
@@ -59,10 +59,10 @@ CCS has a focused responsibility within the Composer pipeline:
 
 | Component | Responsibility |
 |-----------|---------------|
-| **CCS** | Type universe, literal typing, type inference, SRTP resolution, PSG construction, editor services |
-| **Composer** | PSG consumption, nanopass transformations, platform-aware MLIR generation, native code output |
+| **CCS** | Type universe, literal typing, type inference, SRTP resolution, PHG construction, editor services |
+| **Composer** | PHG consumption, nanopass transformations, platform-aware MLIR generation, native code output |
 
-CCS produces a PSG with native types attached and full symbol information preserved for design-time tooling. Composer consumes the PSG as "correct by construction" and applies a series of nanopass transformations before generating platform-specific code.
+CCS produces a PHG with native types attached and full symbol information preserved for design-time tooling. Composer consumes the PHG as "correct by construction" and applies a series of nanopass transformations before generating platform-specific code.
 
 ### Normative Requirements
 
@@ -160,11 +160,11 @@ The next line of the sample program defines a function called `square`, which sq
 let square x = x * x
 ```
 
-Most statically-typed languages require that you specify type information for a function declaration. However, F# typically infers this type information for you. This process is referred to as *type inference*.
+Most statically-typed languages require that you specify type information for a function declaration. However, Clef typically infers this type information for you. This process is referred to as *type inference*.
 
-From the function signature, F# knows that `square` takes a single parameter named `x` and that the function returns `x * x`. The last thing evaluated in an F# function body is the return value; hence there is no "return" keyword here. Many primitive types support the multiplication (*) operator (such as `int8`, `int64`, and `float`); however, for arithmetic operations, F# infers the type `int` by default.
+From the function signature, Clef knows that `square` takes a single parameter named `x` and that the function returns `x * x`. The last thing evaluated in a Clef function body is the return value; hence there is no "return" keyword here. Both numeric kinds (`int` and `float`) support the multiplication (`*`) operator; for unconstrained arithmetic operations, Clef infers the integer kind `int` by default.
 
-> **Clef Note**: In Clef, `int` is the platform word size (4 bytes/32 bits on 32-bit targets such as thumbv8m, 8 bytes/64 bits on x86-64), not a fixed 32-bit integer. See [Native Type Mappings](native-type-mappings.md) for details.
+> **Clef Note**: In Clef, `int` is the sole integer kind; its concrete bit-width is derived statically from its analyzed value range ([Width Inference §3](width-inference.md)) and settled to a covering target carrier (defaulting to the platform word — 4 bytes/32 bits on 32-bit targets such as thumbv8m, 8 bytes/64 bits on x86-64 — when unconstrained). See [Native Type Mappings](native-type-mappings.md) for details.
 
 Although F# can typically infer types on your behalf, occasionally you must provide explicit type annotations in F# code. For example, the following code uses a type annotation for one of the parameters to tell the compiler the type of the input.
 
@@ -284,14 +284,14 @@ Clef compiles to standalone native executables. Platform-specific operations use
 // Sys intrinsics are recognized by CCS during type checking
 // CCS/Baker settles their contracts; Composer's backend realizes target code
 module Sys =
-    val write : int -> array<byte> -> int -> int  // buf, count; syscall on Unix
-    val read  : int -> array<byte> -> int -> int  // buf, count; syscall on Unix
+    val write : int -> array<int> -> int -> int   // octet-ranged [0, 255] buf, count; syscall on Unix
+    val read  : int -> array<int> -> int -> int   // octet-ranged [0, 255] buf, count; syscall on Unix
     val exit  : int -> 'T                         // never returns
  
 ```
 
 CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`). CCS/Baker settles
-their semantic, platform and ABI contracts in the PSG; Alex passively witnesses
+their semantic, platform and ABI contracts in the PHG; Alex passively witnesses
 the admitted operations, and Composer's backend realizes them for each target.
 
 > **See**: [Platform Bindings](platform-bindings.md) for the three-layer binding architecture including Sys intrinsics and quotation-based bindings for external libraries.
@@ -334,100 +334,31 @@ The `Measure` attribute tells F# that `kg`, `s`, and `m` are not really types in
 
 > **Clef Extension**: Units of measure are also used for memory regions and access kinds. See [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 
-### Object-Oriented Programming and Code Organization
+### Modules and Code Organization
 
-The sample program shown at the start of this chapter is a *script*. Although scripts are excellent for rapid prototyping, they are not suitable for larger software components. F# supports the transition from scripting to structured code through several techniques.
-
-The most important of these is *object-oriented programming* through the use of *class type definitions*, *interface type definitions*, and *object expressions*. Object-oriented programming is a primary application programming interface (API) design technique for controlling the complexity of large software projects. For example, here is a class definition for an encoder/decoder object.
-
-```fsharp
-/// Build an encoder/decoder object that maps characters to an
-/// encoding and back. The encoding is specified by a sequence
-/// of character pairs, for example, [('a','Z'); ('Z','a')]
-type CharMapEncoder(symbols: seq<char*char>) =
-    let swap (x, y) = (y, x)
-
-    /// An immutable tree map for the encoding
-    let fwd = symbols |> Map.ofSeq
-
-    /// An immutable tree map for the decoding
-    let bwd = symbols |> Seq.map swap |> Map.ofSeq
-
-    let encode (s:string) =
-        String.map (fun c -> Map.tryFind c fwd |> Option.defaultValue c) s
-
-    let decode (s:string) =
-        String.map (fun c -> Map.tryFind c bwd |> Option.defaultValue c) s
-
-    /// Encode the input string
-    member x.Encode(s) = encode s
-
-    /// Decode the given string
-    member x.Decode(s) = decode s
-```
-
-You can instantiate an object of this type as follows:
-
-```fsharp
-let rot13 (c:char) =
-    char(int 'a' + ((int c - int 'a' + 13) % 26))
-let encoder =
-    CharMapEncoder( [for c in 'a'..'z' -> (c, rot13 c)])
-```
-
-And use the object as follows:
-
-```fsharp
-let encoded = "F# is fun!" |> encoder.Encode   // "F# vf sha!"
-let decoded = encoded |> encoder.Decode        // "F# is fun!"
- 
-```
-
-An interface type can encapsulate a family of object types:
-
-```fsharp
-type IEncoding =
-    abstract Encode : string -> string
-    abstract Decode : string -> string
-```
-
-In this example, `IEncoding` is an interface type that includes both `Encode` and `Decode` object types.
-
-Both object expressions and type definitions can implement interface types. For example, here is an object expression that implements the `IEncoding` interface type:
-
-```fsharp
-let nullEncoder =
-    { new IEncoding with
-        member x.Encode(s) = s
-        member x.Decode(s) = s }
-```
-
-*Modules* are a simple way to encapsulate code during rapid prototyping when you do not want to spend the time to design a strict object-oriented type hierarchy. In the following example, we place a portion of our original script in a module.
+*Modules* organize Clef programs into hierarchical, open name spaces without classes or inheritance. Multiple files may contribute into the same dotted module path (`module A.B`), and inline `signature ... end` blocks expose abstract types and explicit APIs.
 
 ```fsharp
 module ApplicationLogic =
     let numbers n = [1 .. n]
     let square x = x * x
     let squares n = numbers n |> List.map square
-
-Console.WriteLine $"Squares up to 5 = {ApplicationLogic.squares 5}"
-Console.WriteLine $"Squares up to 10 = {ApplicationLogic.squares 10}"
 ```
 
-Modules are also used in the F# library design to associate extra functionality with types. For example, `List.map` is a function in a module.
+Modules are also used in Clef library design to associate functionality with types — for example, `List.map` is a function in a module.
 
-Other mechanisms aimed at supporting software engineering include *signatures*, which can be used to give explicit types to components, and namespaces, which serve as a way of organizing the name hierarchies for larger APIs.
+Other mechanisms aimed at supporting software engineering include inline *signatures*, which give explicit public surfaces and abstract types to modules.
 
 ### Native Type Semantics
 
 Clef uses the same syntax as standard F#, but types have native semantics:
 
-| F# Syntax | Standard F# | Clef |
-|-----------|-------------|-----------|
-| `string` | `System.String` (UTF-16) | UTF-8 `memref<?xi8>` view |
-| `option<'T>` | Reference type, nullable | `voption<'T>`, stack-allocated, non-nullable |
-| `array<'T>` | `System.Array` | `memref<?xT>` view (buffer and extent) |
-| `int` | Fixed 32-bit | Platform word size |
+| Clef Syntax | Native Representation |
+|-------------|-----------------------|
+| `string` | UTF-8 `memref<?xi8>` view |
+| `option<'T>` | Stack-allocated tagged union (`None`/`Some`), non-nullable |
+| `array<'T>` | `memref<?xT>` view (buffer and extent) |
+| `int` | Bare integer kind; width resolved from range inference and platform boundary |
 
 > **See**: [Native Type Mappings](native-type-mappings.md) for the complete type mapping specification.
 
@@ -448,14 +379,15 @@ let maybeValue: int option = None   // Stack-allocated, NOT null
 
 ### Memory Regions and Access Kinds
 
-Clef extends the type system with memory region types and access kinds for embedded and systems programming:
+Clef tracks memory regions and access kinds as compile-time coeffects on the Program Hypergraph (with ordinary `int` / `<-` in interior code, explicit permission conversions at binding/forwarding boundaries, and declared contracts at `Mmio` / Farscape / BAREWire external boundaries):
 
 ```fsharp
-// Memory-mapped I/O with type-safe access
-let gpioReg : Ptr<uint32, Peripheral, ReadWrite> = Ptr.ofAddress 0x48000000UL
+// Immutable program-lifetime table -> Flash region, ReadOnly access coeffect
+let lookupTable = [| 0; 1; 4; 9; 16 |]
 
-// Read-only flash memory
-let flashData : Ptr<byte, Flash, ReadOnly> = ...
+// Memory-mapped I/O bound from a declared Peripheral DeviceGrant
+let gpioModer = Mmio.bind32 "gpio" "moder"
+let current = Mmio.read32 gpioModer
 ```
 
 > **See**: [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md) for complete specifications.

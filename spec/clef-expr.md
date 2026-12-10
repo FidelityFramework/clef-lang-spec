@@ -7,7 +7,7 @@ status: normative
 
 ## Overview
 
-`ClefExpr` is the CCS (Clef Compiler Service) native typed expression representation. It provides an **expression-centric view** over [the SemanticGraph](program-semantic-graph.md), the core intermediate representation used by Clef compilation.
+`ClefExpr` is the CCS (Clef Compiler Service) native typed expression representation. It provides an **expression-centric view** over [the SemanticGraph](program-hypergraph.md), the core intermediate representation used by Clef compilation.
 
 ### Why ClefExpr Exists
 
@@ -46,7 +46,7 @@ ClefExpr transforms this graph representation into a tree representation that's 
 - Pretty-print for debugging
 - Serialize to JSON for intermediate inspection
 - Navigate for IDE features (hover, go-to-definition)
-- Reason about for optimization passes
+- Reason about during Baker nanopass settlement and Clef-owned portable MLIR lowering
 
 ### 1.2 Key Principle: Projection, Not Transformation
 
@@ -198,7 +198,7 @@ Example JSON output:
   "kind": "Intrinsic",
   "name": "Sys.write",
   "arguments": [
-    {"kind": "Literal", "value": "Int32 1"},
+    {"kind": "Literal", "value": "Int 1"},
     {"kind": "Variable", "name": "bufPtr"},
     {"kind": "Variable", "name": "len"}
   ],
@@ -508,7 +508,7 @@ Module HelloWorldDirect:
         App(Var(Console.Write -> 12356), [Literal(String "Hello, World!")])
         Seq:
           App(Var(Console.WriteLine -> 12362), [Literal(String "")])
-          Literal(Int32 0)
+          Literal(Int 0)
 ```
 
 Key features:

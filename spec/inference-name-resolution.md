@@ -83,11 +83,9 @@ Clef rejects `[<AutoOpen>]`; opening a module does not implicitly open its submo
 When a module or namespace declaration group `F` is opened, the compiler adds items to the name
 environment as follows:
 
-1. Add each exception label for each exception type definition ([§](type-definitions.md#exception-definitions)) in `F` to the _ExprItems_ and
-    _PatItems_ tables in the original order of declaration in `F`.
-2. Add each type definition in the original order of declaration in `F`. Adding a type definition
+1. Add each type definition in the original order of declaration in `F`. Adding a type definition
     involves the following procedure:
-    - If the type is a class or struct type (or an abbreviation of such a type), add the type name to
+    - If the type is a struct type (or an abbreviation of such a type), add the type name to
     the _ExprItems_ table.
     - If the type definition is a record, add the record field labels to the _FieldLabels_ table, unless
     the type has the `RequireQualifiedAccess` attribute.
@@ -96,15 +94,15 @@ environment as follows:
     - Add the type to the _TypeNames_ table. For generic types such as `List<'T>`, add an entry under
     `List` that records the generic arity.
 
-3. Add each value in the original order of declaration in `F` , as follows:
+2. Add each value in the original order of declaration in `F` , as follows:
 
     - Add the value to the _ExprItems_ table.
     - If any value is an active pattern, add the tags of that active pattern to the _PatItems_ table
     according to the original order of declaration.
     - If the value is a literal, add it to the _PatItems_ table.
-4. Add the member contents of each type extension in `Fi` to the _ExtensionsInScope_ table according
+3. Add the member contents of each type extension in `Fi` to the _ExtensionsInScope_ table according
     to the original order of declaration in `Fi`.
-5. Add each sub-module or sub-namespace declaration group in `Fi` to the _ModulesAndNamespaces_
+4. Add each sub-module or sub-namespace declaration group in `Fi` to the _ModulesAndNamespaces_
     table according to the original order of declaration in `Fi`.
 
 ### Name Resolution in Expressions
@@ -280,29 +278,18 @@ let x2 = Foo() // evaluates to a new Foo()
 ### Name Resolution for Members
 
 _Name Resolution for Members_ is a sub-procedure used to resolve `.member-ident[.rest]` to a
-member, in the context of a particular type `type`.
+member, in the context of a particular type `type`. Clef has no class inheritance hierarchy; member
+lookup inspects only `type` itself and extensions in scope.
 
-_Name Resolution for Members_ proceeds through the following steps:
+_Name Resolution for Members_ resolves `member-ident` on `type` in the following order:
 
-1. Search the hierarchy of the type from its root base type to `type`.
-
-   > **Clef Note**: Clef classes do not inherit from `System.Object`. The type hierarchy is determined by explicit `inherit` declarations.
-
-2. At each type, try to resolve `member-ident` to one of the following, in order:
-
-    - A union case of `type`.
-    - A property group of `type`.
-    - A method group of `type`.
-    - A field of `type`.
-    - An event of `type`.
-    - A property group of extension members of `type`, by consulting the _ExtensionsInScope_ table.
-    - A method group of extension members of `type`, by consulting the _ExtensionsInScope_ table.
-    - A nested type `type-nested` of `type`. Recursively resolve `.rest` if it is present, otherwise return
-    `type-nested`.
-
-3. At any type, the existence of a property, event, field, or union case named `member-ident` causes
-    any methods or other entities of that same name from base types to be hidden.
-4. Combine method groups with method groups from base types. For example:
+1. A union case of `type`.
+2. A property group of `type`.
+3. A method group of `type`.
+4. A field of `type`.
+5. A property group of extension members of `type`, by consulting the _ExtensionsInScope_ table.
+6. A method group of extension members of `type`, by consulting the _ExtensionsInScope_ table.
+7. A nested type `type-nested` of `type`. Recursively resolve `.rest` if it is present, otherwise return `type-nested`.
 
 ```fsharp
 type A() =

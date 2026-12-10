@@ -23,39 +23,20 @@ Whitespace tokens `whitespace-or-newline` are discarded from the returned token 
 
 ## Comments
 
-Block comments are delimited by `(*` and `*)` and may be nested. Single-line comments begin with
-two backslashes (`//`) and extend to the end of the line.
+All Clef comments share the single `//` prefix with orthogonal line and nestable block forms:
 
 ```fsgrammar
-token block-comment-start = "(*"
-token block-comment-end = "*)"
-token end-of-line-comment = "//" [^'\n' '\r']*
+token doc-block-comment-start = "///{"
+token doc-block-comment-end   = "}///"
+token doc-line-comment        = "///" (not ("/" | "{")) [^'\n' '\r']*
+token block-comment-start     = "//{"
+token block-comment-end       = "}//"
+token end-of-line-comment     = "//" [^'\n' '\r']*
 ```
 
-When the input stream matches a `block-comment-start` token, the subsequent text is tokenized
-recursively against the tokens that are described in §3 until a `block-comment-end` token is found. The
-intermediate tokens are discarded.
+When the input stream matches `//` outside a string or character literal, longest-match dispatch selects `///{` (nestable doc block comment), `////` (ordinary line comment), `///` (doc line comment), `//{` (nestable block comment), or `//` (ordinary line comment). Inside an active block comment (`depth >= 1`), the lexer scans strictly for balanced `///{`, `//{`, `}///` (checked before `}//`), and `}//` delimiters without tokenizing embedded string or character literals; apostrophes and quotes inside block comments never trigger unclosed-string errors. Legacy `(* ... *)` and `(** ... *)` comments are retired, leaving `(*)` and `(**)` free as ordinary symbolic operators.
 
-For example, comments can be nested, and strings that are embedded within comments are
-tokenized by the rules for `string`, `verbatim-string` , and `triple-quoted string`. In particular, strings
-that are embedded in comments are tokenized in their entirety, without considering closing `*)`
-marks. As a result of this rule, the following is a valid comment:
-
-```fsharp
-(* Here's a code snippet: let s = "*)" *)
-```
-
-The following construct produces a syntax error because a
-closing comment token *) followed by a triple-quoted mark is parsed as part of a string:
-
-```fsharp
-(* """ *)
-```
-
-For the purposes of this specification, comment tokens are discarded from the returned lexical
-stream. In practice, XML documentation tokens are `end-of-line-comments` that begin with ///. The
-delimiters are retained and are associated with the remaining elements to generate XML
-documentation.
+For compilation, all comment tokens are discarded from the lexical stream with zero AST or PHG allocation. For documentation attachment, Markdown content, `@`-tags, intra-doc symbol links, ProofKernel auto-projection, and `FileDocs` / `clef.doc.v1` extraction, see [Source Documentation, Unified Comments, and Proof Projection](source-documentation.md).
 
 ## Conditional Compilation
 
@@ -175,27 +156,32 @@ All input files must be encoded as UTF-8. See the C# specification for a list of
 Unicode characters that are accepted for the Unicode character classes \Lu, \Li, \Lt, \Lm, \Lo, \Nl,
 \Pc, \Mn, \Mc, and \Cf.
 
-The following identifiers are treated as keywords of the F# language:
+The following identifiers are treated as keywords of the Clef language:
 
 ```fsgrammar
 token ident-keyword =
-    abstract and as assert base begin class const default delegate do done
-    downcast downto eager elif else end exception extern false finally fixed for
-    fun function global if in inherit inline interface internal lazy let
-    match member module mutable namespace new null of open or
-    override private public rec return sig static struct then to
-    true try type upcast use val void when while with yield
+    and as assert begin check decreases do eager elif else end ensure
+    false for fun function if in inline internal invariant lazy let
+    match member module mutable of open or
+    private prove public rec require return static struct then to
+    true type use val when while with yield
 ```
 
 The following identifiers are reserved:
 
 ```fsgrammar
 token reserved-ident-keyword =
-    break checked component constraint
-    continue fori include
-    mixin parallel params process protected pure
-    sealed tailcall trait virtual
+    break continue finally tailcall try
 ```
+
+> **Clef Note**: `try` and `finally` are reserved and explicitly rejected with `CCS8300`
+> ([Error Handling](error-handling.md)). `break`, `continue`, and `tailcall` are reserved for
+> continuation constructs. `exception` (`CCS8300`) and `null` (`NullLiteralDisallowed`,
+> [FFI Boundary Semantics](ffi-boundary.md)) are not grammar keywords or reserved identifiers,
+> but remain explicitly banned constructs diagnosed by CCS. Former F#/CLR/OOP keywords
+> (`abstract`, `base`, `class`, `const`, `default`, `delegate`, `done`, `downcast`, `downto`,
+> `extern`, `fixed`, `global`, `inherit`, `interface`, `namespace`, `new`, `override`, `sig`,
+> `upcast`, `void`) are removed from the Clef grammar and treated as ordinary identifiers.
 
 The following identifiers are not reserved:
 
@@ -219,8 +205,8 @@ by using the text of the keyword itself.
 
 String literals may be specified for two types:
 
-- Unicode strings, type `string` (NativeStr; a UTF-8 `memref<?xi8>` view per [Native Type Mappings](native-type-mappings.md))
-- Unsigned byte arrays, type `byte[]`
+- Unicode strings, type `string` (a UTF-8 `memref<?xi8>` view per [Native Type Mappings](native-type-mappings.md))
+- Octet-ranged integer arrays, type `array<int>` with element range `[0, 255]` (settled to 8-bit `i8` storage per [NTU Types §4.1](ntu-types.md))
 
 Literals may also be specified by using C#-like verbatim forms that interpret `\` as a literal character
 rather than an escape sequence. In a UTF-8-encoded file, you can directly embed the following in a
@@ -273,9 +259,9 @@ regexp verbatim-string-char =
 
 token verbatim-string = @" verbatim-string-char * "
 
-token bytechar = ' simple-or-escape-char 'B
-token bytearray = " string-char * "B
-token verbatim-bytearray = @" verbatim-string-char * "B
+token octetchar = ' simple-or-escape-char 'B
+token octetarray = " string-char * "B
+token verbatim-octetarray = @" verbatim-string-char * "B
 token simple-or-escape-char = escape-char | simple-char
 token simple-char = any char except newline,return,tab,backspace,',\,"
 
@@ -310,7 +296,7 @@ the following assigns the value `"abc\def"` to `s`.
 let s = @"abc\def"
 ```
 
-String-like and character-like literals can also be specified for unsigned byte arrays (type `byte[]`).
+String-like and character-like literals can also be specified for octet-ranged `array<int>` (`[0, 255]`, settled to 8-bit `i8` elements per [NTU Types §4.1](ntu-types.md)).
 These tokens cannot contain Unicode characters that have surrogate-pair UTF-16 encodings or UTF-
 16 encodings greater than 127.
 
@@ -334,6 +320,32 @@ let catalog = """
 """
 ```
 
+### Interpolated Strings
+
+Interpolated strings embed Clef expressions directly inside single-quoted (`$"..."`) or triple-quoted (`$"""..."""`) string literals:
+
+```fsgrammar
+token interp-string-full =
+    $" interp-string-char* "
+  | $""" interp-triple-char* """
+
+token interp-string-start =
+    $" interp-string-char* {
+  | $""" interp-triple-char* {
+
+token interp-string-mid =
+    } interp-string-char* {
+  | } interp-triple-char* {
+
+token interp-string-end =
+    } interp-string-char* "
+  | } interp-triple-char* """
+```
+
+1. **Escaped Braces:** Inside interpolated string literal segments, `{{` denotes a literal `{` character and `}}` denotes a literal `}` character.
+2. **Balanced Hole Expressions:** Each `{ expr }` hole lexes arbitrary Clef expressions using balanced `{ ... }` brace tracking (supporting nested record literals `{ a = 1 }`, nested computation expressions, nested strings, and nested interpolated strings `$"outer {$"inner {x}"}"`).
+3. **Triple-Quoted Interpolated Strings (`$"""..."""`):** Interpret literal `"` quotes and newlines verbatim without requiring `\"` escapes, terminating only at three consecutive `"""` quotes outside a hole.
+
 ## Symbolic Keywords
 
 The following symbolic or partially symbolic character sequences are treated as keywords:
@@ -343,7 +355,7 @@ token symbolic-keyword =
     let! use! do! yield! return! match!
     | -> <- . : ( ) [ ] [< >] [| |] { }
     ' # :?> :? :> .. :: := ;; ; =
-    _? ?? (*) <@ @> <@@ @@>
+    _? ?? <@ @> <@@ @@>
 ```
 
 The following symbols are reserved:
@@ -386,6 +398,8 @@ For details about the associativity and precedence of symbolic operators in expr
 
 ## Numeric Literals
 
+Numeric literals denote values of the bare integer kind (`int`) or bare real kind (`float`) at dimensionless measure `1` with point range `[v, v]`. Width and representation are derived from hypergraph range analysis and platform boundaries, never written as literal suffixes ([Width Inference §7](width-inference.md), [NTU Types §2.2](ntu-types.md)); width-bearing suffixes (`y`, `uy`, `s`, `us`, `l`, `ul`, `u`, `n`, `un`, `L`, `UL`, `uL`, `f`, `F`, `lf`, `LF`, `M`, `m`, `I`, `Q`, `R`, `Z`, `N`, `G`) are rejected with `CCS8018`.
+
 The lexical specification of numeric literals is as follows:
 
 ```fsgrammar
@@ -415,34 +429,11 @@ regexp xint =
     | 0 (o|O) octalint                           For example, 0o42
     | 0 (b|B) bitint                             For example, 0b10010
 
-token sbyte = ( int | xint ) 'y'                 For example, 34y
-token byte = ( int | xint ) ' uy'                For example, 34uy
-token int16 = ( int | xint ) 's'                 For example, 34s
-token uint16 = ( int | xint ) 'us'               For example, 34us
-token int32 = ( int | xint ) 'l'                 For example, 34l
-token uint32 = ( int | xint ) 'ul'               For example, 34ul
-             | ( int | xint ) 'u'                For example, 34u
-token nativeint = ( int | xint ) 'n'             For example, 34n
-token unativeint = ( int | xint ) 'un'           For example, 34un
-token int64 = ( int | xint ) 'L'                 For example, 34L
-token uint64 = ( int | xint ) 'UL'               For example, 34UL
-             | ( int | xint ) 'uL'               For example, 34uL
+token int-literal = int | xint
 
-token float =
-    int . int?
-    int (. int?)? (e|E) (+|-)? int
-
-token ieee32 =
-    | (float | int) [Ff]                         For example, 3.0F, 3.0f or 3f
-    | xint 'lf'                                  For example, 0x00000000lf
-token ieee64 =
-    | float                                      For example, 3.0
-    | xint 'LF'                                  For example, 0x0000000000000000LF
-
-token bignum = int ('Q' | ' R' | 'Z' | 'I' | 'N' | 'G')
-                                                 For example, 34742626263193832612536171N
-
-token decimal = ( float | int ) [Mm]
+token float-literal =
+    | int . int?
+    | int (. int?)? (e|E) (+|-)? int
 ```
 
 ### Post-filtering of Adjacent Prefix Tokens
@@ -496,7 +487,7 @@ The following numeric literal token forms are reserved:
 
 ```fsgrammar
 token reserved-literal-formats =
-    | (xint | ieee32 | ieee64) ident-char+
+    | (int-literal | float-literal) ident-char+
 ```
 
 ### Shebang

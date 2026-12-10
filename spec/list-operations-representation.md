@@ -11,7 +11,7 @@ status: normative
 
 Clef implements list operations (`List.map`, `List.filter`, `List.fold`, `List.rev`, etc.) as **Baker-decomposed algorithms** that expand to primitive list operations at compile time. Lists retain persistent structure; sequences retain separately resumable enumeration state. Both obey [lazy-by-default demand and sharing](expressions.md#default-demand-and-sharing). A recursive decomposition does not authorize forcing unused arguments, payloads or tails. Complete traversal is required only where the operation's demanded result requires it; a strict storage realization must preserve those observations or establish a valid strictness proof.
 
-**Key Insight**: List HOFs are decomposed by Baker into compositions of primitive operations (`cons`, `head`, `tail`, `isEmpty`, `empty`). The decomposition happens at compile time, producing [a PSG](program-semantic-graph.md) that Alex witnesses directly.
+**Key Insight**: List HOFs are decomposed by Baker into compositions of primitive operations (`cons`, `head`, `tail`, `isEmpty`, `empty`). The decomposition happens at compile time, producing [a PHG](program-hypergraph.md) that Alex witnesses directly.
 
 ## 2. Relationship to Prior Chapters
 

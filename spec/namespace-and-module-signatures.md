@@ -31,7 +31,6 @@ module-signature-element :=
     val value-defn                  -- literal value signature
     type type-signatures            -- type signature(s) revealing representation
     type type-name                  -- abstract (opaque) type signature; see below
-    exception exception-signature   -- exception signature
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -41,23 +40,15 @@ type-signature :=
     record-type-signature
     union-type-signature
     anon-type-signature
-    class-type-signature
     struct-type-signature
-    interface-type-signature
     enum-type-signature
-    delegate-type-signature
     type-extension-signature
 
 type-signatures := type-signature ... and ... type-signature
 
 type-signature-element :=
-    attributesopt access~opt new : uncurried-sig        -- constructor signature
-    attributesopt member acces~opt member-sig           -- member signature
-    attributesopt abstract access~opt member-sig        -- member signature
-    attributesopt override member-sig                   -- member signature
-    attributesopt default member-sig                    -- member signature
+    attributes~opt member access~opt member-sig         -- member signature
     attributes~opt static member access~opt member-sig  -- static member signature
-    interface type                                      -- interface signature
 
 abbrev-type-signature := type-name '=' type
 
@@ -67,17 +58,9 @@ union-type-signature := type-name '=' union-type-cases type-extension-elements-
 record-type-signature := type-name '=' '{' record-fields '}' type-extension-
     elements-signature~opt
 
-anon-type-signature := type-name '=' begin type-elements-signature end
-
-class-type-signature := type-name '=' class type-elements-signature end
-
 struct-type-signature := type-name '=' struct type-elements-signature end
 
-interface-type-signature := type-name '=' interface type-elements-signature end
-
-enum-type-signature := type-name ' =' enum-type-cases
-
-delegate-type-signature := type-name ' =' delegate-sig
+enum-type-signature := type-name '=' enum-type-cases
 
 type-extension-signature := type-name type-extension-elements-signature
 
@@ -122,19 +105,20 @@ implementation details, subject to `PremiseBreak = 0` in [Program Hypergraph §5
 
 Signature declarations, like module declarations, are processed in dependency order computed by CCS
 (see [§](program-structure.md#compilation-pipeline)). The following inline signature is well-formed
-regardless of the textual order of the two namespaces:
+regardless of the textual order of the two modules:
 
 ```fsharp
-namespace Utilities.Part1
-
-module Module1 =
+signature Utilities.Part1 =
     val x : Utilities.Part2.StorageCache
 
-namespace Utilities.Part2
-
-type StorageCache =
-    new : unit -> unit
+signature Utilities.Part2 =
+    type StorageCache
 ```
+
+Outside an inline `signature ... end` block (or explicit `struct` field list), a module-level `val`
+declaration is valid **only** when paired with a declared foreign-extern attribute (such as
+`[<FidelityExtern(...)>]`) and SHALL NOT have a body (`= expr`)
+([FFI Boundary Semantics §5.3](ffi-boundary.md#53-generated-binding-structure)).
 
 ### Differential Interface Cutoff
 
@@ -357,3 +341,27 @@ implementation must conform as follows:
     functions and values).
 - The `static`, `abstract`, and `override` qualifiers must match precisely.
 - Abstract members must be present in the signature if a representation is given for a type.
+
+### Generic Module Signatures and Behavioral `prove` Laws
+
+A module signature MAY declare explicit type parameters (`signature Monoid<'T> = ... end`) and bodyless `prove` law declarations alongside its `val` members:
+
+```fsharp
+signature Monoid<'T> =
+    val empty : 'T
+    val combine : 'T -> 'T -> 'T
+    prove leftIdentity : x:'T -> combine empty x = x
+    prove associative : a:'T -> b:'T -> c:'T -> combine (combine a b) c = combine a (combine b c)
+end
+
+module IntAdd : Monoid<int> =
+    let empty : int = 0
+    let combine (a: int) (b: int) : int = a + b
+    prove leftIdentity (x: int) =
+        ensure (combine empty x = x)
+    prove associative (a: int) (b: int) (c: int) =
+        ensure (combine (combine a b) c = combine a (combine b c))
+```
+
+1. **Zero-parameter value conformance:** A zero-parameter `val empty : 'T` in a signature is satisfied by a zero-parameter module value binding `let empty : T = expr` (lowered as a 0-argument direct call or constant without closure overhead).
+2. **Behavioral law conformance (`CCS8460`):** Every `prove` law declared in a signature SHALL be matched by a corresponding `prove` declaration in any implementing module `module M : Sig<T1, ...> = ...`, verified statically under the instantiated type arguments (`T1, ...`) and erased completely before emission ([Erasable Contracts §5.4](erasable-contracts.md)). Missing or unproved laws SHALL be rejected with **`CCS8460`**.

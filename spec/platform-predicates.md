@@ -144,10 +144,9 @@ identify a source declaration error that would otherwise be hidden by erased
 reachability. CCS8066 continues to reject quotations used as runtime values.
 The diagnostic registry is [error handling](error-handling.md).
 
-## 8. Implementation references
+## 8. Related chapters
 
-- [Contracts and acceptance scope](../../Fidelity.Platform/docs/MMIO_CONTRACTS.md).
-- [Predicate evaluator](../../clef/src/Compiler/PSGSaturation/SemanticGraph/Predicates.fs).
-- [Device-access settlement](../../clef/src/Compiler/PSGSaturation/SemanticGraph/DeviceAccess.fs).
-- [Composer F# regression runner](../../Composer/tests/DeviceAccess/Program.fs).
-- [Platform bindings](platform-bindings.md) and [numeric types](ntu-types.md).
+- [Platform Bindings](platform-bindings.md) — `PlatformDescriptor`, platform package ownership, and device-access bindings.
+- [Access Kinds](access-kinds.md) — compile-time read/write permission lattice for MMIO grants and memory regions.
+- [NTU Types](ntu-types.md) — parameterized target widths and dimensions.
+- [Error Handling](error-handling.md) — `CCS8209` and `CCS8210` diagnostic definitions.

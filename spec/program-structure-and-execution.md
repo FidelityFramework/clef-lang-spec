@@ -184,32 +184,44 @@ Execution begins through the entry selected by the target's startup contract,
 whether the target uses an operating-system loader or freestanding bring-up.
 The program uses the functions and values admitted in its semantic graph.
 
-### Execution of Static Initializers
+### Module-Level Bindings and Execution of Static Initializers
 
-Each implementation file involves a _static initializer_. In Clef, static initialization is deterministic and occurs at program startup:
+Ordinary module-level value bindings obey Clef's [Default Demand and Sharing](expressions.md#default-demand-and-sharing) rule: they are **lazy by default with call-by-need sharing**, not evaluated eagerly at program startup.
 
-- For executables with an explicit entry point function, the static initializers of all active implementation units execute in compilation order before the entry point function is called.
+- An ordinary module-level `let x = expr` binding SHALL NOT be forced at program startup or module load. If `x` is never demanded, `expr` SHALL NOT execute.
+- On the first demand of `x`, `expr` is evaluated once and its result is memoized; every subsequent demand of `x` returns the cached result without replaying `expr`.
+- Pure initialization constant expressions (defined below) have no observable initialization and MAY be constant-folded inline with zero runtime memoization storage.
+
+Each implementation file may also contain a _static initializer_ consisting **only** of explicit eager startup frontiers:
+
+- Module-level bindings whose top-level initializer is an explicit [eager expression](expressions.md#eager-expressions) `let x = eager expr` (including transparent parentheses, `begin`/`end`, or type annotations around `eager expr`). The startup initializer demands `expr` once in compilation order and stores its shared result so later demands of `x` reuse that result without replaying `expr`.
+- Explicit top-level sequential `do expr` declarations in an active implementation unit.
+
+In Clef, static initialization of explicit eager frontiers is deterministic and occurs at program startup:
+
+- For executables with an explicit entry point function, the static initializers (explicit `let x = eager expr` and top-level `do` frontiers) of all active implementation units execute in compilation order before the entry point function is called.
 - For executables with an implicit entry point, the static initializer for the last file is the body of the implicit entry point function.
 
-> **Clef Note**: Static initialization is eager and deterministic. All module-level bindings with observable initialization are evaluated at program startup, in compilation order. This provides predictable behavior essential for embedded and real-time systems.
+> **Clef Note**: Module-level bindings are **call-by-need by default** and do not run at startup unless explicitly marked `eager` (or written as top-level `do`). Explicit startup frontiers remain deterministic and run in compilation order before the entry point, preserving predictable startup behavior for embedded and real-time systems without forcing unused or deferred module values.
 
-At startup, the static initializer evaluates, in order, the definitions in each file that have observable initialization. Definitions with observable initialization in nested modules and types are included in the static initializer for the overall file.
+At startup, the static initializer evaluates, in compilation order, only the explicit eager startup frontiers in each active file (including those in nested modules). Ordinary module-level `let x = expr` bindings without `eager` are deferred until first demand and memoized on first demand.
 
 The executable's own implementation files are active units. Importing library
 declarations into the checking environment does not alone activate their runtime
 initializers. An executable demand for a dependency's module-level value or
-function activates that implementation unit, including its observable eager
-initializers. Their dependencies can activate further units; Baker settles this
+function activates that implementation unit, including its explicit eager
+startup initializers. Their dependencies can activate further units; Baker settles this
 closure before startup. Type references and platform descriptor inspection alone
-do not establish executable demand. A dependency unit's unknown initializer
+do not establish executable demand. A dependency unit's unknown explicit startup
 effects cannot be discarded once that unit is active.
 
-The PSG retains the compilation-unit roots, activation dependencies, ordered
-initializer occurrences, and the call to the source entry. These are available
-to design-time tooling, including when native prerequisites remain pending.
-Alex witnesses the settled startup body. Storage authority, layout, capacity and
-residence remain separate obligations; an initialization-order proof does not
-supply any of them.
+The PHG retains the compilation-unit roots, activation dependencies, ordered
+explicit startup initializer occurrences, call-by-need module value bindings, and
+the call to the source entry. These are available to design-time tooling,
+including when native prerequisites remain pending.
+Alex witnesses the settled startup body and per-binding call-by-need memoization.
+Storage authority, layout, capacity and residence remain separate obligations; an
+initialization-order proof does not supply any of them.
 
 Each invocation of a callable is bounded below by the phase of the callable's
 construction and by the phase of the call through which that invocation is
@@ -227,7 +239,7 @@ activation is contract evidence with identified provenance
 it as a recorded premise and SHALL NOT report it as established activation,
 residence or lifetime.
 
-All definitions have observable initialization except for the following definitions in modules:
+The following definitions in modules never require runtime memoization or startup initialization (they are pure compile-time / constant definitions):
 
 - Function definitions
 - Type function definitions
@@ -241,24 +253,29 @@ All definitions have observable initialization except for the following definiti
   - A use of one of the unary or binary operators `=`, `<>`, `<`, `>`, `<=`, `>=`, `+`, `-`, `*`, `<<<`, `>>>`, `|||`, `&&&`, `^^^`, `~~~`, `enum<_>`, `not`, `compare`, prefix `-`, and prefix `+` on one or two arguments, respectively. The arguments themselves must be initialization constant expressions, but cannot be operations on decimals or strings.
   - A use of a `[<Literal>]` value.
   - A use of a case from an enumeration type.
+  - A `ReadOnly` scalar integer-backed array literal `[ c1; ...; cn ]` whose elements are initialization constant integer/bool/char/enum expressions, empty `[]`, or the built-in `list<'T>` `Empty` sentinel (`Flash`, zero call-by-need memo cell; dynamic `[ ... ]`, `mutable [ ... ]`, and non-scalar module-level arrays use call-by-need by default unless marked `eager`).
   - A use of a value that is defined in the same compilation unit and does not have observable initialization.
 
-The startup activation evaluates each selected initializer once before calling
-the source entry. Worker launch or hardware access during initialization requires
-its own ordering, capability and lifetime obligations; there is no implicit
-runtime first-access initialization protocol.
+The startup activation evaluates each explicit eager startup frontier once before
+calling the source entry. Ordinary non-constant module-level bindings evaluate
+lazily on first demand with call-by-need memoization (once per process on Native
+AOT; once per module instantiation on JSIR). Worker launch or hardware access
+during startup or first-demand initialization requires its own ordering,
+capability and lifetime obligations.
 
-> **Clef Note (JSIR pathway)**: On the JSIR pathway the static initializer runs at module evaluation, once per host instantiation of the module. An isolate host MAY instantiate the module many times over a deployment's life and MAY restrict what module-evaluation code is permitted to do. "Once at program startup" therefore reads as "once per instantiation" on this pathway, in compilation order as on every other pathway, and a program SHALL NOT rely on the static initializer executing exactly once per logical deployment.
+> **Clef Note (JSIR pathway)**: On the JSIR pathway, explicit eager static initializers (`let x = eager expr` / top-level `do`) and `[<JsExportDefault>]` values evaluate at module evaluation, once per host instantiation of the module. Ordinary module-level `let x = expr` bindings are emitted as call-by-need memoized thunks whose cache is scoped to that host instantiation. An isolate host MAY instantiate the module many times over a deployment's life and MAY restrict what module-evaluation code is permitted to do. "Once at program startup" and "once per process" therefore read as "once per instantiation" on this pathway, in compilation order as on every other pathway, and a program SHALL NOT rely on an initializer executing exactly once per logical deployment.
 
-For example, if the program accesses `data` in this example, the static initializer runs and the program prints "hello":
+For example, in this module:
 
 ```fsharp
 module LibraryModule
-printfn "hello"
-let data = Map.empty<int, int>
+let eagerBanner = eager (printfn "startup"; 1)
+let deferredData = (printfn "demanded"; 42)
 ```
 
-All of the following represent definitions that do not have observable initialization because they are initialization constant expressions:
+If an active executable references `LibraryModule`, `eagerBanner` runs during startup before the entry point and prints `"startup"` once; `deferredData` does **not** run until first demanded, prints `"demanded"` on its first access, and returns the cached `42` on subsequent accesses without printing again.
+
+All of the following represent definitions that do not require runtime memoization because they are initialization constant expressions:
 
 ```fsharp
 let x = DayOfWeek.Friday
@@ -266,7 +283,8 @@ let x = 1.0
 let x = "two"
 let x = enum<DayOfWeek>(0)
 let x = 1 + 1
-let x : int list = []
+let x : int list = Empty
+let ys : int array = [ 1; 2; 3 ]
 let x : int option = None
 let x = compare 1 1
 let x = match true with true -> 1 | false -> 2
@@ -286,7 +304,7 @@ The last file that is specified in the compilation order for an executable file 
 - The function is asserted to have type `array<string> -> int` before type checking. If the assertion fails, an error occurs.
 - At startup, the entry point is passed one argument: an array that contains the command-line arguments passed to the program (excluding the program name).
 
-The function becomes the entry point to the program. At startup, Clef executes all static initializers in compilation order, then evaluates the body of the entry point function.
+The function becomes the entry point to the program. At startup, Clef executes all explicit eager static initializers in compilation order, then evaluates the body of the entry point function.
 
 > **Clef Note**: The entry point function's return value becomes the process exit code. A return value of 0 indicates success; non-zero values indicate errors. For freestanding (no-OS) targets, the return value may be ignored or handled by the runtime stub.
 

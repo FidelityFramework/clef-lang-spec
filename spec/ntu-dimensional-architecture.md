@@ -5,7 +5,7 @@ category: Language
 status: normative
 ---
 
-> **Companion Specs**: [ntu-types.md](ntu-types.md), [platform-bindings.md](platform-bindings.md), [program-semantic-graph.md](program-semantic-graph.md)
+> **Companion Specs**: [ntu-types.md](ntu-types.md), [platform-bindings.md](platform-bindings.md), [program-hypergraph.md](program-hypergraph.md)
 
 ## 1. Overview
 
@@ -15,7 +15,7 @@ architectures. Each section resolves to concrete types for its target, but the N
 provide the abstract dimensional substrate that makes cross-target type reasoning possible.
 
 This chapter specifies the NTU as a multi-dimensional type substrate, where
-multiple dimensions survive compilation, [flow through the Program Semantic Graph](program-semantic-graph.md), and
+multiple dimensions survive compilation, [flow through the Program Hypergraph](program-hypergraph.md), and
 inform code generation for any target.
 
 ### 1.1 Core Principle
@@ -79,7 +79,7 @@ orthogonal: a global memory location can be read-only or read-write.
 | ReadWrite | Mutable access | Compile-time (mutable bindings) |
 | Volatile | Access must not be reordered or eliminated | Code generation |
 
-**BAREWire relationship**: BAREWire's `PeripheralDescriptor` already carries
+**BAREWire relationship**: BAREWire's hardware `DeviceRegister` and `MemorySpace` descriptors carry
 access qualifiers. This dimension formalizes them in the NTU.
 
 ### 2.4 Alignment Dimension
@@ -215,7 +215,7 @@ applicable declarations.
 project selection → platform declarations → CCS saturation (per section)
                                                       ↓
                                           resolved widths, layouts and spaces
-                                          as literal annotations on the PSG
+                                          as literal annotations on the PHG
                                                       ↓
                                           Alex reads them and witnesses MLIR
                                           with concrete widths, aligned layouts,
@@ -289,12 +289,17 @@ A width dimension is a name the platform description declares, not a closed enum
 
 ### 7.2 Dimensional Type Identity
 
-Identity is exact on every dimensional component: unit, memory space, region and access kind. No component is subtyped. Width and representation are not components: they are coeffects beside the type ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md)), selected from the analysed range; two integers of different selected widths meeting at an operator are one kind, and their result's width is selected from the result's range. There are no seals and no conversion sites.
+Identity is exact on every dimensional component: unit, memory space, and region. No dimensional component is subtyped. Width, representation, and access permissions are coeffects beside the type ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md), [Access Kinds](access-kinds.md), [Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)):
 
-- `int` at `Stack` and `int` at `Global` are different types; a value crosses memory spaces only through an explicit transfer.
-- Access is invariant. A `ReadWrite` handle where `ReadOnly` is required passes only through `Ptr.asReadOnly` ([Access Kinds](access-kinds.md)), a node in the graph; a `ReadOnly` handle where `ReadWrite` is required is `CCS8022`.
+- Two integers of different selected widths meeting at an operator are one kind, and their result's width is selected from the result's range. There are no seals and no conversion sites.
+- `int` at `Stack` and `int` at `Global` are different storage spaces; a value crosses memory spaces only through an explicit transfer.
+- Access permissions (`Neither`, `ReadOnly`, `WriteOnly`, `ReadWrite`) are tracked on the Program Hypergraph as a 2-bit `QF_BV` coeffect lattice (`used ⊆ permitted`) rather than as wrapper type parameters on ordinary interior values; narrowing or forwarding a restricted capability across a binding or call boundary requires an explicit permission-conversion node in the graph ([Access Kinds](access-kinds.md)), and attempting to widen or mismatch permissions is `CCS8022`.
 
 The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
+
+#### 7.2.1 Separation from Dependent and Refinement Type Systems
+
+**NORMATIVE:** Clef's source type system is Hindley-Milner extended with the Dimensional Type System (DTS), not a dependent or refinement source type system ([DBC §2](https://arxiv.org/abs/2603.25414), [DTS/DMM §5.2](https://arxiv.org/abs/2603.16437)). Nominal types SHALL NOT be indexed by runtime values or arbitrary term-level propositions (no $\Pi$/$\Sigma$ value-indexed types in type unification). Value ranges, bit-packed field layouts, shared-length equalities, and storage disjointness are compiler-managed Program Hypergraph relations and settled coeffects discharged in decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA`, and DMM region/access lattices). Declared domain boundaries (including record `invariant` predicates where admitted) supply Tier-2 premises to PHG analyses and coeffect settlement; they SHALL NOT alter Hindley-Milner type equality or introduce runtime proof witnesses.
 
 ### 7.3 BAREWire Contract Verification
 
@@ -312,4 +317,4 @@ consistent. The layout description SHALL be interpretable from both platform con
 - "Getting the Signal with BAREWire." SpeakEZ Technologies blog, December 2025.
 - [ntu-types.md](ntu-types.md), NTU Type Nomenclature Specification.
 - [platform-bindings.md](platform-bindings.md), Platform Bindings Specification.
-- [program-semantic-graph.md](program-semantic-graph.md), PSG Architecture.
+- [program-hypergraph.md](program-hypergraph.md), PHG Architecture.

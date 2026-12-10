@@ -13,11 +13,11 @@ Clef infers numeric representation from the value's range, traced through the pr
 
 The compiler tracks explicit arithmetic loss and derives signedness from the range (§3). Where required facts remain unresolved at representation commitment, it emits a located diagnostic (§6).
 
-> **Lineage.** F\*'s refinement-typed machine integers informed the separation between value ranges and representations. Clef infers ranges over the [Program Semantic Graph](program-semantic-graph.md), including the relationships established by branch guards. Clash's hardware-width inference provides a further precedent for sizing hardware from program constraints.
+> **Lineage.** F\*'s refinement-typed machine integers informed the separation between value ranges and representations. Clef infers ranges over the [Program Hypergraph](program-hypergraph.md), including the relationships established by branch guards. Clash's hardware-width inference provides a further precedent for sizing hardware from program constraints.
 
 ## 2. Value-Range Analysis
 
-Width inference combines interval analysis with the constraints over the PSG dataflow. An established range is recorded as `[a, b]`:
+Width inference combines interval analysis with the constraints over the PHG dataflow. An established range is recorded as `[a, b]`:
 
 - **Literals** are point intervals: `124` has range `[124, 124]`.
 - **Arithmetic** propagates intervals: `x + y` has range `[a_x + a_y, b_x + b_y]`; products, shifts, and so on follow standard interval arithmetic.
@@ -31,7 +31,7 @@ For example, in a working FPGA design a wave-chase counter is free-running `mod 
 
 A branch guard establishes a relationship between values. For dimensionally compatible integer expressions, `count <= length - offset` establishes `offset + count <= length` on the true branch. Replacing that relationship with independent bounds for `offset` and `count` can lose the bound the program established. The implementation SHALL preserve such integer-affine guard constraints through aliases, operand reordering, and substitution through a pure Boolean helper. Integer-affine expressions here are sums of integer constants and integer-valued terms multiplied by constant integer coefficients. Further constraint fragments remain governed by the tiered verification discipline.
 
-A carried constraint SHALL identify its originating guard and polarity, the value identities it relates, and the dependencies on mutable storage, if any. An interval consequence used for representation selection SHALL retain this derivation provenance on the PSG. Naming the sum before testing it and recomputing the same sum from unchanged operands on the guarded branch SHALL yield the same usable constraint. A strict integer guard `total < limit` entails `total <= limit - 1`. Each branch SHALL use the constraint corresponding to its comparison and polarity.
+A carried constraint SHALL identify its originating guard and polarity, the value identities it relates, and the dependencies on mutable storage, if any. An interval consequence used for representation selection SHALL retain this derivation provenance on the PHG. Naming the sum before testing it and recomputing the same sum from unchanged operands on the guarded branch SHALL yield the same usable constraint. A strict integer guard `total < limit` entails `total <= limit - 1`. Each branch SHALL use the constraint corresponding to its comparison and polarity.
 
 An immutable binding preserves the identity of its value. Rebinding another name or mutating storage reachable through a different value does not invalidate a fact about that immutable scalar. For an immutable reference to mutable storage, this stability applies to the reference value. Facts about the storage's contents require separate validity tracking. A write that can change a constraint's dependencies SHALL invalidate that constraint for later reads unless the analysis establishes its preservation. This applies to writes through aliases and calls whose effects can reach that storage.
 
@@ -72,6 +72,14 @@ The inferred width is the minimum required by the range. The following are infer
 
 On the FPGA, each `seq.compreg` register is sized to the inferred width, with corresponding changes to its carry chain. No width is declared by hand. A non-negative range spends no sign bit: signedness is a fact of the range (§1), and the zero-extension or sign-extension an operand needs when it meets a wider operand follows from that fact, never from a type name. An implementation that adds a sign bit to every range, or extends by a fixed rule, does not conform to this section.
 
+### 3.1 Compositional Product Bit-Packing (`LayoutKind.BitPacked`)
+
+Standalone scalar integers use the unbiased width rule in §3 above. When a `[<Struct>]` record carries `[<StructLayout(LayoutKind.BitPacked)>]` ([Special Attributes and Types](special-attributes-and-types.md)), width inference lifts compositionally to the product using **biased cardinality width** over declaration-local finite enclosures \([a_i, b_i]\) (`bool`, closed `enum`, `[<Flags>]`, single-field domain structs, nested `BitPacked` structs, and the record's own declared `invariant` — never global call-site ranges):
+
+\[w_i = \begin{cases} 0 & a_i = b_i \\ \lceil \log_2(b_i - a_i + 1) \rceil & a_i < b_i \end{cases}, \qquad W = \sum_i w_i\]
+
+Each field value \(f_i \in [a_i, b_i]\) is stored as the unsigned offset \(u_i = f_i - a_i \in [0, b_i - a_i]\), packed MSB-first in declaration order with upper padding bits \([W, C - 1]\) canonically zero. On FPGA (CIRCT) the carrier width is exact \(C = W\); on CPU/MCU/WASM/GPU/AIE/JSIR the carrier width is the smallest legal power-of-two byte width \(C \in \{8, 16, 32, 64\}\) covering \(W \le \mathrm{Register}\) (else `CCS8532`), and any field lacking a declaration-local finite enclosure fails closed with `CCS8531`. Because biased unsigned encoding preserves strict ordering (\(x < y \iff (x - a_i) <_u (y - a_i)\)), structural equality and declaration-order lexicographic comparison lower to single carrier `eq` / `ult` operations.
+
 ## 4. Representation Selection (Reals)
 
 For real-valued quantities, the analyzed range selects a *representation*, not merely a width. Following the dimensional-type model, representation selection is a deterministic compile-time function of the range and the target's available formats:
@@ -84,7 +92,7 @@ The objective requires a coverage constraint excluding representations whose dyn
 
 ## 5. Width and Representation as a Coeffect
 
-The compiler settles width and representation as **coeffects** on the PSG, together with the range and declaration provenance used in selection. Later lowering passes read the settled choice and realize it in target operations. Allocation and lifetime use the same coeffect discipline ([Incremental Computation §10](incremental-computation.md)), with their constraints resolved jointly with dimensions and target reachability.
+The compiler settles width and representation as **coeffects** on the PHG, together with the range and declaration provenance used in selection. Later lowering passes read the settled choice and realize it in target operations. Allocation and lifetime use the same coeffect discipline ([Incremental Computation §10](incremental-computation.md)), with their constraints resolved jointly with dimensions and target reachability.
 
 Preservation concerns the property and its evidence across each lowering edge. The implementation may carry this correspondence in compiler metadata or a checked witness without introducing runtime type inspection. When a representation of the source type has served its structural purpose, releasing it SHALL preserve or re-check the obligations still required below that edge ([Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering)).
 
@@ -130,6 +138,15 @@ Integer exactness supplies the carrier-level argument for fixed-point arithmetic
 
 The JavaScript row rests on the host number model: IEEE-754 binary64, in which every integer of magnitude at most 2⁵³ is exact. Three consequences bind an implementation claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)). First, the wide-integer realization for widths above 53 bits (host `BigInt`, or a paired-word emulation) is implementation-defined and SHALL be documented ([Behavior Classification §2](behavior-classification.md)). Second, the no-narrowing clause of requirement 2 binds against that documented realization: a range that exceeds the exact envelope of the chosen realization SHALL be diagnosed under the coverage discipline of [Numeric Selection §2.1](numeric-selection.md), never silently realized in binary64. Third, the source arithmetic of §7, including deliberate modular operations, SHALL be preserved observably; host bitwise coercions SHALL NOT introduce unintended wrapping.
 
+In the reference Clef JSIR backend (`--target jsir`), signed 64-bit `int` values use a **normalized SMI / `BigInt` carrier** maintaining the exact invariant `typeof v === "bigint" ⇔ |v| > 2⁵³ − 1`: values within the IEEE-754 safe-integer envelope `[-2⁵³ + 1, 2⁵³ − 1]` remain unboxed JavaScript `Number`s (preserving native array indexing, `===`/`<` comparisons, and zero-allocation fast paths), while integer literals with `|n| > 2⁵³ − 1` and arithmetic, bitwise, shift, or unary operations (`+`, `-`, `*`, `/`, `%`, `&&&`, `|||`, `^^^`, `<<<`, `>>>`, `~~~`, unary `-`) that cross 32-bit bitwise or 53-bit exact mantissa boundaries execute via `BigInt.asIntN(64, ...)` and re-normalize back to `Number` whenever the 64-bit result fits inside `[-2⁵³ + 1, 2⁵³ − 1]`. Floating-point (`float`), `string`, and foreign JavaScript values remain on native JS operations.
+
+### 8.2 Declaration-Local `LayoutKind.BitPacked` Carriers
+
+For a `[<Struct; StructLayout(LayoutKind.BitPacked)>]` record `R`, each field's finite bounds `[a_i, b_i]` SHALL be derived strictly from `decl(R)` alone (`bool`, closed `enum`, `[<Flags>]`, single-field invariant `[<Struct>]`, nested `BitPacked`, and `R`'s own `invariant`, never global call-site ranges; unbounded fields fail closed with `CCS8531`). Each field is stored MSB-first as biased unsigned `u_i = f_i - a_i` in `w_i = ceil(log2(b_i - a_i + 1))` bits (`0` bits for singletons) with canonical zero upper padding `[W, C - 1]`, yielding 1-op `eq` / `ult` equality and lexicographic ordering. Target carriers settle to:
+- **FPGA (CIRCT):** exact `i<W>` wires (`comb.extract` / `comb.concat`, `seq.firmem<N x W>`).
+- **CPU / MCU / WASM / GPU / AIE:** `C = nextPow2Byte(W) ∈ {8, 16, 32, 64}` (`{32, 64}` on WGSL), requiring `W <= platform.Register` (else `CCS8532`). Whole-carrier `Atomic<T>` is admitted when `W <= platform.Register` on CAS-capable targets.
+- **JavaScript (JSIR):** `W <= 31` realizes as unboxed SMI + `Uint8/16/32Array` (zero `>>> 0`); `W = 32` uses `Uint32Array` + `>>> 0` on pack/update; `32 < W <= 64` uses `BigUint64Array` + `BigInt` bitwise operations (never applying 32-bit JS bitwise operators to `(32, 53]` numbers).
+
 Width inference is the *spatial* dimension of hardware lowering. It is necessary but not sufficient: a design may meet its width budget yet still violate timing through combinational depth, which a companion *pipeline* (temporal) inference addresses. The two are distinct analyses; this chapter specifies only the spatial one.
 
 ### 8.1 Preserving established arithmetic
@@ -149,7 +166,7 @@ For example, LLVM `nsw` and `nuw` are assertions whose violation produces poison
 1. **Range-driven width**: Integer representation width SHALL be derived from the value's analyzed range, not from a target type name.
 2. **Exact width**: An integer value SHALL be representable in the minimal width its range admits; lowering MAY widen to a native size for arithmetic but SHALL NOT narrow below the range.
 3. **Representation selection**: For real-valued quantities, representation (IEEE-754 / posit / fixed-point) SHALL be selected per target as a function of the analyzed and dimensional range.
-4. **Coeffect carriage**: The inferred width/representation SHALL be recorded as a coeffect on the PSG and preserved through lowering without recomputation.
+4. **Coeffect carriage**: The inferred width/representation SHALL be recorded as a coeffect on the PHG and preserved through lowering without recomputation.
 5. **No silent default**: An integer range still unobservable at representation commitment SHALL be reported as an error tracing missing provenance (§6); the compiler SHALL NOT assume a default width.
 6. **No conversion, no width-named type**: There SHALL be no width-named numeric type, no width-bearing literal suffix and no conversion between representations; an intended loss SHALL be written as arithmetic (§7) whose range is analysed like any other value's.
 7. **No undefined overflow**: Arithmetic on analysed ranges SHALL NOT overflow, its result's representation being selected to cover its range; a value whose range a boundary's declared representation does not cover SHALL be diagnosed (CCS8012, a hard error) and SHALL NOT be silently truncated, wrapped or saturated.

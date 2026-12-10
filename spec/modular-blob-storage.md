@@ -17,7 +17,7 @@ MBS is a persistence substrate. It supplies durable storage, handle addressing, 
 
 The name records the model. **Modular**: a record may be composed of sub-parts stored and addressed as a unit. **Blob**: a record is an opaque sealed object, written and read whole. **Storage**: the medium is persistent, reached through an API.
 
-MBS realizes a *durability coeffect* — that a value survive power loss, that its write be atomic, and that it be sealed at rest — carried on the [Program Semantic Graph](program-semantic-graph.md) beside the region, width, and representation coeffects and committed at target-binding (§8).
+MBS realizes a *durability coeffect* — that a value survive power loss, that its write be atomic, and that it be sealed at rest — carried on the [Program Hypergraph](program-hypergraph.md) beside the region, width, and representation coeffects and committed at target-binding (§8).
 
 ## 2. The Stored Unit
 
@@ -84,14 +84,14 @@ An MBS instance is a fixed set of slots, sized at provision time. Its footprint 
 
 ## 7. The Durability Coeffect
 
-MBS is the storage-facing form of a **durability coeffect** on the PSG, with three components:
+MBS is the storage-facing form of a **durability coeffect** on the PHG, with three components:
 
 - **survives-power-loss** — the storage outlives the process; the value is placed in non-volatile storage.
 - **atomic-write** — the value is written whole; no partial-write state is observable.
 - **sealed** — the value crosses the medium as authenticated ciphertext under the declared key-custody policy.
 
 CCS/Baker analyzes and settles the durability coeffect alongside region, width
-and representation facts in the PSG, using the declared non-volatile medium,
+and representation facts in the PHG, using the declared non-volatile medium,
 atomic-write primitive and sealing capability. Alex witnesses those settled
 contracts; Composer's backend realizes them. A target lacking required
 non-volatile storage or sealing capability produces a source-owned capability
@@ -114,6 +114,6 @@ diagnostic before commitment.
 5. **Fixed slots.** An MBS instance's slot set SHALL be fixed at provision time; the store SHALL NOT allocate on a heap; a full store SHALL be a reported error.
 6. **Opaque handles.** A handle SHALL be a store-issued token, not a caller-computable name, path, or index.
 7. **Secret-free index.** The index SHALL carry only non-secret attributes; scanning it SHALL require no unseal.
-8. **Durability coeffect.** Durability, atomicity, and sealing SHALL be carried as a coeffect on the PSG and committed at target-binding; a target lacking non-volatile storage or a sealing capability SHALL be a capability failure.
+8. **Durability coeffect.** Durability, atomicity, and sealing SHALL be carried as a coeffect on the PHG and committed at target-binding; a target lacking non-volatile storage or a sealing capability SHALL be a capability failure.
 9. **Nonce and recovery state.** The implementation SHALL preserve the selected suite's nonce requirements through retries, power loss and key rotation. Record publication SHALL use a target-backed durable commit protocol.
 10. **Freshness.** Each target SHALL state its rollback and freshness guarantees, including the trusted state and recovery policy on which they depend. Authentication alone SHALL NOT be represented as rollback resistance.

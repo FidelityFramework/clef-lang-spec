@@ -5,7 +5,7 @@ category: Semantics
 status: normative
 ---
 
-> **Normative specification for compile-time selection of the numeric *representation* of real-valued quantities — posit, IEEE-754, or fixed-point — from a value's dimensional range, via the same coeffect machinery and [Program Semantic Graph](program-semantic-graph.md) carriage that width inference uses for integers.**
+> **Normative specification for compile-time selection of the numeric *representation* of real-valued quantities — posit, IEEE-754, or fixed-point — from a value's dimensional range, via the same coeffect machinery and [Program Hypergraph](program-hypergraph.md) carriage that width inference uses for integers.**
 
 ## 1. Overview
 
@@ -67,7 +67,7 @@ A consequence of correct posit modeling: **posits taper toward `1.0`, not toward
 
 ## 3. Range Evidence and Boundary Constraints
 
-The selector consumes a justified range and the target's available or required representations. Evidence about a value and constraints on its representation have different roles in the PSG's joint constraints:
+The selector consumes a justified range and the target's available or required representations. Evidence about a value and constraints on its representation have different roles in the PHG's joint constraints:
 
 | Source | Contribution | Condition for use |
 |---|---|---|
@@ -80,7 +80,7 @@ These sources do not form an authority ranking. Their provenance records why a f
 
 ### 3.1 Dataflow evidence
 
-The compiler propagates ranges through the PSG together with dimensional information. Real quantities require the real/dimensional interval domain of §9. A bounded expression can yield a range directly; division requires suitable bounds on its denominator. For gravitation, dimensional inference alone cannot establish `r ≥ r_min > 0`. That premise must come from applicable input evidence, a guard, or another justified fact before the law can yield a bounded force range.
+The compiler propagates ranges through the PHG together with dimensional information. Real quantities require the real/dimensional interval domain of §9. A bounded expression can yield a range directly; division requires suitable bounds on its denominator. For gravitation, dimensional inference alone cannot establish `r ≥ r_min > 0`. That premise must come from applicable input evidence, a guard, or another justified fact before the law can yield a bounded force range.
 
 Profiling observations can inform analysis and suggestions, but observed extrema alone do not establish bounds on every admitted execution. Any use as a hard range requires a justified contract, validation, or other evidence establishing that bound for the executions to which it applies.
 
@@ -101,7 +101,7 @@ Range evidence SHALL compose according to its logical meaning and scope:
 1. Each fact retains its value identity, dimension and scale, applicable path or context, premises, and justification. Facts about different values or incompatible contexts SHALL NOT be combined as facts about one value. Facts depending on mutable state require revalidation after a relevant change; an immutable capture retains the identity of the captured value.
 2. Sound enclosures established for the same value in the same context may refine one another by intersection. Bounds from alternative control-flow paths require a join that covers those alternatives, rather than an intersection. A library result participates only when its premises and parameter correspondence are established; a missing premise remains an obligation.
 3. A conservative enclosure is not a list of reachable values. An inferred `[0, 100]` and an independently justified `[0, 10]` can refine to `[0, 10]`: the first analysis did not prove that `100` occurs. Noncontainment of the first enclosure in the second is therefore not, by itself, a counterexample or a contradictory fact.
-4. Contradictory premises require a diagnostic unless the applicable path is established to be unreachable. An empty intersection SHALL NOT silently authorize representation commitment for a reachable value. Unreachable-path reasoning must be justified in the PSG; dropping a fact because another source has purportedly higher authority is not a remedy.
+4. Contradictory premises require a diagnostic unless the applicable path is established to be unreachable. An empty intersection SHALL NOT silently authorize representation commitment for a reachable value. Unreachable-path reasoning must be justified in the PHG; dropping a fact because another source has purportedly higher authority is not a remedy.
 5. Selection uses the resulting sound enclosure. A required representation fixes the candidate, while coverage and transfer fidelity remain obligations. If the available evidence cannot establish them, the compiler may seek refinement or retain a pending obligation during elaboration. At commitment it SHALL diagnose an unresolved obligation or a known coverage failure, as applicable (§2.1, §5, §6); it SHALL NOT fabricate a bound or select an uncovered representation.
 
 Each analysis and proof dispatch must satisfy its own admitted-domain and termination requirements. Measurement and rounding uncertainty allowances SHALL be reflected in sound bounds before consistency and coverage are checked; they SHALL NOT permit a value outside the committed representation's range ([Conformance §5](conformance.md#5-the-diagnostic-obligation)).
@@ -112,7 +112,7 @@ Imported numerical laws and results used by another reasoning discipline SHALL s
 
 A quoted range *law* carries an expression from which the compiler derives a range by evaluation over justified input bounds.
 
-The native Clef quotation must retain the law's numeric kinds, dimensional parameters, and value-level premises. PSG elaboration checks that structure and evaluates the admitted law over justified input ranges. The result includes a sound enclosure and its provenance, which remain available when a representation is selected.
+The native Clef quotation must retain the law's numeric kinds, dimensional parameters, and value-level premises. PHG elaboration checks that structure and evaluates the admitted law over justified input ranges. The result includes a sound enclosure and its provenance, which remain available when a representation is selected.
 
 A hosted library can transport a quotation through an unmeasured `Expr<float -> ... -> float>` plus companion metadata where its host requires that encoding. This is a transport convention. Before using the law, Clef must reconstruct and validate the dimensional correspondence from the supplied metadata. Missing or contradictory dimensions are diagnostics. The hosted encoding does not define the type of a native Clef quotation or permit erasure of its source-level measure identity.
 
@@ -191,9 +191,9 @@ A precision-floor finding concerns accuracy; failure to cover the value's dynami
 
 ## 9. Carriage and the Real Interval Domain
 
-Numeric selection uses the same Program Semantic Graph coeffect frame that width inference uses for integers:
+Numeric selection uses the same Program Hypergraph coeffect frame that width inference uses for integers:
 
-1. **PSG coeffect computed pre-emission.** Interval analysis runs once per graph before transfer; the result is carried as a coeffect. Numeric selection adds a peer `RepresentationSelection` coeffect beside the width-inference coeffect, computed in the same coeffect pass: range propagation runs in Elaboration wherever no platform fact is needed and is closed, together with selection, at Saturation against the platform description of the section ([NTU Dimensional Architecture §4.3](ntu-dimensional-architecture.md)).
+1. **PHG coeffect computed pre-emission.** Interval analysis runs once per graph before transfer; the result is carried as a coeffect. Numeric selection adds a peer `RepresentationSelection` coeffect beside the width-inference coeffect, computed in the same coeffect pass: range propagation runs in Elaboration wherever no platform fact is needed and is closed, together with selection, at Saturation against the platform description of the section ([NTU Dimensional Architecture §4.3](ntu-dimensional-architecture.md)).
 2. **Abstract sentinel at type-lowering.** Just as platform-word integers lower to an abstract width sentinel resolved at narrowing, reals lower to an abstract real/float sentinel resolved by a single `selectRepresentation` choke point into `posit<n, es, bias>`, IEEE `f32`/`f64`, or fixed-point.
 3. **Single resolver choke point**, analogous to integer narrowing.
 4. **Hard error on unobservability**, inherited and split on dimensionedness (§6).
@@ -202,7 +202,7 @@ Numeric selection uses the same Program Semantic Graph coeffect frame that width
 
 ### 9.1 Real Interval Analysis
 
-The integer interval domain is the five-case lattice of `ValueRange` (empty, bounded, a half-line above or below, unbounded) with exact transfer functions that saturate an endpoint to its infinity, and a width derived from the range by [Width Inference §3](width-inference.md) on read. A real/dimensional interval domain reuses the PSG **traversal skeleton, the coeffect-carriage discipline, the sentinel/resolver pattern, and the diagnostic plumbing** — but it does **not** reuse the transfer functions, which operate over a continuous interval domain. It requires:
+The integer interval domain is the five-case lattice of `ValueRange` (empty, bounded, a half-line above or below, unbounded) with exact transfer functions that saturate an endpoint to its infinity, and a width derived from the range by [Width Inference §3](width-inference.md) on read. A real/dimensional interval domain reuses the PHG **traversal skeleton, the coeffect-carriage discipline, the sentinel/resolver pattern, and the diagnostic plumbing** — but it does **not** reuse the transfer functions, which operate over a continuous interval domain. It requires:
 
 - **Outward-rounded floating-point interval arithmetic** (sound interval endpoints round outward to remain a superset).
 - **Reciprocal/division with sign-crossing**: `1/[lo, hi]` where the interval contains zero splits into two unbounded pieces — the `r²`-in-denominator case requires an established positive lower bound to avoid an unbounded result (§3.1). This is one instance of the general rule that a nonlinear interval operation is a sign-case analysis (interval multiplication is the bounded case; see [Rounding §4.3](rounding.md)); reciprocal is the case whose pieces are unbounded.
@@ -211,9 +211,9 @@ The integer interval domain is the five-case lattice of `ValueRange` (empty, bou
 
 The shared traversal supplies graph traversal and carriage; each abstract domain supplies its own transfer functions.
 
-### 9.2 The third reading of one PSG traversal
+### 9.2 The third reading of one PHG traversal
 
-Width inference is the *spatial* reading (bits per value); pipeline/combinational-depth inference is the *temporal* reading (chained operations per register boundary). Numeric selection is the *third* reading of the same PSG traversal: it consumes the dimensional range and selects a representation. As in §9.1, "same traversal" is the graph traversal and carriage, not the transfer functions.
+Width inference is the *spatial* reading (bits per value); pipeline/combinational-depth inference is the *temporal* reading (chained operations per register boundary). Numeric selection is the *third* reading of the same PHG traversal: it consumes the dimensional range and selects a representation. As in §9.1, "same traversal" is the graph traversal and carriage, not the transfer functions.
 
 <a id="10-the-preservation-chain-and-the-quire-pass"></a>
 
@@ -229,7 +229,7 @@ Dimension --(range)--> Representation --(width)--> Footprint --(escape)--> Alloc
                               (argmin / boundary)
 ```
 
-Each step consumes the preceding inference's output; the chain is verified during elaboration and surfaced at design time. These coeffects settle in the PSG when their required source and platform facts are available ([NTU Dimensional Architecture §4.3](ntu-dimensional-architecture.md#43-dimension-resolution-flow)). Deferral preserves pending obligations; it does not delegate semantic decisions to a witness that lacks their premises. The representation choice is recorded as **codata on the PSG beside the dimension, the grade, and the escape class** — a lowering pass that does not touch representation leaves the annotation as it found it. Certified proof-transformer passes preserve it by construction; uncertified passes receive a per-edge re-check ([Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering)).
+Each step consumes the preceding inference's output; the chain is verified during elaboration and surfaced at design time. These coeffects settle in the PHG when their required source and platform facts are available ([NTU Dimensional Architecture §4.3](ntu-dimensional-architecture.md#43-dimension-resolution-flow)). Deferral preserves pending obligations; it does not delegate semantic decisions to a witness that lacks their premises. The representation choice is recorded as **codata on the PHG beside the dimension, the grade, and the escape class** — a lowering pass that does not touch representation leaves the annotation as it found it. Certified proof-transformer passes preserve it by construction; uncertified passes receive a per-edge re-check ([Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering)).
 
 > **Cast fidelity.** A `posit32 → f64` widening is labeled **cast fidelity 1.0 (one-way widen)**: posit32's significand near `1.0` fits within f64's mantissa, so the widening is lossless. The round-trip `f64 → posit32 → f64` is **< 1.0**. The fidelity label applies to the one-way widening cast only and SHALL NOT be read as implying a posit32 value is f64-accurate.
 
@@ -241,11 +241,11 @@ The quire pass is a CCS/Baker nanopass, **downstream of numeric selection**
 (it depends on the selected posit width) and **before settled publication to
 Alex**. Its recipe identifies eligible accumulation, settles the quire's size,
 storage and arithmetic obligations, and retains their joint participants,
-premises and rewrite correspondence in the PSG. Alex passively witnesses the
+premises and rewrite correspondence in the PHG. Alex passively witnesses the
 admitted construction; Composer's backend owns target-specific lowering. This
 is one instance of arithmetic construction under §10.3.
 
-- **Recognition.** An active pattern over PSG nodes identifies `fma`/`fold`/`reduce`-of-products over a selected posit representation as candidates. Recognition alone SHALL NOT authorize fusion. A sequential fold whose contract specifies rounded multiplication and addition at each step SHALL retain those semantics unless equivalence is established for the admitted inputs. A contract permitting exact products and accumulation with one final rounding MAY be realized by a quire MAC once its obligations are established (§10.3).
+- **Recognition.** An active pattern over PHG nodes identifies `fma`/`fold`/`reduce`-of-products over a selected posit representation as candidates. Recognition alone SHALL NOT authorize fusion. A sequential fold whose contract specifies rounded multiplication and addition at each step SHALL retain those semantics unless equivalence is established for the admitted inputs. A contract permitting exact products and accumulation with one final rounding MAY be realized by a quire MAC once its obligations are established (§10.3).
 - **Sizing.** The quire width `Q` follows the selected format. A b-posit (arXiv:2603.01615) uses a fixed universal quire of 800 bits (25 32-bit integers) for any width `n > 12`, independent of `n`. A full-gamut posit (Posit Standard 2022) uses `16n` bits, precision-dependent — 512 bits for posit32.
 - **Coeffect carriage.** The construction records *allocation* (100 B of state for a b-posit quire; 64 B for a full-gamut posit32 quire, before alignment and implementation overhead), *lifetime*, *capability*, and *dimension*, together with the arithmetic contract and discharged obligations of §10.3. Storage residency and any private partial accumulators are properties of the selected realization. An accumulation of `newtons × meters` carries dimension `joules`; finalization SHALL preserve that dimension.
 - **Per-capability lowering at the fork.** A target realization SHALL establish the operation-specific requirements of §10.4. A common accumulator width does not establish common instruction semantics, resource availability, or cost. The following table illustrates possible placements under those requirements.
@@ -390,7 +390,7 @@ A rescaling suggestion is valid only if the compiler establishes the transformed
 7. **Unobservable range, bare.** A bare `float` with an unobservable range SHALL use IEEE `f64` under §6's exception when the target offers it and capability policy permits it; otherwise the missing capability SHALL be diagnosed before commitment. This exception SHALL NOT waive coverage of a known range. Bare reals SHALL still carry range propagation.
 8. **Dimensioning seam.** When an unresolved bare value flows into a dimensioned context, the range obligation SHALL attach to the dimensioning site. If still unresolved at representation commitment, its diagnostic SHALL identify that origin and the upstream bare source.
 9. **Boundaries.** A declared boundary representation SHALL be honored when coverage and the transfer requirements of §10.1 are established; a covering-but-suboptimal declaration that satisfies those requirements SHALL compile and SHALL be witnessed at design time with the representation the open argmin would have selected (§5); a non-covering one SHALL be the hard coverage error of requirement 2, never a conversion.
-10. **Coeffect carriage.** The selected representation SHALL be recorded as a coeffect (codata) on the PSG beside the dimension and preserved through lowering without recomputation.
+10. **Coeffect carriage.** The selected representation SHALL be recorded as a coeffect (codata) on the PHG beside the dimension and preserved through lowering without recomputation.
 11. **Capability gating.** A representation unavailable on the target SHALL NOT be selected; an accuracy-optimal but emulated choice under an emulation-permitting policy SHALL be selected and MAY be accompanied by a performance diagnostic; a required exact-accumulation capability that the target lacks SHALL be a capability failure, never a silent fallback to lossy accumulation.
 12. **Quire adequacy.** A quire construction authorized under §10.3 SHALL use the selected format's fixed quire width: 800 bits for a b-posit of width `n > 12` (arXiv:2603.01615), or `16n` bits for a full-gamut posit of width `n` (Posit Standard 2022). The compiler SHALL establish exact per-product representation and coverage of every reachable local partial sum and merge result in every permitted decomposition before committing exact accumulation (§10.2.1). Missing or inconsistent capacity evidence SHALL be diagnosed, never replaced by an unlimited-capacity assumption.
 13. **Arithmetic semantics.** A construction SHALL preserve the admitted operands, term formation, accumulation, finalization, and observable behavior required by its contract (§10.3). Recognition of a reduction pattern SHALL NOT authorize reassociation, fusion, or removal of intermediate rounding.

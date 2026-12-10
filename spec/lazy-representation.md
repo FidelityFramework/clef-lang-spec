@@ -194,7 +194,7 @@ let lazyAdd a b = lazy (sideEffect "Computing..."; a + b)
 
 The `sideEffect` function is module-level; it should be called via its global address, not captured.
 
-## 6. LazyExpr in the PSG
+## 6. LazyExpr in the PHG
 
 ### 6.1 SemanticKind.LazyExpr
 
@@ -204,7 +204,7 @@ type SemanticKind =
     | LazyExpr of bodyNodeId: NodeId * captures: CaptureInfo list
 ```
 
-The [PSG node](program-semantic-graph.md) contains:
+The [PHG node](program-hypergraph.md) contains:
 - `bodyNodeId`: Reference to the thunk Lambda node
 - `captures`: Pre-computed capture list (same as thunk's captures)
 

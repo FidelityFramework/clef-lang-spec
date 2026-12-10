@@ -28,13 +28,19 @@ This chapter specifies how Clef lowers high-level constructs through a portable 
 Clef separates its intermediate representation by whether a construct has committed to a target:
 
 ```
-Clef Source → CCS / Baker → settled PSG → Alex → admitted portable MLIR → Target pathway → Artifact
+Clef Source → CCS / Baker → settled PHG → Alex → admitted portable MLIR → Target pathway → Artifact
                                 selected platform and correlated evidence ────────────►
 ```
 
 The tier boundary is *portable-versus-target-specific*. The LLVM serializer handles CPU, WASM and MCU targets, the CIRCT path handles FPGA targets, the MLIR-AIE path handles NPU tile-array targets, and the JSIR serializer handles the JavaScript target. CIRCT, MLIR-AIE, and JSIR are also MLIR, but they are *target-specific* MLIR, so they live in the backend for the same reason the LLVM serializer does. What separates the tiers is the commitment, not the technology. The artifact class is part of the pathway's commitment: a native binary from the LLVM pathway, a bitstream from the CIRCT pathway, an NPU binary from the MLIR-AIE pathway, a JavaScript module from the JSIR pathway.
 
-Premature target-specific encoding can lose information required by later consumers. The middle end's job is therefore *information preservation*: each admitted pathway receives the complete relevant expression and correlated graph facts, without reconstructing semantics from the operation stream. Selecting a target-aware portable form does not itself perform the backend's target-specific encoding. Emitting an `llvm.*` operation above this boundary commits to LLVM; a CIRCT hardware operation likewise belongs to the declared FPGA realization stage. Neither may silently replace the common receiving contract. Target realization SHALL preserve the source observables and proof premises required by the applicable contracts.
+Premature target-specific encoding can lose information required by later consumers. The middle end's job is therefore *information preservation*: Composer/Alex emits a thin, completely generalisable portable MLIR form whose width-dependent operations are informed by the settled hypergraph ranges and layouts. Each admitted pathway receives the complete relevant expression and correlated graph facts without reconstructing semantics from the operation stream. Emitting an `llvm.*` operation above this boundary commits to LLVM; a CIRCT hardware operation likewise belongs to the declared FPGA realization stage. Neither may silently replace the common receiving contract.
+
+### 2.0 Prohibition on Opaque Backend Optimization and C Drivers
+
+**No opaque backend rewriting.** Composer MAY optimize its own portable middle-end MLIR explicitly under proof-preservation contracts, where every transformation is visible to Clef and checked against the settled hypergraph facts. Once the portable MLIR is handed off to a target serializer (including LLVM, CIRCT, MLIR-AIE, or JSIR), the backend SHALL mechanically compile exactly what it receives without opaque rewriting or optimization passes. On the LLVM pathway, object emission SHALL run with optimization disabled (`LLVMCodeGenLevelNone`) and SHALL NOT invoke LLVM optimization pipelines (`opt`).
+
+**No C compiler drivers.** A conforming compilation pipeline SHALL NOT invoke C compiler drivers (`clang`, `gcc`, `cc`, `cl.exe`) to compile, lower, or link Clef output. Target object emission and native linking SHALL be invoked directly by the toolchain so no driver-level defaults, hidden optimization passes, or implicit runtime injections can occur behind the compiler's back. Target realization SHALL preserve the source observables and proof premises required by the applicable contracts.
 
 ### 2.1 Portable Dialects
 
@@ -125,13 +131,9 @@ Every pathway consumes the multi-value form with its standard lowerings, and non
 
 A lazy thunk shows the interior at its simplest: `Lazy<int>` is an environment `{state: i1, value: i32}` with a known-callee body, so forcing is a direct `func.call @thunk(%env)` guarded by the state flag — no indirect call and no pointer anywhere. Escaping function values use `call_indirect`; the discriminating condition is the closure form, decided at saturation.
 
-### 4.4 Function-Body Composition
+### 4.4 Target-Pathway Lowering Composition
 
-Within a target pathway, portable and committed operations can coexist in one function body during lowering:
-
-1. **`func.call` inside `llvm.func`**: valid; an `llvm.func` can call a `func.func` using `func.call`.
-2. **`llvm.call` target restriction**: `llvm.call` can only call functions defined as `llvm.func`.
-3. **Portable ops in any function**: `arith.*`, `cf.*`, `scf.*`, `memref.*` operations remain valid in a committed `llvm.func` body during lowering.
+Within a target pathway's internal serialization stage, standard dialect-conversion passes mechanically lower portable `func`, `scf`, `cf`, `arith`, and `memref` operations into the target's representation without altering Clef's settled control flow, memory placement, or proof obligations. Target-specific operations never appear in middle-end output.
 
 ### 4.5 Carrier Realization on Pathways Without Linear Memory
 
@@ -141,7 +143,7 @@ Two provisions make this realizable without weakening the middle end's target ne
 
 1. **Access is realized per pathway.** Structured storage is reached through the access forms the middle end emits: the generated functions of [Discriminated Union Representation §10.2](discriminated-union-representation.md), field access over the storage carrier for records and tuples, capture reads for closures. A pathway realizes each access form in its own model: a byte-offset load on the LLVM pathway, a field select on the CIRCT pathway, a property access or a host-closure capture on the JSIR pathway.
 
-2. **A pathway MAY read the graph.** The [Program Semantic Graph](program-semantic-graph.md) carries the program's type structure (field names, case identities, capture sets) as codata beside the portable IR, under the same discipline that carries blade support and escape classification ([Grade Discipline §3.3.1](grade-discipline.md)): read during lowering, absent from what is emitted. A pathway whose value model needs structural identity reads it from the graph during realization; the JSIR pathway needs property names where the LLVM pathway needs byte offsets.
+2. **A pathway MAY read the graph.** The [Program Hypergraph](program-hypergraph.md) carries the program's type structure (field names, case identities, capture sets) as codata beside the portable IR, under the same discipline that carries blade support and escape classification ([Grade Discipline §3.3.1](grade-discipline.md)): read during lowering, absent from what is emitted. A pathway whose value model needs structural identity reads it from the graph during realization; the JSIR pathway needs property names where the LLVM pathway needs byte offsets.
 
 A realization SHALL preserve the structural requirements of the representation chapters: construction, elimination, initialization, capture modes, case identity, and every other observable the chapter states. The layout figures of those chapters (sizes, offsets, alignment, tag width) bind only pathways that realize memory layouts. Each representation chapter whose realization on the JSIR pathway requires a decision carries a JSIR-pathway realization section stating it ([Discriminated Union Representation §10.2.2](discriminated-union-representation.md), [Option Operations Representation](option-operations-representation.md), [Closure Representation §6.4](closure-representation.md)).
 
@@ -173,7 +175,7 @@ The JSIR pathway has no `_start` analog. Its artifact is a module, and its entry
 
 ## 6. Platform Configuration
 
-The project file specifies the target platform. The values below are one target; the M33 freestanding pathway sets `target = "thumbv8m.main-none-eabi"` and `word_size = 32`, and the same fields drive its layout and word size.
+The project file specifies the target platform and establishes the platform boundary for hypergraph bitwidth and range proofs. When a `.fidproj` declares `word_size`, it bounds the hypergraph's word-width and address-width obligations for that target (for example, `word_size = 32` for the M33 freestanding pathway vs. `word_size = 64` for x86-64). Any hypergraph width or range proof that cannot pass under the declared `word_size` boundary SHALL be diagnosed explicitly, establishing that the program cannot be supported at that platform's word width without changing the program or target.
 
 ```toml
 [compilation]
@@ -184,22 +186,28 @@ word_size = 64
 endianness = "little"
 ```
 
-The word size is a platform property resolved from this configuration, not a constant baked into the middle end. Pointer and word width in every layout ([type layouts](type-representation-architecture.md)) come from `word_size` for the selected target, so the same IR yields a four-byte word on the M33 and an eight-byte word on x86-64. This configuration flows through:
-1. `Fidelity.Platform` selects the appropriate `PlatformDescriptor`
-2. CCS uses platform info for [type layouts](type-representation-architecture.md) and intrinsic typing
-3. Alex emits portable IR parameterized by the platform word
-4. The target pathway for the selected target commits and receives correctly-lowered IR
+The word size is a platform boundary fact established by the project and platform description, never a constant baked into the middle end. Pointer and register widths in layouts ([type layouts](type-representation-architecture.md)) and width-dependent operations are informed by the settled hypergraph ranges bounded by `word_size`, so the same portable middle-end IR yields a four-byte word on M33 and an eight-byte word on x86-64. This configuration flows through:
+1. `Fidelity.Platform` supplies the target's `PlatformDescriptor`, checked for consistency against `.fidproj` `word_size` (`CCS8205` on conflict)
+2. CCS/Baker settles hypergraph ranges, widths, [type layouts](type-representation-architecture.md), and intrinsic typing against that boundary, rejecting any unproven or out-of-range obligation
+3. Alex emits thin, completely generalisable portable MLIR whose width-dependent operations carry the settled hypergraph widths
+4. The target pathway mechanically realizes that portable IR for the selected target
 
 The JSIR pathway takes no `word_size`: it realizes no byte layouts (§4.5), and its integer realization is specified in [Width Inference §8](width-inference.md). Its platform configuration specifies a host environment in place of an architecture triple, described by the managed-substrate descriptor of [Platform Bindings](platform-bindings.md).
 
 ## 7. Normative Requirements
 
-1. **The middle end SHALL use the admitted portable vocabulary**: `func`, `scf`, `arith`, `memref` and `index` form the baseline; extensions require operation/profile admission under §2.1.1. Alex SHALL use the selected platform's settled facts to choose the appropriate admitted form, including structured or explicit-block control where admitted. The middle end SHALL NOT emit `llvm.*`, `builtin.unrealized_conversion_cast` or target-specific operations above the declared target-realization boundary.
-2. **A target commitment SHALL occur only in a target pathway**: The memory form of a function address, ABI struct layout, and target intrinsics are committed by the selected pathway's standard lowerings (e.g., `func.constant` → `llvm.mlir.addressof` on the LLVM pathway), never in middle-end IR.
-3. **Struct manipulation SHALL be carried portably and committed per pathway**: Record, [union](discriminated-union-representation.md), and closure struct access is emitted over `memref` in the middle end and realized by the target pathway under the settled Clef layout. A native structure crossing requires a separately declared and admitted projection ([FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components)); interior placement does not imply C ABI layout. A pathway without memory layouts uses its own value model (§4.5).
-4. **`llvm.call` target restriction**: within the LLVM pathway, `llvm.call` SHALL only call functions defined as `llvm.func`; to call a `func.func` from `llvm.func`, use `func.call`
-5. **Function values are two SSA values**: the middle end SHALL represent a closure as `(fn, env)` per §4.2 and SHALL NOT convert a function address to or from data; `builtin.unrealized_conversion_cast` SHALL NOT appear in middle-end output, and no pathway SHALL require a cast-resolution pass or plugin to consume a closure
-6. **Platform configuration flow**: `fidproj` platform settings, including `word_size`, SHALL inform all lowering decisions; pointer and word width SHALL be taken from the selected target's `word_size` and SHALL NOT be assumed to be 64-bit
-7. **Carrier realization**: a target pathway SHALL realize the portable storage carriers and their access operations in its own value model, MAY read the Program Semantic Graph's type structure during that realization, and SHALL preserve every structural requirement the representation chapters state; the layout figures of the representation chapters SHALL bind only pathways that realize memory layouts (§4.5)
-8. **Artifact class**: the artifact class a pathway produces is part of its commitment: a native binary on the LLVM pathway, a bitstream on the CIRCT pathway, an NPU binary on the MLIR-AIE pathway, a JavaScript module on the JSIR pathway
-9. **Complete information handoff**: each consumer SHALL have access to the Baker-settled expression and correlated semantic/proof facts its realization requires, under §2.1.1. Target-specific realization SHALL preserve those contracts; it SHALL NOT introduce replacement source semantics or silently weaken numeric, memory or progress requirements.
+1. **Thin, completely generalisable portable middle end**: The middle end SHALL emit only admitted portable dialects (`func`, `scf`, `arith`, `memref`, `index`, and admitted extensions under §2.1.1), with width-dependent operations informed by settled hypergraph ranges and layouts. The middle end SHALL NOT emit `llvm.*`, `builtin.unrealized_conversion_cast`, or target-specific operations above the declared target-realization boundary.
+2. **No opaque backend optimization or rewriting**: Any optimization SHALL occur transparently in Clef's own middle-end MLIR under proof preservation. Once handed off to a backend serializer, the backend SHALL mechanically compile exactly what is handed off without opaque optimization passes (on the LLVM pathway, `LLVMCodeGenLevelNone` and zero `opt` passes).
+3. **No C compiler drivers**: A conforming Clef pipeline SHALL NOT invoke C compiler drivers (`clang`, `gcc`, `cc`, `cl.exe`); object emission and linking SHALL be driven directly without opaque driver mediation.
+4. **A target commitment SHALL occur only in a target pathway**: The memory form of a function address, ABI struct layout, and target intrinsics are committed mechanically by the selected pathway's standard lowerings, never in middle-end IR.
+5. **Struct manipulation SHALL be carried portably and committed per pathway**: Record, [union](discriminated-union-representation.md), and closure struct access is emitted over `memref` in the middle end and realized by the target pathway under the settled Clef layout. A native structure crossing requires a separately declared and admitted projection ([FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components)); interior placement does not imply C ABI layout. A pathway without memory layouts uses its own value model (§4.5).
+6. **Function values are two SSA values**: The middle end SHALL represent a closure as `(fn, env)` per §4.2 and SHALL NOT convert a function address to or from data; `builtin.unrealized_conversion_cast` SHALL NOT appear in middle-end output, and no pathway SHALL require a cast-resolution pass or plugin to consume a closure.
+7. **Platform boundary flow**: `.fidproj` platform settings, including `word_size`, SHALL establish the platform boundary for hypergraph bitwidth and range proofs alongside the quotation platform descriptor; any proof that cannot satisfy the declared `word_size` SHALL be diagnosed (`CCS8205` / `CCS8012`), and word width SHALL NOT be assumed to be 64-bit.
+8. **Carrier realization**: A target pathway SHALL realize the portable storage carriers and their access operations in its own value model, MAY read the Program Hypergraph's type structure during that realization, and SHALL preserve every structural requirement the representation chapters state; the layout figures of the representation chapters SHALL bind only pathways that realize memory layouts (§4.5).
+9. **Artifact class**: The artifact class a pathway produces is part of its commitment: a native binary on the LLVM pathway, a bitstream on the CIRCT pathway, an NPU binary on the MLIR-AIE pathway, a JavaScript module on the JSIR pathway.
+10. **Complete information handoff**: Each consumer SHALL have access to the Baker-settled expression and correlated semantic/proof facts its realization requires, under §2.1.1. Target-specific realization SHALL preserve those contracts; it SHALL NOT introduce replacement source semantics or silently weaken numeric, memory, or progress requirements.
+11. **Strict component boundaries (`CCS` → `Fidelity.PHG` → `Alex` → `Composer` Backends)**:
+    - **CCS / Baker (Zone A vs Zone B)**: CCS/Baker owns elaboration, saturation, numeric selection, ABI settlement, and proof premises. Pure Zone A compiler core modules SHALL contain zero `System.Reflection` / `Microsoft.FSharp.Reflection` and zero `ConditionalWeakTable`; host I/O and process orchestration remain at the Zone B edge.
+    - **Published Graph Contract (`Fidelity.PHG`)**: The published graph contract SHALL consist solely of immutable data declarations and field readers, referencing only [BAREWire](barewire-representation.md), with zero compiler references, zero file/process I/O, and zero semantic computation on read (`PHG001`–`PHG003`). Service delivery SHALL transmit only source-authorized demanded live scopes and deltas against a resident base.
+    - **Passive Witnessing Middle End (`Alex`)**: Alex receives one published `Fidelity.PHG` revision and nothing else — zero CCS references (`ALEX001`–`ALEX002`), zero MLIR-to-MLIR rewriting, declaration hoisting, or custom MLIR plugins (`ALEX003`), zero file/process I/O, zero reflection/serializers, and fail-closed error reporting (never silent zero/default fallbacks).
+    - **Direct Native Linking & Host Tooling**: Native object emission and linking SHALL run directly through the canonical backend and direct LLD (never Clang as a driver for generated IR). Repository build/verification automation SHALL use .NET tooling (never Python drivers), and all Rocq proof verification, extraction, and differential fuzzing SHALL route through `clef-lang-spec` (`ClefSpec.*`).

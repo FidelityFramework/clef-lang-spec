@@ -18,20 +18,16 @@ Given a type inference environment, the _normalized form_ of constraints is a li
 primitive constraints where `typar` is a type inference variable:
 
 ```fsother
-typar :> type
-typar : null
 ( type or ... or type ) : ( member-sig )
-typar : (new : unit -> 'T)
 typar : struct
 typar : unmanaged
 typar : comparison
 typar : equality
 typar : not struct
 typar : enum< type >
-typar : delegate< type, type >
 ```
 
-Each newly introduced constraint is solved as described in the following sections.
+Null constraints are rejected with `CCS8010`; unsupported CLR OOP constraints (`delegate`, runtime subtype coercions) are rejected at compile time. Each newly introduced constraint is solved as described in the following sections.
 
 ### Solving Equational Constraints
 
@@ -42,80 +38,29 @@ constraints that are associated with `typar` are then no longer primitive and ar
 New equational constraints of the form `type<tyarg11,..., tyarg1n> = type<tyarg21, ..., tyarg2n>`
 are reduced to a series of constraints `tyarg1i = tyarg2i` on identical named types and solved again.
 
-### Solving Subtype Constraints
+### Solving Invariant Type Application Constraints
 
-Primitive constraints in the form `typar :> obj` are discarded.
+Clef generic types are invariant during constraint solving: array, record, union, and struct type
+constructors do not carry runtime covariance or contravariance. Constraints of the form
+`type<tyarg11, ..., tyarg1n> = type<tyarg21, ..., tyarg2n>` reduce directly to equational constraints
+`tyarg1i = tyarg2i`.
 
-New constraints in the form `type1 :> type2`, where `type2` is a sealed type, are reduced to the
-constraint `type1` = `type2` and solved again.
+### Solving Struct, Comparison, Equality, and Simple Constraints
 
-New constraints in either of these two forms are reduced to the constraints
-`tyarg11 = tyarg 21 ... tyarg1n = tyarg2n` and solved again:
-
-```fsother
-type<tyarg11, ..., tyarg1n> :> type<tyarg21, ..., tyarg2n>
-type<tyarg11, ..., tyarg1n> = type<tyarg21, ..., tyarg2n>
-```
-
-> Note: F# generic types do not support covariance or contravariance. F# treats array types
-as invariant during constraint solving. Likewise, F# considers delegate types as
-invariant and ignores any variance type annotations on generic interface types and
-generic delegate types.
-
-New constraints of the form `type1<tyarg11, ..., tyarg1n> :> type2<tyarg21, ..., tyarg2n>` where
-`type1` and `type2` are hierarchically related, are reduced to an equational constraint on two
-instantiations of `type2` according to the subtype relation between `type1` and `type2`, and solved again.
-
-For example, if `MySubClass<'T>` is derived from `MyBaseClass<list<'T>>`, then the constraint
+New constraints in any of the following forms, where `type` is not a variable type, are checked
+directly against the resolved type definition:
 
 ```fsother
-MySubClass<'T> :> MyBaseClass<int>
-```
-
-is reduced to the constraint
-
-```fsother
-MyBaseClass<list<'T>> :> MyBaseClass<list<int>>
-```
-
-and solved again, so that the constraint `'T = int` will eventually be derived.
-
-> Note : Subtype constraints on single-dimensional array types `ty[] :> ty` are reduced to
-residual constraints, because these types are considered to implement `IEnumerable<'T>`.
-Multidimensional array types `ty[,...,]` are also subtypes of the base array type.
-<br>A type may support multiple instantiations of the same interface type, such as
-`C : I<int>, I<string>`. Consequently, it is more difficult to solve a constraint such as
-`C :> I<'T>`. Such constraints are rarely used in practice in F# coding. To solve this
-constraint, the compiler reduces it to a constraint `C :> I<'T>`, where `I<'T>` is the first
-interface type that occurs in the tree of supported interface types, when the tree is
-ordered from most derived to least derived, and iterated left-to-right in the order of the
-interface declarations.
-
-> **Clef Note**: Clef does not inherit array subtyping from a managed runtime. Array types implement collection interfaces as defined by the native library.
-
-New constraints of the form `type :> 'b` are solved again as `type = 'b`.
-
-> Note : Such constraints typically occur in generic code where a method accepts a parameter
-of a "naked" variable type; for example, a function with a signature such as
-`T Choose<'T>(T x, T y)`.
-
-### Solving Nullness, Struct, and Other Simple Constraints
-
-New constraints in any of the following forms, where `type` is not a variable type, are reduced to
-further constraints:
-
-```fsother
-type : null
-type : (new : unit -> 'T)
 type : struct
 type : not struct
+type : comparison
+type : equality
 type : enum< type >
-type : delegate< type, type >
 type : unmanaged
 ```
 
-The compiler then resolves them according to the requirements for each kind of constraint listed in
-[§](types-and-type-constraints.md#type-constraints) and [§](types-and-type-constraints.md#nullness).
+The compiler resolves them according to the requirements listed in
+[§](types-and-type-constraints.md#type-constraints).
 
 ### Solving Member Constraints
 
@@ -144,24 +89,17 @@ themselves constrained to be equal.
 
 #### Simulation of Solutions for Member Constraints
 
-Certain types are assumed to implicitly define static members even though no explicit member
-definition exists in the type declaration. This mechanism is used to implement the extensible
-conversion and math functions of the F# library including `sin`, `cos`, `int`, `float`, `(+)`, and `(-)`. The
-following table shows the static members that are implicitly defined for various types.
+The intrinsic numeric kinds (`int`, `float`) and `string` provide built-in static operator witnesses resolved directly by CCS under [NTU Types](ntu-types.md) and [Width Inference](width-inference.md). There are no width-named numeric types (`CCS8706`) and no `op_Explicit` width conversions (`CCS8017` retired). The following table lists the intrinsic static operations resolved for each primitive kind:
 
-| Type | Implicitly defined static members |
+| Kind | Intrinsic static operations |
 | --- | --- |
-| Integral types:<br> `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `nativeint`, `unativeint` | `op_BitwiseAnd`, `op_BitwiseOr`, `op_ExclusiveOr`, `op_LeftShift`, `op_RightShift`, `op_UnaryPlus`, `op_UnaryNegation`, `op_Increment`, `op_Decrement`, `op_LogicalNot`, `op_OnesComplement`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`<br>`op_Explicit`: takes the type as an argument and returns `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float`, `decimal`, `nativeint`, or `unativeint` |
-| Signed integral types:<br> `sbyte`, `int16`, `int32`, `int64` and `nativeint` | `op_UnaryNegation`, `Sign`, `Abs` |
-| Floating-point types:<br>`float32` and `float` | `Sin`, `Cos`, `Tan`, `Sinh`, `Cosh`, `Tanh`, `Atan`, `Acos`, `Asin`, `Exp`, `Ceiling`, `Floor`, `Round`, `Log10`, `Log`, `Sqrt`, `Atan2`, `Pow`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`, `op_UnaryNegation`, `Sign`, `Abs` <br> `op_Explicit`: takes the type as an argument and returns `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float`, `decimal`, `nativeint`, or `unativeint` |
-| decimal type <br>**Note** : The decimal type is included only for the Sign static member. | `Sign` |
-| String type `string` | `op_Addition` <br> `op_Explicit`: takes the type as an argument and return `byte`, `sbyte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float32`, `float` or `decimal`. |
+| Integer kind: `int` (and dimensioned `int<'u>`) | `op_BitwiseAnd`, `op_BitwiseOr`, `op_ExclusiveOr`, `op_LeftShift`, `op_RightShift`, `op_UnaryPlus`, `op_UnaryNegation`, `op_LogicalNot`, `op_OnesComplement`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `Sign`, `Abs` |
+| Real kind: `float` (and dimensioned `float<'u>`) | `Sin`, `Cos`, `Tan`, `Sinh`, `Cosh`, `Tanh`, `Atan`, `Acos`, `Asin`, `Exp`, `Ceiling`, `Floor`, `Round`, `Log10`, `Log`, `Sqrt`, `Atan2`, `Pow`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`, `op_UnaryNegation`, `Sign`, `Abs` |
+| String type: `string` | `op_Addition` |
 
 ### Over-constrained User Type Annotations
 
-An implementation of F# must give a warning if a type inference variable that results from a user
-type annotation is constrained to be a type other than another type inference variable. For example,
-the following results in a warning because `'T` has been constrained to be precisely `string`:
+A conforming Clef implementation SHALL emit a warning if a type inference variable resulting from a user type annotation is constrained to a concrete type other than another type inference variable. For example, the following produces a warning because `'T` is constrained to `string`:
 
 ```fsharp
 let f (x:'T) = (x:string)
@@ -176,7 +114,6 @@ This section describes how function, value, and member definitions are checked, 
 elaborated. These definitions occur in the following contexts:
 
 - Module declarations
-- Class type declarations
 - Expressions
 - Computation expressions
 
@@ -579,6 +516,7 @@ following expressions are generalizable:
 - A union case expression, all of whose arguments are generalizable
 - An exception expression, all of whose arguments are generalizable
 - An empty array expression
+- A `ReadOnly` array literal or pure constructor/call with no escaping mutable storage (generalizing free closed-set-constrained and unconstrained phantom type parameters per [Closed-Set Type Constraints and Static Type Matching §3.5.3](closed-set-type-constraints.md))
 - A simple constant expression
 - An application of a type function that has the `GeneralizableValue` attribute.
 

@@ -40,25 +40,25 @@ module Sys =
     /// buffer: bounded stack array holding the data
     /// count: number of bytes to write
     /// Returns: number of bytes written, or negative on error
-    val write : fd:int -> buffer:array<byte, 'n, Stack> -> count:int -> int
+    val write : fd:int -> buffer:array<int, 'n, Stack> -> count:int -> int
 
     /// Read bytes from a file descriptor
     /// fd: file descriptor
-    /// buffer: bounded stack array to receive the data
+    /// buffer: bounded stack array to receive the data (octet-ranged [0, 255])
     /// maxCount: maximum bytes to read
     /// Returns: number of bytes read, or negative on error
-    val read : fd:int -> buffer:array<byte, 'n, Stack> -> maxCount:int -> int
+    val read : fd:int -> buffer:array<int, 'n, Stack> -> maxCount:int -> int
 
     /// Exit the process with the specified code
     /// This function never returns
     val exit : code:int -> 'T
 ```
 
-The buffer parameter carries the bounded stack array whose bound the compiler knows, not a raw pointer. There is no `nativeptr<byte>` surface for an intrinsic argument. The interior mechanism that carries the buffer's address to the target pathway is not user-denotable; source code names only the array.
+The buffer parameter carries the bounded stack array whose bound the compiler knows (with octet element range `[0, 255]`), not a raw pointer. There is no `nativeptr` surface for an intrinsic argument. The interior mechanism that carries the buffer's address to the target pathway is not user-denotable; source code names only the array.
 
 ### Buffer and Register Surfaces
 
-Layer 1 exposes no raw-pointer module. A buffer is a bounded stack array (`array<byte, 'n, Stack>`), whose bound the compiler carries so an intrinsic reads and writes within it without a denotable pointer. A memory-mapped register is the width-typed [`Mmio`](ffi-boundary.md) handle. A pointer returned by a C binding is the opaque [`CHandle<'T>`](ffi-boundary.md), which is non-arithmetic and non-dereferenceable and exists only to be handed back across the boundary. The interior pointer mechanism is the flat closure. None of `nativeptr<'T>`, `voidptr`, `nativeint`-as-pointer, or a `NativePtr.*` operation is denotable in Clef source, at the Layer 1 boundary or anywhere else.
+Layer 1 exposes no raw-pointer module. A buffer is a bounded stack array (`array<int, 'n, Stack>` with octet element range `[0, 255]`), whose bound the compiler carries so an intrinsic reads and writes within it without a denotable pointer. A memory-mapped register is the width-typed [`Mmio`](ffi-boundary.md) handle. A pointer returned by a C binding is the opaque [`CHandle<'T>`](ffi-boundary.md), which is non-arithmetic and non-dereferenceable and exists only to be handed back across the boundary. The interior pointer mechanism is the flat closure. None of `nativeptr<'T>`, `voidptr`, `nativeint`-as-pointer, or a `NativePtr.*` operation is denotable in Clef source, at the Layer 1 boundary or anywhere else.
 
 ### Intrinsic Recognition
 
@@ -67,10 +67,10 @@ CCS recognizes intrinsics by module path pattern during type checking. When code
 1. Matches the module path `Sys`
 2. Matches the member name `write`
 3. Returns the intrinsic's native type signature
-4. Marks the call as `SemanticKind.Intrinsic` in the [SemanticGraph](program-semantic-graph.md)
+4. Marks the call as `SemanticKind.Intrinsic` in the [SemanticGraph](program-hypergraph.md)
 
 CCS/Baker settles the intrinsic's demand, platform, storage and ABI obligations
-on the PSG. Alex witnesses the admitted portable form; Composer's backend
+on the PHG. Alex witnesses the admitted portable form; Composer's backend
 provides its target-specific implementation.
 
 ---
@@ -259,7 +259,7 @@ open Memory
 let gtkWindowDescriptor: Expr<TypeDescriptor> = <@
     { TypeName = "GtkWindow"
       CName = "GtkWindow"
-      Layout = { Size = 24un; Alignment = 8un }
+      Layout = { Size = 24; Alignment = 8 }
       Ownership = Unmanaged
       RefCounted = true
       Destructor = Some "gtk_widget_destroy" }
@@ -321,7 +321,7 @@ with the correct ABI and ownership tracking (LLVM being one such pathway)
 
 ### Active Patterns for Recognition
 
-Binding libraries also provide active patterns for PSG traversal:
+Binding libraries also provide active patterns for PHG traversal:
 
 ```fsharp
 /// Active pattern for matching GTK window creation
@@ -376,9 +376,9 @@ type FunctionDescriptor = {
 /// Hardware register descriptor (for embedded)
 type RegisterDescriptor = {
     Name: string              // Register name
-    Address: usize            // Memory-mapped address (platform-word integer, as the Mmio handle carries it)
+    Address: int              // Memory-mapped address (platform Pointer-width integer, as the Mmio handle carries it)
     AccessKind: AccessKind    // ReadOnly | WriteOnly | ReadWrite | Volatile
-    ResetValue: uint32        // Value after reset
+    ResetValue: int           // Value after reset (settled to register width)
     Fields: FieldInfo[]       // Bit field definitions
 }
 
@@ -516,8 +516,8 @@ type WritableBufferDescriptor = {
    discharge `0 <= count <= extent`, target integer-width compatibility
    (`CCS8424`, `BUF-EXTENT`), retention domination (`CCS8425`, `BUF-RETENTION`),
    and `ReadOnly` vs `ReadWrite` exclusivity (`CCS8426`, `BUF-ACCESS`) under
-   non-vacuous `SAT(H)` and `UNSAT(H ∧ ¬C)`, with companion BAREWire
-   shared-buffer solver diagnostics `FS9220`–`FS9223`.
+   non-vacuous `SAT(H)` and `UNSAT(H ∧ ¬C)`, covering BAREWire shared-buffer
+   solver obligations under `CCS8424`–`CCS8427`.
 3. **Uncounted legacy C path mode.** When `Extent = UncountedNulTerminated`
    (such as `open`, `fopen`, `sqlite3_open_v2`), static `StaticStringPool`
    (`rodata`/`Flash`) literals proven free of interior `0x00` and emitted with
@@ -653,7 +653,7 @@ let inline write (s: string) : unit =
 
 let inline writeln (s: string) : unit =
     write s
-    let nl : array<byte, 1, Stack> = [| 0x0Auy |]
+    let nl : array<int, 1, Stack> = [| 0x0A |]
     Sys.write 1 nl 1 |> ignore
 ```
 
@@ -663,7 +663,7 @@ Platform bindings SHALL NOT use BCL stubs:
 
 ```fsharp
 // WRONG - Do not declare platform bindings with BCL stubs
-module Platform.Bindings =
+module BadBindings =
     let writeBytes fd buffer count : int =
         Unchecked.defaultof<int>  // BCL dependency!
  
@@ -713,10 +713,10 @@ CCS intrinsics have restrictions:
 The **Platform Descriptor** is a quotation-based structure that defines
 platform-specific characteristics. CCS/Baker reads it from `Fidelity.Platform`
 and settles the required platform facts, widths, representations and boundary
-contracts on the PSG. Alex observes that publication; Composer's backend
+contracts on the PHG. Alex observes that publication; Composer's backend
 realizes the admitted form for the selected target.
 
-The descriptor is a quotation and stays one: the record inside it is typed, while the facts it is assembled from (vendor documents, board packs, project files) are stringly typed or not typed at all, and the quotation is what carries the type over them. The compiler never evaluates the quotation. At saturation it reads the typed record structurally, by type name and field name, into the platform context: the width dimensions by their declared names and the representations the target offers. Every width or representation a program needs is answered from that declaration and never defaulted (the project file carries no width; a `word_size` key is reported as CCS8205 and not read). A seal spelled by name (`int32`, `float64`) resolves to the representation of that name; a seal named through a dimension (`int`, `nativeint`) resolves to the offered representation of its family at the dimension's declared width, whatever the descriptor names it. A site the declaration does not answer is CCS8203 (undeclared dimension) or CCS8204 (unoffered representation). A defect of the declaration itself is reported at the declaration, never at a program site: CCS8206 (an element the compiler cannot read), CCS8207 (a tag outside its vocabulary, a width of no bits, a name declared twice, a Register width disagreeing with the word size), CCS8208 (a second description of one form among the binding's sources). See [Error Handling](error-handling.md).
+The descriptor is a quotation and stays one: the record inside it is typed, while the facts it is assembled from (vendor documents, board packs, project files) are stringly typed or not typed at all, and the quotation is what carries the type over them. The compiler never evaluates the quotation. At saturation it reads the typed record structurally, by type name and field name, into the platform context: the width dimensions by their declared names and the representations the target offers. When `.fidproj` declares `word_size`, that value establishes the platform word-width boundary for hypergraph range and bitwidth proofs and SHALL agree with the platform description (`CCS8205` on conflict); any proof that cannot satisfy the declared `word_size` boundary is rejected explicitly rather than defaulted. Every width or representation a program needs is answered from the platform context and never defaulted. A boundary representation declared by name or through a width dimension resolves to the offered representation of its family at the dimension's declared width, whatever the descriptor names it. A site the declaration does not answer is `CCS8203` (undeclared dimension) or `CCS8204` (unoffered representation). A defect of the declaration itself is reported at the declaration, never at a program site: `CCS8206` (an element the compiler cannot read), `CCS8207` (a tag outside its vocabulary, a width of no bits, a name declared twice, a Register width disagreeing with the word size), `CCS8208` (a second description of one form among the binding's sources). See [Error Handling](error-handling.md).
 
 > *Informative.* The [Building Bulletproof eBPF Programs](https://clef-lang.com/blog/building-bulletproof-ebpf-programs/) design orientation applies this descriptor discipline to the Linux kernel's programmable surface, where hooks, helpers, and verifier budgets fill the same record vocabulary.
 
@@ -764,7 +764,7 @@ type FreestandingStartup =
     /// Hosted freestanding ELF (Linux, no libc): a named entry symbol the linker
     /// points at, and a numbered exit syscall. "_start"/60 is this convention, not
     /// a universal freestanding one.
-    | HostedElf of EntrySymbol: string * ExitSyscall: int64
+    | HostedElf of EntrySymbol: string * ExitSyscall: int
     /// Bare-metal M33: control arrives at the reset vector, there is no
     /// _start symbol, no linker entry flag, no argv, and no syscall. Exit is a halt.
     | ResetVector of ResetHandler: string
@@ -817,7 +817,7 @@ let platform: Expr<PlatformDescriptor> = <@
           SyscallNumberRegister = RAX
           SyscallInstruction = Syscall }
       MemoryRegions = (* ... *)
-      FreestandingStartup = Some (HostedElf ("_start", 60L))
+      FreestandingStartup = Some (HostedElf ("_start", 60))
     }
 @>
 ```
@@ -875,3 +875,25 @@ The F# code author writes idiomatic F# (`main: string[] -> int`); the compiler h
 For each numeric representation it offers, a `PlatformDescriptor` SHALL declare its capability (native, emulated, or unavailable; [Numeric Selection §7](numeric-selection.md)) and its boundary semantics (wrap, saturate, or exact; [Numeric Selection §9](numeric-selection.md)); the compiler reads both and declares neither. Among its `MemoryRegions`, a `PlatformDescriptor` SHALL designate by name exactly one **immutable program-lifetime space** and at most one **mutable program-lifetime space**. These are the spaces the representation chapters cite when a value is placed at the program-lifetime point of the lifetime lattice ([Closure Representation §3.3](closure-representation.md)): the sentinel image of an empty collection, a string literal, a program-lifetime closure environment. On an ELF target they are the rodata and data sections; on an MCU the flash and SRAM regions; on a GPU constant memory (and, where the target has one, a writable global segment); on an FPGA initialised BRAM. The role is declared, not inferred: the descriptor names the region, and a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)) cites that name as the obligation's authority.
 
 An implementation SHALL NOT fabricate a space the descriptor does not declare; this is the two-sided preservation obligation of [Conformance §6](conformance.md). A program-lifetime value whose required space the selected descriptor does not declare is a compile-time error, not a fallback placement. A managed-substrate descriptor (the JavaScript Substrate profile) declares no memory spaces; there, program-lifetime values are realised by the host value model under the carrier-realisation rule of [Backend Lowering Architecture §4.5](backend-lowering-architecture.md), and the `Resides` obligation is discharged by that profile's declaration.
+
+### Platform Package Ownership and Selection
+
+Platform declarations separate hardware facts, execution environments, communication protocols, and workload profiles into distinct single-owner layers:
+
+| Layer | Responsibility |
+|-------|----------------|
+| **Contracts** | Shared MMIO, admission-evidence, region, mapping, transaction, grant, and predicate contracts; BAREWire supplies memory-layout vocabulary |
+| **Abstract Machines** | Instruction semantics and widths independent of host CPU and OS admission policy |
+| **Silicon** | Architecture, compute-block capabilities, peripheral interfaces, and concrete part/package facts |
+| **Products** | Physical assembly: component selection, memory configuration, wiring, clocks, and connectors |
+| **Virtual Machines** | Guest-machine memory, resource, boot, and discovery descriptions |
+| **Environments** | Execution ABI, runtime services, native bindings, and host admission contracts |
+| **Protocols** | Wire/communication layouts, negotiation, sequencing, and transports independent of host sockets |
+| **Profiles** | Selected hardware/environment composition and image or workload budgets |
+
+The following ownership and selection rules SHALL hold:
+
+1. **Single-owner reuse without double-counting**: Shared silicon declarations compose into products and profiles through explicit package dependencies and immutable references rather than duplicating region declarations. Shared physical memory across multi-block silicon SHALL be accounted once; accessible views SHALL NOT create additional capacity or establish implicit device mappings.
+2. **Explicit grant and target discipline**: Hardware availability in a silicon or product package SHALL NOT implicitly grant application register or MMIO access, nor implicitly select multiple compilation targets from a multi-compute-block product. Applications own their register mappings, device grants, and timing predicates.
+3. **Authoritative transitive selection**: A deployable profile selects exactly one fully qualified `[platform] description` export in its `.fidproj` manifest. CCS SHALL resolve that description strictly within the selected package's transitive source closure without merging unrelated catalogue descriptions. Reference-only catalogues SHALL NOT export a selectable `[platform] description`.
+4. **No implicit inference from descriptive categories**: Descriptive hardware categories (desktop, mobile, SBC, development board, server) SHALL NOT select bit widths, runtime services, or permissions. Hardware revision distinctions require applicability evidence; a schematic document issue number alone does not establish physical PCB artwork or component population.

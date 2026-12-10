@@ -31,8 +31,8 @@ pat :=
     list-pat                            -- list pattern
     array-pat                           -- array pattern
     record-pat                          -- record pattern
-    :? atomic-type                      -- dynamic type test pattern
-    :? atomic-type as ident             -- dynamic type test pattern
+    :? atomic-type                      -- legacy syntax rejected in native Clef (CCS8500; see closed-set-type-constraints.md)
+    :? atomic-type as ident             -- legacy syntax rejected in native Clef (CCS8500; see closed-set-type-constraints.md)
     null                                -- tooling compatibility syntax; not native Clef
     attributes pat                      -- pattern with attributes
 
@@ -79,9 +79,10 @@ native operation; in particular, see [Null Patterns](#null-patterns).
 
 - Conditionals on integers and other constants
 - Switches on union cases
-- Conditionals on runtime types
 - Value definitions
 - An array of pattern-match targets referred to by index
+
+> **Note (Static Type Matching):** Native Clef has no runtime type-test conditionals (`:?` / `:?>` are rejected with `CCS8500`). For static compile-time dispatch over finite closed-set type parameters, see [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md).
 
 ## Simple Constant Patterns
 
@@ -109,7 +110,7 @@ The hosted representation of the literal does not choose an integer width or
 erase its dimension. Character patterns compare the actual character, real
 patterns use real equality, string patterns compare contents rather than storage
 addresses, and unit patterns retain the ordinary unit equality contract.
-These rules do not depend on a CLI runtime or `FSharp.Core` call.
+These rules do not depend on a managed runtime or external core library call.
 
 ## Named Patterns
 
@@ -125,19 +126,13 @@ If `long-ident` is a single identifier that does not begin with an uppercase cha
 as a _variable pattern_. During checking, the variable is assigned the same value and type as the
 pattern input.
 
-If `long-ident` is more than one-character long or begins with an uppercase character (that is, if
-`System.Char.IsUpperInvariant` is `true` and `System.Char.IsLowerInvariant` is `false` on the first
-character), it is resolved by using _Name Resolution in Patterns_ ([§](inference-name-resolution.md#name-resolution-in-patterns)). This algorithm produces one
-of the following:
+If `long-ident` is more than one character long or begins with an uppercase Unicode character (Unicode category `Lu`), it is resolved by using _Name Resolution in Patterns_ ([§](inference-name-resolution.md#name-resolution-in-patterns)). This algorithm produces one of the following:
 
 - A union case
-- An exception label
 - An active pattern case name
 - A literal value
 
-Otherwise, `long-ident` must be a single uppercase identifier `ident`. In this case, `pat` is a variable
-pattern. An F# implementation may optionally generate a warning if the identifier is uppercase. Such
-a warning is recommended if the length of the identifier is greater than two.
+Otherwise, `long-ident` must be a single uppercase identifier `ident`. In this case, `pat` is a variable pattern. A conforming implementation MAY emit a warning if a variable pattern identifier is uppercase.
 
 After name resolution, the subsequent treatment of the named pattern is described in the following
 sections.
@@ -222,23 +217,22 @@ type.
 - `(| CaseName |_|) inp`
 
   Partial. The function accepts one argument (the value being matched) and must return a value
-of type `FSharp.Core.option<_>`
+  of type `option<_>`.
 
 - `(| CaseName1 | ...| CaseNamen |) inp`
 
   Multi-case. The function accepts one argument (the value being matched), and must return a
-value of type `FSharp.Core.Choice<_,...,_>` based on the number of case names. In F#, the
-limitation n ≤ 7 applies.
+  value of type `Choice<_,...,_>` based on the number of case names (up to `n <= 7`).
 
 - `(| CaseName |) arg1 ... argn inp`
 
   Single case with parameters. The function accepts `n+1` arguments, where the last argument (`inp`)
-is the value to match, and can return any type.
+  is the value to match, and can return any type.
 
 - `(| CaseName |_|) arg1 ... argn inp`
 
-  Partial with parameters. The function accepts n +1 arguments, where the last argument (`inp`) is
-the value to match, and must return a value of type `FSharp.Core.option<_>`.
+  Partial with parameters. The function accepts `n+1` arguments, where the last argument (`inp`) is
+  the value to match, and must return a value of type `option<_>`.
 
 Other active pattern functions are not permitted. In particular, multi-case, partial functions such as
 the following are not permitted:
@@ -411,30 +405,50 @@ both patterns.
 
 ## List Patterns
 
-The pattern `pat :: pat` is a union case pattern that matches the “cons” union case of F# list values.
-
-The pattern `[]` is a union case pattern that matches the “nil” union case of F# list values.
-
-The pattern `[ pat1 ; ... ; patn ]` is shorthand for a series of `::` and empty list patterns
-`pat1 :: ... :: patn :: []`.
-
-For example:
+Singly-linked arena cons lists (`list<'T>`) match exclusively against the canonical empty constructor **`Empty`** (tag `0` arena sentinel) and right-associative **`pat :: pat`** (`Cons`, tag `1`):
 
 ```fsharp
-let rec count x =
-    match x with
-    | [] -> 0
-    | h :: t -> h + count t
-
-let result1 = count [1;2;3]
-
-let result2 =
-    match [1;2;3] with
-    | [a;b;c] -> a + b + c
-    | _ -> 0
+let rec sumList (xs: list<int>) : int =
+    match xs with
+    | Empty -> 0
+    | h :: t -> h + sumList t
 ```
 
-In this example, both `result1` and `result2` are given the value `6`.
+The empty bracket pattern `[]` does **not** match `list<'T>` (it matches contiguous buffers exclusively).
+
+## Array and View Patterns (`[]`, `[ p1; ...; pn ]`, and Zero-Copy `head :: tail`)
+
+Contiguous buffers (`array<'T>`, `View<'T>`, and `ReadOnlyView<'T>`) support both fixed-length bracket patterns and zero-copy `head :: tail` view destructuring:
+
+```fsgrammar
+array-pat :=
+    '[' ']'
+  | '[' pat ( (';' | newline-at-col) pat )* ';'? ']'
+
+cons-pat :=
+    pat '::' pat
+```
+
+- **Fixed-length patterns (`[]`, `[ p1; ...; pn ]`):** Match `array<'T>`, `View<'T>`, or `ReadOnlyView<'T>` when `memref.dim = n` (`0` for `[]`). All element loads `0 <= k < n` are dominated by `memref.dim = n` and discharged statically in `QF_LIA`. Deprecated `[| pat ; ... ; pat |]` emits **`CCS8520`**.
+- **Zero-copy `head :: tail` lens (`p1 :: ... :: pk :: tailPat`):**
+  - Coalesces `k` consecutive heads into a single `memref.dim >= k` guard, `k` bounds-elided element loads, and a single O(1) `memref.subview %xs[k][dim - k][1]` (or O(1) `{ buf, off + k, len - k }` on JSIR) with zero allocation.
+  - **Coeffect-independent tail nominal type (`CCS8503` preserved):** On `array<'T>` and `View<'T>`, `tailPat` ALWAYS has Tier 1 nominal type **`View<'T>`** with `tail.permitted = projectPerm scrut.permitted ReadWrite` (blocking writes on tails of `ReadOnly` `[ ... ]` with `CCS8020`); on `ReadOnlyView<'T>`, `tailPat` has nominal type **`ReadOnlyView<'T>`** (`ReadOnly`).
+  - **Termination & `QF_LIA` exhaustiveness:** ProofKernel records `tail.Length = scrut.Length - k` and `scrut.Length >= k`, discharging `decreases (View.length xs)` and `QF_LIA` exhaustiveness (`dim = 0 \/ dim >= 1`, or `dim = 0 \/ ... \/ dim = k - 1 \/ dim >= k`) without requiring a `_` catch-all. Non-exhaustive contiguous matches fail closed with **`CCS8521 [NonExhaustiveContiguousMatch]`**.
+  - **Fail-closed unannotated disambiguation:** Matching an unannotated, unconstrained parameter solely against `h :: t` (with no `[]`, `Empty`, annotation, or closed-set constraint) fails closed with **`CCS8522 [AmbiguousConsPattern]`**.
+  - **Transitive access propagation:** Extracted head and tail bindings inherit `parent.permitted &&& child.intrinsicPermitted`, blocking nested writes through `ReadOnly` containers with `CCS8020`.
+
+```fsharp
+let rec sumView (xs: ReadOnlyView<int>) : int =
+    match xs with
+    | [] -> 0
+    | h :: t -> h + sumView t
+
+let firstTwoOrSum (arr: array<int>) : int =
+    match arr with
+    | [] -> 0
+    | [ a ] -> a
+    | a :: b :: rest -> a + b + View.length rest
+```
 
 ## Type-annotated Patterns
 
@@ -457,63 +471,6 @@ In this example, the initial type of `h` is asserted to be equal to `int` before
 Through type inference, this in turn implies that `xs` and `t` have static type `int list`, and `sum` has
 static type
 `int list -> int`.
-
-## Dynamic Type-test Patterns
-
-_Dynamic type-test patterns_ have the following two forms:
-
-```fsgrammar
-:? type
-:? type as ident
-```
-
-A dynamic type-test pattern matches any value whose runtime type is `type` or a subtype of `type`. For
-example:
-
-```fsharp
-let message (x : System.Exception) =
-    match x with
-    | :? System.OperationCanceledException -> "cancelled"
-    | :? System.ArgumentException -> "invalid argument"
-    | _ -> "unknown error"
-```
-
-If the type-test pattern is of the form `:? type as ident`, then the value is coerced to the given type
-and `ident` is bound to the result. For example:
-
-```fsharp
-let findLength (x : obj) =
-match x with
-    | :? string as s -> s.Length
-    | _ -> 0
-```
-
-In the example, the identifier `s` is bound to the value `x` with type `string`.
-
-If the pattern input has type `tyin`, pattern checking uses the same conditions as both a dynamic type-
-test expression `e :? type` and a dynamic coercion expression `e :?> type` where `e` has type `tyin`. An
-error occurs if `type` cannot be statically determined to be a subtype of the type of the pattern input.
-A warning occurs if the type test will always succeed based on `type` and the static type of the pattern
-input.
-
-A warning is issued if an expression contains a redundant dynamic type-test pattern, after any
-coercion is applied. For example:
-
-```fsharp
-match box "3" with
-| :? string -> 1
-| :? string -> 1 // a warning is reported that this rule is "never matched"
-| _ -> 2
-
-match box "3" with
-| :? System.IComparable -> 1
-| :? string -> 1 // a warning is reported that this rule is "never matched"
-| _ -> 2
-```
-
-At runtime, a dynamic type-test pattern succeeds if and only if the corresponding dynamic type-test
-expression `e :? ty` would return true where `e` is the pattern input. The value of the pattern is bound
-to the results of a dynamic coercion expression `e :?> ty`.
 
 ## Record Patterns
 
@@ -541,21 +498,7 @@ specified in the pattern.
 
 ## Array Patterns
 
-An _array pattern_ matches an array of a partciular length:
-
-```fsgrammar
-[| pat ; ... ; pat |]
-```
-
-For example:
-
-```fsharp
-let checkPackets data =
-    match data with
-    | [| "HeaderA"; data1; data2 |] -> (data1, data2)
-    | [| "HeaderB"; data2; data1 |] -> (data1, data2)
-    | _ -> failwith "unknown packet"
-```
+See [Array and View Patterns](#array-and-view-patterns) above. Legacy `[| pat ; ... ; pat |]` is deprecated (`CCS8520`) in favor of `[ pat ; ... ; pat ]` and `[]`.
 
 ## Null Patterns
 
@@ -622,7 +565,7 @@ high-level pattern constructs into decision trees composed of conditionals and v
 
 ### Decision Tree Structure
 
-Baker elaborates pattern tests, selected bindings, guards and fallthrough into explicit PSG
+Baker elaborates pattern tests, selected bindings, guards and fallthrough into explicit PHG
 decisions. A shallow `CaseElimination` selects a constructor. A constant pattern uses
 ordinary typed equality and boolean selection; source guards also use `IfThenElse`.
 Nested patterns introduce further decisions inside the selected branch. The scrutinee

@@ -7,37 +7,37 @@ status: normative
 
 This chapter describes attributes and types that have special significance to the Clef compiler.
 
-> **Clef Note**: Clef does not use CLI assemblies or the .NET runtime. Attributes related to assembly metadata, P/Invoke interop, serialization, and runtime reflection are not applicable. This chapter covers only those attributes meaningful for native compilation.
-
 ## Custom Attributes Recognized by Clef
 
 The following custom attributes have special meanings recognized by the Clef compiler.
 
 ### Clef Language Attributes
 
-These attributes control F# language semantics and are fully supported:
+These attributes control Clef language semantics:
 
 | Attribute | Description |
 | --- | --- |
-| `[<Obsolete(...)>]` | Indicates that the construct is obsolete and gives a warning or error depending on the settings in the attribute. |
-| `[<Conditional(...)>]` | Emits code to call the method only if the corresponding conditional compilation symbol is defined. Conditional compilation uses the `FIDELITY` symbol for native compilation. |
-| `[<CompiledName(...)>]` | Changes the compiled name of an F# language construct. |
+| `[<Obsolete(...)>]` | Indicates that the construct is obsolete and gives a warning or error depending on the settings in the attribute (`CCS8902`). Automatically projected in documentation ([Source Documentation](source-documentation.md)). |
+| `[<Experimental(...)>]` | Marks a public API as experimental/opt-in, emitting notice `CCS8901` on use and projecting an Experimental badge in hover, `clef doc`, and `clef.doc.v1`. |
+| `[<MustUse>]` / `[<MustUse(...)>]` | Applied to a type or function; instructs CCS and `clef-lsp` to warn (`CCS8900`) if a caller silently discards the return value without binding or explicitly passing it to `ignore`. |
+| `[<Unlisted>]` | Keeps a public symbol callable by name and Go-to-Definition navigable while omitting it from `clef-lsp` completion outside its defining module, `clef doc` HTML indexes, and `clef doc --llms`. |
+| `[<Advanced>]` | Demotes a low-level or expert public symbol below normal completions in `clef-lsp`/`clefx` and groups it under a secondary Advanced section in `clef doc`. |
+| `[<DocGroup(...)>]` | Groups related items within a module under a named documentation section in `clef doc`, `ClefPak`, and IDE outlines. |
+| `[<Conditional(...)>]` | Emits code to call the function only if the corresponding conditional compilation symbol is defined. Conditional compilation uses the `FIDELITY` symbol for native compilation. |
+| `[<CompiledName(...)>]` | Changes the compiled symbol name of a Clef construct. |
 | `[<CompilationRepresentation(...)>]` | Adjusts the compiled representation of a type. |
-| `[<CustomComparison>]` | When applied to an F# structural type, indicates that the type has a user-specified comparison implementation. |
-| `[<CustomEquality>]` | When applied to an F# structural type, indicates that the type has a user-defined equality implementation. |
-| `[<DefaultAugmentation(...)>]` | When applied to an F# discriminated union type with value false, turns off the generation of standard helper member tester, constructor and accessor members. |
-| `[<GeneralizableValue>]` | When applied to an F# value, indicates that uses of the attribute can result in generic code through the process of type inference. The value must typically be a type function whose implementation has no observable side effects. |
-| `[<Literal>]` | When applied to a value, compiles the value as a compile-time literal constant. |
-| `[<CompilerMessage(...)>]` | When applied to an F# construct, indicates that the F# compiler should report a message when the construct is used. |
-| `[<Struct>]` | Indicates that a type is a struct type with value semantics. In Clef, struct types have deterministic stack or arena allocation. |
-| `[<Class>]` | Indicates that a type is a class type. |
-| `[<Interface>]` | Indicates that a type is an interface type. |
+| `[<CustomComparison>]` | When applied to a Clef structural type, indicates that the type supplies a user-specified comparison witness. |
+| `[<CustomEquality>]` | When applied to a Clef structural type, indicates that the type supplies a user-defined equality witness. |
+| `[<DefaultAugmentation(...)>]` | When applied to a discriminated union type with value `false`, suppresses generation of standard helper tester, constructor, and accessor members. |
+| `[<GeneralizableValue>]` | When applied to a value, indicates that uses of the attribute can result in generic code through type inference. The value must have no observable side effects. |
+| `[<Literal>]` | When applied to a value, compiles the value as a compile-time literal constant. Supports `int`, `bool`, `char`, `float` (positive, negative, and scientific notation), and `string` constants across type checking, native MLIR lowering, JSIR lowering, and `clef-lsp` hover display. |
+| `[<CompilerMessage(...)>]` | When applied to a construct, instructs CCS to emit a diagnostic message when the construct is used. |
+| `[<Struct>]` | Indicates that a type is a struct type with inline value semantics and deterministic stack or arena layout. |
 | `[<Measure>]` | Indicates that a type or generic parameter is a unit of measure definition or annotation. Units of measure are erased at compile time. |
-| `[<ReferenceEquality>]` | When applied to an F# record or union type, indicates that the type should use reference equality for its default equality implementation. |
-| `[<RequireQualifiedAccess>]` | When applied to a module, an attempt to open the module name is an error. When applied to a union or record type, indicates that the field labels or union cases must be referenced by using a qualified path that includes the type name. |
-| `[<RequiresExplicitTypeArguments>]` | When applied to an F# function or method, indicates that the function or method must be invoked with explicit type arguments. |
-| `[<StructuralComparison>]` | When added to a record, union, exception, or structure type, confirms the automatic generation of structural comparison. |
-| `[<StructuralEquality>]` | When added to a record, union, or struct type, confirms the automatic generation of structural equality. |
+| `[<RequireQualifiedAccess>]` | When applied to a module, opening the module name is an error. When applied to a union or record type, field labels or union cases must be qualified with the type name. |
+| `[<RequiresExplicitTypeArguments>]` | When applied to a function or member, requires explicit type arguments at call sites. |
+| `[<StructuralComparison>]` | When added to a record, union, or struct type, confirms automatic generation of structural comparison. |
+| `[<StructuralEquality>]` | When added to a record, union, or struct type, confirms automatic generation of structural equality. |
 | `[<NoComparison>]` | When applied to a type, suppresses automatic generation of comparison operations. |
 | `[<NoEquality>]` | When applied to a type, suppresses automatic generation of equality operations. |
 
@@ -46,6 +46,13 @@ These attributes control F# language semantics and are fully supported:
 > scope. This eliminates implicit-scope-injection behavior that complicates name resolution and
 > code review. Code that applies `[<AutoOpen>]` is not Clef-conformant; CCS reports a diagnostic
 > and rejects the input.
+>
+> **Compiler-Reserved Prelude Attributes (`Clef.Core`)**: The compiler's installed standard
+> prelude project (`Clef.Core`) declares documented `val` signatures for compiler-native
+> intrinsics and recognized attributes using `[<ClefCorePrelude>]`, `[<ClefIntrinsic("...")>]`,
+> and `[<ClefAttribute("...")>]`. These three markers are reserved exclusively for `Clef.Core`;
+> applying them in user code SHALL be rejected by CCS (`CCS0039` `CoreRestrictedAttribute`),
+> preserving the prohibition against user-defined implicit scope injection.
 
 ### Memory and Layout Attributes
 
@@ -53,10 +60,10 @@ These attributes control memory layout for native compilation:
 
 | Attribute | Description |
 | --- | --- |
-| `[<StructLayout(...)>]` | Specifies the memory layout of a struct type. Supports `LayoutKind.Sequential` (default) and `LayoutKind.Explicit` for precise field placement. |
+| `[<StructLayout(...)>]` | Pure single-struct representation metadata (SHALL NEVER add, remove, or alter public members or constructors). Supports `LayoutKind.Sequential` (default, optional `Pack = 1`), `LayoutKind.Explicit` (with `[<FieldOffset(...)>]`), and `LayoutKind.BitPacked` (declaration-local MSB-first biased-unsigned packing into a legal carrier `i<C>`, disallowing per-field `byref` with `CCS8533`). Optional `Alignment = AlignmentKind.Natural \| CacheLine \| Page` binds the NTU alignment dimension. Invalid arguments emit `CCS8535`; unbounded fields emit `CCS8531`; `W > platform.Register` on CPU/WASM/GPU/AIE/JSIR emits `CCS8532`. |
 | `[<FieldOffset(...)>]` | When applied to a field within a struct with explicit layout, specifies the byte offset of the field from the start of the struct. |
 | `[<VolatileField>]` | When applied to a mutable field, indicates that accesses to the field should use volatile memory semantics. Essential for memory-mapped I/O and peripheral access. |
-| `[<DefaultValue(...)>]` | When added to a field declaration, specifies that the field should be zero-initialized. In Clef, this initializes to the zero bit pattern for the field's type. |
+| `[<DefaultValue(...)>]` | When added to a field declaration, specifies that the field should be zero-initialized. Requires compiler-derived `ZeroInhabited('T)` (checking logical zero across all fields, closed enums, `BitPacked` biased ranges, and attached invariants); otherwise rejected with `CCS8530`. |
 
 > **Clef Note**: The `StructLayout` and `FieldOffset` attributes are critical for defining types that must match specific memory layouts, such as hardware register descriptors or wire protocol structures. See [Memory Regions](memory-regions.md) for memory placement semantics.
 
@@ -138,30 +145,9 @@ This pattern is common in platform libraries (e.g., `Console.readln`) where the 
 
 > **Clef Note**: Clef does not use `DllImport` or P/Invoke. Platform operations use **CCS intrinsics** (`Sys.write`, `Mmio.store`, etc.) which are recognized by module pattern and compiled to platform-specific code. Register access uses the width-typed `Mmio` handle; there is no user-facing raw-pointer store. External library bindings use **quotation semantic carriers**. See [Platform Bindings](platform-bindings.md).
 
-### Memory Region Attributes
+### Device Access and Memory Region Contracts
 
-These attributes control memory placement in Clef:
-
-| Attribute | Description |
-| --- | --- |
-| `[<PeripheralDescriptor(name, baseAddress)>]` | Marks a record type as describing memory-mapped peripheral registers. The compiler ensures appropriate volatile access semantics. |
-| `[<Register(name, offset, access)>]` | Within a peripheral descriptor, specifies register metadata including offset from base address and access kind ("r", "w", or "rw"). |
-
-Example of peripheral descriptor usage:
-
-```fsharp
-[<PeripheralDescriptor("GPIO", 0x48000000UL)>]
-type GPIO_TypeDef = {
-    [<Register("MODER", 0x00u, "rw")>]
-    MODER: Ptr<uint32, peripheral, readWrite>
-
-    [<Register("IDR", 0x10u, "r")>]
-    IDR: Ptr<uint32, peripheral, readOnly>
-
-    [<Register("ODR", 0x14u, "rw")>]
-    ODR: Ptr<uint32, peripheral, readWrite>
-}
-```
+Memory-mapped hardware registers are declared via compile-time `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` descriptors and bound through opaque `Mmio.bind8/16/32` handles rather than pointer-typed struct attributes. See [Platform Predicates §4](platform-predicates.md#4-device-access-consumer), [Memory Regions](memory-regions.md), and [Access Kinds](access-kinds.md).
 
 ## Custom Attributes Emitted by Clef
 
@@ -170,50 +156,9 @@ The Clef compiler emits the following information as part of compilation:
 | Information | Description |
 | --- | --- |
 | Debug symbols | Source location information for debugging, emitted in platform-native debug format (DWARF on Linux/macOS, PDB on Windows). |
-| Compilation mapping | Metadata indicating how compiled constructs correspond to F# source constructs. |
+| Compilation mapping | Metadata indicating how compiled constructs correspond to Clef source constructs. |
 
 > **Clef Note**: Debug information is provided through native debug formats (DWARF on Linux/macOS, PDB on Windows).
-
-## Attributes Not Applicable to Clef
-
-The following attribute categories from managed F# are **not applicable** to Clef compilation:
-
-### Assembly Attributes
-
-Assembly metadata attributes (`AssemblyVersion`, `AssemblyTitle`, `AssemblyCompany`, etc.) are not applicable as Clef produces native binaries, not CLI assemblies.
-
-### P/Invoke and Interop Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<DllImport(...)>]` | P/Invoke is a CLI mechanism. Use CCS intrinsics (`Sys.*`) or quotation-based binding libraries instead. See [Platform Bindings](platform-bindings.md). |
-| `[<MarshalAs(...)>]` | CLI marshalling is not applicable. Clef types have deterministic native representations. |
-| `[<In>]`, `[<Out>]` | CLI parameter direction attributes. Not needed for native calling conventions. |
-| `[<UnmanagedFunctionPointer>]` | CLI interop mechanism. Native function pointers are used directly. |
-
-### Serialization Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<Serializable>]` | CLI serialization. For binary serialization, see BAREWire. |
-| `[<NonSerialized>]` | CLI serialization marker. |
-| `[<AutoSerializable(false)>]` | CLI serialization control. |
-
-### Reflection and Type Provider Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<ReflectedDefinition>]` | Runtime quotation access. Clef has no runtime reflection. |
-| `[<TypeProviderXmlDocAttribute>]` | Type providers require CLI runtime. |
-| `[<TypeProviderDefinitionLocationAttribute>]` | Type providers require CLI runtime. |
-| `[<TypeForwardedTo(...)>]` | CLI type forwarding mechanism. |
-
-### Threading Attributes
-
-| Not Applicable | Reason |
-| --- | --- |
-| `[<ThreadStatic>]` | CLI thread-local storage. Use platform-specific TLS mechanisms. |
-| `[<ContextStatic>]` | CLI context-local storage. |
 
 ## Error Conditions in Clef
 
@@ -252,26 +197,17 @@ Stack overflow can occur with deeply recursive functions. Clef provides:
 
 ## Platform-Specific Types
 
-Clef provides the following types for platform interaction:
+Platform-word integers are written as `int` values bound to the platform's `Pointer` width at FFI and platform boundaries (width-named aliases such as `nativeint` and `unativeint` are rejected per [Native Type Universe](native-type-universe.md) and `CCS8706`), alongside opaque `Mmio` register handles and `CHandle<'T>` foreign handles.
 
-| Type | Description |
-| --- | --- |
-| `nativeint` | Platform-sized signed integer (32 bits on 32-bit platforms, 64 bits on 64-bit platforms). Numeric type only; not a user-facing pointer. |
-| `unativeint` | Platform-sized unsigned integer. Numeric type only; not a user-facing pointer. |
+> **Clef Note**: Clef has no user-denotable raw-pointer surface and no `Ptr.*` pointer-arithmetic module. `nativeptr<'T>`, `voidptr`, `NativePtr.*`, and the `fixed`/`stackalloc`/`&&` forms are not available in Clef source, neither in interior code nor at a binding boundary. Pointers exist strictly below the portable MLIR witness boundary inside target backends. Use the sanctioned surface instead: bounded arrays and views (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`) for buffers, opaque `Mmio.bind8/16/32` handles for hardware registers, opaque `CHandle<'T>` for pointers returned from C bindings, and flat closures for callables. On a freestanding no-heap target there is no FFI boundary (no libc, no `malloc`), so no binding-boundary handle arises there at all.
 
-> **Clef Note**: Clef has no user-denotable raw-pointer surface. `nativeptr<'T>`, `voidptr`, `NativePtr.*`, and the `fixed`/`stackalloc`/`&&` forms are not available in Clef source, neither in interior code nor at a binding boundary. Raw-pointer kinds exist only as internal, non-user-denotable compiler plumbing. Use the sanctioned surface instead: a bounded stack array for a buffer, the width-typed `Mmio` handle for a register, `Ptr<'T, 'Region, 'Access>` or an opaque `CHandle` for a pointer returned from a C binding, and the flat closure as the interior pointer mechanism. On a freestanding no-heap target there is no FFI boundary (no libc, no `malloc`), so no binding-boundary pointer arises there at all.
+### Sanctioned Views and Access Coeffects
 
-### Pointer Types with Access Kinds
+Memory references carry region and access coeffects without exposing raw pointer arithmetic:
 
-Clef expresses a memory reference with region and access annotations rather than a raw pointer:
+- `ReadOnlyView<'T>` — borrowed read-only view (`ReadOnly` access; `memref<?xT>`).
+- `View<'T>` — borrowed writable view (`ReadWrite` access; `memref<?xT>`).
+- `Mmio` handles (`Mmio.bind8/16/32`) — opaque register handles checked against `DeviceRegister` and `DeviceGrant` permissions (`ReadOnly`, `WriteOnly`, `ReadWrite`).
+- `CHandle<'T>` — opaque, non-arithmetic, non-dereferenceable foreign handle at C FFI boundaries.
 
-```fsharp
-type Ptr<'T, 'Region, 'Access> = ...
-```
-
-Where:
-- `'T` is the pointed-to type
-- `'Region` is a phantom type indicating memory region (`stack`, `arena`, `peripheral`, `sram`, `flash`)
-- `'Access` is a phantom type indicating access permissions (`readOnly`, `writeOnly`, `readWrite`)
-
-See [Access Kinds](access-kinds.md) for details on access annotations.
+See [Access Kinds](access-kinds.md) and [Memory Regions](memory-regions.md) for details.

@@ -9,7 +9,7 @@ status: normative
 
 A Clef `seq { }` expression creates a deferred computation that produces elements
 on demand. A successful pull yields one element and records where execution must
-resume. Exhaustion returns false. The PSG retains source types, evaluation order,
+resume. Exhaustion returns false. The PHG retains source types, evaluation order,
 ownership, storage and proof premises before the middle end witnesses operations.
 
 This chapter specifies the sequence callable, persistent frame, current-value
@@ -226,7 +226,7 @@ memory, index, function and arithmetic conversion governed by that target's
 pipeline. No private continuation dialect, raw address reconstruction or
 imperative source-body emitter is required for this sequence machine.
 
-## 6. PSG Ownership, Evaluation, Cuts and Evidence
+## 6. PHG Ownership, Evaluation, Cuts and Evidence
 
 The suspension recipe of [Delimited Continuation Representation §2](dcont-representation.md)
 owns elaboration. It retains the following distinct contracts:

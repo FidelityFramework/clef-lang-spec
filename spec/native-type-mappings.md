@@ -16,26 +16,18 @@ Familiar syntax does not import managed types or width-named numeric types.
 
 ## The Universal Base Type `obj` Is Not Available
 
-In managed F#, all types inherit from `System.Object` (aliased as `obj`). This enables:
-- Boxing value types to heap-allocated objects
-- Runtime type information and reflection
-- Heterogeneous collections (`obj list`)
-- Generic `%A` formatting via runtime inspection
-
-**Clef eliminates `obj` entirely.** There is no universal base type. The compiler SHALL reject any code that references `obj` or `System.Object`.
+**Clef has no universal base type (`obj` / `System.Object`).** There is no implicit boxing, runtime type hierarchy, or dynamic dispatch. The compiler SHALL reject any code that references `obj` or `System.Object`.
 
 The foreign pair of [JavaScript Boundary Semantics](javascript-boundary.md) (`JsValue`, `JsRef<'T>`) does not reintroduce a universal type, and this section's prohibition stands unchanged wherever that chapter is in force. The universal type's hazard is subsumption, the unmarked conversion that lets any value become the universal type silently; the pair participates in no subtyping relationship, its injection is explicit at declared boundary functions, and its only elimination is narrowing.
 
-### Rationale
+### Native Replacements for Universal-Type Patterns
 
-| Managed F# Capability | Why It Requires `obj` | Clef Alternative |
-|-----------------------|----------------------|----------------------|
-| Boxing (`box x`) | Wraps value in heap object | Not needed; value types stay value types |
-| Unboxing (`unbox x`) | Extracts value from object | Not available; no boxed values exist |
-| `%A` / `%O` formatting | Runtime type inspection | SRTP-based formatting with compile-time dispatch |
-| `obj list` | Heterogeneous collection | Discriminated union with explicit cases |
-| Downcasting (`:?>`) | Runtime type check | Pattern matching on discriminated unions |
-| `typeof<'T>` | Runtime type token | Not available; types are compile-time only |
+| Pattern | Clef Construct |
+|---------|----------------|
+| Heterogeneous collection | Discriminated union with explicit cases |
+| Generic formatting (`%A` / `%O`) | SRTP-based formatting with compile-time dispatch |
+| Branching on value variant | Exhaustive pattern matching on discriminated unions |
+| Static polymorphism | Monomorphized generics and SRTP member witnesses |
 
 ### Why `obj` Cannot Exist in Native Compilation
 
@@ -123,22 +115,22 @@ F# quotations carry full type information through transformations. OCaml's PPX s
 Quotations encode constraints and metadata as compile-time data that the compiler can inspect:
 
 ```fsharp
-// Peripheral descriptor carried as typed quotation
-let gpioDescriptor: Expr<PeripheralDescriptor> = <@
-    { Name = "GPIO"
-      BaseAddress = 0x48000000un
-      MemoryRegion = Peripheral }
-@>
+// Device-access predicate carried as a compile-time typed quotation
+let pwmTicks: ClefPredicate = {
+    Name = "whole-pwm-clock-ticks"
+    Condition = <@ pwmInterruptHz > 0 && applicationIclkHz % pwmInterruptHz = 0 @>
+    Source = "Application clock and SysTick plan"
+}
 ```
 
-The compiler extracts semantic information from quotations during [PSG construction](program-semantic-graph.md). No runtime reflection is needed - the information is available at compile time and can guide code generation (e.g., emitting volatile loads for peripheral access).
+The compiler extracts semantic information from quotations during [PHG construction](program-hypergraph.md). No runtime reflection is needed - the information is available at compile time and can guide code generation (e.g., emitting volatile loads for peripheral access).
 
 ### Active Patterns for Structural Recognition
 
 Active patterns enable compositional matching without type discrimination hierarchies:
 
 ```fsharp
-// Recognize SRTP dispatch in PSG nodes
+// Recognize SRTP dispatch in PHG nodes
 let (|SRTPDispatch|_|) (node: PSGNode) =
     match node.TypeCorrelation with
     | Some { SRTPResolution = Some srtp } -> Some srtp
@@ -294,7 +286,7 @@ The `[<Align(n)>]` attribute requests specific alignment:
 ```fsharp
 [<Align(64)>]
 [<Struct>]
-type CacheAligned = { Value: int64 }
+type CacheAligned = { Value: int }   // settled 64-bit i64 carrier on 64-bit targets
 ```
 
 NORMATIVE: The compiler SHALL respect alignment requests that are:
@@ -320,47 +312,43 @@ Misaligned vector loads may incur penalties or faults depending on the instructi
 
 NORMATIVE: Stack-allocated aligned types SHALL be placed at appropriately aligned addresses.
 
-NORMATIVE: Arena allocators SHALL provide an alignment-aware allocation function:
+NORMATIVE: Arena allocators SHALL provide an alignment-aware allocation function returning a bounded writable view:
 ```fsharp
-Arena.allocAligned<'T> : Arena -> alignment:int -> count:int -> Ptr<'T, Arena, ReadWrite>
+Arena.allocAligned<'T> : Arena<'lifetime> byref -> alignment:int -> count:int -> View<'T>
 ```
 
 ## Intrinsic Operations
 
-Certain operations have direct hardware support that F# loops cannot match. CCS intrinsics provide guaranteed-efficient implementations.
+Certain bit-level and multi-word operations map directly to portable MLIR operations whose bit widths `i<W>` are informed by settled hypergraph ranges, and are mechanically realized by each target pathway without backend rewriting.
 
 ### Bit Manipulation Intrinsics
 
-The middle end emits each intrinsic as a target-agnostic operation. The LLVM-pathway realization is the LLVM intrinsic shown below; other target pathways (CIRCT for FPGA, JSIR for JS) realize the same operation with their own target primitives.
+The middle end emits each intrinsic as a portable MLIR operation parameterized by the settled hypergraph integer width `i<W>`:
 
-| Function | LLVM-pathway realization | Description |
-|----------|---------------------|-------------|
-| `clz : uint32 -> int` | `llvm.ctlz.i32` | Count leading zeros |
-| `clz64 : uint64 -> int` | `llvm.ctlz.i64` | Count leading zeros (64-bit) |
-| `ctz : uint32 -> int` | `llvm.cttz.i32` | Count trailing zeros |
-| `ctz64 : uint64 -> int` | `llvm.cttz.i64` | Count trailing zeros (64-bit) |
-| `popcount : uint32 -> int` | `llvm.ctpop.i32` | Population count |
-| `popcount64 : uint64 -> int` | `llvm.ctpop.i64` | Population count (64-bit) |
-| `bswap : uint32 -> uint32` | `llvm.bswap.i32` | Byte swap |
-| `bswap64 : uint64 -> uint64` | `llvm.bswap.i64` | Byte swap (64-bit) |
+| Function | Portable Middle-End MLIR | Description |
+|----------|--------------------------|-------------|
+| `clz : int -> int` | `math.ctlz : i<W>` | Count leading zeros at settled width `W` |
+| `ctz : int -> int` | `math.cttz : i<W>` | Count trailing zeros at settled width `W` |
+| `popcount : int -> int` | `math.ctpop : i<W>` | Population count at settled width `W` |
+| `bswap : int -> int` | Portable `arith` byte-lane shift/or at settled width `W` | Byte swap |
 
-NORMATIVE: These functions SHALL lower to the target's native bit-manipulation primitive, not loop-based implementations. On the LLVM pathway that primitive is the corresponding LLVM intrinsic shown above.
+NORMATIVE: These functions SHALL lower to thin portable MLIR operations at the hypergraph-settled width `W`, which each target pathway mechanically realizes using its native bit-manipulation instructions where supported.
 
 ### Arithmetic Intrinsics
 
-| Function | LLVM-pathway realization | Description |
-|----------|---------------------|-------------|
-| `mulhi : uint64 -> uint64 -> uint64` | (platform-specific) | High 64 bits of 128-bit product |
-| `addCarry : uint64 -> uint64 -> uint64 -> struct(uint64 * uint64)` | `llvm.uadd.with.overflow` | Add with carry in/out |
+| Function | Portable Middle-End MLIR | Description |
+|----------|--------------------------|-------------|
+| `mulhi : int -> int -> int` | `arith.mului_extended` / `arith.mulsi_extended` | High `W` bits of `2W`-bit product |
+| `addCarry : int -> int -> int -> struct(int * int)` | `arith.addui_extended` | Add with carry in/out |
 
-NORMATIVE: Multi-word arithmetic operations SHALL use carry-propagating instructions where available.
+NORMATIVE: Multi-word arithmetic operations SHALL lower via portable extended-arithmetic ops (`arith.addui_extended`, `arith.mului_extended`, `arith.mulsi_extended`) at the settled width `W` so target pathways mechanically emit carry-propagating instructions where available.
 
 ### Usage
 
 ```fsharp
-let extractRegime (bits: uint32) =
+let extractRegime (bits: int) =
     let shifted = bits <<< 1
-    let leadingZeros = clz shifted  // Guaranteed 1-2 cycles, not a loop
+    let leadingZeros = clz shifted  // Lowered via portable math.ctlz at settled width
     // ... regime extraction logic
  
 ```
@@ -442,18 +430,18 @@ observe codepoints.
 `String.fromBytes` requires evidence that its input elements fit the encoding's
 byte units and that the resulting sequence is valid UTF-8. An integer array's
 source type alone establishes neither property. Baker retains the particular
-allocation, aliases, slices, contributing writes and dependent reads in the PSG;
+allocation, aliases, slices, contributing writes and dependent reads in the PHG;
 representation selection applies to those buffer occurrences, never to every
 array with the same logical element type. The selected platform must offer the
 required unsigned byte representation.
 
-The checked conversion is `String.tryFromBytes : array<int> -> voption<string>`.
+The checked conversion is `String.tryFromBytes : array<int> -> option<string>`.
 Its input requires the same established byte-unit range and source-selected
 buffer representation. Missing range authority remains Pending; an incompatible
-known range is refused. Neither case is tested at runtime or yields ValueNone.
+known range is refused. Neither case is tested at runtime or yields `None`.
 Well-formed UTF-8 follows [RFC3629 sections3–4](https://www.rfc-editor.org/rfc/rfc3629.html#section-4),
-including U+0000. Malformed sequences produce ValueNone; valid ones produce
-ValueSome of an independent immutable snapshot. No replacement or encoding
+including U+0000. Malformed sequences produce `None`; valid ones produce
+`Some` of an independent immutable snapshot. No replacement or encoding
 exception occurs. The copy uses the existing borrow, snapshot allocation and
 lifetime authority of fromBytes; otherwise it is refused. The same private copy
 is validated and returned on success, or retired under that authority on failure.
@@ -486,7 +474,7 @@ and normal range analysis settles the resulting reads and writes.
 
 ### Option
 
-[Option types](option-operations-representation.md) use `voption` (value option) semantics:
+[Option types](option-operations-representation.md) are stack-allocated inline value unions:
 
 ```fsharp
 let maybe : int option = Some 42
@@ -599,7 +587,7 @@ The middle end emits these portable forms; a target pathway lowers them ([Backen
 
 Clef Compiler Service (CCS) performs type checking, resolution, and inference over
 native types. CCS does not emit CLR bytecode or IL operations. Alex emits portable
-MLIR from the Program Semantic Graph, and target pathways realize those operations
+MLIR from the Program Hypergraph, and target pathways realize those operations
 as specified in [Backend Lowering Architecture](backend-lowering-architecture.md).
 
 ### The Architecture Boundary
@@ -609,7 +597,7 @@ CCS / Baker
   Source semantics, elaboration, saturation and numeric selection
   Declaration/ABI settlement and proof premises
   Nanopass ingredients/recipes, joint constraints, scope and rewrite record
-    ↓ Settled PSG publication
+    ↓ Settled PHG publication
 Alex
   Passive Huet Element/Pattern/Witness composition
   Typed operands and admitted portable operations
@@ -641,7 +629,7 @@ required proof correspondence. It SHALL NOT infer missing source premises.
 
 Clef has no null values. The `null` keyword and null checking operations are not available.
 
-- Option types (`voption`) replace nullable references
+- Option types (`option<'T>`) represent absence explicitly without nullability
 - Pattern matching replaces null checks
 
 This is consistent with Clef's safety guarantees: no null dereference is possible because null cannot be expressed.

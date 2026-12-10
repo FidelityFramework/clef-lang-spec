@@ -7,11 +7,11 @@ status: normative
 
 > **Normative specification for the `Incremental<'T>` intrinsic type, dependency-tracked change propagation, and target-specific stabilization lowering in Clef compilation.**
 
-> **Acknowledgment**: The design of `Incremental<'T>` takes direct inspiration from the adaptive-computation model of **FSharp.Data.Adaptive** (the `aval`/`cval`/`aset` families and their change-propagation and cutoff semantics), as well as from Jane Street's `Incremental`. The framework's cold-first posture also draws on Jimmy Byrd's [IcedTasks](https://github.com/TheAngryByrd/IcedTasks): deferred, explicitly started work is a foundational influence, distinct from the caching and invalidation supplied by `Incremental`. Clef adopts demand-driven recomputation, cutoff and dependency tracking as compiler-known semantics that the [Program Semantic Graph](program-semantic-graph.md) preserves through lowering. Computation expressions and the [Reactive Signals](reactive-signals.md) surface express that model. Compiler visibility permits static specialization; it does not eliminate the state or dynamic instances required by the program.
+> **Acknowledgment**: The design of `Incremental<'T>` takes direct inspiration from the adaptive-computation model of **FSharp.Data.Adaptive** (the `aval`/`cval`/`aset` families and their change-propagation and cutoff semantics), as well as from Jane Street's `Incremental`. The framework's cold-first posture also draws on Jimmy Byrd's [IcedTasks](https://github.com/TheAngryByrd/IcedTasks): deferred, explicitly started work is a foundational influence, distinct from the caching and invalidation supplied by `Incremental`. Clef adopts demand-driven recomputation, cutoff and dependency tracking as compiler-known semantics that the [Program Hypergraph](program-hypergraph.md) preserves through lowering. Computation expressions and the [Reactive Signals](reactive-signals.md) surface express that model. Compiler visibility permits static specialization; it does not eliminate the state or dynamic instances required by the program.
 
 ## 1. Overview
 
-Clef specifies `Incremental<'T>` as a compiler-known intrinsic type for dependency-tracked, demand-driven, change-minimizing computation. Its reactive plan is preserved in the Program Semantic Graph through lowering, enabling Composer to generate target-specific code for selective recomputation on CPU, GPU, and NPU hardware. Cached values, invalidation state and dynamically selected graph instances remain runtime facts, realized by the selected target rather than erased by intrinsic status.
+Clef specifies `Incremental<'T>` as a compiler-known intrinsic type for dependency-tracked, demand-driven, change-minimizing computation. Its reactive plan is preserved in the Program Hypergraph through lowering, enabling Composer to generate target-specific code for selective recomputation on CPU, GPU, and NPU hardware. Cached values, invalidation state and dynamically selected graph instances remain runtime facts, realized by the selected target rather than erased by intrinsic status.
 
 Clef is lazy by default: computation is deferred and shared until demand or a
 specified effect boundary requires it. The following intrinsic contracts refine
@@ -139,15 +139,15 @@ type NativeType =
 
 ### 3.1 Logical Fields
 
-Each `Incremental<'T>` construct in the PSG describes the following logical fields. The compiler plan identifies their meaning and lowering; runtime instances hold the values and active state needed by that plan. One construct may produce multiple instances. These fields do not prescribe one uniform runtime struct across targets.
+Each `Incremental<'T>` construct in the PHG describes the following logical fields. The compiler plan identifies their meaning and lowering; runtime instances hold the values and active state needed by that plan. One construct may produce multiple instances. These fields do not prescribe one uniform runtime struct across targets.
 
 | Field | Type | Semantics |
 |-------|------|-----------|
 | `value` | `'T` | Cached result of the most recent computation |
 | `stale` | `bool` | Whether the cached value needs validation after possible input change |
 | `height` | `int` | Topological depth in the dependency DAG; determines evaluation order |
-| `dependencies` | `NodeId list` | PSG nodes this node reads from |
-| `dependents` | `NodeId list` | PSG nodes that read from this node |
+| `dependencies` | `NodeId list` | PHG nodes this node reads from |
+| `dependents` | `NodeId list` | PHG nodes that read from this node |
 | `cutoff` | `'T -> 'T -> bool` | Equality predicate; defaults to structural equality |
 | `recompute` | `unit -> 'T` | The deferred computation (thunk with captured environment) |
 
@@ -225,7 +225,7 @@ incremental {
 
 The compiler infers the category from the CE desugaring. `let!` followed by usage that does not influence subsequent `let!` bindings is applicative. `let!` whose result determines which subsequent `let!` executes is monadic.
 
-The same classification applies to tracked reads expressed through the Signals surface; CE syntax is not a requirement for static analysis or parallel realization. The PSG carries a dependency plan, including dynamic selection operations. Runtime instances retain active edges and identity where those depend on values unavailable at compile time. Analysis SHALL account for relevant helper calls, aliases and aggregate access; lexical capture enumeration alone is insufficient. Unsupported dependency behavior SHALL be diagnosed rather than silently approximated as a fixed read set.
+The same classification applies to tracked reads expressed through the Signals surface; CE syntax is not a requirement for static analysis or parallel realization. The PHG carries a dependency plan, including dynamic selection operations. Runtime instances retain active edges and identity where those depend on values unavailable at compile time. Analysis SHALL account for relevant helper calls, aliases and aggregate access; lexical capture enumeration alone is insufficient. Unsupported dependency behavior SHALL be diagnosed rather than silently approximated as a fixed read set.
 
 ### 4.2 Height Assignment
 
@@ -317,7 +317,7 @@ Logical stabilization and frame presentation are distinct. An adapter to another
 
 ### 6.3 Demand Registration
 
-An `Incremental<'T>` node that no downstream consumer observes does not participate in stabilization, even if its inputs are stale. Prospero manages demand registration for actor-based nodes. For non-actor contexts, the compiler derives demand from the PSG plan, with runtime state where observation depends on dynamic instances or lifetimes.
+An `Incremental<'T>` node that no downstream consumer observes does not participate in stabilization, even if its inputs are stale. Prospero manages demand registration for actor-based nodes. For non-actor contexts, the compiler derives demand from the PHG plan, with runtime state where observation depends on dynamic instances or lifetimes.
 
 ## 7. Computation Expression
 
@@ -334,9 +334,9 @@ type IncrementalBuilder() =
 let incremental = IncrementalBuilder()
 ```
 
-### 7.2 Desugaring to PSG Edges
+### 7.2 Desugaring to PHG Edges
 
-Each `let!` binding in the CE desugars to a dependency edge in the PSG:
+Each `let!` binding in the CE desugars to a dependency edge in the PHG:
 
 ```fsharp
 incremental {
@@ -366,53 +366,45 @@ This distinction determines whether the lowered code uses static dispatch (appli
 
 ## 8. Target-Specific Lowering
 
-### 8.1 CPU Target
+### 8.1 Portable CPU / Generalisable Lowering
 
-CCS/Baker elaborates stabilization control, cache storage, demand and
-invalidation into the PSG and settles their premises. Alex passively witnesses
-the admitted portable form: the staleness branch as `scf`/`cf` and the settled
-storage accesses as `memref` operations. Composer's backend realizes that form
-for the target. The `llvm.*` operations below illustrate the CPU/MCU backend's
-inline stabilization with arena-allocated cached values; the NPU (§8.2) and
-GPU (§8.3) backends realize the same settled semantics under their own contracts.
+CCS/Baker elaborates stabilization control, cache storage, demand, and
+invalidation into the PHG and settles their premises and bit widths. Alex
+passively witnesses a thin, completely generalisable portable MLIR form:
+staleness branching in `scf`, cached SoA/arena state in `memref`, and
+recomputation/cutoff dispatch in `func`. Every target pathway (CPU/MCU, NPU
+§8.2, GPU §8.3, JSIR) mechanically realizes this portable IR under its own
+contract without `llvm.*` ops above the witness boundary.
 
-The following example shows the recompute/cutoff step for a node already selected for processing. Dependency validation follows §6.1.
+The following portable MLIR illustrates the recompute/cutoff step for a node
+`%nid` already selected for processing. Dependency validation follows §6.1.
 
 ```mlir
-// Stabilization check for a single node
-%is_stale = llvm.load %node_stale_ptr : !llvm.ptr -> i1
-llvm.cond_br %is_stale, ^recompute, ^use_cached
+// Portable stabilization check for node %nid (widths settled from hypergraph)
+%stale_arr = memref.get_global @__inc_stale : memref<1024xi8>
+%val_arr   = memref.get_global @__inc_val   : memref<1024x!T>
+%z8 = arith.constant 0 : i8
+%is_stale_b = memref.load %stale_arr[%nid] : memref<1024xi8>
+%is_stale = arith.cmpi ne, %is_stale_b, %z8 : i8
 
-^recompute:
-    // Call recompute function (same convention as lazy thunks)
-    %new_value = llvm.call %recompute_ptr(%node_ptr) : (!llvm.ptr) -> !result_type
-
-    // Cutoff: compare with cached value
-    %cached = llvm.load %node_value_ptr : !llvm.ptr -> !result_type
-    %unchanged = llvm.call @structural_eq(%new_value, %cached) : (...) -> i1
-    llvm.cond_br %unchanged, ^cutoff_hit, ^propagate
-
-^cutoff_hit:
-    // Clear stale flag, do NOT propagate to dependents
-    %false = arith.constant 0 : i1
-    llvm.store %false, %node_stale_ptr : i1, !llvm.ptr
-    llvm.br ^use_cached
-
-^propagate:
-    // Update cached value, clear stale flag
-    llvm.store %new_value, %node_value_ptr : !result_type, !llvm.ptr
-    %false2 = arith.constant 0 : i1
-    llvm.store %false2, %node_stale_ptr : i1, !llvm.ptr
-    // Dependents remain stale; processed at their height
-    llvm.br ^done(%new_value : !result_type)
-
-^use_cached:
-    %val = llvm.load %node_value_ptr : !llvm.ptr -> !result_type
-    llvm.br ^done(%val : !result_type)
-
-^done(%result: !result_type):
-    // %result is the stabilized value
- 
+%result = scf.if %is_stale -> (!T) {
+    %new_value = func.call @recompute_node(%nid) : (index) -> !T
+    %cached    = memref.load %val_arr[%nid] : memref<1024x!T>
+    %unchanged = func.call @structural_eq(%new_value, %cached) : (!T, !T) -> i1
+    memref.store %z8, %stale_arr[%nid] : memref<1024xi8>
+    %out = scf.if %unchanged -> (!T) {
+        // Cutoff hit: cached value preserved, dependents not woken
+        scf.yield %cached : !T
+    } else {
+        // Value changed: commit cached value; dependents remain stale at higher heights
+        memref.store %new_value, %val_arr[%nid] : memref<1024x!T>
+        scf.yield %new_value : !T
+    }
+    scf.yield %out : !T
+} else {
+    %cached = memref.load %val_arr[%nid] : memref<1024x!T>
+    scf.yield %cached : !T
+}
 ```
 
 ### 8.2 NPU Target (MLIR-AIE)
@@ -461,7 +453,7 @@ On RDNA 3.5 compute units, incremental nodes map to wavefront dispatch groups:
 
 The compiler generates HSA kernel dispatch packets with predicated execution: CUs whose input buffers are unchanged (determined by a BAREWire descriptor comparison) are not dispatched.
 
-## 9. SemanticKind in the PSG
+## 9. SemanticKind in the PHG
 
 ### 9.1 IncrementalExpr
 
@@ -492,9 +484,9 @@ and IncrementalGraphCategory =
  
 ```
 
-### 9.2 IncrementalNode in PSG
+### 9.2 IncrementalNode in PHG
 
-The PSG node for an incremental computation contains:
+The PHG node for an incremental computation contains:
 
 - `bodyNodeId`: Reference to the recompute Lambda node (same convention as lazy thunks).
 - `dependencies`: Pre-computed dependency edge list with height annotations.
@@ -617,9 +609,9 @@ When `Incremental<'T>` is intrinsic, the following library-level operations are 
 |---|---|
 | `Incremental.stabilize()` | Compiler inserts stabilization at context-appropriate boundaries |
 | `Incremental.set_cutoff` | Inferred from type equality semantics or `[<IncrementalCutoff>]` attribute |
-| `Incremental.bind` / `Incremental.map` | `let!` and `return` in incremental CE; desugars to PSG edges |
+| `Incremental.bind` / `Incremental.map` | `let!` and `return` in incremental CE; desugars to PHG edges |
 | `Incremental.Observer` | Prospero demand registration for actor nodes |
-| Manual graph construction | Compiler derives the PSG reactive plan and realizes static or dynamic instances |
+| Manual graph construction | Compiler derives the PHG reactive plan and realizes static or dynamic instances |
 | Manual height computation | Compiler assigns heights statically for applicative subgraphs |
 
 These source-level responsibilities becoming compiler-owned does not erase
@@ -674,7 +666,7 @@ transformed artifact; this specification does not certify an untested pathway.
 8. **Demand Gating**: Nodes with no downstream observers SHALL NOT participate in stabilization.
 9. **Deterministic Cleanup**: Node lifetime SHALL be bounded by its owning actor or region, with deterministic logical disposal. Native storage reclamation SHALL follow the owning region's lifetime; JavaScript storage reclamation remains host-managed.
 10. **Applicative Detection**: The compiler SHALL detect applicative subgraph structure from CE desugaring and generate static dispatch configurations where applicable.
-11. **Target Fidelity**: Hardware target annotations via measure types SHALL survive through the PSG to code generation without erasure.
+11. **Target Fidelity**: Hardware target annotations via measure types SHALL survive through the PHG to code generation without erasure.
 12. **Dependency Completeness**: Reuse of a cached computation SHALL be justified by its relevant reads and effects, not by lexical capture identity alone. Static specialization and supported dynamic realization SHALL preserve that dependency plan; unsupported behavior SHALL be diagnosed.
 
 ## References

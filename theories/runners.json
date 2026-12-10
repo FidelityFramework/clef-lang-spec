@@ -1,0 +1,464 @@
+{
+  "runners": [
+    {
+      "name": "access-lattice-extract",
+      "description": "Extract verified 2-bit QF_BV AccessLattice decision procedures to OCaml with content-addressed Ranvier.Dag caching",
+      "enabled": true,
+      "modules": [
+        "Semantics.AccessLattice",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "extract": {
+        "script": "extract/access_lattice_extract.v",
+        "workingDir": ".artifacts/extracted",
+        "outputs": [
+          "access_lattice.ml",
+          "access_lattice.mli"
+        ]
+      }
+    },
+    {
+      "name": "clef-arena-plan-extract",
+      "description": "Extract canonical ClefArenaPlan + LocatedBinding.reserved plan tables from ClefSpec into .artifacts/extracted/plan_desc.ml",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Parsing.LocatedBinding",
+        "Parsing.Specialize"
+      ],
+      "verifyMode": "verify",
+      "extract": {
+        "script": "extract/clef_arena_plan_extract.v",
+        "workingDir": ".artifacts/extracted",
+        "outputs": [
+          "plan_desc.ml",
+          "plan_desc.mli"
+        ]
+      }
+    },
+    {
+      "name": "farscape-boundary-extract",
+      "description": "Extract canonical FarscapeBoundary ABI width & typestate tables from ClefSpec into .artifacts/extracted/boundary_desc.ml",
+      "enabled": true,
+      "modules": [
+        "Boundary.FarscapeBoundary"
+      ],
+      "verifyMode": "verify",
+      "extract": {
+        "script": "extract/farscape_boundary_extract.v",
+        "workingDir": ".artifacts/extracted",
+        "outputs": [
+          "boundary_desc.ml",
+          "boundary_desc.mli"
+        ]
+      }
+    },
+    {
+      "name": "extraction-drift-gate",
+      "description": "Zero-drift gate verifying all mirrored .v theories and pure-Clef workspace source hygiene match ClefSpec",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants",
+        "Boundary.FarscapeBoundary",
+        "Semantics.AccessLattice",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "driftChecks": {
+        "requiredFiles": [
+          ".artifacts/extracted/access_lattice.ml",
+          ".artifacts/extracted/plan_desc.ml",
+          ".artifacts/extracted/boundary_desc.ml",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/src/Fidelity.PHG/Fidelity.PHG.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Arena/Clef.Arena.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Core/Clef.Core.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service/Clef.Compiler.Service.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.LSP/Clef.LSP.fidproj",
+          "C:/wk/ClefWorkspace/clef/src/Clef.Interactive/Clef.Interactive.fidproj",
+          "C:/wk/ClefWorkspace/Alex/src/Alex/Alex.fidproj",
+          "C:/wk/ClefWorkspace/Composer/src/Composer.Hosting/Composer.Hosting.fidproj",
+          "C:/wk/ClefWorkspace/Composer/src/Composer.fidproj",
+          "C:/wk/ClefWorkspace/AGENTS.md",
+          "C:/wk/ClefWorkspace/CLAUDE.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/AGENTS.md",
+          "C:/wk/ClefWorkspace/Fidelity.PHG/CLAUDE.md",
+          "C:/wk/ClefWorkspace/clef/AGENTS.md",
+          "C:/wk/ClefWorkspace/clef/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Alex/AGENTS.md",
+          "C:/wk/ClefWorkspace/Alex/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Farscape/AGENTS.md",
+          "C:/wk/ClefWorkspace/Farscape/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Composer/AGENTS.md",
+          "C:/wk/ClefWorkspace/Composer/CLAUDE.md",
+          "C:/wk/ClefWorkspace/BAREWire/AGENTS.md",
+          "C:/wk/ClefWorkspace/BAREWire/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Fidelity.Data/AGENTS.md",
+          "C:/wk/ClefWorkspace/Fidelity.Data/CLAUDE.md",
+          "C:/wk/ClefWorkspace/Fidelity.Platform/AGENTS.md",
+          "C:/wk/ClefWorkspace/Fidelity.Platform/CLAUDE.md",
+          "C:/wk/RelationalParsing/AGENTS.md",
+          "C:/wk/RelationalParsing/CLAUDE.md"
+        ],
+        "fileParity": [
+          {
+            "label": "ClefWorkspace AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/CLAUDE.md"
+          },
+          {
+            "label": "clef-lang-spec AGENTS.md vs CLAUDE.md",
+            "left": "AGENTS.md",
+            "right": "CLAUDE.md"
+          },
+          {
+            "label": "Fidelity.PHG AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/Fidelity.PHG/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/Fidelity.PHG/CLAUDE.md"
+          },
+          {
+            "label": "clef AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/clef/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/clef/CLAUDE.md"
+          },
+          {
+            "label": "Farscape AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/ClefWorkspace/Farscape/AGENTS.md",
+            "right": "C:/wk/ClefWorkspace/Farscape/CLAUDE.md"
+          },
+          {
+            "label": "RelationalParsing AGENTS.md vs CLAUDE.md",
+            "left": "C:/wk/RelationalParsing/AGENTS.md",
+            "right": "C:/wk/RelationalParsing/CLAUDE.md"
+          }
+        ],
+        "extractedTables": [],
+        "theoryMirrors": [
+          {
+            "mirror": "C:/wk/ClefWorkspace/clef/theories/ClefArenaPlan.v",
+            "canonical": "theories/Arena/ClefArenaPlan.v"
+          },
+          {
+            "mirror": "C:/wk/ClefWorkspace/Fidelity.PHG/theories/PhgInvariants.v",
+            "canonical": "theories/Phg/PhgInvariants.v"
+          },
+          {
+            "mirror": "C:/wk/ClefWorkspace/Fidelity.PHG/theories/FarscapeBoundary.v",
+            "canonical": "theories/Boundary/FarscapeBoundary.v"
+          }
+        ],
+        "theoryMirrorDirs": [
+          {
+            "mirrorDir": "C:/wk/RelationalParsing/theories",
+            "canonicalRoot": "theories",
+            "exclude": ["Audit", "Roadmap"],
+            "overrides": {
+              "ClefArenaPlan": "Arena/ClefArenaPlan.v",
+              "PhgInvariants": "Phg/PhgInvariants.v",
+              "FarscapeBoundary": "Boundary/FarscapeBoundary.v"
+            }
+          }
+        ],
+        "sourceHygiene": [
+          {
+            "roots": [
+              "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+              "C:/wk/ClefWorkspace/clef/src",
+              "C:/wk/ClefWorkspace/Alex/src",
+              "C:/wk/ClefWorkspace/Composer/src",
+              "C:/wk/ClefWorkspace/Fidelity.Data/clef",
+              "C:/wk/ClefWorkspace/BAREWire/clef",
+              "C:/wk/ClefWorkspace/Farscape/clef",
+              "C:/wk/ClefWorkspace/ClefPak/packages"
+            ],
+            "extensions": [".clef", ".fidproj"],
+            "rules": [
+              { "name": "DotFbnd", "pattern": "\\.fbnd\\b", "ignoreCase": true, "stripLineComments": false },
+              { "name": "FarscapeV2", "pattern": "\\bFarscapeV2\\b", "ignoreCase": false, "stripLineComments": false },
+              { "name": "Thuja", "pattern": "\\bThuja\\b", "ignoreCase": true, "stripLineComments": false },
+              { "name": "FSharpSymbol", "pattern": "\\b(FSharpSymbol|SynExpr)\\b", "ignoreCase": false, "stripLineComments": false },
+              { "name": "Fidelity_PSG_Code", "pattern": "Fidelity\\.PSG\\b", "ignoreCase": false, "stripLineComments": true },
+              { "name": "NoOpaqueLlvmOptOrLto", "pattern": "(--lto-O|/opt:lldlto|LLVMRunPasses|LLVMCodeGenLevelAggressive|LLVMCodeGenLevelDefault|LLVMCodeGenLevelLess)", "ignoreCase": false, "stripLineComments": true }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "farscape-c-tests",
+      "description": "Verify FarscapeBoundary + BareWireCodec + AccessLattice proofs and run pure-Clef Farscape C-header generator & adversarial test suite (vectorized Fidelity.Data + BAREWire)",
+      "enabled": true,
+      "modules": [
+        "Boundary.FarscapeBoundary",
+        "Boundary.BareWireCodec",
+        "Semantics.AccessLattice"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "clef/run_c_tests.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Farscape",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Farscape/clef",
+        "C:/wk/ClefWorkspace/Farscape/overlays"
+      ]
+    },
+    {
+      "name": "composer-selfhost-fixedpoint",
+      "description": "Verify pure-Clef 4-repo workspace compiler (Fidelity.PHG + clef + Alex + Composer) self-compiles to a 2-stage SHA-256 fixed point with zero .NET",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants",
+        "Semantics.ErasableContracts"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "build.ps1",
+        "-VerifyFixedPoint"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+        "C:/wk/ClefWorkspace/clef/src",
+        "C:/wk/ClefWorkspace/Alex/src",
+        "C:/wk/ClefWorkspace/Composer/src"
+      ]
+    },
+    {
+      "name": "clef-t2-t3-t4-r2g-scorecard",
+      "description": "Execute the immutable 32-proof T2/T3/T4/PHG Red-to-Green scorecard against the pure-Clef self-hosted compiler (32/32 ALL GREEN)",
+      "enabled": true,
+      "modules": [
+        "Semantics.ErasableContracts",
+        "Phg.PhgInvariants"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/run_r2g_scorecard.ps1",
+        "-ExpectAllGreen"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service",
+        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+        "C:/wk/ClefWorkspace/Alex/src"
+      ]
+    },
+    {
+      "name": "clef-stage6-adversarial",
+      "description": "Execute the 45-attack Stage 6 adversarial red-team campaign (Rounds A-D + native PE SIMD tail runtime check; 45/45 DEFENDED, 0 BROKEN)",
+      "enabled": true,
+      "modules": [
+        "Semantics.ErasableContracts"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/adversarial_stage6.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service",
+        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+        "C:/wk/ClefWorkspace/Alex/src"
+      ]
+    },
+    {
+      "name": "clef-kernel-hardening",
+      "description": "Execute the 16-test proof-kernel hardening suite (terminal ensure/prove without unit, closed bool eq, neqEnv + unit prop, 1e15 LIA bounds, constant bitwise fold)",
+      "enabled": true,
+      "modules": [
+        "Semantics.ErasableContracts"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/test_kernel_hardening.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service"
+      ]
+    },
+    {
+      "name": "barewire-tests",
+      "description": "Verify Pure-NTU BAREWire library (31 live compile-time Clef proof guards) and run the 105-test native binary codec/framing/hardware/schema suite",
+      "enabled": true,
+      "modules": [
+        "Boundary.BareWireCodec"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "clef/run_tests.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/BAREWire",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/BAREWire/clef"
+      ]
+    },
+    {
+      "name": "composer-samples-gate",
+      "description": "Verify all 117 modernized Pure-NTU .fidproj Composer samples (96 accept, 21 expected-reject, 12 native exec) with zero legacy .fs or retired constructs",
+      "enabled": true,
+      "modules": [
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/run_samples_suite.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Composer/samples"
+      ]
+    },
+    {
+      "name": "alex-boundary-gate",
+      "description": "Verify strict ALEX001-ALEX003 boundary decoupling: Alex depends ONLY on Fidelity.PHG with zero Clef.Arena/Clef.Compiler.Service imports and compiles standalone",
+      "enabled": true,
+      "modules": [
+        "Phg.PhgInvariants",
+        "EndToEnd.WorkspaceBridge"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/test_alex_boundary_gate.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Fidelity.PHG/src",
+        "C:/wk/ClefWorkspace/Alex/src"
+      ]
+    },
+    {
+      "name": "farscape-jsir-tests",
+      "description": "Verify Pure-NTU Farscape.Jsir implementation-first JSIR analyzer & Xantham.TypeScript.Wire cross-checker (16 live Clef proof guards, 104 native tests, 16,384-case matrix)",
+      "enabled": true,
+      "modules": [
+        "Semantics.Phase4Substrates",
+        "Boundary.FarscapeBoundary"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "clef/run_jsir_tests.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Farscape",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Farscape/clef"
+      ]
+    },
+    {
+      "name": "composer-jsir-e2e",
+      "description": "Verify end-to-end Google jsir/jshir MLIR target, mechanical jsir_gen unparsing, Node.js execution, §8 interior confinement, CCS8090 [<GradeZero>] trap, and real jsir_gen -> Farscape.Jsir saturation",
+      "enabled": true,
+      "modules": [
+        "Semantics.Phase4Substrates"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/test_jsir_e2e.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Alex/src",
+        "C:/wk/ClefWorkspace/Composer/src",
+        "C:/wk/ClefWorkspace/Farscape/clef"
+      ]
+    },
+    {
+      "name": "clef-rocq-clef-duel",
+      "description": "Pit Rocq 9.1 against Clef erasable proof kernel: 24 false conjectures rejected (0 soundness holes) + 14 universal Rocq theorems proved DIRECT (branching helper unfold, degree-3 ring, bitwise AC, Euclid div/rem, alignment, record projection)",
+      "enabled": true,
+      "modules": [
+        "Semantics.ErasableContracts",
+        "Phg.ObligationElisionSoundness"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/t2_t3_t4_red_to_green/test_rocq_clef_duel.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service"
+      ]
+    },
+    {
+      "name": "composer-cpu-vs-jsir-diff",
+      "description": "Differential execution equivalence between native CPU (LLVMCodeGenLevelNone) and Google JSIR/Node.js plus 4x parallel concurrent clef.exe compile safety",
+      "enabled": true,
+      "modules": [
+        "Semantics.Phase4Substrates"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/test_cpu_vs_jsir_diff.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/Composer",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/Alex/src",
+        "C:/wk/ClefWorkspace/Composer/src"
+      ]
+    },
+    {
+      "name": "clef-core-parity",
+      "description": "Verify 1:1 parity between compiler intrinsics/attributes and installed Clef.Core, negative user-code attribute restrictions, zero-warning clef doc, and clef-lsp Go-to-Definition/Hover/Completion",
+      "enabled": true,
+      "modules": [
+        "Arena.ClefArenaPlan",
+        "Phg.PhgInvariants"
+      ],
+      "verifyMode": "verify",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests/clef_core/test_clef_core_parity.ps1"
+      ],
+      "workingDir": "C:/wk/ClefWorkspace/clef",
+      "watchPaths": [
+        "C:/wk/ClefWorkspace/clef/src/Clef.Core",
+        "C:/wk/ClefWorkspace/clef/src/Clef.Arena",
+        "C:/wk/ClefWorkspace/clef/src/Clef.Compiler.Service",
+        "C:/wk/ClefWorkspace/clef/src/Clef.LSP"
+      ]
+    }
+  ]
+}

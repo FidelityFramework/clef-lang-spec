@@ -6,45 +6,51 @@ status: normative
 ---
 
 Clef is primarily an expression-based language. Source code units are made up of _declarations_,
-some of which can contain further declarations. Declarations are grouped using _namespace
-declaration groups_, [_type definitions_](type-definitions.md), and _module definitions_. A file may contain multiple
-namespace declaration groups; types and modules may contain member, function, and value
+some of which can contain further declarations. Declarations are grouped using _module definitions_
+and [_type definitions_](type-definitions.md). Clef has no `namespace` keyword or CLR namespace
+construct; hierarchical names are expressed directly with dotted module paths (`module A.B.C`) and
+nested `module` definitions. Types and modules may contain member, function, and value
 definitions, which contain expressions.
 
 Declaration elements are processed in the context of an _environment_. The definition of the
 elements of an environment is found in [§](inference-name-resolution.md#name-resolution).
 
-> **NORMATIVE**: Modules and namespaces in Clef organize names, not compilation. Mutual references
-> between modules — and between types or values within modules — are resolved by CCS's syntactic
-> dependency analysis (see [§](program-structure.md#compilation-pipeline)), not by recursion
-> keywords. Clef has no `let rec`, no `and` for grouping mutual definitions, no `module rec`, and
-> no `namespace rec`. The `[<AutoOpen>]` attribute is not part of Clef; module re-exports are
-> explicit. See [§](special-attributes-and-types.md) for the attribute set.
+> **NORMATIVE**: Modules in Clef organize names, not compilation, and are **open across files**.
+> Multiple source files — and nested `module` declarations — MAY declare and contribute into the
+> same module path (for example, `module MyCompany.MyLibrary` in two files contributes declarations
+> into the single `MyCompany.MyLibrary` module environment); Clef does not retain F#/CLR's
+> single-file static-class restriction on modules. Duplicate value or type definitions within the
+> same module path remain compile-time errors. Mutual references between modules — and between
+> types or values within modules — are resolved by CCS's syntactic dependency analysis (see
+> [§](program-structure.md#compilation-pipeline)), not by recursion keywords. Clef has no `let rec`,
+> no `and` for grouping mutual definitions, and no `module rec`. The `[<AutoOpen>]` attribute is not
+> part of Clef; module re-exports are explicit. See [§](special-attributes-and-types.md) for the
+> attribute set.
 
 ```fsgrammar
-namespace-decl-group :=
-    namespace long-ident module-elems       -- elements within a namespace
-    namespace global module-elems           -- elements within no namespace
+top-module-decl :=
+    attributes~opt module access~opt long-ident module-elems
 
 module-defn :=
-    attributesopt module accessopt ident = module-defn-body
+    attributes~opt module access~opt ident = module-defn-body
 
 module-defn-body :=
-    begin module-elemsopt end
+    begin module-elems~opt end
 
 module-elem :=
-    module-function-or-value-defn           -- function or value definitions
+    module-function-or-value-defn           -- function, value, or bodyless foreign-extern val declarations
     type-defns                              -- type definitions
-    exception-defn                          -- exception definitions
-    module-defn                             -- module definitions
+    module-defn                             -- nested module definitions
     module-abbrev                           -- module abbreviations
     import-decl                             -- import declarations
     compiler-directive-decl                 -- compiler directives
 
 module-function-or-value-defn :=
-    attributesopt let function-defn
-    attributesopt let value-defn
-    attributesopt do expr
+    attributes~opt let function-defn
+    attributes~opt let value-defn
+    foreign-extern-attrs val access~opt ident pat1 ... patn : type   -- bodyless callable extern
+    foreign-extern-attrs val access~opt ident : type                 -- bodyless value extern
+    attributes~opt do expr
 
 import-decl := open long-ident
 
@@ -60,115 +66,38 @@ access :=
     public
 ```
 
-## Namespace Declaration Groups
+## Top-Level and Open Multi-File Modules
 
-Modules and types in an F# program are organized into _namespaces_, which encompass the
-identifiers that are defined in the modules and types. New components may contribute entities to
-existing namespaces. Each such contribution to a namespace is called a _namespace declaration
-group_.
-
-In the following example, the `MyCompany.MyLibrary` namespace contains `Values` and `x`:
+Modules are the sole top-level organizational unit in Clef. A file begins with a dotted or simple
+top-level `module` declaration:
 
 ```fsharp
-namespace MyCompany.MyLibrary
+module MyCompany.MyLibrary
 
-    module Values1 =
-        let x = 1
+let x = 1
 ```
 
-A namespace declaration group is the basic declaration unit within an F# implementation file and is
-of the form
-
-```fsgrammar
-namespace long-ident
-
-module-elems
-```
-
-The `long-ident` must be fully qualified. Each such group contains a series of module and type
-definitions that contribute to the indicated namespace. An implementation file may contain multiple
-namespace declaration groups, as in this example:
+Because Clef modules are not compiled to single-file CLR static classes, **any number of files may
+contribute to the same module path**, and nested `module` blocks with the same path merge into the
+same module environment:
 
 ```fsharp
-namespace MyCompany.MyOtherLibrary
+// File A
+module MyCompany.MyLibrary
 
-    type MyType() =
-        let x = 1
-            member v.P = x + 2
-
-    module MyInnerModule =
-        let myValue = 1
-
-namespace MyCompany.MyOtherLibrary.Collections
-
-    type MyCollection(x : int) =
-        member v.P = x
+let x = 1
 ```
-
-Namespace declaration groups may not be nested.
-
-A namespace declaration group can contain type and module definitions, but not function or value
-definitions. For example:
 
 ```fsharp
-namespace MyCompany.MyLibrary
+// File B
+module MyCompany.MyLibrary
 
-// A type definition in a namespace
-type MyType() =
-    let x = 1
-    member v.P = x+2
-
-// A module definition in a namespace
-    module MyInnerModule =
-        let myValue = 1
-
-// The following is not allowed: value definitions are not allowed in namespaces
-let addOne x = x + 1
+let y = x + 1
 ```
 
-When a namespace declaration group `N` is checked in an environment `env`, the individual
-declarations are checked and an overall _namespace declaration group signature_ `Nsig` is inferred.
-An entry for `N` is added to the _ModulesAndNamespaces_ table in the environment `env`
-(see [§](inference-name-resolution.md#opening-modules-and-namespace-declaration-groups)).
-
-> **NORMATIVE**: Namespace declaration groups SHALL be processed in dependency order, computed by
-> CCS from the syntactic export map (see [§](program-structure.md#compilation-pipeline)). Mutual
-> references between namespace declaration groups are supported without ceremony.
-
-The following code is well-formed in Clef regardless of the textual order of the two namespaces:
-
-```fsharp
-namespace Utilities.Part1
-
-module Module1 =
-    let x = Utilities.Part2.Module2.x + 1
-
-namespace Utilities.Part2
-
-module Module2 =
-    let x = Utilities.Part1.Module1.x - 1
-```
-
-CCS detects the mutual reference, elaborates the two namespaces as a single dependency group, and
-exposes the strongly-connected components of the file-level reference graph through its public API.
-A team policy or build configuration MAY require all cycles to be reviewed; the policy enforcement
-is a tool concern, not a language concern.
-
-All contributions to a namespace are in mutual scope. A `module Values2 =` in `namespace
-MyCompany.MyLibrary` may reference `Values1` declared in another `namespace MyCompany.MyLibrary`
-block — in the same file or a different file, in any source order:
-
-```fsharp
-namespace MyCompany.MyLibrary
-
-module Values1 =
-    let x = 1
-
-namespace MyCompany.MyLibrary
-
-module Values2 =
-    let x = Values1.x
-```
+All contributions to a module path are in mutual scope across files in any source order. CCS detects
+mutual references, elaborates dependent modules in dependency order, and exposes the
+strongly-connected components of the file-level reference graph through its public API.
 
 ## Module Definitions
 
@@ -273,8 +202,7 @@ Function and value definitions in modules may declare explicit type variables an
 
 ```fsharp
 let pair<'T>(x : 'T) = (x, x)
-let dispose<'T when 'T :> IDisposable>(x : 'T) = x.Dispose()
-let convert<'T, 'U>(x) = unbox<'U>(box<'T>(x))
+let same<'T when 'T : equality>(x : 'T) (y : 'T) = x = y
 ```
 
 A value definition that has explicit type variables is called a type function ([§](namespaces-and-modules.md#type-function-definitions-in-modules)).
@@ -352,8 +280,7 @@ A value that has the `Literal` attribute is subject to the following restriction
 - It may not also have the `ThreadStatic` or `ContextStatic` attributes.
 - The right-hand side expression must be a _literal constant expression_ that is both a valid
     expression after checking, and is made up of either:
-  - A simple constant expression, with the exception of `()`, native integer literals, unsigned native
-       integer literals, byte array literals, BigInteger literals, and user-defined numeric literals.
+  - A simple constant expression, with the exception of `()` and octet-array literals.
 
     or
 
@@ -550,17 +477,14 @@ modules, and on members in types. The table lists the accessibilities that can a
 
 The default accessibilities are `public`. Specifically:
 
-- Function definitions, value definitions, type definitions, and exception definitions in modules are
-    public.
-- Modules, type definitions, and exception definitions in namespaces are public.
+- Function definitions, value definitions, and type definitions in modules are public.
+- Modules and type definitions in namespaces are public.
 - Members in type definitions are public.
 
-Some function and value definitions may not be given an accessibility and, by their nature, have
+Some definitions may not be given an accessibility and, by their nature, have
 restricted lexical scope. In particular:
 
-- Function and value definitions in classes are lexically available only within the class being
-    defined, and only from the point of their definition onward.
-- Module type abbreviations are lexically available only within the module or namespace
+- Module abbreviations are lexically available only within the module or namespace
     declaration group being defined, and only from their point of their definition onward.
 
 Note that:
@@ -574,18 +498,14 @@ Non-public entities are not accessible from outside their defining scope.
 
 > **Clef Note**: Accessibility is enforced at compile time. Non-public symbols are not exported in the native binary's symbol table.
 
-The `family` and `protected` accessibility modifiers are not supported.
-
 Accessibility modifiers can appear only in the locations summarized in the following table.
 
 | Component | Location | Example |
 | --- | --- | --- |
-| Function or value <br>definition in module |Precedes identifier |  `let private x = 1`<br>`let inline private f x = 1`<br>`let mutable private x = 1` |
+| Function or value <br>definition in module | Precedes identifier | `let private x = 1`<br>`let inline private f x = 1`<br>`let mutable private x = 1` |
 | Module definition | Precedes identifier | `module private M =`<br>`let x = 1` |
 | Type definition | Precedes identifier | `type private C = A \| B`<br>`type private C<'T> = A \| B` |
-| `val` definition in a class | Precedes identifier | `val private x : int` |
-| Explicit constructor | Precedes identifier | `private new () = { inherit Base }` |
-| Implicit constructor | Precedes identifier | `type C private() = ...` |
-| Member definition | Precedes identifier, but cannot appear on <br>`inherit` definitions, <br>`interface` definitions, <br>`abstract` definitions, <br>individual union cases. <br>Accessibility for <br>`inherit`, `interface`, <br>and `abstract` definitions is <br>always the same as that of <br>the enclosing class. | `member private x.X = 1` |
-| Explicit property get <br>or set in a class | Precedes identifier | `member __.Item`<br> `with private get i = 1` <br>`and private set i v = ()` |
+| Struct constructor | Precedes identifier | `type [<Struct>] C private(x: int) = ...` |
+| Member definition | Precedes identifier (cannot appear on individual union cases) | `member private x.X = 1` |
+| Explicit property get or set | Precedes identifier | `member __.Item`<br> `with private get i = 1` <br>`and private set i v = ()` |
 | Type representation | Precedes identifier | `type Cases = private \| A \| B` |

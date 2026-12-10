@@ -18,10 +18,9 @@ These intrinsics support the WREN stack's WebSocket communication layer, which r
 - Byte order conversion for network protocol handling
 
 This chapter's `Cryptography` module is the narrow SHA-1/Base64 protocol surface.
-[Fidelity.Cryptography](../../Fidelity.Cryptography/README.md) is the peer library
-for the broader algorithm portfolio, key custody, authenticated encryption and
-post-quantum implementations. Its hardware providers bind through
-[Fidelity.Platform](../../Fidelity.Platform/docs/CRYPTOGRAPHY_PROVIDERS.md).
+`Fidelity.Cryptography` is the peer library for the broader algorithm portfolio,
+key custody, authenticated encryption, and post-quantum implementations; its
+hardware providers bind through [Platform Bindings](platform-bindings.md).
 SHA-1 here serves the WebSocket handshake and is not the credential-signature or
 MBS sealing policy. Base64 is an encoding operation.
 
@@ -48,7 +47,7 @@ The Cryptography module provides cryptographic primitives. All operations are pu
 ### 2.2 SHA-1 Hash
 
 ```fsharp
-val sha1 : byte[] -> byte[]
+val sha1 : array<int> -> array<int>   // octet-ranged elements [0, 255]
 ```
 
 **Semantics:**
@@ -71,7 +70,7 @@ let hash = Cryptography.sha1 data  // hash.Length = 20
 ### 2.3 Base64 Encoding
 
 ```fsharp
-val base64Encode : byte[] -> string
+val base64Encode : array<int> -> string   // octet-ranged elements [0, 255]
 ```
 
 **Semantics:**
@@ -85,7 +84,7 @@ val base64Encode : byte[] -> string
 
 **Example:**
 ```fsharp
-let encoded = Cryptography.base64Encode [| 72uy; 101uy; 108uy; 108uy; 111uy |]
+let encoded = Cryptography.base64Encode [| 72; 101; 108; 108; 111 |]
 // encoded = "SGVsbG8="
  
 ```
@@ -93,7 +92,7 @@ let encoded = Cryptography.base64Encode [| 72uy; 101uy; 108uy; 108uy; 111uy |]
 ### 2.4 Base64 Decoding
 
 ```fsharp
-val base64Decode : string -> byte[]
+val base64Decode : string -> array<int>   // octet-ranged elements [0, 255]
 ```
 
 **Semantics:**
@@ -108,7 +107,7 @@ val base64Decode : string -> byte[]
 **Example:**
 ```fsharp
 let decoded = Cryptography.base64Decode "SGVsbG8="
-// decoded = [| 72uy; 101uy; 108uy; 108uy; 111uy |]
+// decoded = [| 72; 101; 108; 108; 111 |]
  
 ```
 
@@ -120,7 +119,7 @@ let decoded = Cryptography.base64Decode "SGVsbG8="
 module Bits
 ```
 
-The Bits module provides byte order operations for network protocol handling. All operations are pure and lower to portable `arith` operations at the middle end; a target pathway may realize them as its target's byte-order intrinsic (the LLVM dialect's `llvm.intr.bswap` on a CPU/MCU pathway).
+The Bits module provides byte order operations for network protocol handling. All operations are pure and lower to thin, portable `arith` operations at the middle end whose widths are informed by the settled hypergraph / protocol boundary; each target pathway mechanically realizes the portable form for its architecture without `llvm.*` operations above the witness boundary.
 
 ### 3.2 Byte Order Conversion
 
@@ -129,7 +128,7 @@ Network protocols use big-endian (network byte order). These intrinsics convert 
 #### 3.2.1 Host to Network (16-bit)
 
 ```fsharp
-val htons : uint16 -> uint16
+val htons : int -> int   // protocol boundary width: 16-bit unsigned
 ```
 
 **Semantics:**
@@ -139,10 +138,9 @@ val htons : uint16 -> uint16
 
 **Alex Witness Implementation:**
 - IntrinsicWitness pattern matches `SemanticKind.Intrinsic(Bits, "htons")`
-- CCS/Baker settles byte order from the platform quotation before witnessing
-- Little-endian platforms: emits the byte swap in the portable `arith` form (shift, mask, or the two-byte gather), with no target commitment
+- CCS/Baker settles byte order from the platform quotation and width from the protocol boundary before witnessing
+- Little-endian platforms: emits the byte swap in portable `arith` form (shift and mask), with no target commitment
 - Big-endian platforms: emits passthrough
-- A target pathway realizes the portable byte swap for its target: the LLVM dialect's `llvm.intr.bswap` for a CPU/MCU pathway, an equivalent CIRCT construct for an FPGA pathway
 
 ```mlir
 // Middle end (portable arith), little-endian; swaps the two bytes of an i16:
@@ -152,15 +150,10 @@ val htons : uint16 -> uint16
 // Big-endian: passthrough (no ops)
 ```
 
-```mlir
-// CPU/MCU target pathway realizes the portable swap as the LLVM intrinsic:
-%swapped = llvm.intr.bswap(%value) : i16
-```
-
 #### 3.2.2 Network to Host (16-bit)
 
 ```fsharp
-val ntohs : uint16 -> uint16
+val ntohs : int -> int   // protocol boundary width: 16-bit unsigned
 ```
 
 **Semantics:**
@@ -170,7 +163,7 @@ val ntohs : uint16 -> uint16
 #### 3.2.3 Host to Network (32-bit)
 
 ```fsharp
-val htonl : uint32 -> uint32
+val htonl : int -> int   // protocol boundary width: 32-bit unsigned
 ```
 
 **Semantics:**
@@ -179,12 +172,36 @@ val htonl : uint32 -> uint32
 #### 3.2.4 Network to Host (32-bit)
 
 ```fsharp
-val ntohl : uint32 -> uint32
+val ntohl : int -> int   // protocol boundary width: 32-bit unsigned
 ```
 
 **Semantics:**
 - Converts 32-bit value from network byte order to host byte order
 - Symmetric with `htonl`
+
+### 3.2.5 Bit-Scan, Population Count, Logical Shift, and Branchless Selection
+
+In addition to network byte-order swaps, `Bits` provides four pure word-level intrinsics used by bitset worklists, vectorized PHG scans, and constant-time T4 code:
+
+- **`Bits.ctz : int -> int`** — Counts trailing zero bits in the word (returns `64` on 64-bit targets when input is `0`). Realized via hardware count-trailing-zeros (`llvm.intr.cttz` on LLVM pathways).
+- **`Bits.popcount : int -> int`** — Counts set bits (`1`-bits) in the word. Realized via hardware population count (`llvm.intr.ctpop` on LLVM pathways).
+- **`Bits.shrUnsigned : int -> int -> int`** — Logical (zero-filling) unsigned right shift (`arith.shrui`).
+- **`Bits.select : bool -> int -> int -> int`** — Constant-time branchless conditional selection (`Bits.select cond a b` returns `a` when `cond` is `true` and `b` when `cond` is `false`). On constant-time / T4-witnessed regions (`PHG_T4_BRANCHLESS`), `Bits.select` (and bitwise `abs`) SHALL lower to pure bitwise sign/mask arithmetic (`mask = 0 - zext(cond); (a &&& mask) ||| (b &&& (~~~mask))`) with **zero control-flow branches and zero `arith.select`** instructions so backends cannot re-introduce secret-dependent branches.
+
+### 3.4 Portable 4-Lane SIMD Intrinsics (`Simd` Module)
+
+```fsharp
+module Simd
+```
+
+The `Simd` intrinsic module exposes portable 4-lane word-vector operations (`vector<4xi64>` on 64-bit targets) for zero-allocation columnar SoA scans (e.g., `PhgTheoremStore`, `PhgSimdScan`, e-graph hash-consing, and vectorized lexer scans). All operations are `Pure` and branchless (admitted under T4 constant-time proofs):
+
+| Intrinsic | Type Signature | Semantics |
+|---|---|---|
+| `Simd.matchEq4` | `int -> int -> int -> int -> int -> int` | Compares 4 lanes `(a0, a1, a2, a3)` against `needle` via a single 4-wide vector compare and returns a 4-bit lane mask (`0..15`, bit `k = 1` iff `a_k = needle`). |
+| `Simd.anyNonZero4` | `int -> int -> int -> int -> bool` | Evaluates 4-wide vector non-zero check across `(a0, a1, a2, a3)` and returns `true` iff any lane is non-zero. |
+| `Simd.or4` | `int array -> int -> int array -> int -> int array -> int -> unit` | Computes 4-lane bitwise OR (`dst[dstOff..+3] <- a[aOff..+3] \|\|\| b[bOff..+3]`) as a single 4-wide vector load/or/store. |
+| `Simd.and4` | `int array -> int -> int array -> int -> int array -> int -> unit` | Computes 4-lane bitwise AND (`dst[dstOff..+3] <- a[aOff..+3] &&& b[bOff..+3]`) as a single 4-wide vector load/and/store. |
 
 ### 3.3 No Bit Casting (Reinterpret) — Use BAREWire Instead
 
@@ -194,7 +211,7 @@ type-punning of a typed value into its raw representation). The C and C++ idiom 
 reinterpreting an IEEE-754 float as an integer to inspect or transmit its bit
 pattern is a deliberate **non-feature** in Clef, for three reasons:
 
-1. **It discards the type.** A `float<newtons>` reinterpreted as `int32` has lost its
+1. **It discards the type.** A `float<newtons>` reinterpreted as a raw `i32` integer has lost its
    dimension, its unit, and its place in the dimensional algebra. Nothing downstream
    can recover that the integer "was" a force. The whole point of the type system is
    that this information is carried, not punned away.
@@ -230,7 +247,8 @@ Add the following variants to `IntrinsicModule`:
 type IntrinsicModule =
     // ... existing variants ...
     | Cryptography  // Cryptographic operations
-    | Bits          // Byte order operations
+    | Bits          // Byte order, bit-scan, popcount, and branchless selection
+    | Simd          // Portable 4-lane vector operations
  
 ```
 
@@ -245,6 +263,14 @@ type IntrinsicModule =
 | `Bits.ntohs` | `Pure` |
 | `Bits.htonl` | `Pure` |
 | `Bits.ntohl` | `Pure` |
+| `Bits.ctz` | `Pure` |
+| `Bits.popcount` | `Pure` |
+| `Bits.shrUnsigned` | `Pure` |
+| `Bits.select` | `Pure` (branchless constant-time) |
+| `Simd.matchEq4` | `Pure` (vectorized 4-lane) |
+| `Simd.anyNonZero4` | `Pure` (vectorized 4-lane) |
+| `Simd.or4` | `Pure` (vectorized 4-lane) |
+| `Simd.and4` | `Pure` (vectorized 4-lane) |
 
 All operations are `Pure` category - no side effects, deterministic output.
 
@@ -252,13 +278,21 @@ All operations are `Pure` category - no side effects, deterministic output.
 
 | Intrinsic | Type Signature |
 |-----------|----------------|
-| `Cryptography.sha1` | `byte[] -> byte[]` |
-| `Cryptography.base64Encode` | `byte[] -> string` |
-| `Cryptography.base64Decode` | `string -> byte[]` |
-| `Bits.htons` | `uint16 -> uint16` |
-| `Bits.ntohs` | `uint16 -> uint16` |
-| `Bits.htonl` | `uint32 -> uint32` |
-| `Bits.ntohl` | `uint32 -> uint32` |
+| `Cryptography.sha1` | `array<int> -> array<int>` (octet-ranged `[0, 255]`) |
+| `Cryptography.base64Encode` | `array<int> -> string` (octet-ranged `[0, 255]`) |
+| `Cryptography.base64Decode` | `string -> array<int>` (octet-ranged `[0, 255]`) |
+| `Bits.htons` | `int -> int` (16-bit unsigned boundary width) |
+| `Bits.ntohs` | `int -> int` (16-bit unsigned boundary width) |
+| `Bits.htonl` | `int -> int` (32-bit unsigned boundary width) |
+| `Bits.ntohl` | `int -> int` (32-bit unsigned boundary width) |
+| `Bits.ctz` | `int -> int` |
+| `Bits.popcount` | `int -> int` |
+| `Bits.shrUnsigned` | `int -> int -> int` |
+| `Bits.select` | `bool -> int -> int -> int` |
+| `Simd.matchEq4` | `int -> int -> int -> int -> int -> int` |
+| `Simd.anyNonZero4` | `int -> int -> int -> int -> bool` |
+| `Simd.or4` | `int array -> int -> int array -> int -> int array -> int -> unit` |
+| `Simd.and4` | `int array -> int -> int array -> int -> int array -> int -> unit` |
 
 ## 7. Platform Considerations
 
@@ -284,7 +318,7 @@ CCS/Baker admits one of two cryptography strategies from the declared
 configuration and its required capability, storage and boundary premises:
 
 1. **Inline elaboration** (preferred for freestanding):
-   - Baker recipes elaborate the SHA-1/Base64 algorithms into the PSG; Alex witnesses the settled operations in portable dialects and the backend realizes them for its target
+   - Baker recipes elaborate the SHA-1/Base64 algorithms into the PHG; Alex witnesses the settled operations in portable dialects and the backend realizes them for its target
    - No external dependencies
    - Larger binary size
    - Complete self-containment
@@ -318,10 +352,10 @@ CCS Type Checking (Expressions/Intrinsics.fs, Expressions/Coordinator.fs)
     - Coordinator dispatches to Intrinsics module for intrinsic resolution
     - Recognizes "Cryptography.sha1" pattern
     - Creates IntrinsicInfo { Module=Cryptography, Operation="sha1", Category=Pure }
-    - Assigns type: byte[] -> byte[]
-    - Creates PSG node with SemanticKind.Intrinsic(info)
+    - Assigns type: array<int> -> array<int> (octet-ranged [0, 255])
+    - Creates PHG node with SemanticKind.Intrinsic(info)
     ↓
-PSG Construction (complete graph)
+PHG Construction (complete graph)
     ↓
 Reachability Analysis (narrows graph)
     ↓
@@ -344,8 +378,8 @@ Target pathway (target commitment): LLVM dialect → Native Binary (CPU/MCU),
 
 **Key Architectural Points:**
 1. CCS/Baker handles source checking, elaboration and semantic settlement
-2. [The PSG carries](program-semantic-graph.md) the intrinsic metadata through nanopasses
-3. Alex witnesses consume the settled PSG through the Huet zipper without analysis or string matching on names
+2. [The PHG carries](program-hypergraph.md) the intrinsic metadata through nanopasses
+3. Alex witnesses consume the settled PHG through the Huet zipper without analysis or string matching on names
 4. CCS/Baker settles platform decisions from declarations and quotations; Composer's backend owns target realization
 
 ## 9. Relationship to Existing Intrinsics
@@ -354,7 +388,7 @@ These new modules complement existing intrinsics:
 
 | Module | Purpose | Relationship |
 |--------|---------|--------------|
-| `Cryptography` | Hash/encoding | Uses `byte[]` from `Array` module |
+| `Cryptography` | Hash/encoding | Uses octet-ranged `array<int>` (`[0, 255]`) from `Array` module |
 | `Bits` | Byte order | Network protocol byte order conversion |
 | `String` | String handling | `Cryptography.base64Encode` produces strings |
 

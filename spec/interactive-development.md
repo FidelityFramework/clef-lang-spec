@@ -155,8 +155,7 @@ When a source edit advances an interactive or design-time session from accepted
 revision $G_0$ to candidate revision $G_1$:
 
 1. **Causal Delta Cone**: The compiler SHALL determine the `ReachableDeltaCone`
-   ([Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization),
-   [Program Semantic Graph §8.3](program-semantic-graph.md#83-causal-shadow-pass-across-revisions)),
+   ([Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization)),
    identifying `SeedRoots`, `NewlyLitNodes`, `ExtinguishedNodes`, `AffectedCone`,
    and `RetainedReachable`.
 2. **Cone-Scoped Re-evaluation**: Saturation and proof-discharge analyses SHALL
@@ -169,11 +168,70 @@ revision $G_0$ to candidate revision $G_1$:
    under the revision identity of $G_1$.
 
 > **Note**: In the Fidelity toolchain, editor edits settled across a debounce
-> interval trigger the causal shadow pass in CCS/Baker, update design-time hover
-> and proof projections in `ClefAutoComplete` and Lattice over `AffectedCone`,
-> and—when execution or hot module replacement is demanded—witness only the
-> affected scopes through Alex and link them against retained realization
-> segments in Composer.
+> interval trigger the causal shadow pass (`PhgScopeDelta`) in CCS/Baker, update
+> design-time hover, live hypergraph [access-kind](access-kinds.md) permissions,
+> and proof projections over `AffectedCone`, and—when execution or hot module
+> replacement is demanded—witness only the affected scopes through Alex and link
+> them against retained realization segments in Composer.
+
+### Editor Snapshot & Proof-View Protocol (`experimental.clefProofs.version = 1`)
+
+Any editor service or LSP adapter presenting Clef semantic facts and proof
+evidence SHALL obey the following normative protocol:
+
+1. **Immutable Frozen Snapshots & Immediate Invalidation.** An edit to any open
+   source file, `.fidproj` manifest, platform declaration, or transitive
+   dependency atomically increments the session-local `checkGeneration` and
+   immediately invalidates the current snapshot and proof cache. Published
+   snapshots SHALL freeze display values (UTF-16 positions, resolved ranges,
+   inferred dimensions, settled access masks, and effective vs. original
+   diagnostic severities) and SHALL NEVER expose mutable compiler cells or
+   invent source positions by parsing error text.
+2. **Stale-Generation Rejection (`ContentModified`).** Any request referencing a
+   superseded `checkGeneration` SHALL be rejected with LSP `ContentModified`
+   (`-32801`) and SHALL NEVER overwrite a newer snapshot or update displayed
+   proof evidence. Caller cancellation remains cancellation, never a verdict.
+3. **Single-Authority Proof Discharge.** Editor servers SHALL NOT invoke an
+   independent SMT solver or synthesize verdicts. Every proof verdict SHALL come
+   verbatim from CCS/Baker's staged discharge (`SAT(¬C_i)` → participant
+   relevance → `SAT(H)` → `UNSAT(H ∧ ¬C)`) and carry its explicit stage receipts
+   (`premiseChecks`, `nonVacuity`, `evidence`) alongside the compiler assembly
+   SHA-256 `compilerIdentity`, nullable `smtLib`/`queryHash` (null when
+   `missingPremises` is non-empty), and `phase: "source"` (explicitly stating
+   that design-time source discharge does not certify native lowering
+   preservation).
+4. **Six-State Display Classification.** Editor clients SHALL classify CCS's
+   typed discharge verdict strictly via the following total mapping (vacuous,
+   pending, undecided, or error-blocked obligations SHALL NEVER promote to
+   `proved`):
+
+| Display State | CCS Typed Verdict |
+|---|---|
+| `proved` | `Proved`: every clause is falsifiable, premises are satisfiable, and `H ∧ ¬C` is `unsat` |
+| `refuted` | `Refuted`: counterexample exists (`sat`) |
+| `vacuous` | `VacuousPremises`, `ValidWithoutPremises`, or `IgnoresParticipants` |
+| `pending` | `Pending`: missing source premises named in `blockers` |
+| `unknown` | `Undecided`: solver failed, returned unexpected output, or exceeded budget |
+| `not-dispatched` | Compiler errors prevented discharge for the current snapshot |
+
+5. **Versioned Protocol Endpoints.** Conforming proof-aware editor servers
+   expose:
+   - `clef/proofs`: returns `{ textDocument, checkGeneration, compilerIdentity, obligations }` for an open document at its current version.
+   - `clef/proofsChanged`: notifies clients on invalidation (check start) and refresh (check completion).
+   - `clef/programInitialization`: read-only versioned query over startup graph projections, keeping declared storage intent and proved writable authority as distinct fields.
+6. **UTF-16 Positions, `Clef.Core` Documentation Projection, and Targeted Diagnostics.**
+   - All LSP character offsets (`publishDiagnostics`, `hover`, `definition`, `documentSymbol`, `semanticTokens`, `signatureHelp`, `codeAction`) **SHALL** be encoded in UTF-16 code units (BMP = 1, supplementary UTF-8 scalar = 2).
+   - Standard prelude signatures and documentation from the installed `Clef.Core` package (`CoreIndex`) **SHALL** populate hover (`clefDoc` structured payload, forwarding only `@param`-tagged parameters), dot-completion, and `textDocument/signatureHelp` alongside user declarations; `[<Literal>]` hover displays constant values for `int`, `bool`, `char`, `float`, and `string`.
+   - Qualified access to a non-existent member of an in-scope module (`Mod.missing`) **SHALL** anchor a single `CCS0039` diagnostic on the missing member rather than cascading onto the module identifier.
+
+### Mechanized Verification
+
+The snapshot invalidation, stale-generation rejection, and single-authority
+six-state verdict classification laws of this section are mechanized with zero
+axioms under `theories/` and verified via `./build.ps1 proofs verify`:
+
+- [EditorRevision.v](../theories/Phg/EditorRevision.v) (`ClefSpec.Phg.EditorRevision`): `on_edit_bumps_gen_and_invalidates`, `commit_check_preserves_wf`, `superseded_commit_rejected`, `stale_query_returns_content_modified`, `edit_invalidates_old_and_new_queries`, and `editor_proof_verdict_sound`.
+- [WorkspaceBridge.v](../theories/EndToEnd/WorkspaceBridge.v) (`ClefSpec.EndToEnd.WorkspaceBridge`): `editor_revision_and_proof_view_sound`.
 
 ## Package Management Integration
 

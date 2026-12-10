@@ -22,7 +22,7 @@ Signals are a **thin surface layer**, not a separate reactive engine. Each const
 Two consequences follow from being a surface over the intrinsics:
 
 1. **Reactive callbacks are flat closures.** A `Memo` or `Effect` body is an ordinary closure that may capture signals and local state ([Closure Representation](closure-representation.md)). Captures describe its environment; tracked reads determine its reactive dependencies. These sets are not generally identical.
-2. **The reactive plan is compiler-visible in the [Program Semantic Graph](program-semantic-graph.md).** Read and effect analysis determines static dependencies and the operations that select dynamic dependencies. Target lowering specializes proven static structure and realizes the remaining state and dynamic graph instances. No mandatory global `CurrentTracking` mechanism or generic runtime signal table is prescribed.
+2. **The reactive plan is compiler-visible in the [Program Hypergraph](program-hypergraph.md).** Read and effect analysis determines static dependencies and the operations that select dynamic dependencies. Target lowering specializes proven static structure and realizes the remaining state and dynamic graph instances. No mandatory global `CurrentTracking` mechanism or generic runtime signal table is prescribed.
 
 ## 2. Mapping to the Intrinsics
 
@@ -50,7 +50,7 @@ val set    : Signal<'T> -> 'T -> unit    // emits invalidation to dependents if 
 val update : Signal<'T> -> ('T -> 'T) -> unit
 ```
 
-**Desugaring.** A `Signal<'T>` is a settable source leaf. `set` performs an `Observable`-style emission (invalidation) to the dependent `Incremental` nodes; a tracked read within a `Memo`/`Effect` computation establishes a dependency represented by the PSG's reactive plan. Capturing a signal handle without reading it does not establish that dependency. Change detection on `set` uses the same `'T : equality` cutoff as `Incremental`.
+**Desugaring.** A `Signal<'T>` is a settable source leaf. `set` performs an `Observable`-style emission (invalidation) to the dependent `Incremental` nodes; a tracked read within a `Memo`/`Effect` computation establishes a dependency represented by the PHG's reactive plan. Capturing a signal handle without reading it does not establish that dependency. Change detection on `set` uses the same `'T : equality` cutoff as `Incremental`.
 
 **Read API.** The tracked read is expressed explicitly by the developer, either as a property access or a function call. A property access (e.g. `.Value` or `.current`) is zero-cost at runtime and is a common pattern in fine-grained reactive systems; a function call is semantically identical. Either form registers the dependency in a reactive scope.
 
@@ -151,7 +151,7 @@ Capture analysis supplies environment and lifetime information; dependency analy
 
 - A closure may capture a signal only to install a later callback, capture an aggregate containing several signals, or call a helper that performs tracked reads. Captures and active read dependencies SHALL NOT be equated without establishing that relationship.
 - **Applicative tracking** of a proven fixed set of read dependencies yields static edges. Analysis includes the relevant behavior of called computations and access through captured values.
-- **Dynamic tracking** represents dependencies selected by runtime values, including conditional reads and runtime-selected sources. The PSG carries the plan for selection and graph construction; its runtime instances carry the active dependencies, cached values and ownership state required by that plan ([Incremental §4.1](incremental-computation.md)). Static specialization can remove this state only where its absence preserves behavior.
+- **Dynamic tracking** represents dependencies selected by runtime values, including conditional reads and runtime-selected sources. The PHG carries the plan for selection and graph construction; its runtime instances carry the active dependencies, cached values and ownership state required by that plan ([Incremental §4.1](incremental-computation.md)). Static specialization can remove this state only where its absence preserves behavior.
 
 The dependency plan SHALL account for every observation needed to justify memo reuse; capture layout alone establishes neither purity nor the immutability of referenced storage. A supported dynamic realization SHALL preserve the required active-dependency behavior. Unsupported cases SHALL be diagnosed rather than silently treated as fixed dependencies.
 
@@ -167,7 +167,7 @@ let selected = Memo.create (fun () ->
     else Signal.get second)
 ```
 
-When `selected` is demanded with `showFirst` true, its active reads include `showFirst` and `first`. After `showFirst` changes and `selected` recomputes, its active reads include `showFirst` and `second`. A later change to `first` alone does not invalidate that active result. This is the same practical distinction visible in Ranvier's dynamically tracked computations. Clef's PSG records the plan for choosing dependencies; runtime instances represent choices that cannot be settled statically.
+When `selected` is demanded with `showFirst` true, its active reads include `showFirst` and `first`. After `showFirst` changes and `selected` recomputes, its active reads include `showFirst` and `second`. A later change to `first` alone does not invalidate that active result. This is the same practical distinction visible in Ranvier's dynamically tracked computations. Clef's PHG records the plan for choosing dependencies; runtime instances represent choices that cannot be settled statically.
 
 This retains compiler visibility for fusion, cutoff reasoning and target-specific lowering without identifying one compiler graph node with every runtime instance. It does not require a process-global tracking context, a managed native heap, or a separate library reactive engine.
 
@@ -229,7 +229,7 @@ Registration is activated by the eager binding. A batch that changes either obse
 
 1. **Surface, not engine**: `Signal`, `Memo`, `Effect`, `Batch`, and `Store` SHALL desugar to `Observable<'T>` / `Incremental<'T>`; their reactive semantics SHALL be those specified in the corresponding intrinsic chapters.
 2. **Closures**: Reactive callbacks SHALL be flat closures. The compiler SHALL NOT require `FnPtr` for any reactive callback, and SHALL NOT restrict effects/memos to top-level functions.
-3. **Read-based tracking**: The PSG reactive plan SHALL be derived from tracked reads and effect analysis, including relevant closure environments and called computations. Lexical capture identity alone SHALL NOT establish dependency completeness. Static specialization and supported dynamic realization SHALL preserve those dependencies; no mandatory global tracking context or generic runtime signal table is prescribed.
+3. **Read-based tracking**: The PHG reactive plan SHALL be derived from tracked reads and effect analysis, including relevant closure environments and called computations. Lexical capture identity alone SHALL NOT establish dependency completeness. Static specialization and supported dynamic realization SHALL preserve those dependencies; no mandatory global tracking context or generic runtime signal table is prescribed.
 4. **Memo is Incremental**: `Memo.create` SHALL construct an `Incremental<'T>` node, with cutoff from `'T : equality` or an `[<IncrementalCutoff>]` predicate.
 5. **Signal set is invalidation**: `Signal.set` SHALL emit an invalidation to dependents per the Observable/Incremental model, subject to change detection.
 6. **Batching**: `Batch.run` SHALL coalesce contained writes into a single ordinary effect-flush boundary. A memo demanded within the batch SHALL reflect the writes visible at that read. A practical propagation uses a three-level state per node: a source value change marks direct observers as *dirty*; downstream of a freshly-stale node, observers are marked *check*. Nodes at *check* that find an unchanged value do not propagate further. A batch can use a depth counter so writes mark nodes while the ordinary effect flush waits until the outermost batch completes.

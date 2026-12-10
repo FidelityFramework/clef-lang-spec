@@ -229,7 +229,7 @@ Tag values are assigned in declaration order, starting from 0.
 **Platform considerations**:
 - On memory-constrained targets (e.g., Cortex-M with 32KB RAM), use minimum widths
 - On word-aligned 64-bit targets, platforms MAY use `i64` tags to avoid padding
-- Example: `option<int64>` with `i8` tag = `{i8, 7 padding, i64}` = 16 bytes
+- Example: `option<int>` (with settled `i64` payload) and `i8` tag = `{i8, 7 padding, i64}` = 16 bytes
 - Same type with `i64` tag = `{i64, i64}` = 16 bytes, but naturally aligned
 
 The choice is a platform optimization, not a semantic requirement. All platforms MUST support at least the minimum widths.
@@ -723,7 +723,7 @@ For simple DUs (all cases primitive, small payloads), eliminators and constructo
 
 ---
 
-## 11. PSG Representation
+## 11. PHG Representation
 
 ### 11.1 SemanticKind Extensions
 
@@ -757,41 +757,36 @@ The `DUEliminate` node carries:
 - The payload type (for type-safe extraction)
 - Reference to the DU type definition (for eliminator lookup)
 
-### 11.4 Inline Storage and Bitcasting
+### 11.4 Inline Storage and Portable Bitcasting
 
-For inline DUs (small, stack-allocated), all cases share a **fixed-size slot** that accommodates the largest payload:
+For inline DUs (small, stack-allocated), all cases share a **fixed-size slot** whose bit width is informed by the settled hypergraph ranges and payload layouts:
 
 ```
 Number = IntVal of int | FloatVal of float
 
-Storage: { tag: i8, slot: i64 }
-         ↑        ↑
-         1 byte   8 bytes (holds both int64 and float64 bits)
+Storage: { tag: i8, slot: i<W> }   // W settled from hypergraph payload ranges (e.g., 64)
 ```
 
-**Construction:** When the payload type differs from the slot type, the value is transliterated (same bits, reinterpreted) into the slot type before it is written into the field. In portable terms the constructor writes the payload field under the fixed slot layout; the reinterpretation itself has no portable op and is carried to the target pathway. On the LLVM pathway it realizes as `arith.constant` followed by `llvm.bitcast` and `llvm.insertvalue`:
+**Construction:** When the payload type differs from the slot's integer carrier type, the middle end emits thin, completely generalisable portable MLIR using `arith.bitcast` and `memref.store` over the settled slot view (no `llvm.*` dialect operations and no `!llvm.struct` commitment):
 
 ```mlir
-// FloatVal 3.14 construction, LLVM pathway
+// FloatVal 3.14 construction — portable middle-end MLIR (width W = 64 from settled hypergraph)
 %f = arith.constant 3.14 : f64
-%bits = llvm.bitcast %f : f64 to i64        // ← reinterpret into slot type
-%result = llvm.insertvalue %bits, %struct[1] : !llvm.struct<(i8, i64)>
+%bits = arith.bitcast %f : f64 to i64
+%slot = memref.view %buf[%c8][] : memref<16xi8> to memref<1xi64>
+memref.store %bits, %slot[%c0] : memref<1xi64>
 ```
 
-**Elimination:** Symmetric. Read the slot field, then reinterpret the raw bits as the payload type. On the LLVM pathway:
+**Elimination:** Symmetric. Read the slot via `memref.load`, then reinterpret the bits back to the case payload type using portable `arith.bitcast`:
 
 ```mlir
-// FloatVal elimination, LLVM pathway
-%bits = llvm.extractvalue %struct[1] : i64   // ← raw slot bits
-%f = llvm.bitcast %bits : i64 to f64        // ← interpret as float
- 
+// FloatVal elimination — portable middle-end MLIR
+%slot = memref.view %buf[%c8][] : memref<16xi8> to memref<1xi64>
+%bits = memref.load %slot[%c0] : memref<1xi64>
+%f = arith.bitcast %bits : i64 to f64
 ```
 
-CCS/Baker settles the payload representation, slot layout and admitted storage
-access before witnessing. Alex composes typed operands for that settled form;
-its operand count does not determine representation or layout. Target-specific
-reinterpretation is realized in Composer's backend with the required
-correspondence preserved.
+CCS/Baker settles the payload representation, hypergraph bit widths, slot layout, and admitted storage access before witnessing. Alex emits this thin portable MLIR without target-specific commitments; every target pathway mechanically realizes `arith.bitcast` and `memref` accesses for its architecture.
 
 ---
 

@@ -31,7 +31,7 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 **Alex** — Composer's passive witness component: it observes CCS/Baker-settled facts through the Huet zipper and composes Elements, Patterns and Witnesses. Source analysis and settlement belong to CCS/Baker; target-specific lowering belongs to Composer's backend. Introduced in [Backend Lowering Architecture](backend-lowering-architecture.md).
 
-**Baker** — the source-owned elaboration and saturation engine whose nanopass ingredients and recipes settle semantics, numeric representations, declarations/ABI and proof premises in the PSG, retaining joint constraints, scope and the intermediate rewrite record.
+**Baker** — the source-owned elaboration and saturation engine whose nanopass ingredients and recipes settle semantics, numeric representations, declarations/ABI and proof premises in the PHG, retaining joint constraints, scope and the intermediate rewrite record.
 
 **nanopass** — a pass of small, single-purpose scope. CCS/Baker nanopasses own source analysis, elaboration and settlement; target-specific lowering passes belong to Composer's backend.
 
@@ -39,9 +39,9 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 ## Program structure carriage
 
-**Program Semantic Graph (PSG)** — the graph carrying a program's structure and its design-time facts (dimensions, ranges, grades, coeffects, escape classes) as annotations, preserved through lowering. Defined in [Program Semantic Graph](program-semantic-graph.md).
+**Program Hypergraph (PHG)** — the unified intermediate representation carrying a program's structural/semantic spine together with explicit directed hyperedges over ordered participant occurrences, retaining design-time facts (dimensions, ranges, grades, coeffects, escape classes), joint premises, provenance, and conclusions through lowering. Defined in [Program Hypergraph](program-hypergraph.md).
 
-**Program Hypergraph (PHG)** — the PSG extended with explicit relations over ordered participant occurrences, retaining joint premises, provenance, and conclusions alongside the computational spine. Hyperedges directly represent relationships such as a shared capacity budget or an ordered geometric operation; equivalent binary encodings require the corresponding relation structure. Defined in [Program Hypergraph](program-hypergraph.md).
+**Program Semantic Graph (PSG)** — the single-source ($|I_f| = 1$) structural and semantic spine of the Program Hypergraph: nodes, structural containment, lexical references, attached types, and node-local codata. Not a separate or retired representation; defined as the binary spine in [Program Hypergraph §0–§1](program-hypergraph.md).
 
 **coeffect** — context a computation requires, carried as codata on the graph beside the value (as distinct from an effect a computation produces). Representation selection, memory residency, and the quire allocation are carried as coeffects.
 
@@ -50,6 +50,8 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 ## Types and dimensions
 
 **dimensional type** — a type carrying a dimension drawn from a finitely generated free abelian group of base dimensions with integer exponents. Defined across [Units of Measure](units-of-measure.md) and [NTU Dimensional Architecture](ntu-dimensional-architecture.md).
+
+**dimensional type identity** versus **settled coeffects** — *dimensional type identity* covers the exact Tier-1 components of a type (physical/abstract unit of measure, memory space, and region), checked by equality during Hindley-Milner + DTS unification; *settled coeffects* are Tier-2 PHG codata carried beside the type (value ranges, derived widths, numeric representation, access permissions, bit-packed and columnar layouts, alignment, and escape class), discharged in decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA`, and DMM lattices) and transported to lowering ([Program Hypergraph §5](program-hypergraph.md#5-emission-transport)). Neither introduces dependent or value-indexed source types ([NTU Dimensional Architecture §7.2.1](ntu-dimensional-architecture.md#721-separation-from-dependent-and-refinement-type-systems)).
 
 **dimension** versus **range** — a value's *dimension* establishes its kind (e.g. *meters*); its *range* `[a, b]` establishes the concrete interval it occupies. Numeric selection takes the **range**, not the dimension, as its input. See [Numeric Selection §1](numeric-selection.md).
 
@@ -97,4 +99,4 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 **tier** — an organizational level of the verification architecture. Tier 1 covers admitted structural inference; Tier 2 covers local analysis and supported solver fragments, including `QF_LIA`, `QF_LRA` and `QF_BV`; Tier 3 covers parameterized domain and system theorem applications, including supported concurrent, distributed, termination and probabilistic results; Tier 4 covers relational judgments about executions, distributions or realizations. Each procedure has its own admitted domain and checking requirements. A tier does not by itself establish decidability, a latency bound or a trusted computing base. Evidence may compose between tiers under [Conformance §6.1](conformance.md#61-verification-evidence-and-composition).
 
-**seal** — an explicit developer commitment of a concrete representation at a site, turning the selection objective from a chooser into a coverage checker. Defined in [Numeric Selection §5](numeric-selection.md).
+**boundary representation** — a concrete target numeric representation declared at an external boundary (FFI descriptor, wire schema, MMIO register, or platform description), where the selection objective acts as a coverage checker rather than a free chooser. Defined in [Numeric Selection §5](numeric-selection.md) and [NTU Types](ntu-types.md).

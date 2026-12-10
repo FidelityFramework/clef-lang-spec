@@ -53,7 +53,7 @@ The spellings `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`, `u
 | `NTUsize` | Size type (unsigned, pointer-width) | Pointer dimension |
 | `NTUdiff` | Pointer difference (signed, pointer-width) | Pointer dimension |
 
-An address is not an integer the program does arithmetic on ([FFI Boundary §1](ffi-boundary.md)): it lives in `Ptr<'T, Region, Access>`, `Mmio` or `CHandle<'T>`. An integer of the platform's pointer width crossing an ABI is `int` at a boundary whose declared representation is the description's `Pointer` width.
+An address is not an integer the program does arithmetic on ([FFI Boundary §1](ffi-boundary.md)): it exists only behind opaque handles (`Mmio`, `CHandle<'T>`) and `memref`-backed views (`View<'T>`, `ReadOnlyView<'T>`), with raw pointers materializing strictly below the portable witness boundary in target backends. An integer of the platform's pointer width crossing an ABI is `int` at a boundary whose declared representation is the description's `Pointer` width.
 
 ## 3. Type Identity, Range and Width
 
@@ -81,7 +81,7 @@ CCS assigns every numeric node a range: a literal is a point, arithmetic propaga
 ### 3.3 Width Is Never Erased by the Checker
 
 The settling pass SHALL publish the range, selected width and representation as
-PSG coeffects with their value identities, context and premises. Alex SHALL
+PHG coeffects with their value identities, context and premises. Alex SHALL
 consume those settled facts through its witness contract. Each subsequent
 transformation SHALL preserve their correspondence to the resulting operations
 or recheck the affected property under
@@ -96,7 +96,7 @@ associations required by emitted debug metadata SHALL also be retained.
 |-------------|-------------------------|
 | `int`, `int<m>` | `NTUint`; width the range's |
 | `float`, `float<m>` | `NTUfloat`; representation selected from the range |
-| `Ptr<'T, Region, Access>`, `Mmio`, `CHandle<'T>` | `NTUptr` |
+| `Mmio`, `CHandle<'T>` | `NTUptr` (opaque handle; no pointer arithmetic) |
 | `bool`, `char`, `string`, `unit`, `decimal` | the non-numeric primitives |
 
 F#'s raw pointer type is not a Clef source type and never appears in user code; the compiler reaches `NTUptr` through its own internal plumbing.
@@ -109,7 +109,7 @@ A developer writes the kind and, where the quantity has one, the dimension. Widt
 let x = 42                                  // int, range [42, 42]
 let arr = [| 1; 2; 3 |]                     // array<int>, element range [1, 3]
 let write (fd: int) (buf: array<int>) (count: int) : int =
-    Platform.Bindings.write fd buf count    // fd, count and the result at the boundary's declared widths
+    Sys.write fd buf count                  // fd, count and the result at the boundary's declared widths
 ```
 
 ## 5. NTUKind Implementation
@@ -198,7 +198,7 @@ CCS Elaboration: kind and dimension inferred and unified; literals seed point ra
 CCS Saturation, per section: ranges propagated to a fixed point; widths and representations
     selected from PlatformContext.Dimensions / Representations; boundaries coverage-checked
     ↓
-PSG: kind, dimension, range, width and representation on the node, as coeffects
+PHG: kind, dimension, range, width and representation on the node, as coeffects
     ↓
 Alex: reads the width and representation the node carries, emits the MLIR type
     ↓
