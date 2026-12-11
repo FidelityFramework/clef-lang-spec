@@ -10,6 +10,9 @@
       and `VC-ONE` (linear single-resumption of suspended frame).
     - [spec/intrinsics-cryptography-bits.md]: Network byte-order swap involutions
       (`bswap16 (bswap16 x) = x`, `bswap32 (bswap32 x) = x`) and RFC 4648 Base64 output length bound.
+    - [spec/dcont-representation.md] §6 / [spec/prospero-supervision.md] §7: atomic `cutClaim`
+      first-claim (`VC-ONE` vs Prospero retirement), the `PureCopyable` whitelist (`VC-MULTI`),
+      and `VC-ABORT-DROP` coverage + disjointness from the `TeardownLedger`.
     - [spec/ffi-boundary.md] §5.3: SysV AMD64 struct-by-value ABI register classification (`<=8B -> 1 reg`,
       `9..16B -> 2 regs`, `>16B -> Memory/sret`).
 *)
@@ -234,7 +237,133 @@ Theorem sysv_div_t_and_ldiv_t_classes :
 Proof. repeat split; reflexivity. Qed.
 
 (* ============================================================================ *)
-(* 5. Concrete Non-Vacuity Witnesses                                            *)
+(* 5. DCont Retirement Race, Multi-Shot Whitelist & Drop Map (`spec/dcont-representation.md` §6) *)
+(* ============================================================================ *)
+
+(** `VC-ONE` realized by the atomic `cutClaim` word: exactly one of an arriving
+    `ResumptionEdge` delivery and Prospero retirement claims each suspended cut. *)
+Inductive CutClaimState : Type :=
+  | CutOpen
+  | CutClaimedByEdge
+  | CutClaimedByProspero.
+
+Inductive CutClaimant : Type :=
+  | ClaimantEdge
+  | ClaimantProspero.
+
+Definition claimed_state (who : CutClaimant) : CutClaimState :=
+  match who with
+  | ClaimantEdge => CutClaimedByEdge
+  | ClaimantProspero => CutClaimedByProspero
+  end.
+
+(** Single-word `SeqCst` compare-and-swap first-claim: [(new word, claim won)]. *)
+Definition cut_claim (st : CutClaimState) (who : CutClaimant) : CutClaimState * bool :=
+  match st with
+  | CutOpen => (claimed_state who, true)
+  | _ => (st, false)
+  end.
+
+Theorem dcont_cut_claim_exclusive :
+  (forall st who, st <> CutOpen -> cut_claim st who = (st, false)) /\
+  (forall w1 w2 st1 ok1 st2 ok2,
+     cut_claim CutOpen w1 = (st1, ok1) ->
+     cut_claim st1 w2 = (st2, ok2) ->
+     ok1 = true /\ ok2 = false /\ st2 = st1 /\ st1 = claimed_state w1).
+Proof.
+  split.
+  - intros [] who H; [congruence | reflexivity | reflexivity].
+  - intros [] [] st1 ok1 st2 ok2 H1 H2; cbn in H1; inversion H1; subst;
+      cbn in H2; inversion H2; subst; repeat split.
+Qed.
+
+(** `VC-MULTI`: the `PureCopyable` whitelist — immutable values whose byte copy is a
+    semantic copy, holding no linear resource, `pi = 1` region, foreign handle or
+    `ReplyToken`. A `View` may carry an exclusive region permission, so it is excluded;
+    an `ActorRef` is an immutable `(BootEpoch, Slot)` value and is included. *)
+Inductive SlotKind : Type :=
+  | SkInt
+  | SkBool
+  | SkFloat
+  | SkPureStruct
+  | SkView
+  | SkReplyToken
+  | SkForeignHandle
+  | SkActorRef.
+
+Inductive PureCopyable : SlotKind -> Prop :=
+  | PcInt : PureCopyable SkInt
+  | PcBool : PureCopyable SkBool
+  | PcFloat : PureCopyable SkFloat
+  | PcPureStruct : PureCopyable SkPureStruct
+  | PcActorRef : PureCopyable SkActorRef.
+
+Definition is_pure_copyable (k : SlotKind) : bool :=
+  match k with
+  | SkInt | SkBool | SkFloat | SkPureStruct | SkActorRef => true
+  | SkView | SkReplyToken | SkForeignHandle => false
+  end.
+
+Lemma is_pure_copyable_spec : forall k,
+  is_pure_copyable k = true <-> PureCopyable k.
+Proof.
+  intros k; split.
+  - destruct k; cbn; intros H; try discriminate; constructor.
+  - intros H; inversion H; reflexivity.
+Qed.
+
+(** Multi-shot admission check (`CCS8366` on rejection). *)
+Definition vc_multi_admitted (is_actor_frame : bool) (slots : list SlotKind) : bool :=
+  negb is_actor_frame && forallb is_pure_copyable slots.
+
+Theorem dcont_vc_multi_sound : forall is_actor_frame slots,
+  vc_multi_admitted is_actor_frame slots = true <->
+  (is_actor_frame = false /\ forallb is_pure_copyable slots = true /\
+   Forall PureCopyable slots).
+Proof.
+  intros af slots. unfold vc_multi_admitted. split.
+  - intros H. apply andb_true_iff in H as [Haf Hall].
+    apply negb_true_iff in Haf. repeat split; [exact Haf | exact Hall |].
+    apply Forall_forall. intros k Hk.
+    rewrite forallb_forall in Hall.
+    apply is_pure_copyable_spec. exact (Hall k Hk).
+  - intros [Haf [Hall _]]. rewrite Haf, Hall. reflexivity.
+Qed.
+
+(** `VC-ABORT-DROP`: the compiler drop map covers exactly the live standalone `pi = 1`
+    regions and is strictly disjoint from the incarnation's `TeardownLedger` (`CCS8367`). *)
+Definition mem_nat (x : nat) (xs : list nat) : bool := existsb (Nat.eqb x) xs.
+
+Definition vc_abort_drop_ok (drop_map ledger live_pi1 : list nat) : bool :=
+  forallb (fun r => negb (mem_nat r ledger)) drop_map &&
+  forallb (fun r => mem_nat r drop_map) live_pi1 &&
+  forallb (fun r => mem_nat r live_pi1) drop_map.
+
+Lemma mem_nat_In : forall x xs, mem_nat x xs = true <-> In x xs.
+Proof.
+  intros x xs. unfold mem_nat. rewrite existsb_exists. split.
+  - intros [y [Hy Heq]]. apply Nat.eqb_eq in Heq. subst y. exact Hy.
+  - intros H. exists x. split; [exact H | apply Nat.eqb_refl].
+Qed.
+
+Theorem dcont_abort_drop_disjoint_teardown : forall drop_map ledger live_pi1,
+  vc_abort_drop_ok drop_map ledger live_pi1 = true ->
+  (forall r, In r drop_map -> ~ In r ledger) /\
+  (forall r, In r live_pi1 -> In r drop_map) /\
+  (forall r, In r drop_map -> In r live_pi1).
+Proof.
+  intros d l v H. unfold vc_abort_drop_ok in H.
+  apply andb_true_iff in H as [H Hsub]. apply andb_true_iff in H as [Hdisj Hcov].
+  rewrite forallb_forall in Hdisj, Hcov, Hsub.
+  split; [| split].
+  - intros r Hr Hl. specialize (Hdisj r Hr).
+    apply negb_true_iff in Hdisj. apply mem_nat_In in Hl. congruence.
+  - intros r Hr. apply mem_nat_In. exact (Hcov r Hr).
+  - intros r Hr. apply mem_nat_In. exact (Hsub r Hr).
+Qed.
+
+(* ============================================================================ *)
+(* 6. Concrete Non-Vacuity Witnesses                                            *)
 (* ============================================================================ *)
 
 Theorem atomic_and_dcont_concrete_witnesses :
@@ -262,7 +391,20 @@ Theorem atomic_and_dcont_concrete_witnesses :
   (* 4. SysV AMD64 struct-by-value classification *)
   classify_sysv_struct 8 = AbiReg1 /\
   classify_sysv_struct 16 = AbiReg2 /\
-  classify_sysv_struct 32 = AbiMemory.
+  classify_sysv_struct 32 = AbiMemory /\
+  (* 5. cutClaim race, PureCopyable multi-shot whitelist & VC-ABORT-DROP disjointness *)
+  cut_claim CutOpen ClaimantEdge = (CutClaimedByEdge, true) /\
+  cut_claim CutClaimedByEdge ClaimantProspero = (CutClaimedByEdge, false) /\
+  cut_claim CutClaimedByProspero ClaimantEdge = (CutClaimedByProspero, false) /\
+  vc_multi_admitted false [SkInt; SkFloat; SkPureStruct; SkActorRef] = true /\
+  vc_multi_admitted true [SkInt] = false /\
+  vc_multi_admitted false [SkInt; SkReplyToken] = false /\
+  vc_multi_admitted false [SkForeignHandle] = false /\
+  vc_multi_admitted false [SkView] = false /\
+  vc_abort_drop_ok [1; 2] [7] [2; 1] = true /\
+  vc_abort_drop_ok [1; 7] [7] [1; 7] = false /\
+  vc_abort_drop_ok [1] [7] [1; 2] = false /\
+  vc_abort_drop_ok [1; 3] [7] [1] = false.
 Proof.
   repeat split; reflexivity.
 Qed.

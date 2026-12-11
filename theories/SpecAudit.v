@@ -29,7 +29,7 @@ From ClefSpec.Arena Require Import ClefArenaPlan.
 From ClefSpec.Phg Require Import PhgInvariants PhgStorageAndDelta SaturationInvariants ObligationElisionSoundness EditorRevision.
 
 (* Layer 4: Normative Language Semantics *)
-From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes ErasableContracts ContiguousViewPatterns ClosedSetTypeConstraints.
+From ClefSpec.Semantics Require Import AccessLattice NumericWidthInference GradeDiscipline MemoryRegions RanvierReactivePlan AtomicAndDcont Phase4Substrates Phase5InteractiveAndConcurrency FractionalPermissions NegativeAndFractionalTypes ErasableContracts ContiguousViewPatterns ClosedSetTypeConstraints Prospero Split32Seqlock.
 
 (* Layer 5: Farscape v2 C ABI & BAREWire Codec / Zero-Copy View Calculus *)
 From ClefSpec.Boundary Require Import FarscapeBoundary BareWireCodec.
@@ -210,7 +210,17 @@ Theorem clef_workspace_non_vacuity_witnesses :
    AtomicAndDcont.vc_acc_check [3] [0; 1; 2] = false /\
    AtomicAndDcont.bswap16 (AtomicAndDcont.bswap16 4660%N) = 4660%N /\
    AtomicAndDcont.classify_sysv_struct 8 = AtomicAndDcont.AbiReg1 /\
-   AtomicAndDcont.classify_sysv_struct 16 = AtomicAndDcont.AbiReg2) /\
+   AtomicAndDcont.classify_sysv_struct 16 = AtomicAndDcont.AbiReg2 /\
+   AtomicAndDcont.cut_claim AtomicAndDcont.CutOpen AtomicAndDcont.ClaimantProspero =
+     (AtomicAndDcont.CutClaimedByProspero, true) /\
+   AtomicAndDcont.cut_claim AtomicAndDcont.CutClaimedByProspero AtomicAndDcont.ClaimantEdge =
+     (AtomicAndDcont.CutClaimedByProspero, false) /\
+   AtomicAndDcont.vc_multi_admitted false [AtomicAndDcont.SkInt; AtomicAndDcont.SkActorRef] = true /\
+   AtomicAndDcont.vc_multi_admitted true [AtomicAndDcont.SkInt] = false /\
+   AtomicAndDcont.vc_multi_admitted false [AtomicAndDcont.SkReplyToken] = false /\
+   AtomicAndDcont.vc_abort_drop_ok [1; 2] [7] [1; 2] = true /\
+   AtomicAndDcont.vc_abort_drop_ok [1; 7] [7] [1; 7] = false /\
+   AtomicAndDcont.vc_abort_drop_ok [1] [7] [1; 2] = false) /\
   (* 14. Phase4Substrates: Platform Predicates/MMIO, JS Boundary, MBS/NSS/CredAuth & Non-LLVM Targets *)
   (Phase4Substrates.eval_predicate (fun _ => None)
      (Phase4Substrates.QELt (Phase4Substrates.QEInt 4%Z) (Phase4Substrates.QEInt 8%Z)) =
@@ -350,7 +360,116 @@ Theorem clef_workspace_non_vacuity_witnesses :
    ClosedSetTypeConstraints.mask_has_two_bits 4%Z = false /\
    ClosedSetTypeConstraints.mask_has_two_bits 6%Z = true /\
    ClosedSetTypeConstraints.two_phase_header_ok 1%Z 2%Z 3%Z = true /\
-   ClosedSetTypeConstraints.scan_loop_depth_gate 8%Z 8%Z true = false).
+   ClosedSetTypeConstraints.scan_loop_depth_gate 8%Z 8%Z true = false) /\
+  (* 20. Prospero: severity join, fate first-claim, quarantine guard, saturation, stale tokens, replyTable race, replay & credit *)
+  (Prospero.severity_join Prospero.StopGraceful Prospero.StopEscalatedKill = Prospero.StopEscalatedKill /\
+   Prospero.severity_join Prospero.StopBudgetFault Prospero.StopGraceful = Prospero.StopBudgetFault /\
+   Prospero.claim_fate Prospero.FatePending Prospero.FateCrashed = (Prospero.FateCrashed, true) /\
+   Prospero.claim_fate Prospero.FateCrashed Prospero.FateCompleted = (Prospero.FateCrashed, false) /\
+   Prospero.sc_state (Prospero.prospero_run 3
+     (Prospero.w_fault_script ++ [Prospero.EvDirective Prospero.DirRestart Prospero.OneForOne])
+     Prospero.w_slot0) = Prospero.SlotQuarantined /\
+   Prospero.sc_state (Prospero.prospero_run 3
+     (Prospero.w_fault_script ++ Prospero.w_drain_script ++ [Prospero.EvDirective Prospero.DirRestart Prospero.OneForOne])
+     Prospero.w_slot0) = Prospero.SlotInitializing /\
+   Prospero.sc_state (Prospero.prospero_run 0
+     (Prospero.w_fault_script ++ Prospero.w_drain_script ++ [Prospero.EvDirective Prospero.DirRestart Prospero.OneForOne])
+     Prospero.w_slot0) = Prospero.SlotRetired /\
+   Prospero.slot_transition_admitted Prospero.SlotRetired Prospero.SlotVacant = false /\
+   snd (Prospero.apply_bound_effect Prospero.w_tok 0 (fun s => s)
+     (Prospero.mkSlotCtl 2 Prospero.SlotActive Prospero.StopUnrequested Prospero.FatePending 0 0 false) 0) = 1 /\
+   snd (Prospero.apply_bound_effect Prospero.w_tok 0 (fun s => s)
+     (Prospero.mkSlotCtl 1 Prospero.SlotActive Prospero.StopUnrequested Prospero.FatePending 0 0 false) 0) = 0 /\
+   snd (Prospero.rt_settle (Prospero.rt_open Prospero.rt_empty Prospero.w_key) Prospero.w_key (Prospero.OutReply 42)) = true /\
+   snd (Prospero.rt_settle
+     (fst (Prospero.rt_settle (Prospero.rt_open Prospero.rt_empty Prospero.w_key) Prospero.w_key (Prospero.OutReply 42)))
+     Prospero.w_key Prospero.OutTimeout) = false /\
+   map Prospero.tr_state (snd (Prospero.replay_run 3
+     [Prospero.EvSpawn; Prospero.EvFirstTurn; Prospero.EvFateClaim Prospero.FateCompleted] Prospero.w_slot0)) =
+     [Prospero.SlotInitializing; Prospero.SlotActive; Prospero.SlotQuarantined] /\
+   Prospero.mb_step 1 Prospero.SlotActive Prospero.MbReserve (Prospero.mkMailbox 1 0 1 0) =
+     (Prospero.mkMailbox 1 0 1 0, false) /\
+   Prospero.mb_run 1 Prospero.SlotActive [Prospero.MbFreeSlab; Prospero.MbReturnCredit] (Prospero.mkMailbox 1 0 1 0) =
+     Prospero.mkMailbox 0 0 0 0 /\
+   Prospero.sc_teardown (Prospero.prospero_run 3 Prospero.w_active_io_script Prospero.w_slot0) = 0 /\
+   Prospero.sc_state (Prospero.prospero_run 3 (Prospero.w_active_io_script ++ [Prospero.EvQuiesced])
+     Prospero.w_slot0) = Prospero.SlotDown /\
+   Prospero.sc_state (Prospero.prospero_run 3 Prospero.w_init_stop_script Prospero.w_slot0) =
+     Prospero.SlotQuarantined /\
+   snd (Prospero.apply_bound_effect Prospero.w_tok 0 (fun s => s)
+     (Prospero.mkSlotCtl 1 Prospero.SlotRetired Prospero.StopUnrequested Prospero.FatePending 0 0 false) 0) = 1 /\
+   Prospero.actor_ref_valid (Prospero.mkActorRef 1 0) 1 0 (Prospero.restart_slot 3
+     (Prospero.mkSlotCtl 1 Prospero.SlotDown Prospero.StopUnrequested Prospero.FateCrashed 0 0 false)) = true) /\
+  (* 21. Split32Seqlock: coherent quiescent read, odd-sequence & concurrent-write (torn pair) rejection *)
+  (Split32Seqlock.read_accepted (Split32Seqlock.reader_sample Split32Seqlock.w_commits
+     (Split32Seqlock.mkClock 2 Split32Seqlock.PhIdle) (Split32Seqlock.mkClock 2 Split32Seqlock.PhIdle)
+     (Split32Seqlock.mkClock 2 Split32Seqlock.PhIdle) (Split32Seqlock.mkClock 2 Split32Seqlock.PhIdle)) = true /\
+   Split32Seqlock.read_accepted (Split32Seqlock.reader_sample Split32Seqlock.w_commits
+     (Split32Seqlock.mkClock 1 Split32Seqlock.PhSeqOdd) (Split32Seqlock.mkClock 1 Split32Seqlock.PhSeqOdd)
+     (Split32Seqlock.mkClock 1 Split32Seqlock.PhSeqOdd) (Split32Seqlock.mkClock 1 Split32Seqlock.PhSeqOdd)) = false /\
+   Split32Seqlock.reader_sample Split32Seqlock.w_commits
+     (Split32Seqlock.mkClock 1 Split32Seqlock.PhIdle) (Split32Seqlock.mkClock 1 Split32Seqlock.PhLoWritten)
+     (Split32Seqlock.mkClock 1 Split32Seqlock.PhLoWritten) (Split32Seqlock.mkClock 2 Split32Seqlock.PhIdle) =
+     Split32Seqlock.mkRead 2 20 11 4 /\
+   Split32Seqlock.read_accepted (Split32Seqlock.reader_sample Split32Seqlock.w_commits
+     (Split32Seqlock.mkClock 1 Split32Seqlock.PhIdle) (Split32Seqlock.mkClock 1 Split32Seqlock.PhLoWritten)
+     (Split32Seqlock.mkClock 1 Split32Seqlock.PhLoWritten) (Split32Seqlock.mkClock 2 Split32Seqlock.PhIdle)) = false).
 Proof.
   repeat split; reflexivity.
+Qed.
+
+(** Actor supervision pillar closure (Pillars 13, 20, 21): the universal Prospero,
+    [Split32Seqlock] and DCont retirement-race theorems are accessible from the audit root. *)
+Theorem clef_workspace_actor_supervision_closed :
+  (forall mg ev s,
+     Prospero.sc_state s = Prospero.SlotQuarantined ->
+     (0 < Prospero.sc_teardown s \/ Prospero.sc_exec_active s = true) ->
+     Prospero.sc_state (Prospero.prospero_step mg ev s) = Prospero.SlotQuarantined) /\
+  (forall mg ev s,
+     Prospero.sc_state (Prospero.prospero_step mg ev s) = Prospero.sc_state s \/
+     Prospero.slot_transition_admitted (Prospero.sc_state s)
+       (Prospero.sc_state (Prospero.prospero_step mg ev s)) = true) /\
+  (forall mg ev s, Prospero.sc_gen s <= Prospero.sc_gen (Prospero.prospero_step mg ev s)) /\
+  (forall mg s,
+     Prospero.sc_state s = Prospero.SlotInitializing \/ Prospero.sc_state s = Prospero.SlotActive \/
+     Prospero.sc_state s = Prospero.SlotQuarantined ->
+     Prospero.sc_teardown (Prospero.prospero_step mg Prospero.EvOnComplete s) = Nat.pred (Prospero.sc_teardown s) /\
+     Prospero.sc_state (Prospero.prospero_step mg Prospero.EvOnComplete s) = Prospero.sc_state s) /\
+  (forall mg s,
+     Prospero.sc_state s = Prospero.SlotVacant \/ Prospero.sc_state s = Prospero.SlotDown \/
+     Prospero.sc_state s = Prospero.SlotRetired ->
+     Prospero.prospero_step mg Prospero.EvOnComplete s = s) /\
+  (forall mg s t slot,
+     Prospero.token_is_current t slot s = true ->
+     Prospero.token_is_current t slot (Prospero.restart_slot mg s) = false) /\
+  (forall mg s r cur_epoch slot t,
+     Prospero.sc_gen s < mg ->
+     Prospero.actor_ref_valid r cur_epoch slot s = true ->
+     Prospero.actor_ref_valid r cur_epoch slot (Prospero.restart_slot mg s) = true /\
+     (Prospero.token_is_current t slot s = true ->
+      Prospero.token_is_current t slot (Prospero.restart_slot mg s) = false)) /\
+  (forall commits t1 t2 t3 t4,
+     Split32Seqlock.reader_ordered t1 t2 t3 t4 ->
+     Split32Seqlock.read_accepted (Split32Seqlock.reader_sample commits t1 t2 t3 t4) = true ->
+     exists q,
+       (Split32Seqlock.rd_lo (Split32Seqlock.reader_sample commits t1 t2 t3 t4),
+        Split32Seqlock.rd_hi (Split32Seqlock.reader_sample commits t1 t2 t3 t4)) = commits q) /\
+  (forall w1 w2 st1 ok1 st2 ok2,
+     AtomicAndDcont.cut_claim AtomicAndDcont.CutOpen w1 = (st1, ok1) ->
+     AtomicAndDcont.cut_claim st1 w2 = (st2, ok2) ->
+     ok1 = true /\ ok2 = false /\ st2 = st1 /\ st1 = AtomicAndDcont.claimed_state w1).
+Proof.
+  split; [exact Prospero.prospero_quarantine_requires_zero_teardown |].
+  split; [exact Prospero.prospero_step_admitted |].
+  split; [exact Prospero.prospero_gen_monotone |].
+  split; [exact Prospero.prospero_oncomplete_decrements_live |].
+  split; [exact Prospero.prospero_oncomplete_post_quiescence_inert |].
+  split; [exact Prospero.prospero_restart_invalidates_token |].
+  split; [exact Prospero.actor_ref_survives_restart |].
+  split.
+  - intros commits t1 t2 t3 t4 Hord Hacc.
+    destruct (Split32Seqlock.split32_seqlock_consistent_read commits t1 t2 t3 t4 Hord Hacc)
+      as [q [_ [Hpair _]]].
+    exists q. exact Hpair.
+  - exact (proj2 AtomicAndDcont.dcont_cut_claim_exclusive).
 Qed.
