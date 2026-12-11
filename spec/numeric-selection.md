@@ -258,6 +258,8 @@ is one instance of arithmetic construction under §10.3.
 | RISC-V + extended posit | an architectural quire register | latency and throughput supplied by the declared extension |
 | Target without a permitted realization | unavailable | capability failure when the operation requires exact accumulation |
 
+**Static-basis tensors ([RFC 0013](../rfcs/rfc-0013-static-basis-symmetry-and-sparsity-packing.md)).** For a static-basis rank-2 tensor ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)), selection and the quire pass operate on the $\lvert \beta / {\sim} \rvert$ packed slots: each slot receives its own representation from its own analyzed range and dimension, and each canonical $i \le j$ contraction of `Matrix.congruence` or `Matrix.gram` is one accumulation eligible for this pass. A `Symmetric` result is therefore accumulated once per equivalence class, never separately for $(i, j)$ and $(j, i)$.
+
 Placement MAY use one local accumulator or private partial accumulators with a merge satisfying §10.3.2. The cost comparison SHALL account for the selected realization's operand transfers, partial-state transfers, final-result transfers, and required coordination (§10.4); accumulator width alone does not determine placement. For a full-gamut posit, state size scales with `16n`.
 
 #### 10.2.1 The quire-adequacy invariant

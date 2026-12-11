@@ -406,6 +406,93 @@ Frame and algebra identities are Tier-1 nominal dimensional identity components 
 8. **Zero-FLOP lowering.** Frame reorientation and reflection SHALL lower to component permutations and sign negations only, with zero ULP rounding error.
 9. **Solver separation.** Identity (`QF_UF`), blade support (`QF_BV`), and per-blade dimension (`QF_LIA`) SHALL be discharged as independent queries.
 
+## 9. Static-Basis Tensor Symmetry and `QF_BV` Sparsity Packing (RFC 0013)
+
+This section lands [RFC 0013](../rfcs/rfc-0013-static-basis-symmetry-and-sparsity-packing.md). It extends the support-coeffect and packed-slot discipline of §3 and §5 from multivectors to small, fixed-cardinality rank-2 tensors indexed by `frame` / `basis` spaces (§8). It is strictly additive and introduces no keyword and no attribute: a compilation unit declaring no static-basis structured tensor is unaffected by it.
+
+### 9.1 Scope: static-basis spaces only (Regime 1)
+
+1. **Static-basis tensors.** This section applies exclusively to rank-2 tensors whose two indices range over a `frame` or `basis` set of compile-time-fixed cardinality $k$, with dense entry count $K = k^2$.
+2. **Cardinality ceiling.** The element-level packing of this section is defined for $k \le 8$, that is $K \le K_{\max} = 64$, so that the element-support mask of §9.2 is a single 64-bit `QF_BV` bitvector. A request for element-level `QF_BV` packing on a space exceeding $K_{\max}$ SHALL be rejected with `CCS8554` (`StaticBasisCardinalityExceeded`). The host representation of the mask remains an implementation concern under §3.3.2.
+3. **Regime 2 excluded.** Large or runtime-extent $N \times N$ matrices, and tensors indexed by non-`frame` axes, are explicitly outside the core compiler. CCS and Baker SHALL NOT infer element-level symmetry or sparsity for them; such matrices use standard-library structured container types (`SymmetricMatrix`, `TriangularView`, `CsrMatrix`) with BAREWire descriptors.
+
+### 9.2 The two-part coeffect $(\beta, \sim)$
+
+CCS/Baker tracks a two-part `QF_BV` coeffect on every static-basis rank-2 tensor node of the Program Hypergraph:
+
+1. **Element-support mask** $\beta \subseteq \{0..k-1\}^2$, of width $k^2$ bits. It is a sound over-approximation of the entries that may be non-zero; an entry outside $\beta$ is identically zero by construction.
+2. **Symmetry quotient** $\sim$, a tag drawn from the finite bounded lattice below.
+
+| Symmetry class | Equivalence invariant | Packed slots ($k \times k$) | $3\times 3$ / $6\times 6$ |
+|---|---|---|---|
+| `Zero` | $T_{ij} = 0$ | $0$ | 0 / 0 |
+| `Diagonal` | $T_{ij} = 0$ for $i \neq j$ | $k$ | 3 / 6 |
+| `UpperTriangular` | $T_{ij} = 0$ for $i > j$ | $k(k+1)/2$ | 6 / 21 |
+| `LowerTriangular` | $T_{ij} = 0$ for $i < j$ | $k(k+1)/2$ | 6 / 21 |
+| `Symmetric` | $(i, j) \sim +(j, i)$ | $k(k+1)/2$ | 6 / 21 |
+| `Antisymmetric` | $(i, j) \sim -(j, i)$, $T_{ii} = 0$ | $k(k-1)/2$ | 3 / 15 |
+| `Dense` | none | $k^2$ | 9 / 36 |
+
+**Canonical packed slot count.** A static-basis tensor lowers to exactly $\lvert \beta / {\sim} \rvert$ independent slots: the equivalence classes of $\sim$ restricted to $\beta$, each represented by its canonical upper-triangle or diagonal member $(i \le j)$. It does not lower to a dense $k^2$ array. A $3\times 3$ `Symmetric` tensor packs to 6 slots and a $3\times 3$ `Diagonal` tensor to 3; a $6\times 6$ `Symmetric` covariance packs to 21, and to fewer where $\beta$ proves off-block entries zero. The canonical ordering is row-major over the upper triangle for `Symmetric` and `UpperTriangular`, and the diagonal vector for `Diagonal`; BAREWire descriptors use the same ordering.
+
+### 9.3 Algebraic propagation
+
+Baker propagates $(\beta, \sim)$ strictly inside `QF_BV`:
+
+| Operation | Support and symmetry rule |
+|---|---|
+| `A + B` | $\beta_{\text{out}} = \beta_A \cup \beta_B$; $\sim_{\text{out}} = \operatorname{join}(\sim_A, \sim_B)$ |
+| `s * A` (scalar) | $\beta_{\text{out}} = \beta_A$; $\sim_{\text{out}} = \sim_A$ |
+| `Matrix.transpose A` | bit permutation $(i, j) \mapsto (j, i)$; identity on `Symmetric` (zero operations, zero copy); sign flip on `Antisymmetric`; exchanges `UpperTriangular` and `LowerTriangular` |
+| `A + Matrix.transpose A` | $\sim_{\text{out}}$ tightens to `Symmetric` |
+| `A - Matrix.transpose A` | $\sim_{\text{out}}$ tightens to `Antisymmetric`; diagonal bits cleared in $\beta_{\text{out}}$ |
+| `Matrix.congruence F P` ($F P F^\top$, `P` `Symmetric`) | result `Symmetric`; Baker elaborates only the $i \le j$ contractions |
+| `Matrix.gram A` ($A^\top A$) | result `Symmetric`; Baker elaborates only the $i \le j$ contractions |
+| `Matrix.doubleContract S W` (`Symmetric : Antisymmetric`) | $\beta_{\text{out}} = \emptyset$; the result is the exact constant `0` with zero runtime instructions |
+| `Frame.reorient<'To> T` (§8.4) | signed permutation $P T P^\top$ of packed slots; preserves `Symmetric`, `Diagonal`, `Antisymmetric` |
+
+**Exact symmetry by construction.** Because each equivalence class is one slot evaluated exactly once, the $(i, j)$ and $(j, i)$ entries of a `Symmetric` result are the same value and cannot differ by any rounding. `Frame.reorient` and `Matrix.transpose` on a `Symmetric` tensor are zero-FLOP, zero-ULP slot permutations ([Rounding](rounding.md)).
+
+### 9.4 Coeffect discipline and surface requirements
+
+$(\beta, \sim)$ follows §3.6: it is a PHG coeffect outside Hindley–Milner generalization. A function generic over `Matrix<'F, 'F, 'U>` is annotated with the join of its call-site coeffects without introducing distinct Tier-1 types. Public APIs, BAREWire contracts, and domain signatures MAY state structural requirements through the standard-library contract types `Symmetric<'F, 'U>`, `Diagonal<'F, 'U>`, `UpperTriangular<'F, 'U>`, `LowerTriangular<'F, 'U>`, and `Antisymmetric<'F, 'U>`.
+
+$(\beta, \sim)$ is a Tier-2 PHG coeffect retained through saturation and lowering. It is inherited without widening or erasure by every specialized arm and SHALL NOT be branched on as a `match 'T with` discriminant (`CCS8503`, [Closed-Set Type Constraints](closed-set-type-constraints.md)).
+
+### 9.5 Immutable-first semantics
+
+Packed `Symmetric`, `Antisymmetric`, and `Diagonal` static-basis tensors are immutable values built by pure constructors and contractions (`Matrix.congruence`, `Matrix.gram`, `Symmetric.ofUpper`, `Diagonal.ofVector`). A single-cell write that would break the equivalence invariant (for example `S[i, j] <- v` with $i \neq j$) on such a packed representation SHALL be rejected with `CCS8553` (`AsymmetricPackedMutationDisallowed`). Packing therefore introduces no aliasing between the $(i, j)$ and $(j, i)$ views, consistent with the narrowing-only `AccessLattice` of [Access Kinds](access-kinds.md).
+
+### 9.6 Fail-closed settlement
+
+Settlement follows §3.7 and §5.4:
+
+1. **Requirement not established.** Where a declared symmetry or sparsity requirement is not established by the inferred $(\beta, \sim)$ at elaboration, CCS SHALL report `CCS8550` (`SymmetryRequirementNotEstablished`).
+2. **Unresolvable support.** Where the support mask of a static-basis tensor cannot be bounded statically, CCS SHALL report `CCS8551` (`UnresolvableTensorSupport`). The compiler SHALL NOT fall back silently to a dense $k^2$ layout.
+3. **Tighter derived support.** Where analysis derives a support or symmetry strictly tighter than declared (for example `Diagonal` where `Symmetric` was declared), Baker SHALL pack to the derived coeffect and CCS emits the advisory `CCS8552` (`TighterTensorSupportDerived`, Info), mirroring `CLEF9625`.
+
+### 9.7 Heterogeneous-basis dimensions and solver separation
+
+Where a static-basis frame carries heterogeneous axis dimensions (§8.2; for example a 6-state basis with three `Length` and three `Speed` axes), slot $(i, j)$ carries the effective dimension $\dim(b_i) \cdot \dim(b_j)$. Per-slot dimensions are checked in an independent `QF_LIA` query once $\beta / {\sim}$ is settled in `QF_BV`; a per-slot mismatch in a contraction or addition is `CCS8555` (`IncompatibleBasisTensorDimensions`). Identity (`QF_UF`), support and symmetry (`QF_BV`), and per-slot dimension (`QF_LIA`) SHALL be discharged as separate queries under §4.1.
+
+### 9.8 Stage and pathway separation
+
+1. **Baker packs and elaborates.** CCS/Baker settles $(\beta, \sim)$, computes the canonical $\lvert \beta / {\sim} \rvert$ slot layout, selects the width and representation of each slot independently from its analyzed range ([Numeric Selection](numeric-selection.md), [Width Inference](width-inference.md)), and elaborates the sparse $i \le j$ contractions and their quire premises ([Numeric Selection §10.2](numeric-selection.md#102-the-quire-pass)) onto the PHG before publication.
+2. **`Fidelity.PHG` publishes.** The published graph exposes the settled slot layout and elaborated contraction nodes as immutable data ([Program Hypergraph](program-hypergraph.md)).
+3. **Alex passively witnesses.** Alex witnesses the $\lvert \beta / {\sim} \rvert$ settled values, packed carriers, and quire operations in admitted portable MLIR. It reads no $(\beta, \sim)$ mask and computes no layout, width, or contraction. $(\beta, \sim)$ is absent from emitted MLIR (§3.3.1).
+4. **Composer backends realize.** Composer's target-committing backends realize per-slot widths mechanically under §5.5: native sizes on LLVM, exact $w$-bit flip-flops per slot on CIRCT, packed tile lanes on MLIR-AIE, and binary64 or documented wide-integer forms with capability-gated quires on JSIR. The slot count $\lvert \beta / {\sim} \rvert$ is pathway-invariant.
+
+### 9.9 Normative requirements
+
+1. **Optionality.** A compilation unit declaring no static-basis structured tensor SHALL be unaffected by §9.
+2. **Scope.** Element-level `QF_BV` packing SHALL apply only to static-basis rank-2 tensors with $k \le 8$ ($K \le 64$); requests above the ceiling are `CCS8554`. Regime 2 matrices SHALL NOT participate.
+3. **Soundness.** An inferred $\beta$ SHALL contain every entry that may be non-zero, and an inferred $\sim$ SHALL hold of every value the node may take.
+4. **Slot count.** A static-basis tensor SHALL lower to exactly $\lvert \beta / {\sim} \rvert$ slots, each equivalence class evaluated exactly once.
+5. **Immutability.** Single-cell writes breaking a packed equivalence invariant SHALL be rejected (`CCS8553`).
+6. **No silent default.** Unestablished requirements (`CCS8550`) and unresolvable support (`CCS8551`) SHALL be errors; the compiler SHALL NOT fall back to dense layout.
+7. **Per-slot dimension.** Heterogeneous-basis slot dimensions SHALL be checked in `QF_LIA` after `QF_BV` settlement (`CCS8555`).
+8. **Coeffect carriage.** $(\beta, \sim)$ SHALL be carried on the PHG through saturation and lowering without recomputation, SHALL NOT appear in emitted MLIR, and SHALL NOT be a `match 'T with` discriminant (`CCS8503`).
+
 ## References
 
 - Kennedy, A. (2009). *Types for Units-of-Measure: Theory and Practice.* CEFP.

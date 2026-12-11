@@ -304,6 +304,7 @@ Several chapters define properties that ride the PHG as coeffects and are commit
 | Access discipline | [Access Kinds](access-kinds.md) |
 | Width | [Width Inference](width-inference.md) |
 | Representation selection and rounding | [Numeric Selection](numeric-selection.md), [Rounding](rounding.md) |
+| Static-basis tensor support and symmetry $(\beta, \sim)$, packed slot layout | [Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013) |
 | Durability (`survives-power-loss`, `atomic-write`, `sealed`) | [Modular Blob Storage §7](modular-blob-storage.md) |
 | Chained, replayable | [Namespace Storage §5](namespace-storage.md) |
 
