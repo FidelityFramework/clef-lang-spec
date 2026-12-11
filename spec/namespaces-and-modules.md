@@ -29,10 +29,21 @@ elements of an environment is found in [§](inference-name-resolution.md#name-re
 
 ```fsgrammar
 top-module-decl :=
-    attributes~opt module access~opt long-ident module-elems
+    attributes~opt module access~opt long-ident module-traits~opt module-elems
+                                            -- traits terminate at end of line
 
 module-defn :=
-    attributes~opt module access~opt ident = module-defn-body
+    attributes~opt module access~opt ident module-header~opt = module-defn-body
+
+module-traits :=
+    ':' trait-list                          -- trait-list: see Type Definitions
+
+module-header :=
+    ':' sig-ref ( ',' trait-list )~opt      -- named / parameterized signature, then traits
+    ':' trait-list                          -- traits only
+
+sig-ref :=
+    long-ident ( '<' type ( ',' type )* '>' )~opt
 
 module-defn-body :=
     begin module-elems~opt end
@@ -46,11 +57,15 @@ module-elem :=
     compiler-directive-decl                 -- compiler directives
 
 module-function-or-value-defn :=
-    attributes~opt let function-defn
-    attributes~opt let value-defn
-    foreign-extern-attrs val access~opt ident pat1 ... patn : type   -- bodyless callable extern
-    foreign-extern-attrs val access~opt ident : type                 -- bodyless value extern
+    attributes~opt let binding-mod~opt function-defn
+    attributes~opt let binding-mod~opt value-defn
+    foreign-extern-attrs val gradeZero~opt access~opt ident pat1 ... patn : type   -- bodyless callable extern
+    foreign-extern-attrs val gradeZero~opt access~opt ident : type                 -- bodyless value extern
     attributes~opt do expr
+
+binding-mod :=
+    literal                                 -- compile-time literal (contextual)
+    gradeZero                               -- Grade-0 purity (contextual)
 
 import-decl := open long-ident
 
@@ -122,6 +137,45 @@ used for checking subsequent modules.
 Module definitions, like namespace declaration groups, are processed in dependency order. Mutual
 references between modules are supported without recursion keywords.
 
+### Module Traits
+
+Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), module-level semantics are
+declared with a comma-delimited `camelCase` trait list after `:` in the module header rather than
+with bracketed attributes. Trait names are drawn from a closed compiler table, are contextual after
+`:`, and **SHALL NOT** become reserved identifiers. Unrecognized names are rejected with
+`CCS0041 [UnknownTrait]`; the former attribute forms are rejected with `CCS0040 [RemovedAttribute]`.
+
+| Module Trait | Meaning |
+| --- | --- |
+| `ceBuilder`, `ceFlatYield`, `ceImplicitYield`, `ceAsync`, `ceSeq`, `ceExtends(Base1, ...)`, `ceExtension(Target)`, `interpolatedHandler` | Computation-expression builder capabilities ([Computation Expressions](computation-expressions.md)). |
+| `requireQualifiedAccess` | Opening the module with `open` is an error; members must be accessed qualified. |
+| `gradeZero` | Every binding in the module is Grade-0 pure, equivalent to marking each `let` / `val` with `gradeZero`. |
+
+- **Top-level file modules** carry traits terminated by the end of the header line; the next line
+  begins the module elements:
+
+  ```clef
+  module MyLib.Builders : ceBuilder, ceFlatYield
+
+  let x = 1
+  ```
+
+- **Nested modules** may name a `PascalCase` signature (optionally parameterized) followed by
+  `camelCase` traits, or traits alone:
+
+  ```clef
+  module ResultCe : ceBuilder, ceFlatYield, ceExtends(BaseCe) =
+      ...
+
+  module IntAddMonoid : Monoid<int>, gradeZero =
+      let zero = 0
+      let combine a b = a + b
+  ```
+
+- Inline `signature ... end` blocks appear **immediately before** the module they seal; the inline
+  header form `module M : signature ... end =` is retired
+  ([Namespace and Module Signatures](namespace-and-module-signatures.md)).
+
 The following code is well-formed in Clef regardless of textual module order:
 
 ```fsharp
@@ -135,8 +189,7 @@ module Part2 =
         member cache.Clear() = ()
 ```
 
-No two types or modules may have identical names in the same namespace. If a type and a module in the same assembly and namespace are given the same name, the compiler will automatically append `Module` as a suffix to the compiled name. The
-`[<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]` attribute can be used to cause a module name to always be appended with `Module`.
+No two types or modules may have identical names in the same namespace. If a type and a module in the same assembly and namespace are given the same name, the compiler will automatically append `Module` as a suffix to the compiled name. There is no attribute that controls this suffixing (the former `CompilationRepresentation` attribute is pruned; see [Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)).
 
 ```fsharp
 type Cat(kind: string) =
@@ -144,8 +197,7 @@ type Cat(kind: string) =
     member x.Purr() = printfn "purr"
     member x.Kind = kind
 
-[<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
-module Cat = // Cat is explicitly compiled as CatModule
+module Cat = // Cat is implicitly compiled as CatModule
 
     let tabby = Cat "Tabby"
     let purr (c:Cat) = c.Purr(); c
@@ -207,24 +259,26 @@ let same<'T when 'T : equality>(x : 'T) (y : 'T) = x = y
 
 A value definition that has explicit type variables is called a type function ([§](namespaces-and-modules.md#type-function-definitions-in-modules)).
 
-Function and value definitions may specify attributes:
+Function and value definitions may specify retained attributes ([Special Attributes and Types](special-attributes-and-types.md))
+and carry lifecycle metadata through standardized `///` tags ([Source Documentation §3.2](source-documentation.md#32-extensible--tag-grammar)):
 
-```fsharp
-// A value definition with the Obsolete attribute
-[<Obsolete("Don't use this")>]
+```clef
+/// @deprecated: Don't use this.
 let oneTwoPair = ( 1 , 2 )
 
-// A function definition with an attribute
-[<Obsolete("Don't use this either")>]
+/// @deprecated: Don't use this either.
 let pear v = (v, v)
+
+[<MustUse("the parsed header must be checked")>]
+let parseHeader (bytes: ReadOnlyView<byte>) : Result<int, string> = ...
 ```
 
 By the use of [pattern matching](patterns.md), a value definition can define more than one value. In such cases,
-the attributes apply to each value.
+attributes and documentation tags apply to each value.
 
-```fsharp
-// A value definition that defines two values, each with an attribute
-[<Obsolete("Don't use this")>]
+```clef
+// A value definition that defines two values, each deprecated
+/// @deprecated: Don't use this.
 let (a, b) = (1, 2)
 ```
 
@@ -253,28 +307,33 @@ definitions in expressions ([§](inference-constraint-solving.md#checking-and-el
 
 ### Literal Definitions in Modules
 
-Value definitions in modules may have the `Literal` attribute. This attribute causes the value to be
-compiled as a constant. For example:
+Value definitions in modules may carry the contextual `literal` binding modifier (`let literal`),
+which replaces the former `[<Literal>]` attribute. It causes the value to be compiled as a
+compile-time constant, supported for `int`, `bool`, `char`, `float` (positive, negative, and
+scientific notation), and `string` constants across type checking, native MLIR lowering, JSIR
+lowering, and `clef-lsp` hover display. For example:
 
-```fsharp
-[<Literal>]
-let PI = 3.141592654
+```clef
+let literal PI = 3.141592654
+let literal DOC_MAX_ENTRIES = 1024
 ```
 
-Literal values may be used in custom attributes and pattern matching. For example:
+Literal values may be used in retained attribute arguments and in pattern matching. For example:
 
-```fsharp
-[<Literal>]
-let StartOfWeek = DayOfWeek.Monday
+```clef
+let literal StartOfWeek = DayOfWeek.Monday
 
-[<MyAttribute(StartOfWeek)>]
 let feeling(day) =
     match day with
     | StartOfWeek -> "rough"
     | _ -> "great"
 ```
 
-A value that has the `Literal` attribute is subject to the following restrictions:
+`literal` is contextual: it is a binding modifier only between `let` and the bound identifier, and
+**SHALL NOT** become a reserved identifier (`let literal = "ok"` binds an ordinary value named
+`literal`).
+
+A value declared with `let literal` is subject to the following restrictions:
 
 - It may not be marked `mutable` or `inline`.
 - It may not also have the `ThreadStatic` or `ContextStatic` attributes.
@@ -297,6 +356,20 @@ A value that has the `Literal` attribute is subject to the following restriction
     or
 
 - `enum x` or `LanguagePrimitives.EnumOfValue x` where `x` is a literal constant expression.
+
+### Grade-0 Definitions in Modules
+
+The contextual binding modifier `gradeZero` (`let gradeZero f ...`, or `val gradeZero` on a bodyless
+foreign-extern declaration) replaces the former `[<GradeZero>]` attribute and declares the binding
+Grade-0 pure ([Grade Discipline](grade-discipline.md)). The module trait `gradeZero`
+([Module Traits](#module-traits)) applies the same modifier to every binding in a module.
+
+```clef
+let gradeZero pureHash (x: int) : int = x * 31
+```
+
+Like `literal`, `gradeZero` is contextual and **SHALL NOT** become a reserved identifier
+(`let gradeZero = 0` binds an ordinary value).
 
 ### Type Function Definitions in Modules
 
@@ -328,8 +401,7 @@ situations. Type functions are typically used for:
     maps.
 
 Type functions receive special treatment during generalization ([§](inference-constraint-solving.md#generalization)) and signature conformance
-([§](namespace-and-module-signatures.md#signature-conformance)). They typically have either the `RequiresExplicitTypeArguments` attribute or the
-`GeneralizableValue` attribute. Type functions may not be defined inside types, expressions, or
+([§](namespace-and-module-signatures.md#signature-conformance)). Type functions may not be defined inside types, expressions, or
 computation expressions.
 
 In general, type functions should be used only for computations that do not have observable side
@@ -428,8 +500,8 @@ declaration groups and/or modules [ `F1`, ..., `Fn` ] by _Name Resolution in Mod
 ([§](inference-name-resolution.md#name-resolution-in-module-and-namespace-paths)). For example, `Collections` may resolve to one or more namespace
 declaration groups, one for each source package that contributes a namespace declaration group in the
 current environment. Next, each `Fi` is added to the environment successively by using the technique
-specified in [§](inference-name-resolution.md#opening-modules-and-namespace-declaration-groups). An error occurs if any `Fi` is a module that has the `RequireQualifiedAccess`
-attribute.
+specified in [§](inference-name-resolution.md#opening-modules-and-namespace-declaration-groups). An error occurs if any `Fi` is a module that carries the `requireQualifiedAccess`
+module trait.
 
 ## Module Abbreviations
 
@@ -505,7 +577,7 @@ Accessibility modifiers can appear only in the locations summarized in the follo
 | Function or value <br>definition in module | Precedes identifier | `let private x = 1`<br>`let inline private f x = 1`<br>`let mutable private x = 1` |
 | Module definition | Precedes identifier | `module private M =`<br>`let x = 1` |
 | Type definition | Precedes identifier | `type private C = A \| B`<br>`type private C<'T> = A \| B` |
-| Struct constructor | Precedes identifier | `type [<Struct>] C private(x: int) = ...` |
+| Struct constructor | Precedes constructor arguments | `type C private(x: int) : struct = ...` |
 | Member definition | Precedes identifier (cannot appear on individual union cases) | `member private x.X = 1` |
 | Explicit property get or set | Precedes identifier | `member __.Item`<br> `with private get i = 1` <br>`and private set i v = ()` |
 | Type representation | Precedes identifier | `type Cases = private \| A \| B` |

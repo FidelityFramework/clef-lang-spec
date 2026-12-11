@@ -93,12 +93,12 @@ Arena.reset &arena  // Position back to the arena's floor (0, or the sentinel sl
 | Operation | Type | Description |
 |-----------|------|-------------|
 | `fromArray` | `array<'T> -> Arena<'lifetime>` | Create arena from a bounded backing array |
-| `alloc` | `Arena<'lifetime> byref -> int -> View<'T>` | Bump allocate a bounded writable view in the `Arena` region (requires `ZeroInhabited('T)`, else `CCS8530`) |
-| `allocFill` | `Arena<'lifetime> byref -> int -> 'T -> View<'T>` | Atomic bump allocation + single-word SIMD splat of validated `initVal` (admits non-`ZeroInhabited` types) |
-| `allocInit` | `Arena<'lifetime> byref -> int -> ([<InlineIfLambda>] int -> 'T) -> View<'T>` | Atomic bump allocation + inlined element initializer (admits non-`ZeroInhabited` types) |
-| `allocAligned` | `Arena<'lifetime> byref -> int -> int -> View<'T>` | Aligned bump allocation returning a `View<'T>` |
+| `alloc` | `byref<Arena<'lifetime>> -> int -> View<'T>` | Bump allocate a bounded writable view in the `Arena` region (requires `ZeroInhabited('T)`, else `CCS8530`) |
+| `allocFill` | `byref<Arena<'lifetime>> -> int -> 'T -> View<'T>` | Atomic bump allocation + single-word SIMD splat of validated `initVal` (admits non-`ZeroInhabited` types) |
+| `allocInit` | `byref<Arena<'lifetime>> -> int -> (inline int -> 'T) -> View<'T>` | Atomic bump allocation + inlined element initializer (admits non-`ZeroInhabited` types) |
+| `allocAligned` | `byref<Arena<'lifetime>> -> int -> int -> View<'T>` | Aligned bump allocation returning a `View<'T>` |
 | `remaining` | `Arena<'lifetime> -> int` | Query remaining capacity |
-| `reset` | `Arena<'lifetime> byref -> unit` | Reset position to the arena's floor (see Floor below) |
+| `reset` | `byref<Arena<'lifetime>> -> unit` | Reset position to the arena's floor (see Floor below) |
 
 **Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` via single-pass bitwise OR over aligned allocations (`CCS8534` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
 
@@ -124,6 +124,8 @@ let gpioModer = Mmio.bind32 "gpio" "moder"
 let current = Mmio.read32 gpioModer
 Mmio.write32 gpioModer (current ||| 1)
 ```
+
+Wire- or register-image structs whose fields must use volatile access declare them with the `mutable volatile` field modifier and explicit placement via `struct(layout = Explicit)` plus `with offset(n)` ([Type Definitions, Field Modifiers](type-definitions.md#field-modifiers)); the former `[<VolatileField>]`, `[<StructLayout(...)>]`, and `[<FieldOffset(...)>]` attributes are removed. Such structs describe layout only; hardware access still goes through `Mmio` handles.
 
 **Properties**:
 - Volatile loads and stores

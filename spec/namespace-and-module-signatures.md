@@ -28,9 +28,10 @@ signature-body :=
 
 module-signature-element :=
     val mutable~opt curried-sig     -- value signature
-    val value-defn                  -- literal value signature
+    val literal value-defn          -- literal value signature (`val literal NAME = const`)
     type type-signatures            -- type signature(s) revealing representation
-    type type-name                  -- abstract (opaque) type signature; see below
+    type type-name type-traits~opt  -- abstract (opaque) type signature, optionally with
+                                    -- compatible traits (e.g. `type Handle : noEquality`)
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -52,22 +53,54 @@ type-signature-element :=
 
 abbrev-type-signature := type-name '=' type
 
-union-type-signature := type-name '=' union-type-cases type-extension-elements-
+union-type-signature := type-name type-traits~opt '=' union-type-cases type-extension-elements-
     signature~opt
 
-record-type-signature := type-name '=' '{' record-fields '}' type-extension-
+record-type-signature := type-name type-traits~opt '=' '{' record-fields '}' type-extension-
     elements-signature~opt
 
-struct-type-signature := type-name '=' struct type-elements-signature end
+struct-type-signature := type-name type-traits~opt '=' struct type-elements-signature end
 
-enum-type-signature := type-name '=' enum-type-cases
+enum-type-signature := type-name type-traits~opt '=' enum-type-cases
 
 type-extension-signature := type-name type-extension-elements-signature
 
 type-extension-elements-signature := with type-elements-signature end
 ```
 
-The `begin` and `end` tokens are optional when lightweight syntax is used.
+The `begin` and `end` tokens are optional when lightweight syntax is used. `type-traits` is the
+`':' trait-list` production of [Type Definitions](type-definitions.md#type-traits).
+
+### Signature Placement and Module Traits
+
+Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), the module header after `:`
+distinguishes two namespaces by case:
+
+1. **Inline anonymous signatures** (`signature ... end`) SHALL appear **immediately before** the
+   `module` they seal. The inline header form `module M : signature ... end =` is retired and
+   SHALL be rejected.
+2. **Named or parameterized signatures** are `PascalCase` references (`Monoid<int>`, `Utilities.Part1`)
+   and appear first after `:` in a nested module header. They MAY be followed by comma-delimited
+   `camelCase` module traits ([Namespaces and Modules, Module Traits](namespaces-and-modules.md#module-traits)):
+
+```clef
+signature
+    type Handle : noEquality
+    val create : unit -> Handle
+end
+module Resource : requireQualifiedAccess =
+    type Handle : noEquality = { fd: int; generation: int }
+    let create () = ...
+
+module IntAddMonoid : Monoid<int>, gradeZero =
+    let empty : int = 0
+    let combine (a: int) (b: int) : int = a + b
+```
+
+Traits declared on an abstract type signature SHALL be compatible with the implementation's traits:
+an implementation may not provide equality or comparison that the signature withholds via
+`noEquality` / `noComparison`, and a signature may not claim `struct` layout for an implementation
+that is not a struct.
 
 ### Abstract Type Signatures
 
@@ -215,8 +248,9 @@ the signature and implementation must conform as follows:
 
 - The declared accessibilities, `inline`, and `mutable` modifiers must be identical in both the
     signature and the implementation.
-- If either the signature or the implementation has the `[<Literal>]` attribute, both must have this
-    attribute. Furthermore, the declared literal values must be identical.
+- If either the signature or the implementation declares the value with the `literal` modifier
+    (`val literal` / `let literal`), both must declare it. Furthermore, the declared literal values
+    must be identical. The same rule applies to the `gradeZero` modifier.
 - The number of generic parameters, both inferred and explicit, must be identical.
 - The types and type constraints must be identical up to renaming of inferred and/or explicit
     generic parameters. For example, assume a signature is written `val head : seq<'T> -> 'T` and

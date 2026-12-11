@@ -77,6 +77,13 @@ Two foreign types carry what the boundary cannot convert. They are the only type
 | Elimination | None in Clef code; its only use is as an argument to a declared boundary function |
 | Operations | None |
 
+**Read-only handles (`ReadOnlyJsRef<'T>`).** A boundary function that only reads through a host reference declares the parameter as `ReadOnlyJsRef<'T>`, the `ReadOnly` (`01`) companion of `JsRef<'T>` (`ReadWrite`, `11`) under the [Access Lattice](access-kinds.md#access-and-passing-types). It replaces the former `[<ReadOnly>]` parameter attribute ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)); declaration-level `[<ReadOnly>]` on a `val` is omitted because bindings are read-only by default. `ReadOnlyJsRef<'T>` obeys every rule in the table above. Converting `JsRef<'T>` to `ReadOnlyJsRef<'T>` is an explicit permission-narrowing node in the hypergraph, not a subtyping edge; the reverse widening is rejected with `CCS8022`, and a boundary function that writes through a `ReadOnlyJsRef<'T>` is rejected with `CCS8020`.
+
+```clef
+[<JsExtern("Request", "url")>]
+val url (self: ReadOnlyJsRef<RequestTag>) : string
+```
+
 ### 2.3 Roles and Dispositions
 
 The pair, together with the binding generator's own constructs, covers the dynamic positions a JavaScript host surface presents. No universal type is required and none is introduced: [Native Type Mappings](native-type-mappings.md) continues to reject `obj` unconditionally wherever this chapter is in force. The hazard of a universal type is subsumption, the unmarked conversion that lets any value become the universal type silently; the foreign pair admits no subsumption edge, so every contact is marked in the source by a boundary declaration and in the types by the grade of §4.
@@ -84,7 +91,7 @@ The pair, together with the binding generator's own constructs, covers the dynam
 | Host surface position | Clef disposition |
 |---|---|
 | `any` / `unknown` parameter or result | `JsValue`, eliminated by narrowing |
-| Opaque handle, host object held for later calls | `JsRef<'T>` |
+| Opaque handle, host object held for later calls | `JsRef<'T>` (`ReadOnlyJsRef<'T>` where the binding only reads) |
 | Union of concrete types | Erased union owned by the binding layer (§7.1) |
 | Options bag | Generated nominal record with `Option` fields (§7.3) |
 | Error channel, property bag | `JsValue`, narrowed to a declared shape |
@@ -242,7 +249,7 @@ No other emitted site SHALL produce or test `null` or `undefined`. This is the a
 ## 9. Normative Requirements
 
 1. **Family invariant**: A JavaScript value SHALL enter Clef only through a declared boundary function; `null` and `undefined` SHALL NOT be representable in interior Clef code.
-2. **No subsumption**: `JsValue` and `JsRef<'T>` SHALL NOT participate in any subtyping relationship; no implicit conversion SHALL produce or consume either type.
+2. **No subsumption**: `JsValue`, `JsRef<'T>`, and `ReadOnlyJsRef<'T>` SHALL NOT participate in any subtyping relationship; no implicit conversion SHALL produce or consume any of them. The only conversion between `JsRef<'T>` and `ReadOnlyJsRef<'T>` is explicit `ReadWrite -> ReadOnly` narrowing ([Access Kinds](access-kinds.md)).
 3. **Explicit injection**: A foreign type SHALL be introduced only at positions declared by a binding (§3.1).
 4. **Narrowing-only elimination**: The only elimination of `JsValue` SHALL be narrowing; narrowing SHALL be total, SHALL be generated from the declared shape, and SHALL return `Result` with the failed premise identified.
 5. **No foreign operations**: Neither foreign type SHALL admit property access, invocation, arithmetic, or comparison.

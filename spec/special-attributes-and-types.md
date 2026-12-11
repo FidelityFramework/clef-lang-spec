@@ -7,73 +7,144 @@ status: normative
 
 This chapter describes attributes and types that have special significance to the Clef compiler.
 
+Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), the bracketed `[<...>]` attribute surface is reserved for **payload-bearing boundary wiring, call-site safety, entry points, and computation-expression operations**. Core type and module semantics, field modifiers, literals, purity, inlined callbacks, access discipline, and documentation/lifecycle metadata are expressed through native syntax instead (see [Moved Attributes and Their Native Surfaces](#moved-attributes-and-their-native-surfaces)).
+
 ## Custom Attributes Recognized by Clef
 
-The following custom attributes have special meanings recognized by the Clef compiler.
+The Clef compiler recognizes exactly the following attributes. Any other attribute name that collides with a moved or pruned attribute is rejected (`CCS0040`); see [Removed Attribute Diagnostics](#removed-attribute-diagnostics).
 
-### Clef Language Attributes
+### Retained User-Usable Attributes
 
-These attributes control Clef language semantics:
+These **14** attributes are the complete user-usable `[<...>]` vocabulary:
 
-| Attribute | Description |
-| --- | --- |
-| `[<Obsolete(...)>]` | Indicates that the construct is obsolete and gives a warning or error depending on the settings in the attribute (`CCS8902`). Automatically projected in documentation ([Source Documentation](source-documentation.md)). |
-| `[<Experimental(...)>]` | Marks a public API as experimental/opt-in, emitting notice `CCS8901` on use and projecting an Experimental badge in hover, `clef doc`, and `clef.doc.v1`. |
-| `[<MustUse>]` / `[<MustUse(...)>]` | Applied to a type or function; instructs CCS and `clef-lsp` to warn (`CCS8900`) if a caller silently discards the return value without binding or explicitly passing it to `ignore`. |
-| `[<Unlisted>]` | Keeps a public symbol callable by name and Go-to-Definition navigable while omitting it from `clef-lsp` completion outside its defining module, `clef doc` HTML indexes, and `clef doc --llms`. |
-| `[<Advanced>]` | Demotes a low-level or expert public symbol below normal completions in `clef-lsp`/`clefx` and groups it under a secondary Advanced section in `clef doc`. |
-| `[<DocGroup(...)>]` | Groups related items within a module under a named documentation section in `clef doc`, `ClefPak`, and IDE outlines. |
-| `[<Conditional(...)>]` | Emits code to call the function only if the corresponding conditional compilation symbol is defined. Conditional compilation uses the `FIDELITY` symbol for native compilation. |
-| `[<CompiledName(...)>]` | Changes the compiled symbol name of a Clef construct. |
-| `[<CompilationRepresentation(...)>]` | Adjusts the compiled representation of a type. |
-| `[<CustomComparison>]` | When applied to a Clef structural type, indicates that the type supplies a user-specified comparison witness. |
-| `[<CustomEquality>]` | When applied to a Clef structural type, indicates that the type supplies a user-defined equality witness. |
-| `[<DefaultAugmentation(...)>]` | When applied to a discriminated union type with value `false`, suppresses generation of standard helper tester, constructor, and accessor members. |
-| `[<GeneralizableValue>]` | When applied to a value, indicates that uses of the attribute can result in generic code through type inference. The value must have no observable side effects. |
-| `[<Literal>]` | When applied to a value, compiles the value as a compile-time literal constant. Supports `int`, `bool`, `char`, `float` (positive, negative, and scientific notation), and `string` constants across type checking, native MLIR lowering, JSIR lowering, and `clef-lsp` hover display. |
-| `[<CompilerMessage(...)>]` | When applied to a construct, instructs CCS to emit a diagnostic message when the construct is used. |
-| `[<Struct>]` | Indicates that a type is a struct type with inline value semantics and deterministic stack or arena layout. |
-| `[<Measure>]` | Indicates that a type or generic parameter is a unit of measure definition or annotation. Units of measure are erased at compile time. |
-| `[<RequireQualifiedAccess>]` | When applied to a module, opening the module name is an error. When applied to a union or record type, field labels or union cases must be qualified with the type name. |
-| `[<RequiresExplicitTypeArguments>]` | When applied to a function or member, requires explicit type arguments at call sites. |
-| `[<StructuralComparison>]` | When added to a record, union, or struct type, confirms automatic generation of structural comparison. |
-| `[<StructuralEquality>]` | When added to a record, union, or struct type, confirms automatic generation of structural equality. |
-| `[<NoComparison>]` | When applied to a type, suppresses automatic generation of comparison operations. |
-| `[<NoEquality>]` | When applied to a type, suppresses automatic generation of equality operations. |
+| Category | Attribute | Description |
+| --- | --- | --- |
+| Safety & Entry | `[<MustUse>]` / `[<MustUse(...)>]` | Applied to a type or function; instructs CCS and `clef-lsp` to warn (`CCS8900`) if a caller silently discards the return value without binding or explicitly passing it to `ignore`. Retained as an attribute because discarding a `Result<'T, 'E>` or resource handle is a call-site correctness check, not documentation metadata. |
+| Safety & Entry | `[<EntryPoint>]` | Indicates that a function is the program's entry point. See [Entry Point Attribute](#entry-point-attribute). |
+| Native FFI / C ABI | `[<FidelityExtern(...)>]` | Declares a bodyless `val` as a native foreign-extern binding naming its library and symbol ([FFI Boundary Semantics](ffi-boundary.md)). |
+| Native FFI / C ABI | `[<Abi(...)>]` | Selects the C calling convention / ABI class for a foreign-extern binding ([FFI Boundary Semantics](ffi-boundary.md)). |
+| Native FFI / C ABI | `[<NullTerminated>]` | Marks a foreign `string`/buffer parameter or result as NUL-terminated at the C boundary. |
+| Native FFI / C ABI | `[<CountedBy(...)>]` | Ties a foreign buffer parameter to the parameter that carries its element count. |
+| Native FFI / C ABI | `[<Callback>]` | Marks a flat-closure parameter as a foreign-callable callback at the C boundary. |
+| JSIR Boundary | `[<JsExtern(...)>]` | Declares a bodyless `val` as a JavaScript host binding ([JavaScript Boundary Semantics](javascript-boundary.md)). |
+| JSIR Boundary | `[<JsAsync>]` | Marks a JavaScript host binding as Promise-returning for async lowering. |
+| JSIR Boundary | `[<JsExportDefault>]` | Exports the annotated binding as the JavaScript module's default export. |
+| JSIR Boundary | `[<JsHostClass(...)>]` | Binds an opaque `JsRef<'T>` handle type to a JavaScript host class. |
+| JSIR Boundary | `[<JsBridge(...)>]` | Declares a generated JavaScript bridge shim for a host binding. |
+| CE Operations | `[<CeOp("...")>]` | Names a computation-expression builder operation ([Computation Expressions](computation-expressions.md)). |
+| CE Operations | `[<CustomOperation("...")>]` | Declares a computation-expression custom operation keyword ([Computation Expressions](computation-expressions.md)). |
+
+`[<Measure>]` additionally remains valid: it indicates that a type or generic parameter is a unit of measure definition or annotation, erased at compile time ([Units of Measure](units-of-measure.md)). `[<Measure>]` is **intentionally out of scope for RFC 0008** and remains unchanged until RFC 0009 replaces it with first-class `dimension` and `measure` declarations in a single cutover.
 
 > **NORMATIVE**: The F# `[<AutoOpen>]` attribute is rejected by CCS. Module re-exports SHALL be
 > explicit; an `open` declaration in the consuming file is required to bring module contents into
 > scope. This eliminates implicit-scope-injection behavior that complicates name resolution and
 > code review. Code that applies `[<AutoOpen>]` is not Clef-conformant; CCS reports a diagnostic
 > and rejects the input.
->
-> **Compiler-Reserved Prelude Attributes (`Clef.Core`)**: The compiler's installed standard
-> prelude project (`Clef.Core`) declares documented `val` signatures for compiler-native
-> intrinsics and recognized attributes using `[<ClefCorePrelude>]`, `[<ClefIntrinsic("...")>]`,
-> and `[<ClefAttribute("...")>]`. These three markers are reserved exclusively for `Clef.Core`;
-> applying them in user code SHALL be rejected by CCS (`CCS0039` `CoreRestrictedAttribute`),
-> preserving the prohibition against user-defined implicit scope injection.
 
-### Memory and Layout Attributes
+### Compiler-Reserved Prelude Attributes (`Clef.Core`)
 
-These attributes control memory layout for native compilation:
+The compiler's installed standard prelude project (`Clef.Core`) declares documented `val`
+signatures for compiler-native intrinsics and recognized attributes using these **3** markers:
 
 | Attribute | Description |
 | --- | --- |
-| `[<StructLayout(...)>]` | Pure single-struct representation metadata (SHALL NEVER add, remove, or alter public members or constructors). Supports `LayoutKind.Sequential` (default, optional `Pack = 1`), `LayoutKind.Explicit` (with `[<FieldOffset(...)>]`), and `LayoutKind.BitPacked` (declaration-local MSB-first biased-unsigned packing into a legal carrier `i<C>`, disallowing per-field `byref` with `CCS8533`). Optional `Alignment = AlignmentKind.Natural \| CacheLine \| Page` binds the NTU alignment dimension. Invalid arguments emit `CCS8535`; unbounded fields emit `CCS8531`; `W > platform.Register` on CPU/WASM/GPU/AIE/JSIR emits `CCS8532`. |
-| `[<FieldOffset(...)>]` | When applied to a field within a struct with explicit layout, specifies the byte offset of the field from the start of the struct. |
-| `[<VolatileField>]` | When applied to a mutable field, indicates that accesses to the field should use volatile memory semantics. Essential for memory-mapped I/O and peripheral access. |
-| `[<DefaultValue(...)>]` | When added to a field declaration, specifies that the field should be zero-initialized. Requires compiler-derived `ZeroInhabited('T)` (checking logical zero across all fields, closed enums, `BitPacked` biased ranges, and attached invariants); otherwise rejected with `CCS8530`. |
+| `[<ClefCorePrelude>]` | Marks a `Clef.Core` prelude module. |
+| `[<ClefIntrinsic("...")>]` | Binds a prelude `val` signature to a compiler-native intrinsic. |
+| `[<ClefAttribute("...")>]` | Declares a compiler-recognized attribute signature in the prelude. |
 
-> **Clef Note**: The `StructLayout` and `FieldOffset` attributes are critical for defining types that must match specific memory layouts, such as hardware register descriptors or wire protocol structures. See [Memory Regions](memory-regions.md) for memory placement semantics.
+These three markers are reserved exclusively for `Clef.Core`; applying them in user code SHALL be
+rejected by CCS (`CCS0039` `CoreRestrictedAttribute`), preserving the prohibition against
+user-defined implicit scope injection.
 
-### Inline and Optimization Attributes
+### Moved Attributes and Their Native Surfaces
 
-| Attribute/Keyword | Description |
+The following former attributes are **not** attributes in Clef. Each is expressed by the native surface shown; applying the bracketed form SHALL be rejected with `CCS0040 [RemovedAttribute]` citing the replacement.
+
+| Former Attribute | Native Surface | Governing Chapter |
+| --- | --- | --- |
+| `Struct`, `StructLayout(...)` | Type trait `type T : struct` / `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1) =` | [Type Definitions](type-definitions.md#type-traits) |
+| `StructOfArrays` | Type trait `structOfArrays` / `structOfArrays(alignment = ...)` | [Type Definitions](type-definitions.md#type-traits) |
+| `Flags`, `NoCopy`, `NoEquality`, `NoComparison`, `CustomEquality`, `CustomComparison`, `RequireQualifiedAccess` | Type traits `flags`, `noCopy`, `noEquality`, `noComparison`, `customEquality`, `customComparison`, `requireQualifiedAccess` (`requireQualifiedAccess` is also a module trait) | [Type Definitions](type-definitions.md#type-traits), [Namespaces and Modules](namespaces-and-modules.md) |
+| `VolatileField` / `Volatile` | Field modifier `mutable volatile Field : T` | [Type Definitions](type-definitions.md#field-modifiers) |
+| `FieldOffset(n)`, `DefaultValue` | Trailing field modifiers `Field : T with offset(n), defaultValue` | [Type Definitions](type-definitions.md#field-modifiers) |
+| `CeBuilder`, `CeFlatYield`, `CeImplicitYield`, `CeAsync`, `CeSeq`, `CeExtends(...)`, `CeExtension(...)`, `InterpolatedHandler` | Module traits `module M : ceBuilder, ceFlatYield, ceImplicitYield, ceAsync, ceSeq, ceExtends(...), ceExtension(...), interpolatedHandler =` | [Computation Expressions](computation-expressions.md) |
+| `Literal` | Binding modifier `let literal NAME = ...` | [Namespaces and Modules](namespaces-and-modules.md) |
+| `GradeZero` | Binding modifier `let gradeZero` / `val gradeZero`; module trait `gradeZero` | [Namespaces and Modules](namespaces-and-modules.md) |
+| `InlineIfLambda` | Inline function parameter type `f: inline 'A -> 'B` | [Inline Callback Parameters](#inline-callback-parameters) |
+| `ByRef`, `ByRef(ReadOnly)` / `In`, `ByRef(WriteOnly)` / `Out` | `byref<'T>`, `inref<'T>`, `outref<'T>` | [Access Kinds](access-kinds.md#access-and-passing-types) |
+| `ReadOnly`, `WriteOnly` (on parameters) | `ReadOnlyView<'T>`, `WriteOnlyView<'T>`, `ReadOnlyJsRef<'T>`; omitted on declarations (immutable by default) | [Access Kinds](access-kinds.md#access-and-passing-types) |
+| `DocGroup(...)`, `Obsolete(...)`, `Experimental(...)`, `Unlisted`, `Advanced` | `/// @group:`, `/// @deprecated:`, `/// @experimental:`, `/// @unlisted`, `/// @advanced` | [Source Documentation §3.2](source-documentation.md#32-extensible--tag-grammar) |
+
+Type and module trait names are `camelCase` identifiers drawn from a **closed** compiler trait table. They are contextual after `:` in a `type` or `module` header and SHALL NOT become reserved identifiers; an unrecognized trait name SHALL be rejected with `CCS0041 [UnknownTrait]`.
+
+### Pruned Vestigial Attributes
+
+The following **15** F#/CLR/OOP carryover attributes have no meaning in Clef and are not recognized. Applying any of them SHALL be rejected (`CCS0040 [RemovedAttribute]`) rather than silently skipped:
+
+| Pruned Attribute | Reason |
+| --- | --- |
+| `CompilationRepresentation` | CLR static-class / module-suffix IL artifact; Clef compiles natively without module-class collisions. |
+| `Conditional` | Superseded by lexical `#if` / `#else` / `#endif` conditional compilation ([Lexical Analysis](lexical-analysis.md)). |
+| `DefaultAugmentation` | CLR union helper-member generation switch; Clef emits no CLR augmentation members. |
+| `CompilerMessage` | Superseded by `/// @deprecated:` (`CCS8902`) and `/// @experimental:` (`CCS8901`). |
+| `RequiresExplicitTypeArguments` | Unused inference-tuning knob; unimplemented in CCS. |
+| `GeneralizableValue` | CLR value-restriction workaround; unimplemented in CCS. |
+| `NoDynamicInvocation` | Redundant: Clef has no dynamic invocation by construction. |
+| `ReflectedDefinition` | Reflection-based quotation embedding; Clef has no runtime reflection. |
+| `CompiledName` | CLR renaming relic; native and JavaScript symbol names are explicit on `[<FidelityExtern(...)>]` and `[<JsExtern(...)>]`. |
+| `Sealed` | OOP inheritance artifact; Clef has no class inheritance. |
+| `Abstract` | OOP abstract-class artifact; opaque types are declared inside `signature ... end`. |
+| `ReferenceEquality` | Object-identity relic; Clef has no reference-identity equality. |
+| `StructuralEquality`, `StructuralComparison` | Redundant: structural equality and comparison are the implicit default unless opted out via `noEquality` / `noComparison`. |
+| `Extern` | Superseded by `[<FidelityExtern(...)>]` and `[<JsExtern(...)>]`. |
+
+### Removed Attribute Diagnostics
+
+RFC 0008 is a **hard cutover** with no dual-syntax deprecation window.
+
+| Code | Name | Condition |
+| --- | --- | --- |
+| `CCS0040` | `RemovedAttribute` | A moved attribute (for example `[<Struct>]`, `[<StructLayout>]`, `[<Literal>]`, `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef>]`, `[<InlineIfLambda>]`, `[<DocGroup>]`, `[<Obsolete>]`, `[<Experimental>]`, `[<Unlisted>]`, `[<Advanced>]`, `[<CeBuilder>]`) or a pruned vestigial attribute is applied. The diagnostic SHALL cite the exact replacement syntax where one exists (for example ``[<Struct>] was replaced by `type Name : struct = ...` ``). |
+| `CCS0041` | `UnknownTrait` | A `type` or `module` header names a trait (or trait argument name) outside the closed built-in trait table. |
+
+`[<Measure>]` SHALL NOT trigger `CCS0040` until RFC 0009 lands.
+
+### Memory and Layout Traits
+
+Memory layout for native compilation is controlled by type traits and field modifiers ([Type Definitions](type-definitions.md#type-traits)):
+
+| Surface | Description |
+| --- | --- |
+| `struct(...)` trait | Pure single-struct representation metadata (SHALL NEVER add, remove, or alter public members or constructors). Supports `layout = Sequential` (default, optional `pack = 1`), `layout = Explicit` (with per-field `with offset(n)`), and `layout = BitPacked` (declaration-local MSB-first biased-unsigned packing into a legal carrier `i<C>`, disallowing per-field `byref<'T>` with `CCS8533`). Optional `alignment = Natural \| CacheLine \| Page` binds the NTU alignment dimension. Invalid arguments emit `CCS8535`; unbounded fields emit `CCS8531`; `W > platform.Register` on CPU/WASM/GPU/AIE/JSIR emits `CCS8532`. |
+| `with offset(n)` | On a field within a `struct(layout = Explicit)` type, specifies the byte offset of the field from the start of the struct. |
+| `mutable volatile` | On a mutable field, indicates that accesses to the field use volatile memory semantics. Essential for memory-mapped I/O and peripheral access. |
+| `with defaultValue` | On a field declaration, specifies that the field is zero-initialized. Requires compiler-derived `ZeroInhabited('T)` (checking logical zero across all fields, closed enums, `BitPacked` biased ranges, and attached invariants); otherwise rejected with `CCS8530`. |
+
+> **Clef Note**: The `struct(layout = ...)` trait and `with offset(n)` field modifier are critical for defining types that must match specific memory layouts, such as hardware register descriptors or wire protocol structures. See [Memory Regions](memory-regions.md) for memory placement semantics.
+
+### Inline and Optimization Modifiers
+
+| Keyword / Form | Description |
 | --- | --- |
 | `inline` | The `inline` keyword on function definitions enables body expansion at call sites. See below for escape analysis semantics. |
-| `[<InlineIfLambda>]` | Indicates that a lambda argument should be inlined at call sites for performance. |
-| `[<NoDynamicInvocation>]` | When applied to an inline function or member definition, indicates that the function cannot be invoked dynamically. In Clef, this is the default behavior since there is no dynamic invocation. |
+| `f: inline 'A -> 'B` | In parameter type position, indicates that a lambda argument is inlined at call sites. See [Inline Callback Parameters](#inline-callback-parameters). |
+
+#### Inline Callback Parameters
+
+```fsgrammar
+param-type :=
+    'inline' type
+  | type
+```
+
+`inline` in parameter type position replaces the former `[<InlineIfLambda>]` attribute, mirroring `struct (int * int)`. It binds across the entire arrow chain: `f: inline 'A -> 'B -> 'C` is equivalent to `f: inline ('A -> 'B -> 'C)`. Explicit parentheses `inline ('A -> 'B)` remain valid when nesting an inline function type inside tuples or composite types.
+
+```clef
+let inline zipMapColumns<'A, 'B, 'C>
+    (a: ReadOnlyView<'A>) (b: ReadOnlyView<'B>) (dst: View<'C>)
+    (f: inline 'A -> 'B -> 'C) : unit = ...
+```
 
 #### Inline Functions and Escape Analysis
 
@@ -207,6 +278,9 @@ Memory references carry region and access coeffects without exposing raw pointer
 
 - `ReadOnlyView<'T>` — borrowed read-only view (`ReadOnly` access; `memref<?xT>`).
 - `View<'T>` — borrowed writable view (`ReadWrite` access; `memref<?xT>`).
+- `WriteOnlyView<'T>` — borrowed write-only view (`WriteOnly` access; `memref<?xT>`).
+- `inref<'T>`, `outref<'T>`, `byref<'T>` — by-reference parameter passing with `ReadOnly`, `WriteOnly`, and `ReadWrite` access respectively (replacing the former `[<ByRef(...)>]`, `[<In>]`, and `[<Out>]` attributes).
+- `ReadOnlyJsRef<'T>` — read-only JavaScript host handle at JSIR boundaries (`ReadOnly` narrowing of `JsRef<'T>`).
 - `Mmio` handles (`Mmio.bind8/16/32`) — opaque register handles checked against `DeviceRegister` and `DeviceGrant` permissions (`ReadOnly`, `WriteOnly`, `ReadWrite`).
 - `CHandle<'T>` — opaque, non-arithmetic, non-dereferenceable foreign handle at C FFI boundaries.
 

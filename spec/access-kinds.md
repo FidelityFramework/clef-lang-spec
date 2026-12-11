@@ -118,14 +118,48 @@ let summarize (buf: View<int>) =
     View.length ro
 ```
 
+## Access and Passing Types
+
+Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), access and passing discipline at parameter and handle boundaries is expressed by **nominal types**, never by attributes. Each type carries a fixed `permitted` access kind; the lattice rules above apply to them unchanged:
+
+| Type | `permitted` | Replaces | Use |
+|------|-------------|----------|-----|
+| `byref<'T>` | `ReadWrite` (`11`) | `[<ByRef>]` | Mutable by-reference parameter |
+| `inref<'T>` | `ReadOnly` (`01`) | `[<ByRef(ReadOnly)>]`, `[<In>]`, `[<NoCopy>]` on parameters | Read-only by-reference parameter (pass large `noCopy` structs without copying) |
+| `outref<'T>` | `WriteOnly` (`10`) | `[<ByRef(WriteOnly)>]`, `[<Out>]` | Write-only by-reference out-parameter |
+| `View<'T>` | `ReadWrite` (`11`) | — | Borrowed writable view |
+| `ReadOnlyView<'T>` | `ReadOnly` (`01`) | `[<ReadOnly>]` on a view parameter | Borrowed read-only view |
+| `WriteOnlyView<'T>` | `WriteOnly` (`10`) | `[<WriteOnly>]` on a view parameter | Borrowed write-only view |
+| `JsRef<'T>` | `ReadWrite` (`11`) | — | JavaScript host handle ([JavaScript Boundary](javascript-boundary.md)) |
+| `ReadOnlyJsRef<'T>` | `ReadOnly` (`01`) | `[<ReadOnly>]` on a `JsRef<'T>` parameter | Read-only JavaScript host handle |
+
+Declaration-level `[<ReadOnly>]` on a `val` or `let` is **omitted** rather than replaced: bindings are immutable and read-only by default, and a function that exposes read-only storage returns `ReadOnlyView<'T>` or `ReadOnlyJsRef<'T>`. Applying `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef(...)>]`, `[<In>]`, `[<Out>]`, or `[<NoCopy>]` is rejected with `CCS0040 [RemovedAttribute]`.
+
+**Non-widening is preserved.** The conversions in [Explicit Permission Conversions](#explicit-permission-conversions-for-binding-and-forwarding) apply to these types exactly: `byref<'T>` narrows to `inref<'T>` or `outref<'T>`, `View<'T>` to `ReadOnlyView<'T>` or `WriteOnlyView<'T>`, and `JsRef<'T>` to `ReadOnlyJsRef<'T>`. The reverse widenings (`inref<'T> -> byref<'T>`, `ReadOnlyView<'T> -> View<'T>`, `ReadOnlyJsRef<'T> -> JsRef<'T>`) are rejected with `CCS8022` (`canConvert accReadOnly accReadWrite = false`). Writing through `inref<'T>`, `ReadOnlyView<'T>`, or `ReadOnlyJsRef<'T>` is `CCS8020`; reading through `outref<'T>` or `WriteOnlyView<'T>` is `CCS8021`. Deep `ReadOnly` projection through these types blocks nested writes (`projectPerm`).
+
+```clef
+let fill (dst: WriteOnlyView<int>) (v: int) =
+    for i in 0 .. dst.Length - 1 do dst.[i] <- v
+
+let tryParse (src: ReadOnlyView<byte>) (result: outref<int>) : bool = ...
+
+let norm (p: inref<Vec3>) : float = sqrt (p.X * p.X + p.Y * p.Y + p.Z * p.Z)
+
+let zipMapColumns<'A, 'B, 'C>
+    (a: ReadOnlyView<'A>) (b: ReadOnlyView<'B>) (dst: View<'C>)
+    (f: inline 'A -> 'B -> 'C) : unit = ...
+```
+
 ## View Disjointness (`View.disjoint`) and Two-Tier Inferred `StructOfArrays`
 
 `View.disjoint : ReadOnlyView<'A> -> ReadOnlyView<'B> -> bool` is an erased ghost intrinsic proving storage non-interference between two views without exposing raw addresses. It discharges at zero runtime cost under four sound rules: (1) distinct element types `T_i <> T_j`, (2) distinct storage roots or memory regions (`Flash` vs `Arena`, distinct bindings/allocations), (3) distinct same-arena allocations or non-overlapping `View.slice` intervals `[p_1, p_1 + s_1)` and `[p_2, p_2 + s_2)` with `p_1 + s_1 <= p_2` in `QF_LIA`, or (4) projection inheritance from distinct columns of a Tier-2 `StructOfArrays` record.
 
-An immutable `[<Struct>]` record with `K >= 2` `View<'T>` / `ReadOnlyView<'T>` / `array<'T>` fields settles to:
+An immutable `struct` record (`type R : struct = { ... }`) with `K >= 2` `View<'T>` / `ReadOnlyView<'T>` / `array<'T>` fields settles to:
 - **Tier 1 (`SharedLength`)** when its header-only `invariant` proves equal column lengths (sound even when columns alias): canonical `(K + 1)`-word `{ len, bare_ptr_0..K-1 }` layout and unified bounds proof across sibling columns, retaining per-column `(AccessPerm_j, MemoryRegion_j, Lifetime_j)` coeffects.
 - **Tier 2 (`DisjointColumns`)** when Tier 1 holds and `View.disjoint` is proved for every column pair where at least one column permits `Write` (two `ReadOnlyView` columns may safely alias): additionally licenses `noalias` SIMD (`DpLoopSimd4`), concurrent `and!` fractional splits, independent FPGA BRAM banks, parallel AIE DMA BDs, and single-slab aligned `Arena` fusion.
 - **Ordinary `Sequential Views`** when no equal-length invariant is proved (or a column field is `mutable`).
+
+The inferred tiers above apply without annotation. A record may additionally request the explicit Struct-of-Arrays representation with the `structOfArrays` / `structOfArrays(alignment = ...)` type trait ([Type Definitions](type-definitions.md#type-traits)).
 
 ## External Boundaries: Hardware MMIO and FFI
 
@@ -150,6 +184,16 @@ access-kind :=
     ReadOnly
     WriteOnly
     ReadWrite
+
+access-passing-type :=
+    byref '<' type '>'              -- ReadWrite
+    inref '<' type '>'              -- ReadOnly
+    outref '<' type '>'             -- WriteOnly
+    View '<' type '>'               -- ReadWrite
+    ReadOnlyView '<' type '>'       -- ReadOnly
+    WriteOnlyView '<' type '>'      -- WriteOnly
+    JsRef '<' type '>'              -- ReadWrite
+    ReadOnlyJsRef '<' type '>'      -- ReadOnly
 ```
 
 ## Diagnostics

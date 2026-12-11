@@ -19,11 +19,35 @@ type-defn :=
 type-name :=
     attributes~opt access~opt ident typar-defns~opt
 
+type-traits :=
+    ':' trait-list                -- RFC 0008 type traits (see Type Traits)
+
+trait-list :=
+    trait-item ( ',' trait-item )*
+
+trait-item :=
+    trait-name ( '(' trait-arg ( ',' trait-arg )* ')' )~opt
+
+trait-name :=
+    ident                         -- camelCase name from the closed trait table
+    struct                        -- the existing `struct` keyword
+
+trait-arg :=
+    ident '=' trait-arg-val
+    trait-arg-val
+
+trait-arg-val :=
+    long-ident
+    int-literal
+    string
+    true
+    false
+
 abbrev-type-defn :=
-    type-name = type
+    type-name = type                -- type abbreviations carry no traits
 
 union-type-defn :=
-    type-name '=' union-type-cases type-extension-elements~opt
+    type-name type-traits~opt '=' union-type-cases type-extension-elements~opt
 
 union-type-cases :=
     '|'~opt union-type-case '|' ... '|' union-type-case
@@ -41,23 +65,30 @@ union-type-field :=
     ident : type -- named union field
 
 record-type-defn :=
-    type-name = '{' record-fields '}' type-extension-elements~opt
+    type-name type-traits~opt = '{' record-fields '}' type-extension-elements~opt
 
 record-fields :=
     record-field ; ... ; record-field ;~opt
 
 record-field :=
-    attributes~opt mutable~opt access~opt ident : type
+    attributes~opt mutable~opt volatile~opt access~opt ident : type field-mods~opt
+
+field-mods :=
+    'with' field-mod ( ',' field-mod )*
+
+field-mod :=
+    'offset' '(' int-literal ')'
+    'defaultValue'
 
 as-defn := as ident
 
 struct-type-defn :=
-    type-name primary-constr-args~opt as-defn~opt '=' struct struct-type-body end
+    type-name primary-constr-args~opt as-defn~opt type-traits~opt '=' struct struct-type-body end
 
 struct-type-body := type-defn-elements
 
 enum-type-defn :=
-    type-name '=' enum-type-cases
+    type-name type-traits~opt '=' enum-type-cases
 
 enum-type-cases =
     '|'~opt enum-type-case '|' ... '|' enum-type-case
@@ -179,12 +210,15 @@ Type definitions may contain both _static_ elements and _instance_ elements. Sta
 elements are accessed by using the type definition. Within a `static` definition, only the `static`
 elements are in scope. Record, union, and struct definitions may contain _members_ ([§](type-definitions.md#members)).
 
-Custom attributes may be placed immediately before a type definition or immediately before the name of the type definition:
+Representation, equality, and qualification properties of a type are declared with a `camelCase` **type trait list** after the type name, its generic parameters, and any `when` constraints ([Type Traits](#type-traits)). Retained custom attributes ([Special Attributes and Types](special-attributes-and-types.md)) may still be placed immediately before a type definition:
 
-```fsharp
-[<Struct>] type X1 = { Value: int }
+```clef
+type X1 : struct = { Value: int }
 
-type [<Struct>] X2 = { Value: int }
+type Map<'K, 'V when 'K : comparison> : struct = { Keys: ReadOnlyView<'K>; Values: ReadOnlyView<'V> }
+
+[<JsHostClass("Response")>]
+type Response = JsRef<ResponseTag>
 ```
 
 ## Type Definition Group Checking and Elaboration
@@ -233,7 +267,7 @@ First, check the individual type definitions. For each type definition:
     - The type being abbreviated, if any.
     - The explicit constraints for any generic parameters, if any.
 11. Determine the union cases and fields, if any, of the type definition. Check and elaborate the types that the union cases and fields include.
-12. For each type definition that is a struct (including `[<Struct>]` records and unions), check that the struct-inclusion graph is not cyclic. This check ensures that a value-layout struct does not contain itself by value without indirection:
+12. For each type definition that is a struct (including `: struct` records and unions), check that the struct-inclusion graph is not cyclic. This check ensures that a value-layout struct does not contain itself by value without indirection:
 
     a) Create a graph with one node for each type definition.
 
@@ -258,13 +292,71 @@ Finally, check the function, value, and member definitions of each new type defi
 
 In Clef, every named type definition has an explicit syntactic kind:
 
-- `{ ... }` defines a record type (or a value-layout struct record when annotated with `[<Struct>]`).
-- `| Case ...` defines a discriminated union (or a value-layout struct union when annotated with `[<Struct>]`).
+- `{ ... }` defines a record type (or a value-layout struct record when declared `type R : struct = { ... }`).
+- `| Case ...` defines a discriminated union (or a value-layout struct union when declared `type U : struct = | ...`).
 - `| Name = const` defines an enumeration type.
-- `struct ... end` or `[<Struct>]` with `val` fields / primary constructor defines a struct type.
+- `struct ... end` or `type S : struct =` with `val` fields / primary constructor defines a struct type.
 - `type Name = existing-type` defines a type abbreviation.
 
-The `[<Struct>]` attribute may appear on explicit `struct`/`end` definitions, record definitions, and union definitions. It may not be applied to type abbreviations or enumeration types.
+The `struct` trait may appear on explicit `struct`/`end` definitions, record definitions, and union definitions. It may not be applied to type abbreviations or enumeration types.
+
+## Type Traits
+
+Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), type-level representation and equality properties are written as a comma-delimited `camelCase` trait list after `:` in the type header (`type T : trait1, trait2(...) =`). Trait names are drawn from a **closed** compiler table, are contextual after `:` in a type header, and **SHALL NOT** become reserved identifiers (`let flags = 2` and a record field named `offset` remain valid). An unrecognized trait name or trait argument name **SHALL** be rejected with `CCS0041 [UnknownTrait]`. Applying the former bracketed attribute form (`[<Struct>]`, `[<StructLayout(...)>]`, `[<NoEquality>]`, and so on) **SHALL** be rejected with `CCS0040 [RemovedAttribute]` ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)).
+
+Generic type parameters and `when` constraints precede the trait list: `type Map<'K, 'V when 'K : comparison> : struct = { ... }`. For a struct with a primary constructor, the trait list follows the constructor arguments: `type Complex(r: float, i: float) : struct = ...`. Abstract types inside `signature ... end` may carry compatible traits without `=` (for example `type Handle : noEquality`; see [Namespace and Module Signatures](namespace-and-module-signatures.md)).
+
+| Trait | Applies To | Meaning |
+| --- | --- | --- |
+| `struct` | Records, unions, `struct ... end` definitions | Value-layout representation with deterministic stack or arena layout (replaces `[<Struct>]`). |
+| `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1)` | Same as `struct` | Pure single-struct representation metadata (replaces `[<StructLayout(...)>]`); see [Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits). Invalid argument names or values, invalid `pack`, or unbounded `BitPacked` fields retain the existing diagnostics `CCS8531`, `CCS8532`, `CCS8533`, and `CCS8535`. |
+| `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit Struct-of-Arrays layout (replaces `[<StructOfArrays>]`); see [Access Kinds](access-kinds.md). |
+| `flags` | Enumerations | Bit-flag enumeration whose cases may be combined (replaces `[<Flags>]`). |
+| `noCopy` | Struct types | Values are passed by reference (`inref<'T>`) rather than copied (replaces `[<NoCopy>]`). |
+| `noEquality` | Any type | No structural equality or hashing is generated ([Equality Traits](#equality-traits)). |
+| `noComparison` | Any type | No structural comparison is generated ([Comparison Traits](#comparison-traits)). |
+| `customEquality` | Structural types | The type supplies its own equality witness. |
+| `customComparison` | Structural types | The type supplies its own comparison witness. |
+| `requireQualifiedAccess` | Records, unions, enumerations | Field labels or union cases must be qualified with the type name. |
+
+```clef
+type InterpEntryPacked : struct(layout = BitPacked) = {
+    StartOff : int
+    Brace    : int
+    Kind     : int
+} invariant (0 <= Kind && Kind <= 3 && 0 <= Brace && Brace <= 1023)
+
+type DocEntrySoA : structOfArrays(alignment = CacheLine), noCopy = {
+    TextOff : View<SourceOffset>
+    TextLen : View<SourceOffset>
+} invariant (TextLen.Length = TextOff.Length && View.disjoint TextOff TextLen)
+
+type AccessBits : flags =
+    | Read  = 1
+    | Write = 2
+
+type Token : noEquality, noComparison, requireQualifiedAccess =
+    | Ident of int
+    | Punct of int
+```
+
+### Field Modifiers
+
+Record and struct fields carry two kinds of modifiers in place of the former `[<VolatileField>]` / `[<Volatile>]`, `[<FieldOffset(...)>]`, and `[<DefaultValue>]` attributes:
+
+1. **Prefix `volatile`:** `mutable volatile Field : Type` marks a mutable field whose accesses use volatile memory semantics (memory-mapped I/O and peripheral access). `volatile` is contextual after `mutable` (or `val mutable`) and **SHALL NOT** become a reserved identifier.
+2. **Trailing `with` field modifiers:** `Field : Type with field-mod (',' field-mod)*` inside `{ ... }` or `struct ... end`, supporting:
+   - `offset(n)` — byte offset of the field from the start of a `struct(layout = Explicit)` type;
+   - `defaultValue` — the field is zero-initialized, which requires compiler-derived `ZeroInhabited('T)` (`CCS8530` otherwise).
+
+`with` inside `{ ... }` is LL(1)-unambiguous because a type-extension `with member ...` only occurs after the closing `}`. Field modifiers terminate at the end of the field's line under the offside rule; the next aligned field begins a new `record-field`.
+
+```clef
+type UartRegs : struct(layout = Explicit) = {
+    mutable volatile Status : int with offset(0)
+    Control                 : int with offset(4), defaultValue
+}
+```
 
 ## Type Abbreviations
 
@@ -361,10 +453,9 @@ type R2 =
 
 The `mutable` attribute on `x` and `y` makes the assignments valid.
 
-Record types are implicitly sealed and may not be given the `Sealed` attribute. Record types may not
-be given the `AbstractClass` attribute.
+Clef has no class inheritance, so record types are never extended by subtyping; there is no `Sealed` or abstract-class form (both former attributes are pruned and rejected with `CCS0040`).
 
-Record types are reference types unless the `Struct` attribute is used (see [§](type-definitions.md#struct-type-definitions)).
+Record types are reference types unless declared with the `struct` trait (see [§](type-definitions.md#struct-type-definitions)).
 
 ### Members in Record Types
 
@@ -374,8 +465,8 @@ with overrides and interface implementations, they are subject to _Dispatch Slot
 ### Name Resolution and Record Field Labels
 
 For a record type, the record field labels `field1` ... `field`_ are added to the _FieldLabels_ table of the
-current name resolution environment unless the record type has the `RequireQualifiedAccess`
-attribute.
+current name resolution environment unless the record type carries the `requireQualifiedAccess`
+trait.
 
 Record field labels in the _FieldLabels_ table play a special role in _Name Resolution for Members_
 ([§](inference-name-resolution.md#name-resolution)): an expression’s type may be inferred from a record label. For example:
@@ -438,8 +529,8 @@ Union case names must begin with an uppercase letter, which is defined to mean a
 
 The union cases `Case1` ... `CaseN` have module scope and are added to the _ExprItems_ and _PatItems_
 tables in the name resolution environment. This means that their unqualified names can be used to
-form both expressions and patterns, unless the record type has the `RequireQualifiedAccess`
-attribute.
+form both expressions and patterns, unless the union type carries the `requireQualifiedAccess`
+trait.
 
 Parentheses are significant in union definitions. Thus, the following two definitions differ:
 
@@ -558,18 +649,16 @@ case Type Kind Inference ([§](type-definitions.md#type-kind-inference)) is used
 
 Because structs undergo type kind inference ([§](type-definitions.md#type-kind-inference)), the following is valid:
 
-```fsharp
-[<Struct>]
-type Complex(r:float, i:float) =
+```clef
+type Complex(r:float, i:float) : struct =
     member x.R = r
     member x.I = i
 ```
 
 Structs may have primary constructors:
 
-```fsharp
-[<Struct>]
-type Complex(r : float, I : float) =
+```clef
+type Complex(r : float, i : float) : struct =
     member x.R = r
     member x.I = i
 ```
@@ -578,9 +667,8 @@ Structs that have primary constructors must accept at least one argument.
 
 Structs may have additional constructors. For example:
 
-```fsharp
-[<Struct>]
-type Complex(r : float, I : float) =
+```clef
+type Complex(r : float, i : float) : struct =
     member x.R = r
     member x.I = i
     new(r : float) = new Complex(r, 0.0)
@@ -589,9 +677,8 @@ type Complex(r : float, I : float) =
 The fields in a struct may be mutable only if the struct does not have a primary constructor. For
 example:
 
-```fsharp
-[<Struct>]
-type MutableComplex =
+```clef
+type MutableComplex : struct =
     val mutable real : float;
     val mutable imaginary : float
     member x.R = x.real
@@ -604,9 +691,8 @@ Struct types may declare instance and static members.
 Structs may not have instance `let` or `do` statements. For example, the following is
 not valid:
 
-```fsharp
-[<Struct>]
-type BadStruct1(def : int) =
+```clef
+type BadStruct1(def : int) : struct =
     do () // invalid: structs cannot use instance 'do'
 ```
 
@@ -616,18 +702,16 @@ A struct type must be valid according to the native compilation rules for struct
 constructed structs are not permitted. For example, the following type definition is not permitted,
 because the size of `BadStruct2` would be infinite:
 
-```fsharp
-[<Struct>]
-type BadStruct2 =
+```clef
+type BadStruct2 : struct =
     val data : float;
     val rest : BadStruct2
 ```
 
 Likewise, the implied size of the following struct would be infinite:
 
-```fsharp
-[<Struct>]
-type BadStruct3 (data : float, rest : BadStruct3 ) =
+```clef
+type BadStruct3 (data : float, rest : BadStruct3 ) : struct =
     member s.Data = data
     member s.Rest = rest
 ```
@@ -636,9 +720,8 @@ If the types of all the fields in a struct type permit default initialization, t
 default constructor_, which initializes all the fields to the default value. For example, the `Complex` type
 defined earlier in this section permits default initialization.
 
-```fsharp
-[<Struct>]
-type Complex(r : float, I : float) =
+```clef
+type Complex(r : float, i : float) : struct =
     member x.R = r
     member x.I = i
 
@@ -651,11 +734,19 @@ let zero = Complex()
 <br>
 > **Clef Note**: In Clef, struct types are always default-constructible with zero-bit initialization. Public struct types should be designed with the existence of the default zero-initializing constructor in mind.
 
-[Record Type Defintions](#record-type-definitions) may also use the `[<Struct>]` attribute to change their representation from a reference type to a value type:
+[Record Type Definitions](#record-type-definitions) may also use the `struct` trait to change their representation from a reference type to a value type:
 
-```fsharp
-[<Struct>]
-type Vector3 = { X: float; Y: float; Z: float }
+```clef
+type Vector3 : struct = { X: float; Y: float; Z: float }
+```
+
+Struct layout, alignment, and per-field placement are declared with `struct(...)` trait arguments and [Field Modifiers](#field-modifiers):
+
+```clef
+type PacketHeader : struct(layout = Sequential, pack = 1) = {
+    Tag    : byte
+    Length : int
+}
 ```
 
 Record structs have the following limitations:
@@ -694,8 +785,9 @@ typing environment:
 
 Enum types satisfy the `enum<underlying-type>` constraint for their underlying type.
 
-Each enum type declaration is implicitly annotated with the `RequiresQualifiedAccess` attribute and
-does not add the tags of the enumeration to the name environment.
+Each enum type declaration implicitly carries the `requireQualifiedAccess` trait and
+does not add the tags of the enumeration to the name environment. An enumeration whose cases are
+combinable bit flags declares the `flags` trait (`type AccessBits : flags = | Read = 1 | Write = 2`).
 
 ```fsharp
 type Color =
@@ -1423,71 +1515,60 @@ statically at compile time.
 Enum types implicitly derive support for equality, hashing, and comparison through their underlying
 integral representation.
 
-### Equality Attributes
+### Equality Traits
 
-Several attributes affect the equality behavior of types:
+Two type traits affect the equality behavior of types: `noEquality` and `customEquality`. Structural equality is the implicit default; the former `StructuralEquality` and `ReferenceEquality` attributes are pruned ([Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)).
 
-- `NoEquality`
-- `StructuralEquality`
-- `CustomEquality`
+The following table lists the effects of each trait on a type:
 
-The following table lists the effects of each attribute on a type:
-
-| Attribute | Effect |
+| Trait | Effect |
 | --- | --- |
-| `NoEquality` | ▪ No structural equality or hashing is generated for the type.<br>▪ The type does not satisfy the `'T : equality` constraint. |
-| `StructuralEquality` | ▪ The type must be a structural type.<br>▪ All structural field types `ty` must satisfy `ty : equality`. |
-| `CustomEquality` | ▪ The type supplies explicit statically resolved equality (`Equals : 'T -> bool`) and hashing (`GetHashCode : unit -> int`) members. |
-| None | ▪ For a structural type, the default is `NoEquality` if any structural field type `F` fails `F : equality`, and `StructuralEquality` if all structural field types `F` satisfy `F : equality`. |
+| `noEquality` | ▪ No structural equality or hashing is generated for the type.<br>▪ The type does not satisfy the `'T : equality` constraint. |
+| `customEquality` | ▪ The type supplies explicit statically resolved equality (`Equals : 'T -> bool`) and hashing (`GetHashCode : unit -> int`) members. |
+| None | ▪ For a structural type, the default is no equality if any structural field type `F` fails `F : equality`, and structural equality if all structural field types `F` satisfy `F : equality`. |
 
 Equality inference also determines the _constraint dependencies_ of a generic structural type:
 
 - If a structural type has a generic parameter `'T` and `'T : equality` is necessary to make the type
-    default to `StructuralEquality`, then the `EqualityConditionalOn` constraint dependency is
+    default to structural equality, then the `EqualityConditionalOn` constraint dependency is
     inferred for `'T`.
 
-### Comparison Attributes
+### Comparison Traits
 
-The comparison behavior of types can be affected by the following attributes:
+Two type traits affect the comparison behavior of types: `noComparison` and `customComparison`. Structural comparison is the implicit default; the former `StructuralComparison` attribute is pruned.
 
-- `NoComparison`
-- `StructuralComparison`
-- `CustomComparison`
+The following table lists the effects of each trait on a type:
 
-The following table lists the effects of each attribute on a type:
-
-| Attribute | Effect |
+| Trait | Effect |
 | --- | --- |
-| `NoComparison` | ▪ No structural comparison is generated for the type.<br>▪ The type does not satisfy the `'T : comparison` constraint. |
-| `StructuralComparison` | ▪ The type must be a structural type.<br>▪ All structural field types `ty` must satisfy `ty : comparison`. |
-| `CustomComparison` | ▪ The type supplies an explicit statically resolved `CompareTo : 'T -> int` member. |
-| None | ▪ For a structural type, the default is `NoComparison` if any structural field type `F` fails `F : comparison`, and `StructuralComparison` if all structural field types `F` satisfy `F : comparison`. |
+| `noComparison` | ▪ No structural comparison is generated for the type.<br>▪ The type does not satisfy the `'T : comparison` constraint. |
+| `customComparison` | ▪ The type supplies an explicit statically resolved `CompareTo : 'T -> int` member. |
+| None | ▪ For a structural type, the default is no comparison if any structural field type `F` fails `F : comparison`, and structural comparison if all structural field types `F` satisfy `F : comparison`. |
 
 This check also determines the _constraint dependencies_ of a generic structural type:
 
 - If a structural type has a generic parameter `'T` and `'T : comparison` is necessary to make the type
-    default to `StructuralComparison`, then the `ComparisonConditionalOn` constraint dependency is
+    default to structural comparison, then the `ComparisonConditionalOn` constraint dependency is
     inferred for `'T`.
 
 For example:
 
-```fsharp
-[<StructuralEquality; StructuralComparison>]
+```clef
 type X = X of (int -> int)
+
+let same (a: X) (b: X) = a = b
 ```
 
-results in a compile-time error because the component type `int -> int` does not satisfy the `equality` constraint.
+results in a compile-time error because the component type `int -> int` does not satisfy the `equality` constraint, so `X` defaults to no equality.
 
-Combinations of equality and comparison attributes are restricted to:
+Combinations of equality and comparison traits are restricted to:
 
-- No attributes
-- `[<NoComparison>]` on any type
-- `[<NoEquality; NoComparison>]` on any type
-- `[<CustomEquality; NoComparison>]` on a structural type
-- `[<StructuralEquality; NoComparison>]` on a structural type
-- `[<CustomEquality; CustomComparison>]` on a structural type
-- `[<StructuralEquality; CustomComparison>]` on a structural type
-- `[<StructuralEquality; StructuralComparison>]` on a structural type
+- No equality or comparison traits (structural defaults)
+- `noComparison` on any type
+- `noEquality, noComparison` on any type
+- `customEquality, noComparison` on a structural type
+- `customEquality, customComparison` on a structural type
+- `customComparison` on a structural type (with structural equality)
 
 ### Behavior of Generated Structural Equality
 

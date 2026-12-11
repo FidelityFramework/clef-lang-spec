@@ -177,6 +177,50 @@ const :=
     | '(' ')'               -- unit constant of type "unit"
 ```
 
+## Attributes, Traits, and Modifiers
+
+The `attributes~opt` element used throughout the grammar denotes zero or more bracketed attribute
+lists. Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), an attribute name SHALL
+be drawn from the closed retained set of [Special Attributes and Types](special-attributes-and-types.md)
+(14 user-usable attributes, `[<Measure>]` pending RFC 0009, and the 3 `Clef.Core`-reserved markers);
+moved or pruned attribute names are rejected with `CCS0040 [RemovedAttribute]`.
+
+```fsgrammar
+attributes :=
+    attribute-list ... attribute-list
+
+attribute-list :=
+    '[<' attribute ( ';' attribute )* '>]'
+
+attribute :=
+    long-ident ( '(' attribute-args ')' )~opt   -- retained attribute names only
+
+param-type :=
+    'inline' type                               -- inlined callback parameter (`f: inline 'A -> 'B`)
+    type
+```
+
+Language semantics that were formerly attributes use native grammar elements defined in their
+governing chapters:
+
+| Element | Form | Defined In |
+| --- | --- | --- |
+| Type traits | `type T : struct(layout = Explicit), noEquality =` | [Type Definitions](type-definitions.md#type-traits) |
+| Module traits | `module M : Sig<int>, ceBuilder, gradeZero =` | [Namespaces and Modules](namespaces-and-modules.md#module-traits) |
+| Field modifiers | `mutable volatile F : int with offset(0), defaultValue` | [Type Definitions](type-definitions.md#field-modifiers) |
+| Binding modifiers | `let literal N = 64`, `let gradeZero f x = ...`, `val gradeZero ...` | [Namespaces and Modules](namespaces-and-modules.md) |
+| Inline parameter types | `(f: inline 'A -> 'B -> 'C)` | this section |
+| Access and passing types | `inref<'T>`, `outref<'T>`, `byref<'T>`, `ReadOnlyView<'T>`, `WriteOnlyView<'T>`, `ReadOnlyJsRef<'T>` | [Access Kinds](access-kinds.md#access-and-passing-types) |
+| Documentation tags | `/// @deprecated: ...`, `/// @group: ...`, `/// @unlisted` | [Source Documentation](source-documentation.md) |
+
+In `param-type`, `inline` binds across the entire arrow chain: `f: inline 'A -> 'B -> 'C` is
+equivalent to `f: inline ('A -> 'B -> 'C)`. Explicit parentheses remain valid when nesting an inline
+function type inside a tuple or composite type.
+
+The `@` character in a documentation tag (`/// @deprecated:`) occurs only inside comment trivia and
+never lexes as the `op_Append` operator; attribute, trait, and modifier syntax introduces no new use of
+`@` in expressions.
+
 ## Operators and Precedence
 
 ### Categorization of Symbolic Operators

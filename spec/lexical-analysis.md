@@ -36,7 +36,7 @@ token end-of-line-comment     = "//" [^'\n' '\r']*
 
 When the input stream matches `//` outside a string or character literal, longest-match dispatch selects `///{` (nestable doc block comment), `////` (ordinary line comment), `///` (doc line comment), `//{` (nestable block comment), or `//` (ordinary line comment). Inside an active block comment (`depth >= 1`), the lexer scans strictly for balanced `///{`, `//{`, `}///` (checked before `}//`), and `}//` delimiters without tokenizing embedded string or character literals; apostrophes and quotes inside block comments never trigger unclosed-string errors. Legacy `(* ... *)` and `(** ... *)` comments are retired, leaving `(*)` and `(**)` free as ordinary symbolic operators.
 
-For compilation, all comment tokens are discarded from the lexical stream with zero AST or PHG allocation. For documentation attachment, Markdown content, `@`-tags, intra-doc symbol links, ProofKernel auto-projection, and `FileDocs` / `clef.doc.v1` extraction, see [Source Documentation, Unified Comments, and Proof Projection](source-documentation.md).
+For compilation, all comment tokens are discarded from the lexical stream with zero AST or PHG allocation. The single, closed exception is the Pass 1a-doc structured-tag scan ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)): for a doc block attached to a declaration, CCS reads only lines whose first non-space byte is `@` and matches only the five discovery/lifecycle prefixes `@group:`, `@deprecated:`, `@experimental:`, `@unlisted`, and `@advanced`, recording them as `DocAttr` metadata. Free-form documentation prose remains non-semantic trivia and never alters `SemanticRealizationDigest` or `CanonicalProofSupportDigest` ([Source Documentation §1](source-documentation.md#1-scope-and-design-principles)). For documentation attachment, Markdown content, `@`-tags, intra-doc symbol links, ProofKernel auto-projection, and `FileDocs` / `clef.doc.v1` extraction, see [Source Documentation, Unified Comments, and Proof Projection](source-documentation.md).
 
 ## Conditional Compilation
 
@@ -190,6 +190,18 @@ token ident =
     atomic constructor functor measure method
     object recursive volatile
 ```
+
+> **Clef Note (contextual modifiers and traits, RFC 0008)**: The 48 keywords listed under
+> `ident-keyword` are frozen. RFC 0008 introduces no new keyword or reserved identifier. The
+> binding modifiers `literal` and `gradeZero` (between `let`/`val` and the bound name), the field
+> modifier `volatile` (after `mutable`), the trailing field modifiers `offset` and `defaultValue`
+> (after `with` in a field declaration), and every `camelCase` type or module trait name (after `:`
+> in a `type` or `module` header, for example `flags`, `noCopy`, `ceBuilder`, `gradeZero`) are
+> **contextual** and remain ordinary identifiers everywhere else (`let literal = "ok"`,
+> `let offset = 4`, and `let ceBuilder = true` are valid). The trait `struct` and the
+> inline parameter type form `inline 'A -> 'B` reuse the existing `struct` and `inline`
+> keywords. The symbolic keyword `[< >]` remains for the retained attribute set
+> ([Special Attributes and Types](special-attributes-and-types.md)).
 
 The following token forms are reserved, except when they are part of a symbolic keyword ([§](lexical-analysis.md#symbolic-keywords)).
 
