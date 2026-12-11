@@ -83,7 +83,7 @@ field-mod :=
 as-defn := as ident
 
 struct-type-defn :=
-    type-name primary-constr-args~opt as-defn~opt type-traits~opt '=' struct struct-type-body end
+    type-name type-traits~opt '=' struct struct-type-body end
 
 struct-type-body := type-defn-elements
 
@@ -106,31 +106,9 @@ type-defn-element :=
 
 type-defn-elements := type-defn-element ... type-defn-element
 
-primary-constr-args :=
-    attributes~opt access~opt ( simple-pat, ... , simple-pat )
-
-simple-pat :=
-    | ident
-    | simple-pat : type
-
-additional-constr-defn :=
-    attributes~opt access~opt new pat as-defn = additional-constr-expr
-
-additional-constr-expr :=
-    stmt ';' additional-constr-expr -- sequence construction (after)
-    additional-constr-expr then expr -- sequence construction (before)
-    if expr then additional-constr-expr else additional-constr-expr
-    let function-or-value-defn in additional-constr-expr
-    additional-constr-init-expr
-
-additional-constr-init-expr :=
-    '{' field-initializers '}' -- explicit struct construction
-    new type expr -- delegated construction
-
 member-defn :=
     attributes~opt static~opt member access~opt method-or-prop-defn -- concrete member
     attributes~opt static~opt val mutable~opt access~opt ident : type -- value member
-    additional-constr-defn -- additional struct constructor
 
 method-or-prop-defn :=
     ident.~opt function-defn -- method definition
@@ -277,7 +255,6 @@ First, check the individual type definitions. For each type definition:
 
     A struct `S<typars>` storing a static field of type `S<typars>` is allowed.
 13. Collectively add the elaborated member items that represent the members for all new type definitions to the environment as a recursive group ([§](type-definitions.md#members)).
-14. If a struct type definition has a primary constructor, create a member item to represent the primary constructor.
 
 After these steps are complete for each type definition, check the members. For each member:
 
@@ -295,16 +272,16 @@ In Clef, every named type definition has an explicit syntactic kind:
 - `{ ... }` defines a record type (or a value-layout struct record when declared `type R : struct = { ... }`).
 - `| Case ...` defines a discriminated union (or a value-layout struct union when declared `type U : struct = | ...`).
 - `| Name = const` defines an enumeration type.
-- `struct ... end` or `type S : struct =` with `val` fields / primary constructor defines a struct type.
+- `struct ... end` defines an explicit struct type.
 - `type Name = existing-type` defines a type abbreviation.
 
-The `struct` trait may appear on explicit `struct`/`end` definitions, record definitions, and union definitions. It may not be applied to type abbreviations or enumeration types.
+The `struct` trait may appear on record definitions, union definitions, and explicit `struct`/`end` definitions. It may not be applied to type abbreviations or enumeration types.
 
 ## Type Traits
 
 Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), type-level representation and equality properties are written as a comma-delimited `camelCase` trait list after `:` in the type header (`type T : trait1, trait2(...) =`). Trait names are drawn from a **closed** compiler table, are contextual after `:` in a type header, and **SHALL NOT** become reserved identifiers (`let flags = 2` and a record field named `offset` remain valid). An unrecognized trait name or trait argument name **SHALL** be rejected with `CCS0041 [UnknownTrait]`. Applying the former bracketed attribute form (`[<Struct>]`, `[<StructLayout(...)>]`, `[<NoEquality>]`, and so on) **SHALL** be rejected with `CCS0040 [RemovedAttribute]` ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)).
 
-Generic type parameters and `when` constraints precede the trait list: `type Map<'K, 'V when 'K : comparison> : struct = { ... }`. For a struct with a primary constructor, the trait list follows the constructor arguments: `type Complex(r: float, i: float) : struct = ...`. Abstract types inside `signature ... end` may carry compatible traits without `=` (for example `type Handle : noEquality`; see [Namespace and Module Signatures](namespace-and-module-signatures.md)).
+Generic type parameters and `when` constraints precede the trait list: `type Map<'K, 'V when 'K : comparison> : struct = { ... }`. Abstract types inside `signature ... end` may carry compatible traits without `=` (for example `type Handle : noEquality`; see [Namespace and Module Signatures](namespace-and-module-signatures.md)).
 
 | Trait | Applies To | Meaning |
 | --- | --- | --- |
@@ -632,109 +609,54 @@ member x.Name = match x with Result(nm) -> nm | Request(_,nm) -> nm
 
 A _struct type definition_ is a type definition whose instances are stored inline inside the stack frame or
 object of which they are a part. The type is represented as a value type with [deterministic memory layout](type-representation-architecture.md).
-For example:
+In Clef, value-layout types are defined as `: struct` records or `: struct` unions (or explicit `struct ... end` blocks); Clef has no OOP primary constructors (`type T(...)`) or `new(...)` constructors.
 
-```fsharp
-type Complex =
+```clef
+type Complex : struct = {
+    Real: float
+    Imaginary: float
+}
+```
+
+Struct types may also declare mutable fields and instance or static members:
+
+```clef
+type MutableComplex : struct = {
+    mutable Real: float
+    mutable Imaginary: float
+}
+with
+    member x.R = x.Real
+    member x.I = x.Imaginary
+    member x.Change(r, i) = x.Real <- r; x.Imaginary <- i
+```
+
+Explicit `struct ... end` blocks are also supported for `val` fields and members:
+
+```clef
+type ComplexBlock =
     struct
-        val real: float;
+        val real: float
         val imaginary: float
         member x.R = x.real
         member x.I = x.imaginary
     end
 ```
 
-> Note: The `struct`/`end` tokens can be omitted when lightweight syntax is used, in which
-case Type Kind Inference ([§](type-definitions.md#type-kind-inference)) is used to determine the kind of the type.
-
-Because structs undergo type kind inference ([§](type-definitions.md#type-kind-inference)), the following is valid:
-
-```clef
-type Complex(r:float, i:float) : struct =
-    member x.R = r
-    member x.I = i
-```
-
-Structs may have primary constructors:
-
-```clef
-type Complex(r : float, i : float) : struct =
-    member x.R = r
-    member x.I = i
-```
-
-Structs that have primary constructors must accept at least one argument.
-
-Structs may have additional constructors. For example:
-
-```clef
-type Complex(r : float, i : float) : struct =
-    member x.R = r
-    member x.I = i
-    new(r : float) = new Complex(r, 0.0)
-```
-
-The fields in a struct may be mutable only if the struct does not have a primary constructor. For
-example:
-
-```clef
-type MutableComplex : struct =
-    val mutable real : float;
-    val mutable imaginary : float
-    member x.R = x.real
-    member x.I = x.imaginary
-    member x.Change(r, i) = x.real <- r; x.imaginary <- i
-```
-
-Struct types may declare instance and static members.
-
-Structs may not have instance `let` or `do` statements. For example, the following is
-not valid:
-
-```clef
-type BadStruct1(def : int) : struct =
-    do () // invalid: structs cannot use instance 'do'
-```
-
-Structs may have static `let` or `do` bindings.
-
 A struct type must be valid according to the native compilation rules for structs; in particular, recursively
 constructed structs are not permitted. For example, the following type definition is not permitted,
-because the size of `BadStruct2` would be infinite:
+because the size of `BadStruct` would be infinite:
 
 ```clef
-type BadStruct2 : struct =
-    val data : float;
-    val rest : BadStruct2
+type BadStruct : struct = {
+    Data: float
+    Rest: BadStruct
+}
 ```
 
-Likewise, the implied size of the following struct would be infinite:
+> **Clef Note**: In Clef, struct types are always zero-initializable with deterministic inline memory layout. Public struct types should be designed with zero-initialization in mind.
 
-```clef
-type BadStruct3 (data : float, rest : BadStruct3 ) : struct =
-    member s.Data = data
-    member s.Rest = rest
-```
-
-If the types of all the fields in a struct type permit default initialization, the struct type has an _implicit
-default constructor_, which initializes all the fields to the default value. For example, the `Complex` type
-defined earlier in this section permits default initialization.
-
-```clef
-type Complex(r : float, i : float) : struct =
-    member x.R = r
-    member x.I = i
-
-    new(r : float) = new Complex(r, 0.0)
-
-let zero = Complex()
-```
-
-> Note: The existence of the implicit default constructor for structs means that all struct types can be zero-initialized. F# does not permit direct use of default constructors for F# struct types unless all field types admit default initialization.
-<br>
-> **Clef Note**: In Clef, struct types are always default-constructible with zero-bit initialization. Public struct types should be designed with the existence of the default zero-initializing constructor in mind.
-
-[Record Type Definitions](#record-type-definitions) may also use the `struct` trait to change their representation from a reference type to a value type:
+[Record Type Definitions](#record-type-definitions) use the `struct` trait to change their representation from a reference type to a value type:
 
 ```clef
 type Vector3 : struct = { X: float; Y: float; Z: float }
@@ -873,17 +795,18 @@ Name resolution for members that are defined in type extensions behaves as follo
 
 The following illustrates the definition of one intrinsic and one extension member for the same type:
 
-```fsharp
+```clef
 namespace Numbers
-type Complex(r : float, i : float) =
-    member x.R = r
-    member x.I = i
+type Complex : struct = {
+    Real: float
+    Imaginary: float
+}
 
 // intrinsic extension
 type Complex with
-    static member Create(a, b) = new Complex (a, b)
-    member x.RealPart = x.R
-    member x.ImaginaryPart = x.I
+    static member Create(a, b) = { Real = a; Imaginary = b }
+    member x.RealPart = x.Real
+    member x.ImaginaryPart = x.Imaginary
 
 namespace Numbers
 
