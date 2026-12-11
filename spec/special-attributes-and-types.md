@@ -76,6 +76,8 @@ The following former attributes are **not** attributes in Clef. Each is expresse
 | `ReadOnly`, `WriteOnly` (on parameters) | `ReadOnlyView<'T>`, `WriteOnlyView<'T>`, `ReadOnlyJsRef<'T>`; omitted on declarations (immutable by default) | [Access Kinds](access-kinds.md#access-and-passing-types) |
 | `DocGroup(...)`, `Obsolete(...)`, `Experimental(...)`, `Unlisted`, `Advanced` | `/// @group:`, `/// @deprecated:`, `/// @experimental:`, `/// @unlisted`, `/// @advanced` | [Source Documentation §3.2](source-documentation.md#32-extensible--tag-grammar) |
 | `Measure` (on a type or generic parameter) | Contextual declaration `measure Name` / `measure Name : D = r * e` (with `dimension D`); sort-qualified parameter `<measure 'U>` / `<measure 'U : D>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)) | [Units of Measure](units-of-measure.md#measure-definitions) |
+| `RpcPriority(n)`, `SupervisedRpc(...)` | Typed calls `Actor.postAndReplyWithPriority priority target req` and `Actor.postAndReplySupervised timeout target req` (RFC 0011 `int<ms>`) | [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md#typed-rpc-surface) |
+| `IncrementalCutoff` | Typed cutoff function parameter or `signature ... end` `cutoff` member | [Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics) |
 
 Type and module trait names are `camelCase` identifiers drawn from a **closed** compiler trait table. They are contextual after `:` in a `type` or `module` header and SHALL NOT become reserved identifiers; an unrecognized trait name SHALL be rejected with `CCS0041 [UnknownTrait]`.
 

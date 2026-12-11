@@ -105,6 +105,7 @@ All T3 calculational and T4 relational/probabilistic proof surfaces are provided
 |---|---|---|
 | `Proof.equals` | `'T -> 'T -> 'T` | Pipe-friendly calculational equality step (`lhs \|> Proof.equals rhs`). Verifies `lhs = rhs` statically via the T2/T3 kernel (linear normal form, pure function unfolding, e-graph congruence, ADT beta-reduction, and active induction hypotheses) and returns `rhs` for chaining. Refuted step → `CCS8482`; unsettled step → `CCS8488`. |
 | `Proof.atMost` | `int -> int -> int` | Pipe-friendly upper-bound refinement step (`lhs \|> Proof.atMost bound`). Verifies `lhs <= bound` via linear comparison, difference/Octagon bounds, general integer triangle inequality (`abs(A) <= abs(B) + abs(C)` across all sign combinations), and additive monotonicity (`x1 <= y1 && x2 <= y2 => x1 + x2 <= y1 + y2`), returning `bound` for chaining. Whenever either operand involves `abs`, stamps `PHG_T4_NO_FASTMATH` on the enclosing PHG region. Refuted → `CCS8482`; unsettled → `CCS8488`. |
+| `Proof.equalsPointwise` | `'F -> 'W -> 'F -> 'F` | Functional extensionality combinator (`g \|> Proof.equalsPointwise witness f`). Discharges `g = f` from a pointwise proof `witness` showing `g x = f x` for arbitrary `x` (returning `g` for chaining, zero runtime instructions). Refuted → `CCS8482`; unsettled → `CCS8488`. |
 
 #### 7.2.2 `Trace` Module (Relational Product-PHG, Constant-Time, and BiKAT Loop Alignment)
 

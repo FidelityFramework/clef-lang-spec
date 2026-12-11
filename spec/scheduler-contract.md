@@ -94,6 +94,26 @@ For a platform-supplied isolate execution model, the implementation MAY realize 
 
 On a single-core freestanding target, [DCont Representation](dcont-representation.md) already states that the suspend/resume semantics become the cooperative scheduler and that resume is the scheduling event. On that profile the conforming implementation is the lowered continuation surface together with the interrupt-to-continuation binding. There the contract names the discipline the reduction must preserve, and adds no mechanism of its own, so the smallest profile can be audited clause by clause.
 
+### 7.1 Canonical Deterministic Tie-Break (Phase B)
+
+Where two or more dispatch or admission decisions are otherwise unordered, a conforming implementation SHALL order them by the lexicographic total order on
+
+```
+(logicalTag, microstep, apgLevel, slotIndex)
+```
+
+where `logicalTag` is the logical tag of a deterministic reactor ([Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b)), `microstep` is the same-tag microstep index, `apgLevel` is the compile-time APG level of the node, and `slotIndex` is the control-plane slot index of the actor or the SoA index of the reactor node. Components that do not apply to a decision are `0`.
+
+**NORMATIVE**:
+
+1. Same-tag reactor microsteps SHALL execute in this order. Because every component is fixed at compile time or by the logical source sequence, the order needs no replay capture beyond the sources already recorded in §7.
+2. Multi-source admission at one mailbox within one scheduling event (several senders reserving in the same event, or a send racing a timer expiry) SHALL be resolved in this order under a simulated or replaying implementation, and the outcome SHALL be captured in the replay sequence under every implementation.
+3. The tie-break orders decisions within a latency domain only (§8). It is not a cross-domain clock.
+
+**Two meanings of "signal".** The RFC 0014 type `Clef.Signal.Signal<t, 'Step, 'Val>` ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) is a sampled, axis-indexed value carried on reactor ports. It is distinct from the settable reactive source of [Reactive Signals](reactive-signals.md). Neither is a scheduling event (§2): a scheduling event is always a resume.
+
+**Dynamic spawn and standalone timers.** Dynamic actor-initiated spawn and standalone `TimerExpiry` resumption edges ([Prospero Supervision §8.1](prospero-supervision.md)) remain subject to §5 and §6: spawn admission is bounded by `maxActors` and refused rather than queued when no slot is vacant, and neither a spawn nor a timer arm draws on reserved control-plane capacity. Timer expiry remains a control-plane action that SHALL be deliverable when every data-plane resource is exhausted (§5).
+
 ## 8. Authority
 
 An implementation occupies one of three authority positions, recorded in its manifest.
@@ -138,3 +158,5 @@ A freestanding implementation SHOULD preserve a last-words region across reset, 
 12. Turn budgets SHALL be deterministic logical fuel checked at loop back-edges, recursive SCC entries and pre-FFI calls, elided where `decreases` and `invariant` prove the bound, and exhaustion SHALL be reported to Prospero as `TurnBudgetFault` (§4).
 13. A dispatch queue SHALL hold at most one ready entry per actor (§6).
 14. Replay capture SHALL record admission, dispatch, winning fate and cut claims, reply resolutions, restart-intensity decisions and external inputs (§7).
+15. Otherwise unordered same-tag reactor microsteps and multi-source admissions SHALL be ordered by `(logicalTag, microstep, apgLevel, slotIndex)` (§7.1).
+16. Dynamic spawn and standalone timer edges SHALL remain subject to control-plane immunity and bounded admission (§5, §6, §7.1).

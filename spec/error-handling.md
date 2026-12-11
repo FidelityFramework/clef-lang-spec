@@ -298,7 +298,7 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 
 | Code | Severity | Meaning |
 |------|----------|---------|
-| CCS0040 | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)) |
+| CCS0040 | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)), and the pre-RFC-0008 `[<IncrementalCutoff>]`, whose replacement is a typed cutoff function parameter or a `signature ... end` `cutoff` member ([Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics)) |
 | CCS8000 | Error | An operator's operand is not numeric ([Width Inference](width-inference.md), the numeric constraint) |
 | CCS8001 | Error | The kind of an operator's operands cannot be determined at a binding that is not generalisable |
 | CCS8002 | Error | A conversion's source is not numeric |
@@ -374,6 +374,10 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8373 | Error | `PlatformAsyncQuiescenceViolation`: a `PlatformAsync` completion possible after reported quiescence or more than once |
 | CCS8374 | Error | `ActorRefStaleIncarnation`: an incarnation-pinned value used after its incarnation has ended |
 | CCS8375 | Error | `ControlPlaneDataPlaneContention`: a Prospero step path contends for bounded data-plane capacity |
+| CCS8376 | Error | `PatProtocolUnboundedStar`: a mailbox protocol uses an unbounded `*` or non-finite multiplicity domain, leaving decidable `QF_LIA` ([Prospero Supervision §8.2](prospero-supervision.md)) |
+| CCS8377 | Error | `PatProtocolMultisetViolation`: a send or receive violates the declared bounded `!`/`?` multiset protocol or an admission-sensitive transition |
+| CCS8378 | Error | `PatSelectiveReceiveDuplicateTag`: an ambiguous or out-of-range selective-receive tag table |
+| CCS8379 | Error | `ReactorCombineNotAssociative`: a parallel reactor join `combine` lacks proved associativity via `prove` + `Proof.equals`/`Proof.equalsPointwise`, or violates balanced `QF_LRA` port conservation ([Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b)) |
 | CCS8400 | Error | Code generation error |
 | CCS8401 | Error | Unsupported construct in code generation |
 | CCS8403 | Error | A settlement obligation the compiler committed to could not be established from current source premises (program initialization order, ordinary binding demand); reported at that commitment, never discharged by a default ([Conformance §6.1](conformance.md)) |

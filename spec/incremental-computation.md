@@ -100,7 +100,7 @@ and canonical proof-support boundaries as specified in [Program Hypergraph §5.1
 type Incremental<'T when 'T : equality> = intrinsic
 ```
 
-The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function associated through `[<IncrementalCutoff>]` as specified in §5.2. The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
+The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired (`CCS0040`). The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
 
 ### 2.2 Hardware-Targeted Type
 
@@ -258,21 +258,27 @@ The cutoff predicate determines whether a recomputed value differs from the cach
 
 **Default cutoff:** Structural equality derived from the `'T : equality` constraint. For records and discriminated unions, the compiler generates field-by-field comparison. For primitive types, hardware-native equality instructions are used.
 
-**Custom cutoff:** The developer provides a domain-specific equality predicate:
+**Custom cutoff:** The developer provides a domain-specific equality predicate as an ordinary typed function. It is associated with an `Incremental<'T>` node in one of two ways: as a typed cutoff function parameter at the node's construction site, or as the `cutoff` member of a `signature ... end` that the element type's module implements.
 
-```fsharp
+```clef
 /// Cutoff: same routing decision (set equality on selected expert indices)
-[<IncrementalCutoff>]
 let routingEqual (a: RoutingVector) (b: RoutingVector) =
     Set.equals a.selectedExperts b.selectedExperts
 
 /// Cutoff: value changed by less than epsilon
-[<IncrementalCutoff>]
 let epsilonEqual (a: float<celsius>) (b: float<celsius>) =
     abs (a - b) < 0.01<celsius>
+
+// Typed cutoff function parameter
+let routed = Incremental.withCutoff routingEqual (bitnetRoute input)
+
+// `cutoff` member of a signature
+signature TemperatureCutoff =
+    val cutoff : float<celsius> -> float<celsius> -> bool
+end
 ```
 
-The `[<IncrementalCutoff>]` attribute associates a cutoff function with a specific type for use in `Incremental<'T>` nodes.
+**Retired:** The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired. Applying it is `CCS0040` (`RemovedAttribute`, [Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)); its replacement is the typed cutoff function parameter or the `signature ... end` `cutoff` member above.
 
 ### 5.3 Dimensional Type Constraints on Cutoff
 
@@ -608,7 +614,7 @@ When `Incremental<'T>` is intrinsic, the following library-level operations are 
 | Library Operation | Compiler Equivalent |
 |---|---|
 | `Incremental.stabilize()` | Compiler inserts stabilization at context-appropriate boundaries |
-| `Incremental.set_cutoff` | Inferred from type equality semantics or `[<IncrementalCutoff>]` attribute |
+| `Incremental.set_cutoff` | Inferred from type equality semantics, a typed cutoff function parameter, or a `signature ... end` `cutoff` member |
 | `Incremental.bind` / `Incremental.map` | `let!` and `return` in incremental CE; desugars to PHG edges |
 | `Incremental.Observer` | Prospero demand registration for actor nodes |
 | Manual graph construction | Compiler derives the PHG reactive plan and realizes static or dynamic instances |
@@ -654,7 +660,46 @@ not alternate semantic algorithms inside a middle-end witness. Delivery requires
 correspondence from source through the settled graph and admitted witness to the
 transformed artifact; this specification does not certify an untested pathway.
 
-## 15. Normative Requirements
+## 15. Deterministic Single-Latency-Domain Reactor (Phase B)
+
+A **reactor** is a closed, applicative `Incremental<'T>` subgraph (§7.3) whose every node and edge is known at compile time, executed within one latency domain ([Scheduler Contract §2](scheduler-contract.md)) under logical tags. It unifies the closed applicative fragment of this chapter with the signal and named-tensor axes of [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)). Monadic subgraphs (§4.1 dynamic structure) are not reactors and remain governed by §6.
+
+### 15.1 Compile-Time APG Levelization
+
+1. Baker SHALL levelize the reactor's applicative program graph (APG) at compile time: each node receives a level $L_k$ equal to its §4.2 height, and every edge runs from a strictly lower level to a strictly higher one.
+2. The levelized graph SHALL lower to flat structure-of-arrays `memref` storage and one `scf` loop nest per level table. Stabilization of a tag iterates the level tables in ascending order.
+3. A reactor SHALL NOT use a priority queue (`pqueue`), reference-counted tokens, or any global run-time infrastructure (RTI) coordinating dynamic Olivier actors. Ordering is fixed by levelization; no run-time ordering structure exists.
+4. A reactor is confined to one latency domain. A reactor whose levels would span latency domains is not a reactor: cross-domain composition is ordinary actor messaging under [Scheduler Contract §8](scheduler-contract.md).
+
+### 15.2 Ports, Fractional Permissions and Microsteps
+
+1. **Fractional ports.** A port written at level $L_k$ is held `ReadWrite` with fraction $\pi = 1$ ([Fractional Permissions and Execution Lanes](fractional-permissions.md)). On publication it is split into `ReadOnly` shares consumed at $L_{k+1}$ and later levels. At every join the shares SHALL rejoin to exactly $\pi = 1$. Share accounting is discharged in `QF_LRA` and is narrowing only ([Access Kinds](access-kinds.md)); no share is widened back to `ReadWrite` before the balanced join.
+2. **Absent ports.** A port not produced at a tag carries `Option<'T>` and is `None` at that tag. Absence is a value, not a missing edge.
+3. **Per-tag scratch arena.** Intermediate values of one tag are placed in a per-tag scratch arena reset at the end of the tag. No intermediate survives its tag except through a declared state port.
+4. **Bounded microsteps.** Same-tag re-evaluation proceeds in microsteps whose count SHALL have a compile-time finite bound discharged in `QF_LIA`. Same-tag ordering follows the canonical tie-break of [Scheduler Contract §7](scheduler-contract.md#71-canonical-deterministic-tie-break-phase-b).
+5. **Demand gating.** A reactor node with no downstream observer does not execute (§6.3).
+
+### 15.3 RFC 0014 Payload and Five-Pathway Unification
+
+1. **Payloads.** Reactor ports natively carry the RFC 0014 signal type `Clef.Signal.Signal<t, 'Step, 'Val>` and named tensors `Tensor<elem, [axes...]>`, including role-tagged repeated axes (`[Batch; Query: SeqLen; Key: SeqLen]`) and a single tail (`[Batch; ..'Rest]`). `Clef.Signal.Signal` is the sampled, axis-indexed value type of RFC 0014; it is distinct from the settable reactive source `Signal` of [Reactive Signals](reactive-signals.md), which is a surface over `Incremental<'T>` and is not a port payload type.
+2. **Zero-copy fan-out.** Fractional `ReadOnly` fan-out of a signal or tensor port SHALL be a zero-copy relabeling of the stride descriptor. A consumer that requires contiguity along an axis not contiguous in the producer's view, where this zero-copy contract applies, is rejected with `CCS8566`.
+3. **Federated offload.** Under a Federated authority ([Scheduler Contract §8](scheduler-contract.md)), reactor levels MAY be offloaded across the pathways of §8: LLVM (`SimdLane`), GPU (`WarpLane`), MLIR-AIE (`NpuTile`) and CIRCT (`FpgaPipelineStage`), with the portable CPU pathway as the fifth. Offload SHALL reuse the RFC 0014 `.fidproj` and BAREWire hardware-axis pins; a conflicting pin is `CCS8565`. Physical stride reconciliation at each offload boundary uses the BAREWire stride contract; a mismatch is `CCS8567`. Offload does not change levelization, tag order or port fractions.
+
+### 15.4 Associative Parallel Joins
+
+A join that merges parallel branches at one level through a `combine` function SHALL declare `combine` in a `signature ... end` together with an inline associativity law discharged by `prove` and calculational `Proof.equals` / `Proof.equalsPointwise` steps ([Erasable Contracts](erasable-contracts.md)):
+
+```clef
+signature SumJoin =
+    val combine : Tensor<float<V>, [Batch; ..'Rest]> -> Tensor<float<V>, [Batch; ..'Rest]> -> Tensor<float<V>, [Batch; ..'Rest]>
+    prove assoc : forall a b c.
+        combine a (combine b c) |> Proof.equalsPointwise (combine (combine a b) c)
+end
+```
+
+A join whose `combine` lacks a discharged associativity law, or whose fractional shares do not rejoin to a balanced $\pi = 1$ in `QF_LRA`, SHALL be rejected with `CCS8379` (`ReactorCombineNotAssociative`, [Prospero Supervision §10](prospero-supervision.md)). Proved associativity is what permits the level's branches to be reduced in any grouping, including across offloaded lanes, without changing the result.
+
+## 16. Normative Requirements
 
 1. **Intrinsic Status**: `Incremental<'T>` SHALL be a compiler-known intrinsic type, not a library type.
 2. **Equality Constraint**: The element type `'T` SHALL satisfy the `equality` constraint. Types without equality SHALL be rejected at compile time.
@@ -668,6 +713,11 @@ transformed artifact; this specification does not certify an untested pathway.
 10. **Applicative Detection**: The compiler SHALL detect applicative subgraph structure from CE desugaring and generate static dispatch configurations where applicable.
 11. **Target Fidelity**: Hardware target annotations via measure types SHALL survive through the PHG to code generation without erasure.
 12. **Dependency Completeness**: Reuse of a cached computation SHALL be justified by its relevant reads and effects, not by lexical capture identity alone. Static specialization and supported dynamic realization SHALL preserve that dependency plan; unsupported behavior SHALL be diagnosed.
+13. **Retired Cutoff Attribute**: `[<IncrementalCutoff>]` SHALL be rejected with `CCS0040`; custom cutoffs SHALL be supplied as a typed cutoff function parameter or a `signature ... end` `cutoff` member (§5.2).
+14. **Reactor Levelization**: A reactor SHALL be levelized at compile time into flat SoA level tables with no priority queue, reference-counted token or global RTI, and SHALL be confined to one latency domain (§15.1).
+15. **Reactor Ports**: Reactor ports SHALL follow balanced `QF_LRA` fractional permissions, represent absence as `Option<'T>`, use a per-tag scratch arena, bound microsteps in `QF_LIA`, and respect demand gating (§15.2).
+16. **Reactor Payloads and Offload**: Signal and tensor ports SHALL fan out zero-copy (`CCS8566`), and federated offload SHALL reuse RFC 0014 hardware-axis pins (`CCS8565`) and stride reconciliation (`CCS8567`) (§15.3).
+17. **Associative Joins**: Every parallel-join `combine` SHALL carry a discharged associativity law (`CCS8379`) (§15.4).
 
 ## References
 

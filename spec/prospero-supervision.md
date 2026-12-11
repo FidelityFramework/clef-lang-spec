@@ -5,7 +5,7 @@ category: Semantics
 status: normative
 ---
 
-Clef actors execute under **Olivier** (the actor runtime), are dispatched by **Ariel** (the scheduler, [Scheduler Contract](scheduler-contract.md)), and are supervised by **Prospero**. This chapter specifies Prospero's lifecycle state, its control-plane layout, the handles through which actors are addressed, the two-stage quiescence that precedes every restart or retirement, the bounded-send discipline, and the diagnostics `CCS8364`–`CCS8375`. Synchronous request-and-reply calls and their fault results are owned by [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md); the frame and verification conditions a suspended turn carries are owned by [DCont Representation](dcont-representation.md).
+Clef actors execute under **Olivier** (the actor runtime), are dispatched by **Ariel** (the scheduler, [Scheduler Contract](scheduler-contract.md)), and are supervised by **Prospero**. This chapter specifies Prospero's lifecycle state, its control-plane layout, the handles through which actors are addressed, the two-stage quiescence that precedes every restart or retirement, the bounded-send discipline, dynamic actor-initiated spawn, count-bounded mailbox protocols, and the diagnostics `CCS8364`–`CCS8379`. Synchronous request-and-reply calls and their fault results are owned by [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md); the frame and verification conditions a suspended turn carries are owned by [DCont Representation](dcont-representation.md).
 
 The dependency direction of [Scheduler Contract §1](scheduler-contract.md) is preserved: Prospero's guarantees are stated against the scheduler's clauses, and the scheduler is never specified against Prospero.
 
@@ -176,13 +176,13 @@ type ControlPlane : structOfArrays(alignment = CacheLine), noCopy = {
     WindowStart   : View<int<ms>>
     TeardownCount : View<int>
     Mailbox       : View<int>
-} invariant (View.sameLengthN [ Header; RestartCount; WindowStart; TeardownCount; Mailbox ]
+} invariant (View.sameLength5 Header RestartCount WindowStart TeardownCount Mailbox
              && View.disjoint Header Mailbox)
 ```
 
 **NORMATIVE**:
 
-1. The control-plane type SHALL carry `structOfArrays(alignment = CacheLine), noCopy`. Its type `invariant` is a header-only `CT_TYPE_INVARIANT` ([Erasable Contracts §2](erasable-contracts.md)): equal column lengths (`View.sameLengthN`) and pairwise column disjointness (`View.disjoint`). It is erased; no runtime check is emitted.
+1. The control-plane type SHALL carry `structOfArrays(alignment = CacheLine), noCopy`. Its type `invariant` is a header-only `CT_TYPE_INVARIANT` ([Erasable Contracts §2](erasable-contracts.md)): equal column lengths (`View.sameLength5`, the fixed-arity form of `Clef.Core.StructOfArrays.View`, which admits heterogeneous column element types) and pairwise column disjointness (`View.disjoint`). It is erased; no runtime check is emitted.
 2. Per-slot headers SHALL use `struct(layout = BitPacked)` wherever every field is statically bounded, which §4 and §6 guarantee for `Gen` and which §2 guarantees for every discriminant.
 3. Every column type SHALL be `ZeroInhabited`, so that the control plane is zero-initialized as all-`SlotVacant` (`CCS8530` otherwise).
 4. The control plane SHALL be placed outside every actor arena. A restart that resets an actor's arena SHALL NOT touch control-plane storage, and no actor-arena reference SHALL alias a control-plane column.
@@ -232,6 +232,39 @@ Every bounded send is two-phase, realizing [Scheduler Contract §6](scheduler-co
 
 A send to a slot not in `SlotActive` or `SlotInitializing` is refused at reserve. Reserved credit held by a quarantined slot's senders is released by stage 2 of §7.
 
+### 8.1 Dynamic Actor-Initiated Spawn and Standalone Async Timer Edges (Phase B)
+
+An actor MAY spawn another actor from within a turn:
+
+```clef
+val Actor.spawn<'Msg> : ActorBehavior<'Msg> -> Result<ActorRef<'Msg>, RpcFault>
+```
+
+**NORMATIVE**:
+
+1. Dynamic spawn SHALL be bounded by the supervision domain's manifest `maxActors` ([Scheduler Contract §6](scheduler-contract.md)). A spawn claims one slot in `SlotVacant` and performs exactly the admitted `SlotVacant -> SlotInitializing` transition of §2; it introduces no new lifecycle state and no new transition.
+2. When no slot of the domain is in `SlotVacant`, the spawn SHALL return `Error RpcAdmissionRefused` immediately and record `EvtAdmissionRefused`. It SHALL NOT block, retry, grow the control plane, or evict an occupied slot. A slot in `SlotRetired` is never reclaimed within the boot epoch (§2).
+3. The slot claim SHALL be a single atomic first-claim on the slot header ([Atomic Operations](atomic-operations.md)) taken against the `maxActors`-sized control plane of §5. Spawn admission SHALL NOT draw on the reserved control-plane capacity of [Scheduler Contract §5](scheduler-contract.md): a domain whose data plane is saturated by spawn refusals SHALL still be able to retire, restart and escalate. A spawn path that contends for control-plane capacity is rejected with `CCS8375`.
+4. The spawned incarnation is placed under the spawning actor's supervisor and its `RestartStrategy` (§9). `RestForOne` orders slots by spawn order, including dynamically spawned slots.
+5. Only the returned `ActorRef<'Msg>` escapes to user code. The `IncarnationToken` of the new incarnation remains control-plane state (§3).
+
+A **standalone async timer** is a timer armed by a turn without an enclosing synchronous call. It lowers as an external `ResumptionEdge` delivery of [DCont Representation](dcont-representation.md) on the interrupt member, carrying the source tag `TimerExpiry` and bound to the arming incarnation's `IncarnationToken`. It is governed by the 3-op `PlatformAsync` quiescence boundary ([Platform Bindings](platform-bindings.md#platformasync-quiescence-boundary)) exactly as I/O and DMA edges are: stage 2 of §7 cancels every armed timer, `QuiescedNow` or `CancelPending` decrements `teardownCount`, and an expiry delivered after reported quiescence or more than once is rejected with `CCS8373`. A stale-token expiry is dropped and counted (§3).
+
+### 8.2 Count-Bounded Star-Free Pat Mailbox Protocols (Phase B)
+
+A mailbox MAY declare a **Pat protocol**: a commutative mailbox type over the message tags of `'Msg`, in which `!Tag` records a send obligation and `?Tag` a receive capability, and in which every multiplicity carries a compile-time finite upper bound.
+
+**NORMATIVE**:
+
+1. **Count-bounded, star-free.** A protocol SHALL be star-free: every tag's multiplicity SHALL have a compile-time finite upper bound. Settlement is a post-HM, Tier-2 PHG coeffect: each protocol state is a multiset of tag counts, and every send, receive and spawn site emits linear constraints over those counts discharged by the ProofKernel in `QF_LIA`. An unbounded `*`, or any protocol whose inclusion check leaves the decidable `QF_LIA` fragment (including the $\Pi_2^P$ inclusion problem of unrestricted commutative regular expressions), SHALL be rejected with `CCS8376` (`PatProtocolUnboundedStar`). The ProofKernel SHALL NOT be asked to decide an unbounded star.
+2. **Zero-leakage ghost state.** The protocol state of a mailbox SHALL be carried as `prove let` ghost state ([Erasable Contracts §6](erasable-contracts.md)). It is erased before lowering, occupies no storage, and generates no instruction. A reference to that state from runtime code is `CCS8485`.
+3. **Multiset conformance.** A send that exceeds a declared `!` bound, a receive with no matching `?` capability, or a path that ends with an undischarged obligation SHALL be rejected with `CCS8377` (`PatProtocolMultisetViolation`).
+4. **Admission-sensitive transitions.** Because a bounded send can be refused at reserve (§8), a send SHALL advance the protocol state only on the `Ok` branch of its reservation. On the `Error RpcAdmissionRefused` branch the state SHALL be unchanged. A protocol whose conformance depends on a refused send having been delivered is `CCS8377`.
+5. **O(1) selective receive.** A selective receive over a protocol lowers to a per-tag dispatch table indexed by the settled tag discriminant, with constant-time lookup and no scan of the mailbox. Each tag SHALL appear at most once in the table and SHALL lie within the closed tag range of `'Msg`. A duplicate, overlapping or out-of-range entry is `CCS8378` (`PatSelectiveReceiveDuplicateTag`).
+6. **Control-plane peer-failure visibility.** Failure of a protocol peer SHALL be observed through the control plane only: as an `RpcFault` value at a synchronous call site (§9) or through the supervisor's directive (§9). A protocol SHALL NOT declare, and the runtime SHALL NOT synthesize, data-plane failure messages; peer failure never consumes mailbox capacity (§5, [Scheduler Contract §5](scheduler-contract.md)).
+
+The reactor-join diagnostic `CCS8379` (`ReactorCombineNotAssociative`) is allocated beside these codes and is specified in [Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b).
+
 ## 9. Restart Strategies and Directives
 
 On a fate claim, the supervisor selects a `SupervisorDirective` under its `RestartStrategy`:
@@ -265,6 +298,10 @@ Turn budgets are logical fuel checks settled on the PHG ([Scheduler Contract §4
 | CCS8373 | Error | `PlatformAsyncQuiescenceViolation` | A `PlatformAsync` binding can complete after reported quiescence or more than once (§7) |
 | CCS8374 | Error | `ActorRefStaleIncarnation` | An incarnation-pinned value is used after the incarnation it names has ended (§3) |
 | CCS8375 | Error | `ControlPlaneDataPlaneContention` | A control-plane step path contends for bounded data-plane capacity (§5) |
+| CCS8376 | Error | `PatProtocolUnboundedStar` | A mailbox protocol uses an unbounded `*` or a non-finite multiplicity domain, leaving decidable `QF_LIA` (§8.2) |
+| CCS8377 | Error | `PatProtocolMultisetViolation` | A send or receive violates the declared bounded `!`/`?` multiset protocol or an admission-sensitive transition (§8.2) |
+| CCS8378 | Error | `PatSelectiveReceiveDuplicateTag` | A selective-receive tag table is ambiguous or out of range (§8.2) |
+| CCS8379 | Error | `ReactorCombineNotAssociative` | A parallel reactor join's `combine` lacks proved associativity via `prove` + `Proof.equals`/`Proof.equalsPointwise`, or violates balanced `QF_LRA` port conservation ([Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b)) |
 
 `CCS8360`–`CCS8363` are allocated to synchronous RPC ([Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md#diagnostics)). Front-end trapping of a `sat` obligation remains `CCS8350` (`ActTrapFrontend`, [Obligation Elision and Bootstrap](obligation-elision-and-bootstrap.md)), and region escape remains `CCS8102` ([Memory Regions](memory-regions.md)).
 
@@ -278,6 +315,8 @@ Turn budgets are logical fuel checks settled on the PHG ([Scheduler Contract §4
 6. Generation wrap SHALL be excluded by the `QF_LIA` horizon bound or by permanent saturation to `SlotRetired` (§6).
 7. Restart and retirement SHALL pass through both quiescence stages of §7 without blocking.
 8. Bounded sends SHALL reserve before commit, refuse immediately on exhausted credit, and free the slab slot before returning credit (§8).
+9. Dynamic spawn SHALL be bounded by `maxActors`, SHALL return `Error RpcAdmissionRefused` when no slot is vacant, and SHALL NOT contend with control-plane capacity; standalone async timers SHALL be `TimerExpiry` resumption edges subject to `PlatformAsync` quiescence (§8.1).
+10. Mailbox protocols SHALL be count-bounded and star-free, settled in `QF_LIA` as erased ghost state, advanced only on admitted sends, dispatched in O(1) per tag, and SHALL expose peer failure through the control plane only (§8.2).
 
 ## 12. Related Chapters
 
