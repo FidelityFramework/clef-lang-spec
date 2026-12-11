@@ -175,6 +175,10 @@ The geometric-algebra `parity` generator ([Grade Discipline §2](grade-disciplin
 - A torsion generator SHALL NOT participate in the scale graph and SHALL NOT be the argument of a non-unit integer power (`'p^k` with $|k| \neq 1$) or of root extraction (`sqrt`).
 - Unification over torsion generators operates strictly over linear mod-2 equations, which remain inside the `QF_LIA` family ([Constraint Solving](inference-constraint-solving.md#constraint-solving)).
 
+### Bases, Frames, and Dimensioned Algebras
+
+A `basis` generator may carry a dimension from $\mathcal{D}$ ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames), [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md)), and in a dimensioned algebra the blade $e_A$ carries $\dim(e_A) = \prod_{k \in A} d_k$. Per-blade dimensional equations discharge in `QF_LIA` like every other measure equation, after blade support is settled in `QF_BV`. Frames and algebras are Tier-1 nominal dimensional identity components discharged in `QF_UF`: `float<m>`-valued vectors in `ENU` and in `NED` are distinct types (`CCS8540`) even though their measures agree. Basis and frame identities are not measures: they do not enter $\mathcal{M}$ or the scale graph, and they erase with the other dimensional components ([Measure Parameter Erasure](#measure-parameter-erasure)). Baker's signed-permutation fusion and component width selections are Tier-2 PHG coeffects retained through saturation and lowering, and are not observable in `match 'T with` (`CCS8503`).
+
 ## Constants Annotated by Measures
 
 A numeric constant can be annotated with its measure in angle brackets following the constant. An integer literal remains `int`; a real literal remains `float`. Its representation SHALL be selected from its justified range and target declarations, separately from its measure identity.

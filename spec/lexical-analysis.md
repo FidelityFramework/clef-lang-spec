@@ -212,6 +212,15 @@ token ident =
 > (`let measure = sensor.read ()` and a record field named `dimension` are valid). See
 > [Units of Measure](units-of-measure.md).
 
+> **Clef Note (contextual `basis`, `frame`, and `algebra`, RFC 0012)**: [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md)
+> likewise introduces **zero** additions to the frozen 48-entry `ident-keyword` table. `basis` and `frame`
+> are contextual **declaration** keywords (at module, `algebra`, and `signature ... end` declaration head
+> position: `basis North, East, Up : Length (+)`, `frame ENU = (East, North, Up)`) and contextual
+> **generic-parameter sort** keywords (inside `<...>` immediately before a `typar`: `<basis 'B>`,
+> `<frame 'F>`); `algebra` is likewise a contextual declaration keyword. All three are recognized with
+> LL(2) lookahead and remain ordinary identifiers everywhere else (`let frame = video.next ()` and a
+> record field named `basis` are valid). See [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
+
 The following token forms are reserved, except when they are part of a symbolic keyword ([§](lexical-analysis.md#symbolic-keywords)).
 
 ```fsgrammar

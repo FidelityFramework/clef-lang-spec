@@ -61,6 +61,8 @@ typar-defn :=
     typar                                 -- sort Type
     'dimension' typar                     -- sort Dimension (RFC 0011)
     'measure' typar measure-dim-annot~opt -- sort Measure, optionally bounded by dim('U) = D
+    'basis' typar                         -- sort Basis (nominal QF_UF, RFC 0012)
+    'frame' typar                         -- sort Frame (nominal QF_UF, RFC 0012)
 
 typar-defns := < typar-defn, ..., typar-defn typar-constraints opt >
 

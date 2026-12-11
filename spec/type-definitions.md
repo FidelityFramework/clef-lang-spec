@@ -23,6 +23,8 @@ typar-defn :=
     typar                                 -- sort Type
     'dimension' typar                     -- sort Dimension
     'measure' typar measure-dim-annot~opt -- sort Measure (see Units of Measure)
+    'basis' typar                         -- sort Basis (see Grade Discipline §8)
+    'frame' typar                         -- sort Frame (see Grade Discipline §8)
 
 type-traits :=
     ':' trait-list                -- RFC 0008 type traits (see Type Traits)

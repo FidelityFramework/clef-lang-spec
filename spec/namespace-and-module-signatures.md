@@ -34,6 +34,9 @@ module-signature-element :=
                                     -- compatible traits (e.g. `type Handle : noEquality`)
     dimension-defn                  -- abstract or transparent dimension signature (RFC 0011)
     measure-defn                    -- abstract or transparent measure signature (RFC 0011)
+    basis-defn                      -- basis identity, optional dimension and metric (RFC 0012)
+    'frame' ident                   -- abstract frame: basis hidden; Transform<'A -> 'B> only (RFC 0012)
+    frame-defn                      -- transparent frame: enables cross-module Frame.reorient (RFC 0012)
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -149,6 +152,32 @@ module Distance : requireQualifiedAccess =
     measure m  : Length
     measure km : Length = 1000 * m
     let toMeters (d: float<km>) : float<m> = Measure.convert<m> d
+```
+
+### Basis and Frame Signatures
+
+The `basis-defn` and `frame-defn` elements ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames))
+may appear in a signature. `basis North, East, Up : Length (+)` exposes the identities of the basis
+generators together with any declared dimension and metric. `frame ENU = (East, North, Up)` exposes a
+**transparent** frame: clients see its signed basis list and may apply `Frame.reorient` or
+`Frame.reflect` across module boundaries. `frame Body` exposes an **abstract** frame: its basis list is
+hidden, it keeps its nominal identity, and clients may relate it to other frames only through explicit
+`Transform<'A -> 'B>` values; `Frame.reorient` or `Frame.reflect` involving an abstract frame is
+rejected with `CCS8542`.
+
+```clef
+signature
+    basis North, East, Up : Length (+)
+    frame ENU = (East, North, Up)         // transparent: clients can reorient at zero FLOPs
+    frame Body                            // abstract: clients must use an explicit Transform
+    val bodyToEnu : Transform<Body -> ENU>
+end
+module Navigation : requireQualifiedAccess =
+    basis North, East, Up : Length (+)
+    frame ENU = (East, North, Up)
+    basis Forward, Right, Down : Length (+)
+    frame Body = (Forward, Right, Down)
+    let bodyToEnu : Transform<Body -> ENU> = ...
 ```
 
 The all-or-none rules in [§](#signature-conformance) govern partial revelation: a record or union

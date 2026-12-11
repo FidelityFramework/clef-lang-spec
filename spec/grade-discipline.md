@@ -85,6 +85,8 @@ $$e_A e_B = \pm\, e_{A \oplus B}$$
 
 where $\oplus$ is symmetric difference. The sign is fixed by a transposition count together with the squares of the generators in $A \cap B$, and the product is zero where a degenerate generator lies in $A \cap B$. Signs are tabulated at algebra declaration. See [Algebra Declarations](algebra-declarations.md).
 
+Where the algebra's generators are declared by `basis` items carrying a physical dimension, each blade $e_A$ additionally carries a derived dimension; see §8.2.
+
 ### 3.2 Definition
 
 The blade support of a multivector is the set of basis blades at which it may have a non-zero coefficient:
@@ -265,6 +267,144 @@ A formal negative grade SHALL cancel before elaboration completes. A residual ne
 12. **Component width independence.** The representation of each coefficient of a multivector SHALL be selected from that coefficient's analyzed range. An implementation SHALL NOT impose a single representation across a multivector's components in the absence of a range that justifies it.
 13. **Stage separation.** The blade support SHALL NOT appear in emitted MLIR or in the generated program. A conformance requirement SHALL NOT be stated in terms of a host type, an MLIR type, or a device resource, and a figure belonging to one of the four stages of §3.3.1 SHALL NOT be presented as governing another.
 14. **Pathway invariance.** The component count $\lvert\beta\rvert$ SHALL be identical across target pathways for a given program. Only the per-coefficient realization of §5.5 varies by pathway.
+
+## 8. Basis Declarations, Dimensioned Algebras, and Coordinate Frames
+
+This section lands [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md). It is strictly additive: a compilation unit that declares no `basis`, no `frame`, and no dimensioned `algebra` is unaffected by it.
+
+### 8.1 Declarations
+
+`basis` and `frame` are contextual declaration keywords at module, `algebra`, and `signature ... end` declaration head position, and contextual generic-parameter sort keywords inside `<...>` immediately before a `typar`. They are not members of `ident-keyword` ([Lexical Analysis](lexical-analysis.md#identifiers-and-keywords)) and remain ordinary identifiers in every other position.
+
+```fsgrammar
+basis-defn :=
+    'basis' access~opt ident-list basis-dim-annot~opt basis-metric~opt
+
+basis-dim-annot :=
+    ':' dimension-expr
+
+basis-metric :=
+    '(' '+' ')'                    -- positive square: e^2 = +1
+    '(' '-' ')'                    -- negative square: e^2 = -1
+    '(' '0' ')'                    -- degenerate (null) square: e^2 = 0
+
+frame-defn :=
+    'frame' access~opt ident '=' '(' signed-basis-list ')'
+
+signed-basis :=
+    '+'~opt long-ident
+    '-' long-ident
+```
+
+A `basis` declaration introduces one or more basis generators, each with a nominal identity of sort `Basis`, an optional dimension $d_k \in \mathcal{D}$ ([Units of Measure](units-of-measure.md#dimension-homomorphism)) defaulting to the dimensionless `1`, and an optional metric square $s_k \in \{+1, -1, 0\}$. An `algebra` declaration whose generators are given by `basis` items is a **dimensioned algebra**.
+
+```clef
+// Coordinate-frame basis directions and frames
+basis North, East, Up : Length (+)
+frame ENU = (East, North, Up)
+frame NED = (North, East, -Up)
+
+basis Forward, Right, Down : Length (+)
+frame Body = (Forward, Right, Down)
+
+// Dimensioned PGA Cl(3,0,1): dimensionless spatial directions, inverse-length ideal generator
+algebra PGA =
+    basis e1, e2, e3 : 1 (+)
+    basis e0         : 1 / Length (0)
+
+// Spacetime algebra Cl(1,3,0)
+algebra STA =
+    basis t          : Time (+)
+    basis sx, sy, sz : Length (-)
+```
+
+1. **Metric required in an algebra.** Every `basis` generator declared inside an `algebra` SHALL carry a metric signature; an omitted `(+)`, `(-)`, or `(0)` is rejected with `CCS8545` (`MissingBasisMetric`). Outside an `algebra`, the metric is optional.
+2. **No duplicate generators.** A single `frame` or `algebra` declaration SHALL NOT name the same `basis` generator twice; a duplicate is rejected with `CCS8541` (`DuplicateBasisInDeclaration`).
+3. **Sort checking.** `basis 'B` and `frame 'F` generic parameters have sorts `Basis` and `Frame` respectively. Each element of a `frame` list SHALL resolve to a `basis` generator, and each argument supplied for a `Basis` or `Frame` parameter SHALL be a `basis` or `frame` identity respectively; any other identifier is rejected with `CCS8546` (`BasisSortMismatch`).
+4. **Nominal identity.** Every `basis` generator, `frame`, and `algebra` declaration introduces a distinct nominal identity discharged in `QF_UF`. Items with identical names from distinct modules SHALL NOT unify unless explicitly imported or aliased (§7 requirement 8).
+
+### 8.2 Derived blade dimension
+
+For a dimensioned algebra with ordered generators $b_1, \dots, b_n$, metric squares $s_k$, and dimensions $d_k$, each basis blade $e_A$ ($A \subseteq \{1..n\}$) has the intrinsic dimension
+
+$$\dim(e_A) = \prod_{k \in A} d_k$$
+
+with $\dim(e_\emptyset) = 1$. For a multivector `x` with overall measure `'U` and settled blade support $\beta(x)$ (§3), the effective dimension of its component at $A \in \beta(x)$ is $\dim('U) \cdot \dim(e_A)$.
+
+| Operation | Per-blade dimensional rule |
+|---|---|
+| `a + b` | For every $A \in \beta(a) \cap \beta(b)$, the effective dimensions of $a_A$ and $b_A$ SHALL unify |
+| `a * b`, `a ^ b`, <code>a .&#124; b</code> | $a_A e_A \cdot b_B e_B$ contributes to $e_{A \oplus B}$ with coefficient measure `'Ua * 'Ub` multiplied by $\prod_{k \in A \cap B} d_k^2$ for generators with $s_k \neq 0$; pairs with a degenerate generator in $A \cap B$ are annihilated (§3.1) |
+
+A non-homogeneous blade dimension in a dimensioned multivector addition or assignment is rejected with `CCS8544` (`BladeDimensionMismatch`).
+
+> **Informative (homogeneous PGA motors).** With `e1, e2, e3 : 1 (+)` and `e0 : 1 / Length (0)`, a rotor $c + s\,e_{12}$ is dimensionless on every blade, and a translator term $\tfrac{1}{2} d\, e_{01}$ with $d : \text{float}\langle\text{m}\rangle$ has dimension $L \cdot L^{-1} = 1$, so a motor $R + e_0 T$ is homogeneous by construction and a point $x e_{032} + y e_{013} + z e_{021}$ with metre coordinates preserves metres under the sandwich $M P \tilde{M}$.
+
+### 8.3 Solver separation
+
+The disciplines of this section respect §4.1 without amendment:
+
+- Basis, frame, and algebra identity discharges in `QF_UF`.
+- Blade support $\beta$ is computed solely in `QF_BV` (§3).
+- Once $\beta$ is settled on the PHG, the per-blade dimensional equations of §8.2 discharge in an independent `QF_LIA` query.
+
+An implementation SHALL NOT issue a combined multi-theory query over these variable sets.
+
+### 8.4 Frames and signed permutations
+
+A `frame F = (σ_1 b_1, ..., σ_k b_k)` is an ordered orthogonal basis of $k$ distinct `basis` generators with signs $\sigma_i \in \{+1, -1\}$. A frame is **transparent** where its `frame-defn` is visible and **abstract** where only `frame F` is visible ([Namespace and Module Signatures](namespace-and-module-signatures.md#basis-and-frame-signatures)).
+
+1. **Frame mismatch.** Values whose types differ only in frame identity SHALL NOT unify; for example `Vector<ENU, m/s> + Vector<NED, m/s>` is rejected with `CCS8540` (`FrameMismatch`).
+2. **Reorientability.** Two transparent frames $F_1$ and $F_2$ are reorientable iff they span exactly the same set of `basis` generators with identical arity $k$. For a reorientable pair, CCS SHALL synthesize statically the unique signed permutation $P : F_1 \to F_2$, where slot $j$ of $F_2$ reads slot $\pi(j)$ of $F_1$ with sign $\tau_j \in \{+1, -1\}$, together with its orientation determinant
+
+   $$\det(P) = \operatorname{sgn}(\pi) \prod_{j=1}^{k} \tau_j \in \{+1, -1\}$$
+
+   $\det(P) = +1$ is a proper rotation (handedness-preserving); $\det(P) = -1$ is an improper reflection (handedness-reversing, sign-flipping axial bivectors and pseudovectors).
+
+```clef
+val Frame.reorient<frame 'To, frame 'From, measure 'U> :
+    Vector<'From, 'U> -> Vector<'To, 'U>     // det(P) = +1 only
+
+val Frame.reflect<frame 'To, frame 'From, measure 'U> :
+    Vector<'From, 'U> -> Vector<'To, 'U>     // det(P) = -1 permitted (explicit opt-in)
+```
+
+3. **Non-reorientable or abstract frames.** `Frame.reorient` or `Frame.reflect` between frames that are not reorientable, or where either frame is abstract, is rejected with `CCS8542` (`FramesNotReorientable`).
+4. **Improper reorientation.** `Frame.reorient` between frames whose synthesized permutation has $\det(P) = -1$ is rejected with `CCS8543` (`ImproperFrameReorientation`); the caller SHALL use `Frame.reflect` or an axial-aware geometric-algebra transformation.
+5. **Zero-FLOP elaboration.** Baker SHALL elaborate `Frame.reorient` and `Frame.reflect` on the PHG strictly into settled component-permutation and sign-negation operations: zero multiplications, zero additions, and zero ULP rounding error ([Rounding](rounding.md)). Alex passively witnesses these settled operations in portable MLIR; it computes no permutation and inspects no frame definition.
+6. **Fusion.** Baker MAY fuse adjacent reorientations by composing their signed permutations ($P_2 \circ P_1$); where the composite is the identity, Baker SHALL eliminate both nodes before PHG publication.
+7. **Scope.** Zero-FLOP reorientation applies only to constant orthogonal signed permutations. Polar, spherical, and curvilinear coordinate transforms are explicit library functions carrying their full range and rounding obligations.
+
+### 8.5 `Transform<'From -> 'To>` groupoid
+
+General transforms between frames that are not signed permutations of each other (for example `Body` and `NED`) are values of the groupoid type `Transform<frame 'From, frame 'To>`, written `Transform<'From -> 'To>`:
+
+```clef
+val Transform.identity<frame 'F> : Transform<'F -> 'F>
+val Transform.inverse<frame 'A, frame 'B> : Transform<'A -> 'B> -> Transform<'B -> 'A>
+val Transform.compose<frame 'A, frame 'B, frame 'C> :
+    Transform<'B -> 'C> -> Transform<'A -> 'B> -> Transform<'A -> 'C>
+val Transform.apply<frame 'A, frame 'B, measure 'U> :
+    Transform<'A -> 'B> -> Vector<'A, 'U> -> Vector<'B, 'U>
+```
+
+Composition SHALL type-check only where the intermediate frames agree (`CCS8540` otherwise). Transforms form a groupoid and not an Abelian group: composition is not commutative, and an endomorphism `Transform<'F -> 'F>` SHALL NOT be collapsed to a dimensionless `1`. Baker MAY fuse a `Frame.reorient` adjacent to a `Transform.apply` by permuting and negating the transform's rows or columns at zero runtime cost.
+
+### 8.6 Tier separation
+
+Frame and algebra identities are Tier-1 nominal dimensional identity components (`QF_UF`) and take part in type identity ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)). Baker's signed-permutation fusion choices and per-component width selections are Tier-2 PHG coeffects retained through saturation and lowering; they SHALL NOT be branched on as `match 'T with` discriminants (`CCS8503`, [Closed-Set Type Constraints](closed-set-type-constraints.md)).
+
+### 8.7 Normative requirements
+
+1. **Optionality.** A compilation unit declaring no `basis`, `frame`, or dimensioned `algebra` SHALL be unaffected by §8.
+2. **Blade dimension.** The dimension of a blade $e_A$ SHALL be $\prod_{k \in A} d_k$, and every dimensioned multivector addition or assignment SHALL be homogeneous per blade (`CCS8544`).
+3. **Algebra metric.** Every `basis` generator inside an `algebra` SHALL declare its metric square (`CCS8545`).
+4. **Distinct generators.** A `frame` or `algebra` declaration SHALL NOT repeat a `basis` generator (`CCS8541`).
+5. **Sort discipline.** `Basis` and `Frame` positions SHALL accept only `basis` and `frame` identities (`CCS8546`).
+6. **Frame identity.** Distinct frames SHALL NOT unify (`CCS8540`).
+7. **Static permutation.** For every `Frame.reorient` and `Frame.reflect`, CCS SHALL synthesize the signed permutation and $\det(P) \in \{+1, -1\}$ statically; non-reorientable or abstract frames are `CCS8542`, and `Frame.reorient` with $\det(P) = -1$ is `CCS8543`.
+8. **Zero-FLOP lowering.** Frame reorientation and reflection SHALL lower to component permutations and sign negations only, with zero ULP rounding error.
+9. **Solver separation.** Identity (`QF_UF`), blade support (`QF_BV`), and per-blade dimension (`QF_LIA`) SHALL be discharged as independent queries.
 
 ## References
 

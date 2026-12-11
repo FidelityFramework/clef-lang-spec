@@ -1,7 +1,7 @@
 # RFC 0012: Geometric Basis Axes, Dimensional Clifford Algebras, and Zero-FLOP Coordinate Frames
 
 - **RFC:** 0012
-- **Status:** Draft (per [Change Process and Specification Management](../spec/change-process-management.md) §5.1)
+- **Status:** Accepted (human-approved specification amendment; normative text landed in the affected chapters)
 - **Track:** RFC (Language & Specification Amendment)
 - **Implementation Series:** **2 of 4** — Dimensional & Axis Extension Series (ordered by implementation prerequisite and likelihood of success):
   1. **[RFC 0011](./rfc-0011-dimension-and-measure.md)**: First-Class `dimension` and `measure` Declarations with Exact Scale Algebra *(Prerequisite)*

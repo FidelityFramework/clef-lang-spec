@@ -290,7 +290,7 @@ CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser
 | CCS8200-CCS8299 | Platform bindings |
 | CCS8300-CCS8399 | Effect system and disallowed exception constructs |
 | CCS8400-CCS8499 | Code generation, witness lowering, and FFI/BAREWire buffer obligations |
-| CCS8500-CCS8599 | Closed-set type constraints and static type matching (`CCS8500`–`CCS8514`, [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md)), and native contiguous array/view syntax & exhaustiveness (`CCS8520`–`CCS8522`, [Expressions](expressions.md), [Patterns](patterns.md)) |
+| CCS8500-CCS8599 | Closed-set type constraints and static type matching (`CCS8500`–`CCS8514`, [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md)), native contiguous array/view syntax & exhaustiveness (`CCS8520`–`CCS8522`, [Expressions](expressions.md), [Patterns](patterns.md)), and geometric bases, dimensioned algebras, and coordinate frames (`CCS8540`–`CCS8546`, [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
 
 #### The CCS code table
 
@@ -398,6 +398,13 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8533 | Error | `BitPackedInvalidTarget`: `layout = BitPacked` applied to a non-`struct` or non-record type, taking a `byref` to an individual sub-byte `BitPacked` field, or specifying `pack` on a non-`Sequential` layout ([Special Attributes and Types](special-attributes-and-types.md)) |
 | CCS8534 | Error | `ArenaAlignmentInsufficient`: `Arena.fromArray` wraps an under-aligned external array whose backing alignment cannot satisfy an aligned `Arena` or `StructOfArrays` allocation ([Memory Regions](memory-regions.md)) |
 | CCS8535 | Error | `StructLayoutInvalidArg`: Invalid `layout`, `pack`, or `alignment` argument on the `struct(...)` type trait ([Special Attributes and Types](special-attributes-and-types.md)) |
+| CCS8540 | Error | `FrameMismatch`: Values whose types differ in frame identity meet at an operator or binding, or a `Transform` composition has disagreeing intermediate frames (e.g., `Vector<ENU, m/s> + Vector<NED, m/s>`) ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
+| CCS8541 | Error | `DuplicateBasisInDeclaration`: A `basis` generator appears more than once in a single `frame` or `algebra` declaration ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
+| CCS8542 | Error | `FramesNotReorientable`: `Frame.reorient` or `Frame.reflect` between frames that do not span the same basis set, or where either frame is abstract (e.g., `Body` to `NED`) ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
+| CCS8543 | Error | `ImproperFrameReorientation`: `Frame.reorient` between frames whose signed permutation has $\det(P) = -1$ (improper, handedness-reversing); use `Frame.reflect` or an axial-aware geometric-algebra transform ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
+| CCS8544 | Error | `BladeDimensionMismatch`: Non-homogeneous per-blade dimension in a dimensioned multivector addition or assignment ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
+| CCS8545 | Error | `MissingBasisMetric`: Metric signature (`(+)`, `(-)`, `(0)`) omitted on a `basis` generator inside an `algebra` declaration ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
+| CCS8546 | Error | `BasisSortMismatch`: A non-`basis` or non-`frame` identifier supplied where sort `Basis` or `Frame` is required ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
 | CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |
