@@ -354,8 +354,7 @@ establish object extent, adjacent allocation separation, alias behavior and
 ownership for the relevant accesses.
 
 ```fsharp
-[<Struct>]
-type ThreadCounters = {
+type ThreadCounters : struct = {
     [<CacheLineAligned>]  // Align to the target's declared cache-line boundary
     mutable Counter1: int
     

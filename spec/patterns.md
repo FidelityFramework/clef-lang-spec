@@ -184,15 +184,13 @@ let getArea (s: Shape) =
 If `long-ident` from [§](patterns.md#named-patterns) resolves to a literal value, the pattern is a literal pattern. The pattern is
 equivalent to the corresponding constant pattern.
 
-In the following example, the `Literal` attribute ([§](namespaces-and-modules.md#literal-definitions-in-modules)) is first used to define two literals, and these
+In the following example, the `let literal` binding modifier ([§](namespaces-and-modules.md#literal-definitions-in-modules)) is first used to define two literals, and these
 literals are used as identifiers in the match expression:
 
 ```fsharp
-[<Literal>]
-let Case1 = 1
+let literal Case1 = 1
 
-[<Literal>]
-let Case2 = 100
+let literal Case2 = 100
 
 let result =
     match 1 00 with

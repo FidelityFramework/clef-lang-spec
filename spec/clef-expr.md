@@ -72,8 +72,7 @@ This design means:
 ### 2.1 Core Expression Type
 
 ```fsharp
-[<RequireQualifiedAccess; NoComparison; NoEquality>]
-type ClefExpr =
+type ClefExpr : requireQualifiedAccess, noComparison, noEquality =
     // Bindings
     | LetBinding of name: string * isMutable: bool * value: ClefExpr *
                     body: ClefExpr option * ty: NativeType
@@ -133,8 +132,7 @@ type NativeMatchCase = {
 }
 
 /// Pattern for match cases
-[<RequireQualifiedAccess>]
-type NativePattern =
+type NativePattern : requireQualifiedAccess =
     | Wildcard
     | Named of name: string * ty: NativeType
     | Literal of value: LiteralValue

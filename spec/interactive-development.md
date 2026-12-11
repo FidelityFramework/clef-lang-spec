@@ -221,7 +221,7 @@ evidence SHALL obey the following normative protocol:
    - `clef/programInitialization`: read-only versioned query over startup graph projections, keeping declared storage intent and proved writable authority as distinct fields.
 6. **UTF-16 Positions, `Clef.Core` Documentation Projection, and Targeted Diagnostics.**
    - All LSP character offsets (`publishDiagnostics`, `hover`, `definition`, `documentSymbol`, `semanticTokens`, `signatureHelp`, `codeAction`) **SHALL** be encoded in UTF-16 code units (BMP = 1, supplementary UTF-8 scalar = 2).
-   - Standard prelude signatures and documentation from the installed `Clef.Core` package (`CoreIndex`) **SHALL** populate hover (`clefDoc` structured payload, forwarding only `@param`-tagged parameters), dot-completion, and `textDocument/signatureHelp` alongside user declarations; `[<Literal>]` hover displays constant values for `int`, `bool`, `char`, `float`, and `string`.
+   - Standard prelude signatures and documentation from the installed `Clef.Core` package (`CoreIndex`) **SHALL** populate hover (`clefDoc` structured payload, forwarding only `@param`-tagged parameters), dot-completion, and `textDocument/signatureHelp` alongside user declarations; `let literal` hover displays constant values for `int`, `bool`, `char`, `float`, and `string`.
    - Qualified access to a non-existent member of an in-scope module (`Mod.missing`) **SHALL** anchor a single `CCS0039` diagnostic on the missing member rather than cascading onto the module identifier.
 
 ### Mechanized Verification

@@ -377,7 +377,7 @@ typar : struct
 During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : struct` is met if `type` is a value type - that is, a type with direct (non-pointer) representation including:
 
 - Primitive types (`int`, `float`, `bool`, etc.)
-- Struct types (types marked with `[<Struct>]`)
+- Struct types (types declared with the `struct` type trait, `type T : struct = ...`)
 - Enum types
 - Single-case discriminated unions (which are optimized to their payload representation)
 
@@ -395,8 +395,8 @@ During constraint solving (see [§](inference-constraint-solving.md#constraint-s
 
 - Class types
 - Interface types
-- Records (unless marked `[<Struct>]`)
-- [Discriminated unions](discriminated-union-representation.md) (unless marked `[<Struct>]` or single-case)
+- Records (unless declared with the `struct` type trait)
+- [Discriminated unions](discriminated-union-representation.md) (unless declared with the `struct` type trait or single-case)
 - Function types
 - List types
 
@@ -475,12 +475,12 @@ The constraint `type : comparison` is a `comparison constraint`. Such a constrai
 An equality constraint is satisfied by:
 - All primitive types (`int`, `float`, `bool`, `string`, etc.)
 - Structural types (records, unions, tuples) where all component types satisfy equality
-- Types not marked with `[<NoEquality>]`
+- Types not declared with the `noEquality` type trait
 
 A comparison constraint is satisfied by:
 - Ordered primitive types (`int`, `float`, `string`, etc.)
 - Structural types where all component types satisfy comparison
-- Types not marked with `[<NoComparison>]`
+- Types not declared with the `noComparison` type trait
 
 ## Type Parameter Definitions
 

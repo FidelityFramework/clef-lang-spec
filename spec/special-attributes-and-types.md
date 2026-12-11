@@ -80,7 +80,7 @@ Type and module trait names are `camelCase` identifiers drawn from a **closed** 
 
 ### Pruned Vestigial Attributes
 
-The following **15** F#/CLR/OOP carryover attributes have no meaning in Clef and are not recognized. Applying any of them SHALL be rejected (`CCS0040 [RemovedAttribute]`) rather than silently skipped:
+The following **18** F#/CLR/OOP carryover attributes have no meaning in Clef and are not recognized. Applying any of them SHALL be rejected (`CCS0040 [RemovedAttribute]`) rather than silently skipped:
 
 | Pruned Attribute | Reason |
 | --- | --- |
@@ -98,6 +98,7 @@ The following **15** F#/CLR/OOP carryover attributes have no meaning in Clef and
 | `ReferenceEquality` | Object-identity relic; Clef has no reference-identity equality. |
 | `StructuralEquality`, `StructuralComparison` | Redundant: structural equality and comparison are the implicit default unless opted out via `noEquality` / `noComparison`. |
 | `Extern` | Superseded by `[<FidelityExtern(...)>]` and `[<JsExtern(...)>]`. |
+| `OptionalArgument`, `Optional`, `DefaultParameterValue` | CLR optional-parameter interop relics; optional arguments are declared only with `?x` and received as `'a option`, and Clef has no caller-side default parameter values. |
 
 ### Removed Attribute Diagnostics
 

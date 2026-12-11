@@ -74,7 +74,7 @@ On the FPGA, each `seq.compreg` register is sized to the inferred width, with co
 
 ### 3.1 Compositional Product Bit-Packing (`LayoutKind.BitPacked`)
 
-Standalone scalar integers use the unbiased width rule in §3 above. When a `[<Struct>]` record carries `[<StructLayout(LayoutKind.BitPacked)>]` ([Special Attributes and Types](special-attributes-and-types.md)), width inference lifts compositionally to the product using **biased cardinality width** over declaration-local finite enclosures \([a_i, b_i]\) (`bool`, closed `enum`, `[<Flags>]`, single-field domain structs, nested `BitPacked` structs, and the record's own declared `invariant` — never global call-site ranges):
+Standalone scalar integers use the unbiased width rule in §3 above. When a record is declared with the `struct(layout = BitPacked)` type trait ([Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits)), width inference lifts compositionally to the product using **biased cardinality width** over declaration-local finite enclosures \([a_i, b_i]\) (`bool`, closed `enum`, `flags` enums, single-field domain structs, nested `BitPacked` structs, and the record's own declared `invariant` — never global call-site ranges):
 
 \[w_i = \begin{cases} 0 & a_i = b_i \\ \lceil \log_2(b_i - a_i + 1) \rceil & a_i < b_i \end{cases}, \qquad W = \sum_i w_i\]
 
@@ -142,7 +142,7 @@ In the reference Clef JSIR backend (`--target jsir`), signed 64-bit `int` values
 
 ### 8.2 Declaration-Local `LayoutKind.BitPacked` Carriers
 
-For a `[<Struct; StructLayout(LayoutKind.BitPacked)>]` record `R`, each field's finite bounds `[a_i, b_i]` SHALL be derived strictly from `decl(R)` alone (`bool`, closed `enum`, `[<Flags>]`, single-field invariant `[<Struct>]`, nested `BitPacked`, and `R`'s own `invariant`, never global call-site ranges; unbounded fields fail closed with `CCS8531`). Each field is stored MSB-first as biased unsigned `u_i = f_i - a_i` in `w_i = ceil(log2(b_i - a_i + 1))` bits (`0` bits for singletons) with canonical zero upper padding `[W, C - 1]`, yielding 1-op `eq` / `ult` equality and lexicographic ordering. Target carriers settle to:
+For a `type R : struct(layout = BitPacked)` record `R`, each field's finite bounds `[a_i, b_i]` SHALL be derived strictly from `decl(R)` alone (`bool`, closed `enum`, `flags` enums, single-field invariant `struct`, nested `BitPacked`, and `R`'s own `invariant`, never global call-site ranges; unbounded fields fail closed with `CCS8531`). Each field is stored MSB-first as biased unsigned `u_i = f_i - a_i` in `w_i = ceil(log2(b_i - a_i + 1))` bits (`0` bits for singletons) with canonical zero upper padding `[W, C - 1]`, yielding 1-op `eq` / `ult` equality and lexicographic ordering. Target carriers settle to:
 - **FPGA (CIRCT):** exact `i<W>` wires (`comb.extract` / `comb.concat`, `seq.firmem<N x W>`).
 - **CPU / MCU / WASM / GPU / AIE:** `C = nextPow2Byte(W) ∈ {8, 16, 32, 64}` (`{32, 64}` on WGSL), requiring `W <= platform.Register` (else `CCS8532`). Whole-carrier `Atomic<T>` is admitted when `W <= platform.Register` on CAS-capable targets.
 - **JavaScript (JSIR):** `W <= 31` realizes as unboxed SMI + `Uint8/16/32Array` (zero `>>> 0`); `W = 32` uses `Uint32Array` + `>>> 0` on pack/update; `32 < W <= 64` uses `BigUint64Array` + `BigInt` bitwise operations (never applying 32-bit JS bitwise operators to `(32, 53]` numbers).

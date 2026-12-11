@@ -120,14 +120,12 @@ let write (fd: int) (buf: array<int>) (count: int) : int =
 type WidthDimension = WidthDimension of name: string
 
 /// The width coeffect; never written in source.
-[<RequireQualifiedAccess>]
-type NTUWidth =
+type NTUWidth : requireQualifiedAccess =
     | Selected of bits: int
     | Resolved of WidthDimension
 
 /// NTU (Native Type Universe) kinds.
-[<RequireQualifiedAccess>]
-type NTUKind =
+type NTUKind : requireQualifiedAccess =
     | NTUint                  // the integer kind; width from the range
     | NTUfloat                // the real kind; representation from the range
     // Pointer types (width = Pointer, implicit)

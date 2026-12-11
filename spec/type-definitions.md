@@ -1307,57 +1307,12 @@ The resolution of calls that use optional arguments is specified in _Method Appl
 
 Optional arguments may not be used in member constraints.
 
-Marking an argument as optional is equivalent to adding the `OptionalArgument`
-attribute ([§](special-attributes-and-types.md#custom-attributes-recognized-by-clef)) to a required argument. This attribute is added implicitly for optional arguments.
-Adding the `[<OptionalArgument>]` attribute to a parameter of type `'a option` in a virtual method
-signature is equivalent to using the `(?x:'a)` syntax in a method definition. If the attribute is applied
-to an argument of a method, it should also be applied to all subsequent arguments of the method.
-Otherwise, it has no effect and callers must provide all of the arguments.
-
-#### Caller-Side Optional Arguments with Default Values
-
-F# also supports optional arguments with default values using the `Optional` and `DefaultParameterValue` attributes:
-
-```fsharp
-type C() =
-    static member MyMethod([<Optional; DefaultParameterValue(3)>] i: int) =
-        i + 1
-```
-
-Caller-side optional arguments are not passed as values of type `Option<_>`. If the optional
-argument is present, its value is passed. If the optional argument is omitted, the default
-value is supplied instead. The default (zero-bit pattern) value is supplied for
-optional arguments of types that have no explicit default value.
-
-##### Allowable Default Values
-
-The `DefaultParameterValue` attribute accepts the following types of values:
-
-- **Primitive Types**: Constant values for `int`, `float`, `bool`, `char`, and `string`.
-- **Value Types**: The only allowed default value is the default value of the struct.
-
-##### Usage and Considerations
-
-The value provided to `DefaultParameterValue` must match the parameter's type. A mismatch will generate a compiler warning, and both the `Optional` and `DefaultParameterValue` attributes will be ignored.
-
-For example, the following is not allowed:
-
-```fsharp
-type Class() =
-  static member Wrong([<Optional; DefaultParameterValue("string")>] i:int) = ()
-```
-
-This will be compiled as if it were written:
-```fsharp
-type Class() =
-  static member Wrong(i:int) = ()
-```
-
-It is possible to use these attributes in the following ways, though it is not standard practice:
-
-- Specifying `Optional` without `DefaultParameterValue`: Callers can omit the argument, and a default value will be chosen by convention (the default constructor for primitive types and structs).
-- Specifying `DefaultParameterValue` without `Optional`.
-- Specifying `Optional; DefaultParameterValue` on any parameter, not necessarily the last one.
+The `?x` parameter syntax is the only way to declare an optional argument; an optional argument is
+always received as a value of type `'a option`. Caller-side default values are not supported: a
+callee that needs a fallback applies `defaultArg` to the received option. The former CLR
+optional-parameter attributes `[<OptionalArgument>]`, `[<Optional>]`, and `[<DefaultParameterValue(...)>]`
+are pruned ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)) and applying any of them is rejected with
+`CCS0040 [RemovedAttribute]` ([Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)).
 
 ### Type-directed Conversions at Member Invocations
 

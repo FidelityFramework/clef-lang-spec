@@ -327,8 +327,7 @@ results in `"matched, C = 4"`, because `C` is _not_ present in the _PatItems_ ta
 value pattern. In contrast,
 
 ```fsharp
-[<Literal>]
-let C = 3
+let literal C = 3
 
 match 4 with
 | C -> sprintf "matched, C = %d" C

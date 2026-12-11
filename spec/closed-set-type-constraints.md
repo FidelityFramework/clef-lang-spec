@@ -245,7 +245,7 @@ To check unannotated lambdas and polymorphic constructors against closed-set par
 2. **Uninstantiated Escaping Closed-Set Function Values:** CCS **SHALL** reject passing or storing a closed-set-constrained function as a first-class value without resolving its closed-set type parameters (e.g. `let g = id` with unsolved `'V`) with **`CCS8506`**.
 3. **Pure-Value Generalization & No Silent `TY_INT` Defaulting (Companion Amendment to `inference-constraint-solving.md`):**
    - CCS **SHALL NOT** silently default unsolved closed-set type parameters to `int`.
-   - For a `let` binding whose RHS is pure with no escaping mutable storage (including `ReadOnly` array literals and pure `[<GeneralizableValue>]` / pure constructor calls such as `Part.batch [| name "email"; disabled false |]`), CCS **SHALL** generalize all remaining free type parameters — both closed-set-constrained parameters (`'Tag : (ButtonTag | InputTag | SelectTag | TextareaTag)`) and remaining unconstrained phantom parameters (`'Inst`) — under the companion amendment to [Inference and Constraint Solving §Generalization](inference-constraint-solving.md) (§10.9).
+   - For a `let` binding whose RHS is pure with no escaping mutable storage (including `ReadOnly` array literals and pure constructor calls such as `Part.batch [| name "email"; disabled false |]`), CCS **SHALL** generalize all remaining free type parameters — both closed-set-constrained parameters (`'Tag : (ButtonTag | InputTag | SelectTag | TextareaTag)`) and remaining unconstrained phantom parameters (`'Inst`) — under the companion amendment to [Inference and Constraint Solving §Generalization](inference-constraint-solving.md) (§10.9).
    - If value restriction prevents generalization of a mutable binding leaving an unsolved closed-set typar, CCS **SHALL** reject with **`CCS8506`**.
 
 ---
@@ -318,7 +318,7 @@ $$\hat{M}(r) = \{(\rho, \sigma) \in \hat{R}_{\text{in}} \mid \rho \in M(r) \land
 
 ### 5.3 Static Guarded Arms (`when` — Tier 2)
 
-An arm `| T when P -> body` **MAY** attach a **specialization-invariant static predicate** `P` (over `PlatformPredicate`s, `[<Literal>]` constants, static type/const parameters, or a nested `match 'U with` over another constrained typar returning a static `bool`), checked with `'T` already refined to `T`:
+An arm `| T when P -> body` **MAY** attach a **specialization-invariant static predicate** `P` (over `PlatformPredicate`s, `let literal` constants, static type/const parameters, or a nested `match 'U with` over another constrained typar returning a static `bool`), checked with `'T` already refined to `T`:
 - `P` **SHALL NOT** depend on runtime parameter values or call-site value ranges (use an ordinary value `if`/`match` inside the selected nominal arm instead, where ProofKernel dead-branch elision still applies). CCS **SHALL** reject impure or runtime-dependent `when` guards with **`CCS8503`**.
 - **Row-Restricted Guard-Aware Remainder Tracking:** For each active nominal row $u \in R_{\text{in}}$, define its row-restricted input domain $\hat{R}_{\text{in}}|_u = \{\sigma \mid (u, \sigma) \in \hat{R}_{\text{in}}\}$ (instantiating typars to row $u$ and conditioning on row $u$'s enclosing path condition from $\hat{R}_{\text{in}}$, with $R_{\text{in}} = \{u \mid \hat{R}_{\text{in}}|_u \neq \emptyset\}$). When a guarded arm matches active bit $u \in R_{\text{in}}$ with static predicate $P$, CCS **SHALL NOT** clear bit $u$ from the uncovered remainder bitset `R_rem` unless $P$ is proved valid on $\hat{R}_{\text{in}}|_u$; instead, CCS **SHALL** accumulate per-member guard disjunction $G[u] \leftarrow G[u] \lor P$ and clear bit $u$ from `R_rem` only once the Tier 2 ProofKernel proves $G[u]$ valid on $\hat{R}_{\text{in}}|_u$.
 - Per-row coverage ($\forall u \in R_{\text{in}},\, \bigvee_{i:\, u \in M(i)} P_i$ valid on $\hat{R}_{\text{in}}|_u$), dead-arm reachability (arm $j$ live iff $\exists u \in M(j) \cap R_{\text{in}}$ with $P_j \land \bigwedge_{i < j,\, u \in M(i)} \neg P_i$ satisfiable on $\hat{R}_{\text{in}}|_u$), overlap ($\hat{M}(i) \cap \hat{M}(j) \neq \emptyset$ iff $\exists u \in M(i) \cap M(j) \cap R_{\text{in}}$ with $P_i \land P_j$ satisfiable on $\hat{R}_{\text{in}}|_u$), and priority ($\hat{M}(i) \subseteq \hat{M}(j)$ iff $\forall u \in M(i) \cap R_{\text{in}}$, either $u \in M(j)$ with $P_i \implies P_j$ valid on $\hat{R}_{\text{in}}|_u$ or $u \notin M(j)$ with $\neg P_i$ valid on $\hat{R}_{\text{in}}|_u$; strictness $\hat{M}(i) \subsetneq \hat{M}(j)$ additionally requiring $\exists u \in M(j) \cap R_{\text{in}}$ where $P_j \land (\text{if } u \in M(i) \text{ then } \neg P_i \text{ else } \text{true})$ is satisfiable on $\hat{R}_{\text{in}}|_u$) **SHALL** be discharged at Tier 2 by the ProofKernel under §4.4, fail-closed (`CCS8507` / `CCS8508` / `CCS8509`).
@@ -382,7 +382,7 @@ In accordance with [Program Hypergraph §7.4](program-hypergraph.md#74-vectorize
 
 1. **5-Level Specificity Lattice:** Extend Clef's CE per-parameter specificity lattice from 4 levels to **5 levels** (after expanding constrained type abbreviations on builder parameters, §3.3.1):
 
-| Score | Parameter / Argument Match | Admitted by `[<CeImplicitYield>]` (`>= 2`)? |
+| Score | Parameter / Argument Match | Admitted by `ceImplicitYield` (`>= 2`)? |
 |---|---|---|
 | **`4`** | Exact concrete NTU type match (`string` vs `string`) | Yes |
 | **`3`** | Parametric constructor family (`Option<'A>` vs `Option<string>`) | Yes |
@@ -427,8 +427,7 @@ let name<'Tag, 'Inst, 'V> (v: StrAttr<'Inst, 'V>) : Part<NamedTag<'Tag>, 'Inst> 
 // via `meet_greatest` to (ButtonTag | InputTag | SelectTag | TextareaTag) and generalizes phantom `'Inst`.
 let fieldAttrs = Part.batch [| name "email"; disabled false |]
 
-[<CeBuilder; CeFlatYield; CeImplicitYield>]
-module ElementBase =
+module ElementBase : ceBuilder, ceFlatYield, ceImplicitYield =
     let YieldInto<'Child, 'Inst
         when 'Child : (TemplateView<'Inst> | VoidView<'Inst> | string | ('Inst -> string) | Signal<string>)>
         (acc: ElAcc<'Inst>) (child: 'Child) : unit =

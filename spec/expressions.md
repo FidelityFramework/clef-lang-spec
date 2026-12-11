@@ -207,7 +207,7 @@ process of recursively elaborating sub-expressions.
 This section describes the following data expressions:
 
 - Simple constant expressions
-- Interpolated string expressions (`$"..."`, `$"""..."""`, and `[<InterpolatedHandler>]`)
+- Interpolated string expressions (`$"..."`, `$"""..."""`, and `interpolatedHandler` modules)
 - Tuple expressions
 - List expressions
 - Array expressions
@@ -262,7 +262,7 @@ A hosted compiler that cannot retain an integer literal's exact value must repor
 limitation. It must not truncate, wrap or change the value to fit its internal storage.
 That implementation limit does not introduce another source integer kind.
 
-### Interpolated String Expressions and Pure-NTU `[<InterpolatedHandler>]`
+### Interpolated String Expressions and Pure-NTU `interpolatedHandler` Modules
 
 An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-quoted `$"""..."""`) elaborates in one of two Pure-NTU modes based on the expected type at the expression site, with **zero CLR `obj` boxing, zero RTTI, and zero runtime format-string parsing**:
 
@@ -276,14 +276,14 @@ An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-q
    - Any other aggregate, DU, record, or function type — **SHALL** fail closed at compile time with **`CCS0001 [TypeMismatch]`** (Clef has no implicit universal `.ToString()`).
    All non-empty literal chunks and formatted holes concatenate left-to-right via `String.concat2`. All ProofKernel contracts and bounds obligations inside hole expressions (e.g., `$"val={arr.[i]}"`) are preserved and verified statically.
 
-2. **Structured Handler Mode (`[<InterpolatedHandler>]`):**
-   A module annotated with `[<InterpolatedHandler>]` defines a Pure-NTU structured template builder exposing:
+2. **Structured Handler Mode (`module M : interpolatedHandler`):**
+   A module declared with the `interpolatedHandler` module trait (`module Handler : interpolatedHandler =`, replacing the former `[<InterpolatedHandler>]` attribute per [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)) defines a Pure-NTU structured template builder exposing:
    - `Init (literalCount: int) (holeCount: int) -> 'Builder`
    - `AppendLiteral (b: 'Builder) (lit: string) -> unit`
    - `AppendHole (b: 'Builder) (value: <T>) -> unit` (overloaded per NTU type using the 5-level specificity lattice of [User-Defined Computation Expressions §4.2](computation-expressions.md), supporting distinct hole types such as `string`, `int`, and `string array`)
    - `Run (b: 'Builder) -> 'Target`
 
-   When an interpolated string appears where the expected type matches a unique `[<InterpolatedHandler>]` module's `Run` return type `'Target` (for example, `cmd $"dotnet build {project} {flags}"` where `cmd : CmdSpec -> ...`), the compiler **SHALL** lower the expression directly to:
+   When an interpolated string appears where the expected type matches a unique `interpolatedHandler` module's `Run` return type `'Target` (for example, `cmd $"dotnet build {project} {flags}"` where `cmd : CmdSpec -> ...`), the compiler **SHALL** lower the expression directly to:
 
    ```clef
    let __h = Handler.Init litCount holeCount
@@ -294,7 +294,7 @@ An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-q
    Handler.Run __h
    ```
 
-   This guarantees literal segments and interpolated values remain structurally separate (preventing shell/SQL/HTML injection without runtime escaping heuristics), allocates zero closures, and preserves full ProofKernel contract checking on `Init`, `AppendLiteral`, `AppendHole`, and `Run`. If two or more `[<InterpolatedHandler>]` modules produce the same `'Target` type, elaboration **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
+   This guarantees literal segments and interpolated values remain structurally separate (preventing shell/SQL/HTML injection without runtime escaping heuristics), allocates zero closures, and preserves full ProofKernel contract checking on `Init`, `AppendLiteral`, `AppendHole`, and `Run`. If two or more `interpolatedHandler` modules produce the same `'Target` type, elaboration **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
 
 ### Tuple Expressions
 
@@ -409,8 +409,7 @@ Records expressions are also used for field initializations in additional struct
 definitions ([§](type-definitions.md#struct-type-definitions)). For example:
 
 ```fsharp
-[<Struct>]
-type Point =
+type Point : struct =
     val x : int
     val y : int
     new(x, y) = { x = x; y = y }
@@ -591,7 +590,7 @@ or correctness requirements retain their required diagnostics.
 
 ### Computation Expressions
 
-> **Normative Clef Specification**: For Clef's Pure-NTU user-defined computation expression mechanism — including module/parameterized/record/signature-sealed builders, `[<CeOp>]` / `[<CustomOperation>]` named overload sets, 5-level type-directed specificity resolution (including closed-set type parameters, [Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), `[<CeExtends>]` / `[<CeExtension>]` extensibility, `[<CeFlatYield>]`, hygienic beta-inlining and `Source`+`Bind` deforestation, ProofKernel contract passthrough, fractional-permission `and!`, dual-target `[<CeAsync>]` / `[<CeSeq>]` lowering, and `CCS8300` / `CCS8490`–`CCS8493` diagnostics — see [User-Defined Computation Expressions](computation-expressions.md).
+> **Normative Clef Specification**: For Clef's Pure-NTU user-defined computation expression mechanism — including module/parameterized/record/signature-sealed builders, `[<CeOp>]` / `[<CustomOperation>]` named overload sets, 5-level type-directed specificity resolution (including closed-set type parameters, [Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), `ceExtends(...)` / `ceExtension(...)` module-trait extensibility, `ceFlatYield`, hygienic beta-inlining and `Source`+`Bind` deforestation, ProofKernel contract passthrough, fractional-permission `and!`, dual-target `ceAsync` / `ceSeq` lowering, and `CCS8300` / `CCS8490`–`CCS8493` diagnostics — see [User-Defined Computation Expressions](computation-expressions.md).
 
 The following expression forms are all _computation expressions_ :
 
@@ -1189,8 +1188,7 @@ module Eventually =
         e1 |> bind (fun () -> e2)
 
 // Builder mapping for computation expressions.
-[<Struct>]
-type EventuallyBuilder =
+type EventuallyBuilder : struct =
     member _.Bind(e, k) = Eventually.bind k e
     member _.Return(v) = Eventually.result v
     member _.ReturnFrom(v) = v
@@ -1799,13 +1797,11 @@ must resolve to one of the following constructs:
     mutable value type. For example, given
 
     ```fsharp
-    [<Struct>]
-    type SA =
+    type SA : struct =
         new(v) = { x = v }
         val mutable x : int
 
-    [<Struct>]
-    type SB =
+    type SB : struct =
         new(v) = { sa = v }
         val mutable sa : SA
 
