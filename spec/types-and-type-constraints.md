@@ -57,7 +57,10 @@ constraint :=
     typar : equality
     typar : comparison
 
-typar-defn := attributes opt typar
+typar-defn :=
+    typar                                 -- sort Type
+    'dimension' typar                     -- sort Dimension (RFC 0011)
+    'measure' typar measure-dim-annot~opt -- sort Measure, optionally bounded by dim('U) = D
 
 typar-defns := < typar-defn, ..., typar-defn typar-constraints opt >
 

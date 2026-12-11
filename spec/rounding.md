@@ -102,6 +102,8 @@ There is no explicit conversion in Clef and no seal form ([Width Inference §7](
 
 An intended loss is written as arithmetic, `x % 2^n`, `clamp lo hi x`, `floor`, `ceiling`, `round`, `truncate`, whose result has an analysed range; the loss is visible at the site because the site is that function, and the ranges into and out of it are on the graph.
 
+`Measure.convert` ([Units of Measure](units-of-measure.md#explicit-conversion-measureconvert)) is not a representation conversion: it is multiplication by an exact positive rational scale between measures of one dimension, and its result representation is selected like any other arithmetic result. When the scale is $2^k$ ($k \in \mathbb{Z}$), scaling a binary floating-point, posit, or binary fixed-point value within the representation's normal range is exact and SHALL be recorded on the PHG with zero ULP error. Any other scale is rounded under §3 and §6.1 like the multiplication it is; scales that are not exact rationals (for example $\pi / 180$) are written as explicit functions, not as `measure` equations.
+
 ### 6.1 Fixed-point scale and error
 
 For `x = X · 2^(-f)` and `y = Y · 2^(-g)`, an exact product uses carrier `X · Y` at scale `2^(-(f+g))`. The compiler SHALL establish product capacity before rescaling. A smaller final carrier SHALL NOT justify overflowing or discarding information in an earlier intermediate.

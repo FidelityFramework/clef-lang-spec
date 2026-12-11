@@ -203,6 +203,15 @@ token ident =
 > keywords. The symbolic keyword `[< >]` remains for the retained attribute set
 > ([Special Attributes and Types](special-attributes-and-types.md)).
 
+> **Clef Note (contextual `dimension` and `measure`, RFC 0011)**: [RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)
+> likewise introduces **zero** additions to the frozen 48-entry `ident-keyword` table. `dimension` and
+> `measure` are contextual **declaration** keywords (at module or signature declaration head position:
+> `dimension Length`, `measure km : Length = 1000 * m`) and contextual **generic-parameter sort**
+> keywords (inside `<...>` immediately before a `typar`: `<dimension 'D>`, `<measure 'U : 'D>`). Both are
+> recognized with LL(2) lookahead and remain ordinary identifiers everywhere else
+> (`let measure = sensor.read ()` and a record field named `dimension` are valid). See
+> [Units of Measure](units-of-measure.md).
+
 The following token forms are reserved, except when they are part of a symbolic keyword ([§](lexical-analysis.md#symbolic-keywords)).
 
 ```fsgrammar

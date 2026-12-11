@@ -38,6 +38,15 @@ constraints that are associated with `typar` are then no longer primitive and ar
 New equational constraints of the form `type<tyarg11,..., tyarg1n> = type<tyarg21, ..., tyarg2n>`
 are reduced to a series of constraints `tyarg1i = tyarg2i` on identical named types and solved again.
 
+Arguments of sort `Measure` or `Dimension` are solved as two coupled `QF_LIA` equation systems
+([Units of Measure §Constraint Solving](units-of-measure.md#constraint-solving)): measure
+equalities in the measure group (exact identity; scale equations are never applied, so
+`float<km>` and `float<m>` do not unify) and dimension equalities, including the bounds
+$\dim('U) = D$ introduced by `<measure 'U : D>`. Because the dimension homomorphism is linear on
+integer exponent vectors, both systems are solved by Hermite normal form over $\mathbb{Z}$. They
+remain independent solver calls from the `QF_BV` and `QF_UF` families
+([Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)).
+
 ### Solving Invariant Type Application Constraints
 
 Clef generic types are invariant during constraint solving: array, record, union, and struct type
@@ -455,6 +464,12 @@ all function, value, and member definitions, except where listed later in this s
 also applies to member definitions that implement generic virtual methods in object expressions.
 
 Generalization is applied incrementally to items in a recursive group after each item is checked.
+
+Generalization of measure variables is constrained: a generalizable measure variable `'U` bounded by
+$\dim('U) = D$ is generalized together with its bound, so the scheme retains `<measure 'U : D>`
+(or `<dimension 'D, measure 'U : 'D>` when `D` is itself generalized). Scheme equivalence follows
+Hermite-normal-form equivalence over both measure and dimension variables
+([Units of Measure §Generalization of Measure Variables](units-of-measure.md#generalization-of-measure-variables)).
 
 Generalization takes a set of ungeneralized but type-checked definitions _checked-defns_ that form
 part of a recursive group, plus a set of unchecked definitions _unchecked-defns_ that have not yet been

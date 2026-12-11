@@ -321,16 +321,20 @@ F# applies type checking and type inference to numerically-intensive domains thr
 Consider the following example:
 
 ```fsharp
-[<Measure>] type kg
-[<Measure>] type m
-[<Measure>] type s
+dimension Mass
+dimension Length
+dimension Time
+
+measure kg : Mass
+measure m  : Length
+measure s  : Time
 
 let gravityOnEarth = 9.81<m/s^2>
 let heightOfTowerOfPisa = 55.86<m>
 let speedOfImpact = sqrt(2.0 * gravityOnEarth * heightOfTowerOfPisa)
 ```
 
-The `Measure` attribute tells F# that `kg`, `s`, and `m` are not really types in the usual sense of the word, but are used to build units of measure. Here `speedOfImpact` is inferred to have type `float<m/s>`.
+The contextual `measure` declarations tell Clef that `kg`, `s`, and `m` are not types but units of measure, each classified by a `dimension` (the former `[<Measure>]` attribute form is rejected with `CCS0040`). Here `speedOfImpact` is inferred to have type `float<m/s>`.
 
 > **Clef Extension**: Units of measure are also used for memory regions and access kinds. See [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 

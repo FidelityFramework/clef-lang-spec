@@ -306,6 +306,13 @@ The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5]
 CCS SHALL verify that both sides of a BAREWire contract are dimensionally
 consistent. The layout description SHALL be interpretable from both platform contexts.
 
+Dimensional consistency requires $\dim(u_{\text{src}}) = \dim(u_{\text{dst}})$ for the
+measures on each side ([Units of Measure](units-of-measure.md#dimension-homomorphism)).
+When the exact scale between them is `1` (for example `mm/ms` and `m/s`), the transfer
+incurs no scaling; otherwise the boundary descriptor SHALL record the exact rational
+factor and its range-coverage obligation, and a boundary between measures with no
+connected scale path SHALL be rejected (`CCS8053`).
+
 ---
 
 ## 8. References

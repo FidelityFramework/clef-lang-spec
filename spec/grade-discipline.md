@@ -33,20 +33,15 @@ A third quantity, the signature, is a property of the declared algebra and not o
 
 ### 2.1 Definition
 
-Every element of a Clifford algebra decomposes uniquely into an even part and an odd part. The parity of a homogeneous element is its grade modulo 2. Parity is written as a measure generator supplied by the algebra declaration.
+Every element of a Clifford algebra decomposes uniquely into an even part and an odd part. The parity of a homogeneous element is its grade modulo 2. Parity is written as the compiler-supplied torsion generator `parity`, introduced by the algebra declaration. It belongs to the torsion sub-sort of `Measure` ([Units of Measure](units-of-measure.md#torsion-generators)) and is not user-declared via `dimension` or `measure`.
 
-```fsharp
-// Declared by the algebra; not user-defined
-[<Measure>] type parity
+A multivector type carries a parity annotation as a measure parameter:
+
+```clef
+type Multivector<'A, measure 'P>
 ```
 
-A multivector type carries a parity annotation as a measure:
-
-```fsharp
-type Multivector<'A, [<Measure>] 'P>
-```
-
-where `'A` is an algebra reference and `'P` is `1` for even or `parity` for odd.
+where `'A` is an algebra reference and `'P`, restricted to the torsion sub-sort, is `1` for even or `parity` for odd.
 
 ### 2.2 Composition
 

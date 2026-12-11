@@ -34,7 +34,7 @@ These **14** attributes are the complete user-usable `[<...>]` vocabulary:
 | CE Operations | `[<CeOp("...")>]` | Names a computation-expression builder operation ([Computation Expressions](computation-expressions.md)). |
 | CE Operations | `[<CustomOperation("...")>]` | Declares a computation-expression custom operation keyword ([Computation Expressions](computation-expressions.md)). |
 
-`[<Measure>]` additionally remains valid: it indicates that a type or generic parameter is a unit of measure definition or annotation, erased at compile time ([Units of Measure](units-of-measure.md)). `[<Measure>]` is **intentionally out of scope for RFC 0008** and remains unchanged until RFC 0009 replaces it with first-class `dimension` and `measure` declarations in a single cutover.
+Together with the 3 `Clef.Core`-reserved markers below, the retained set comprises **14 user-usable + 3 `Clef.Core`-reserved** attributes. `[<Measure>]` is **not** retained: [RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md) completed the final deferred item of RFC 0008 by replacing it with contextual `dimension` and `measure` declarations and sort-qualified generic parameters (`<dimension 'D>`, `<measure 'U>`, `<measure 'U : D>`); see [Units of Measure](units-of-measure.md) and [Moved Attributes and Their Native Surfaces](#moved-attributes-and-their-native-surfaces).
 
 > **NORMATIVE**: The F# `[<AutoOpen>]` attribute is rejected by CCS. Module re-exports SHALL be
 > explicit; an `open` declaration in the consuming file is required to bring module contents into
@@ -75,6 +75,7 @@ The following former attributes are **not** attributes in Clef. Each is expresse
 | `ByRef`, `ByRef(ReadOnly)` / `In`, `ByRef(WriteOnly)` / `Out` | `byref<'T>`, `inref<'T>`, `outref<'T>` | [Access Kinds](access-kinds.md#access-and-passing-types) |
 | `ReadOnly`, `WriteOnly` (on parameters) | `ReadOnlyView<'T>`, `WriteOnlyView<'T>`, `ReadOnlyJsRef<'T>`; omitted on declarations (immutable by default) | [Access Kinds](access-kinds.md#access-and-passing-types) |
 | `DocGroup(...)`, `Obsolete(...)`, `Experimental(...)`, `Unlisted`, `Advanced` | `/// @group:`, `/// @deprecated:`, `/// @experimental:`, `/// @unlisted`, `/// @advanced` | [Source Documentation §3.2](source-documentation.md#32-extensible--tag-grammar) |
+| `Measure` (on a type or generic parameter) | Contextual declaration `measure Name` / `measure Name : D = r * e` (with `dimension D`); sort-qualified parameter `<measure 'U>` / `<measure 'U : D>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)) | [Units of Measure](units-of-measure.md#measure-definitions) |
 
 Type and module trait names are `camelCase` identifiers drawn from a **closed** compiler trait table. They are contextual after `:` in a `type` or `module` header and SHALL NOT become reserved identifiers; an unrecognized trait name SHALL be rejected with `CCS0041 [UnknownTrait]`.
 
@@ -106,10 +107,10 @@ RFC 0008 is a **hard cutover** with no dual-syntax deprecation window.
 
 | Code | Name | Condition |
 | --- | --- | --- |
-| `CCS0040` | `RemovedAttribute` | A moved attribute (for example `[<Struct>]`, `[<StructLayout>]`, `[<Literal>]`, `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef>]`, `[<InlineIfLambda>]`, `[<DocGroup>]`, `[<Obsolete>]`, `[<Experimental>]`, `[<Unlisted>]`, `[<Advanced>]`, `[<CeBuilder>]`) or a pruned vestigial attribute is applied. The diagnostic SHALL cite the exact replacement syntax where one exists (for example ``[<Struct>] was replaced by `type Name : struct = ...` ``). |
+| `CCS0040` | `RemovedAttribute` | A moved attribute (for example `[<Struct>]`, `[<StructLayout>]`, `[<Literal>]`, `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef>]`, `[<InlineIfLambda>]`, `[<Measure>]`, `[<DocGroup>]`, `[<Obsolete>]`, `[<Experimental>]`, `[<Unlisted>]`, `[<Advanced>]`, `[<CeBuilder>]`) or a pruned vestigial attribute is applied. The diagnostic SHALL cite the exact replacement syntax where one exists (for example ``[<Struct>] was replaced by `type Name : struct = ...` ``). |
 | `CCS0041` | `UnknownTrait` | A `type` or `module` header names a trait (or trait argument name) outside the closed built-in trait table. |
 
-`[<Measure>]` SHALL NOT trigger `CCS0040` until RFC 0009 lands.
+RFC 0011 extends the same hard cutover to `[<Measure>]`: applying it SHALL be rejected with `CCS0040` citing `measure Name` (declarations) or `<measure 'U>` (generic parameters).
 
 ### Memory and Layout Traits
 

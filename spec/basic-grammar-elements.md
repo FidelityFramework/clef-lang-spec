@@ -182,8 +182,10 @@ const :=
 The `attributes~opt` element used throughout the grammar denotes zero or more bracketed attribute
 lists. Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), an attribute name SHALL
 be drawn from the closed retained set of [Special Attributes and Types](special-attributes-and-types.md)
-(14 user-usable attributes, `[<Measure>]` pending RFC 0009, and the 3 `Clef.Core`-reserved markers);
-moved or pruned attribute names are rejected with `CCS0040 [RemovedAttribute]`.
+(14 user-usable attributes and the 3 `Clef.Core`-reserved markers); moved or pruned attribute names,
+including `[<Measure>]` (retired by [RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md) in favor of
+contextual `measure Name` declarations and `<measure 'U>` parameters), are rejected with
+`CCS0040 [RemovedAttribute]`.
 
 ```fsgrammar
 attributes :=

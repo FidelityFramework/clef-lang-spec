@@ -298,6 +298,7 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 
 | Code | Severity | Meaning |
 |------|----------|---------|
+| CCS0040 | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)) |
 | CCS8000 | Error | An operator's operand is not numeric ([Width Inference](width-inference.md), the numeric constraint) |
 | CCS8001 | Error | The kind of an operator's operands cannot be determined at a binding that is not generalisable |
 | CCS8002 | Error | A conversion's source is not numeric |
@@ -321,6 +322,11 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8020–CCS8022 | Error | Access kinds ([Access Kinds](access-kinds.md)) |
 | CCS8030–CCS8033 | Error | Platform intrinsics ([Platform Bindings](platform-bindings.md)) |
 | CCS8040–CCS8050 | Error | Units of measure ([Units of Measure](units-of-measure.md)): mismatch, no integer solution, not in scope, cyclic abbreviation, variable in a literal, sort mismatch, no dimension, unresolved at a non-generalisable binding, rational exponent, parameterised definition, arity |
+| CCS8051 | Error | `MeasureScaleDimensionMismatch`: the right-hand side of a measure scale definition does not have the declared dimension (`measure bad : Time = 1000 * m`) ([Units of Measure](units-of-measure.md#dimension-homomorphism)) |
+| CCS8052 | Error | `InconsistentScaleCycle`: a cycle in the measure scale graph whose product of rational scales is not `1` ([Units of Measure](units-of-measure.md#exact-rational-scale-graph)) |
+| CCS8053 | Error | `DisconnectedMeasureScale`: `Measure.convert` between measures of the same dimension with no connected rational scale path |
+| CCS8054 | Error | `NonIntegerMeasureConversion`: a non-integer rational `Measure.convert` applied to `int<'U>` without explicit integer division or `float` conversion |
+| CCS8055 | Error | `NonRationalMeasureScale`: a transcendental, floating-point, runtime or non-positive scale factor in a `measure` equation |
 | CCS8060 | Error | `obj` is not a Clef type |
 | CCS8061 | Error | Boxing is not a Clef operation |
 | CCS8062 | Error | Dynamic invocation is not a Clef operation |

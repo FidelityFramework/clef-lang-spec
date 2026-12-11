@@ -19,6 +19,11 @@ type-defn :=
 type-name :=
     attributes~opt access~opt ident typar-defns~opt
 
+typar-defn :=
+    typar                                 -- sort Type
+    'dimension' typar                     -- sort Dimension
+    'measure' typar measure-dim-annot~opt -- sort Measure (see Units of Measure)
+
 type-traits :=
     ':' trait-list                -- RFC 0008 type traits (see Type Traits)
 
@@ -164,7 +169,7 @@ Clef supports the following kinds of type definitions:
 - Struct type definitions ([§](type-definitions.md#struct-type-definitions))
 - Enum type definitions ([§](type-definitions.md#enum-type-definitions))
 - Type extension definitions ([§](type-definitions.md#type-extensions))
-- Measure type definitions ([§](units-of-measure.md#measure-definitions))
+- Dimension and measure definitions (`dimension D`, `measure u : D = r * e`; [§](units-of-measure.md#measure-definitions))
 
 With the exception of type abbreviations and type extension definitions, type definitions define
 fresh, named types that are distinct from other types.
@@ -227,14 +232,15 @@ the following paragraphs.
 First, check the individual type definitions. For each type definition:
 
 1. Determine the number, names, and sorts of generic arguments of the type definition.
-    - For each generic argument, if a `Measure` attribute is present, mark the generic argument as a
-       measure parameter. The generic arguments are initially inference parameters, and
+    - For each generic argument, if it is introduced by the contextual sort keyword `measure`
+       (`<measure 'U>` or `<measure 'U : D>`), mark it as a measure parameter and record its dimension
+       bound; if it is introduced by `dimension` (`<dimension 'D>`), mark it as a dimension parameter. The generic arguments are initially inference parameters, and
        additional constraints may be inferred for these parameters.
     - For each type definition `T`, the subsequent steps use an environment `envT` that is produced
        by adding the type definitions themselves and the generic arguments for `T` to `env`.
 2. Determine the accessibility of the type definition.
 3. Determine and check the basic kind of the type definition ([§](type-definitions.md#type-kind-inference)).
-4. Mark the type definition as a measure type definition if a `Measure` attribute is present.
+4. Check that no `[<Measure>]` attribute is applied (`CCS0040`); dimensions and measures are declared by `dimension-defn` and `measure-defn`, not by type definitions.
 5. If the type definition is generic, infer whether the type definition supports structural equality and/or comparison.
 6. Elaborate and add the explicit constraints for the generic parameters of the type definition, and
     then generalize the generic parameters. Inference of additional constraints is not permitted.

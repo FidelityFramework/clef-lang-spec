@@ -32,6 +32,8 @@ module-signature-element :=
     type type-signatures            -- type signature(s) revealing representation
     type type-name type-traits~opt  -- abstract (opaque) type signature, optionally with
                                     -- compatible traits (e.g. `type Handle : noEquality`)
+    dimension-defn                  -- abstract or transparent dimension signature (RFC 0011)
+    measure-defn                    -- abstract or transparent measure signature (RFC 0011)
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -124,6 +126,30 @@ Clients of `Resource` may name `Handle`, hold values of it, and pass them to `cr
 but cannot observe or depend on its representation (`fd`, `generation`). This is the single most
 important capability the signature mechanism provides, and it is fully expressible inline: opacity is
 a property of *what a type signature reveals*, not of whether the signature lives in a separate file.
+
+### Dimension and Measure Signatures
+
+The `dimension-defn` and `measure-defn` elements ([Units of Measure](units-of-measure.md#measure-definitions))
+may appear in a signature. `dimension Length` exposes an abstract base dimension, and
+`dimension Speed = Length / Time` exposes a transparent dimension abbreviation. `measure m : Length`
+exposes an abstract measure of dimension `Length`, hiding any internal scale relation;
+`measure km : Length = 1000 * m` exposes both its dimension and its exact rational scale relation, so
+clients may resolve `Measure.convert` between `km` and `m`. A measure exposed abstractly takes part in
+no scale path visible to clients.
+
+```clef
+signature
+    dimension Length
+    measure m  : Length
+    measure km : Length = 1000 * m
+    val toMeters : float<km> -> float<m>
+end
+module Distance : requireQualifiedAccess =
+    dimension Length
+    measure m  : Length
+    measure km : Length = 1000 * m
+    let toMeters (d: float<km>) : float<m> = Measure.convert<m> d
+```
 
 The all-or-none rules in [§](#signature-conformance) govern partial revelation: a record or union
 type is either fully abstract (name only) or fully revealed (all fields or cases, in declaration

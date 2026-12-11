@@ -67,6 +67,8 @@ float<m>   ≠ float<s>        // dimension mismatch, CCS8040
 int<1>     ≠ float<1>        // kind mismatch, CCS8003
 ```
 
+The measure component is exact identity in the measure group ([Units of Measure](units-of-measure.md#dimension-homomorphism)): `float<km>` ≠ `float<m>` and `float<km/m>` ≠ `float<1>` (`CCS8040`) even where their dimensions agree. A scale-related value crosses measures only through an explicit `Measure.convert`, whose exact rational factor scales the propagated range; the selected width or representation is never part of identity.
+
 Two integers of different analysed ranges meeting at an operator are one kind; the result's range is computed and its width selected from it. Nothing is converted and nothing is rejected on width:
 
 ```fsharp

@@ -107,15 +107,15 @@ The `'T : equality` constraint provides the default cutoff predicate. Structural
 For explicit hardware dispatch, a measure-annotated variant carries the target:
 
 ```fsharp
-type Incremental<'T, [<Measure>] 'Target when 'T : equality> = intrinsic
+type Incremental<'T, measure 'Target when 'T : equality> = intrinsic
 ```
 
 Usage:
 
 ```fsharp
-[<Measure>] type cpu
-[<Measure>] type gpu_cu
-[<Measure>] type npu_tile
+measure cpu
+measure gpu_cu
+measure npu_tile
 
 let routingDecision : Incremental<RoutingVector> = ...             // CPU (default)
 let visionFeatures  : Incremental<FeatureMap, npu_tile> = ...      // NPU
