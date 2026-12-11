@@ -301,6 +301,8 @@ Definition prospero_step (max_gen : nat) (ev : ControlEvent) (s : SlotCtl) : Slo
       | EvInitFault =>
           set_state (set_fate s (fst (claim_fate (sc_fate s) FateCrashed))) SlotQuarantined
       | EvSubmit => set_teardown s (S (sc_teardown s))
+      | EvCancel QuiescedNow => dec_teardown s
+      | EvCancel CancelPending => s
       | EvOnComplete => dec_teardown s
       | EvStopRequest sv => set_severity s (severity_join (sc_severity s) sv)
       | _ => s
@@ -310,6 +312,8 @@ Definition prospero_step (max_gen : nat) (ev : ControlEvent) (s : SlotCtl) : Slo
       | EvTurnBegin => set_exec s true
       | EvTurnCut => set_exec s false
       | EvSubmit => set_teardown s (S (sc_teardown s))
+      | EvCancel QuiescedNow => dec_teardown s
+      | EvCancel CancelPending => s
       | EvOnComplete => dec_teardown s
       | EvFateClaim f =>
           if snd (claim_fate (sc_fate s) f)
@@ -424,6 +428,22 @@ Proof.
   intros mg s H. unfold prospero_step.
   destruct H as [H | [H | H]]; rewrite H; cbn; split; [reflexivity | exact H | reflexivity | exact H
     | reflexivity | exact H].
+Qed.
+
+(** [platform-bindings.md] PlatformAsync: an immediate [cancel -> QuiescedNow] on a live
+    incarnation ([SlotInitializing], [SlotActive] or [SlotQuarantined]) retires the external
+    edge immediately and decrements [teardownCount] (floored at 0 via [Nat.pred]), preventing
+    a mid-turn cancel from leaving [teardownCount] permanently wedged when the slot later
+    enters [SlotQuarantined]; [CancelPending] leaves [teardownCount] armed until completion. *)
+Theorem prospero_cancel_quiesced_decrements_live : forall mg s,
+  sc_state s = SlotInitializing \/ sc_state s = SlotActive \/ sc_state s = SlotQuarantined ->
+  sc_teardown (prospero_step mg (EvCancel QuiescedNow) s) = Nat.pred (sc_teardown s) /\
+  sc_state (prospero_step mg (EvCancel QuiescedNow) s) = sc_state s /\
+  prospero_step mg (EvCancel CancelPending) s = s.
+Proof.
+  intros mg s H. unfold prospero_step.
+  destruct H as [H | [H | H]]; rewrite H; cbn; repeat split;
+    try reflexivity; try exact H.
 Qed.
 
 (** §7 NORMATIVE: an [onComplete] is never delivered after the slot has left
@@ -901,6 +921,11 @@ Theorem prospero_concrete_witnesses :
   sc_state (prospero_run 3 w_active_io_script w_slot0) = SlotQuarantined /\
   sc_teardown (prospero_run 3 w_active_io_script w_slot0) = 0 /\
   sc_state (prospero_run 3 (w_active_io_script ++ [EvQuiesced]) w_slot0) = SlotDown /\
+  (* mid-turn cancel QuiescedNow during Initializing/Active decrements teardown; CancelPending leaves it armed *)
+  sc_teardown (prospero_run 3 [EvSpawn; EvSubmit; EvCancel QuiescedNow] w_slot0) = 0 /\
+  sc_teardown (prospero_run 3 [EvSpawn; EvFirstTurn; EvTurnBegin; EvSubmit; EvCancel QuiescedNow] w_slot0) = 0 /\
+  sc_teardown (prospero_run 3 [EvSpawn; EvFirstTurn; EvTurnBegin; EvSubmit; EvCancel CancelPending] w_slot0) = 1 /\
+  sc_state (prospero_run 3 [EvSpawn; EvFirstTurn; EvTurnBegin; EvSubmit; EvCancel QuiescedNow; EvTurnCut; EvFateClaim FateCompleted; EvQuiesced] w_slot0) = SlotDown /\
   prospero_step 3 EvOnComplete (mkSlotCtl 1 SlotDown StopUnrequested FateCompleted 0 0 false) =
     mkSlotCtl 1 SlotDown StopUnrequested FateCompleted 0 0 false /\
   (* stop pending at first turn: Initializing -> Quarantined, not Active *)

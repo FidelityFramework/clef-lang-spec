@@ -436,6 +436,12 @@ Theorem clef_workspace_actor_supervision_closed :
      Prospero.sc_teardown (Prospero.prospero_step mg Prospero.EvOnComplete s) = Nat.pred (Prospero.sc_teardown s) /\
      Prospero.sc_state (Prospero.prospero_step mg Prospero.EvOnComplete s) = Prospero.sc_state s) /\
   (forall mg s,
+     Prospero.sc_state s = Prospero.SlotInitializing \/ Prospero.sc_state s = Prospero.SlotActive \/
+     Prospero.sc_state s = Prospero.SlotQuarantined ->
+     Prospero.sc_teardown (Prospero.prospero_step mg (Prospero.EvCancel Prospero.QuiescedNow) s) = Nat.pred (Prospero.sc_teardown s) /\
+     Prospero.sc_state (Prospero.prospero_step mg (Prospero.EvCancel Prospero.QuiescedNow) s) = Prospero.sc_state s /\
+     Prospero.prospero_step mg (Prospero.EvCancel Prospero.CancelPending) s = s) /\
+  (forall mg s,
      Prospero.sc_state s = Prospero.SlotVacant \/ Prospero.sc_state s = Prospero.SlotDown \/
      Prospero.sc_state s = Prospero.SlotRetired ->
      Prospero.prospero_step mg Prospero.EvOnComplete s = s) /\
@@ -463,6 +469,7 @@ Proof.
   split; [exact Prospero.prospero_step_admitted |].
   split; [exact Prospero.prospero_gen_monotone |].
   split; [exact Prospero.prospero_oncomplete_decrements_live |].
+  split; [exact Prospero.prospero_cancel_quiesced_decrements_live |].
   split; [exact Prospero.prospero_oncomplete_post_quiescence_inert |].
   split; [exact Prospero.prospero_restart_invalidates_token |].
   split; [exact Prospero.actor_ref_survives_restart |].
