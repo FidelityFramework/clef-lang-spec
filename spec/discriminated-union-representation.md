@@ -252,6 +252,8 @@ A **link** is an `index`: an arena-relative offset into the arena buffer that ho
 
 ---
 
+**Inline-value error and lifecycle unions.** The lifecycle and fault unions of [Prospero Supervision §2](prospero-supervision.md) (`SlotState`, `IncarnationFate`, `RpcFault`, `RpcOwnedFault<'Req>`, and the others) are closed `: struct` unions stored inline as a value: a payload-free union is its discriminant alone, and `RpcOwnedFault<'Req>` is the discriminant beside one inline `'Req` slot shared by every case. Every payload-free lifecycle and fault union declares its zero state first, so compiler-derived `ZeroInhabited('T)` holds and zero-filled control-plane columns are well-formed; `RpcOwnedFault<'Req>` is `ZeroInhabited` iff `'Req` is, and `ActorRef<'Msg>` / `IncarnationToken` exclude `BootEpoch = 0` so `ZeroInhabited = false` (`CCS8530` on zero-initialization).
+
 ## 4. Case Eliminators
 
 ### 4.1 Eliminator Concept

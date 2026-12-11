@@ -26,7 +26,7 @@ Elaboration carries the continuation as a recipe in the sense of the [Program Hy
 
 **Per-segment liveness.** For each cut, the **live-across set** is the set of bindings live on the path from that suspension point to the region's end. These become frame slots. The frame is not a new object: it is the environment node of [Closure Representation](closure-representation.md), carrying the state-machine slot class fixed in [Closure Representation §7](closure-representation.md) — captures read-only across resumptions, internal state read-modify-write between cuts, the in-flight value and the discriminant written at each cut.
 
-**Resumption sources are an edge class.** The frame's awaited delivery is one edge with four members today: I/O completion, mailbox delivery, interrupt, DMA completion. The constructs of §1 differ only in that edge. One recipe serves all of them.
+**Resumption sources are an edge class.** The frame's awaited delivery is one edge, the `ResumptionEdge`, with six members: I/O completion, mailbox delivery, interrupt, DMA completion, `RpcReplyReady` (the reply-table entry of a [synchronous RPC](synchronous-rpc-liveness.md) becoming resolved, by reply or by timeout), and `ControlPlaneLifecycle` (a Prospero lifecycle event — cancellation of a cut guard or retirement of the frame — delivered from the control plane of [Prospero Supervision](prospero-supervision.md)). The constructs of §1 differ only in that edge. One recipe serves all of them. Every member is bound to an `IncarnationToken`, and a delivery whose token is stale is dropped ([Prospero Supervision §3](prospero-supervision.md)).
 
 **Fold-in settles three things, all literal at saturation.**
 
@@ -114,7 +114,10 @@ Frame (environment node, state-machine slot class) {
     LiveAcross:       per cut, the enumerated slot set
     InternalState:    NodeId list              // let mutable across cuts
     Segments:         NodeId list              // per-cut resume code
-    ResumptionEdge:   the edge class member (I/O, mailbox, interrupt, DMA)
+    ResumptionEdge:   the edge class member (I/O, mailbox, interrupt, DMA,
+                      RpcReplyReady, ControlPlaneLifecycle)
+    CutClaim:         per suspended cut, the atomic first-claim word (VC-ONE)
+    AbortDrops:       per abort site and per cut, the drop map (VC-ABORT-DROP)
 }
 ```
 
@@ -125,12 +128,18 @@ Every obligation the suspension form generates is quantifier-free, in the discha
 | VC | Obligation | Fragment | Discharge |
 |---|---|---|---|
 | VC-EXT | *size*₀ + … + *size*ₙ₋₁ + pad = *E* | QF_LIA | ground arithmetic over literals |
-| VC-STATE | every store to the discriminant writes a literal in [−1, *N*] | QF_LIA | finite conjunction over literals |
+| VC-STATE | every store to the discriminant writes a literal in [0, *N*+1], where 0 is not-started, 1..*N* the cuts, and *N*+1 done | QF_LIA | finite conjunction over literals; `CCS8364` |
 | VC-ACC | for each state *k*, the slots read by segment *k* are within live(*k*) | none; sets | per-state check against segment liveness, enumerated |
 | VC-DOM | the delimiter node dominates every cut it encloses | none; graph | dominance check on the saturated graph |
-| VC-ONE | each suspended frame is resumed exactly once | none; linear | linear obligation on the frame value |
+| VC-ONE | each suspended frame is resumed at most once, and the resumption and a Prospero retirement of the same cut are mutually exclusive | none; affine | affine obligation on the frame value, realized by the atomic `cutClaim`; `CCS8365` |
+| VC-MULTI | every slot of a multi-shot frame has a type in the `PureCopyable` whitelist, and the frame is not an actor frame | quantifier-free; enumerated | per-slot membership check over the enumerated capture set; `CCS8366` |
+| VC-ABORT-DROP | at every abort site and every cut, the drop map covers exactly the live standalone `pi = 1` regions, and is strictly disjoint from the `TeardownLedger` | none; sets | per-site set equality and disjointness, enumerated; `CCS8367` |
 
-Because VC-ONE is stated on the frame value, multi-shot is well-defined where it is declared: a frame copy is a byte copy of *E* bytes, legitimate because the frame is flat with literal extent, and each copy carries its own VC-ONE. Multi-shot is never the silent default.
+**VC-ONE is affine and claimed.** A suspended frame is consumed at most once. Two parties can race for it: delivery on its `ResumptionEdge` and Prospero retiring the incarnation ([Prospero Supervision §7](prospero-supervision.md)). Each suspended cut carries a `cutClaim` word, and both parties SHALL take it by a single atomic first-claim ([Atomic Operations](atomic-operations.md)) before touching the frame. The winner proceeds; the loser observes the claim and SHALL NOT resume, retire or finalize the frame. A path on which two parties can consume one frame without the claim is rejected with `CCS8365`.
+
+**VC-MULTI is quantifier-free.** Multi-shot is well-defined only where it is declared: a frame copy is a byte copy of *E* bytes, legitimate because the frame is flat with literal extent, and each copy carries its own VC-ONE. The obligation is a finite membership check: every live-across slot SHALL have a type in the `PureCopyable` whitelist (immutable values whose byte copy is a semantic copy, holding no linear resource, `pi = 1` region, foreign handle or `ReplyToken`). Multi-shot SHALL NOT be declared on an actor frame, whose exclusive state and reply obligations are single-owner by construction. Violations are rejected with `CCS8366`. Multi-shot is never the silent default.
+
+**VC-ABORT-DROP is compiler-emitted.** At every site where a suspended or running continuation can be abandoned — an abort site in the segment, and every cut, since retirement may claim the frame there — CCS emits a drop map naming the live standalone `pi = 1` regions ([Fractional Permissions and Execution Lanes](fractional-permissions.md)) to release. Foreign handles are finalized by the incarnation's `TeardownLedger` instead, and the two sets SHALL be strictly disjoint: a resource in both would be released twice, a live resource in neither would leak. A drop map that omits a live region or overlaps the ledger is rejected with `CCS8367`.
 
 ## 7. NORMATIVE: Single-Core Cooperative Scheduling
 
@@ -166,7 +175,7 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 3. **Live-across set.** The live-across set of a cut SHALL be the bindings live on the path from that cut to the continuation's origin — the delimited remainder — computed at elaboration and consumed, not recomputed, thereafter.
 4. **Witnessed form.** The witness SHALL emit the form of §5: a discriminant, a byte frame of literal extent with static `memref.view`s at literal offsets, function values, and `scf.index_switch` over the discriminant, in the portable dialects of [Backend Lowering Architecture §2.1](backend-lowering-architecture.md) and no other.
 5. **Target legs below the boundary.** A target that natively hosts continuations MAY transliterate the witnessed frame and discriminant into its own primitive in a backend leg (§5.2). Such a leg SHALL consume the witnessed form; it SHALL NOT be a change to what the witness emits.
-6. **Verification conditions.** The obligations of §6 SHALL be discharged at saturation, over the graph's literals, before witnessing; VC-ONE SHALL be stated on the frame value.
+6. **Verification conditions.** The obligations of §6 SHALL be discharged at saturation, over the graph's literals, before witnessing; VC-ONE SHALL be stated on the frame value and realized by the atomic `cutClaim`; VC-STATE SHALL range over [0, *N*+1]; VC-MULTI and VC-ABORT-DROP SHALL be checked wherever multi-shot is declared and at every abort site and cut, respectively.
 7. **Cooperative discipline.** A single-core implementation SHALL observe the scheduling discipline of §7 (continuations-as-tasks, resume-as-dispatch, run-to-completion, quiescence-to-wait).
 
 ## 10. Related Chapters
@@ -174,7 +183,8 @@ On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq �
 - [Sequence Expression Representation](seq-representation.md) — the degenerate case: the caller's pull as the only resumption edge, `yield` as the cut.
 - [Closure Representation](closure-representation.md) — the environment node this frame is an instance of; the finiteness lemma; the lifetime lattice; the discharge regime.
 - [Program Hypergraph](program-hypergraph.md) — the hyperedge formalism the delimiter edge and the frame's obligations reside in, the saturation/state-machine node vocabulary this chapter generalizes, and the emission-transport rule the witness follows.
-- [Synchronous RPC and Liveness](synchronous-rpc-liveness.md) — one specified cut (the actor reply wait) whose wait-for edge is rank-checked.
+- [Synchronous RPC and Liveness](synchronous-rpc-liveness.md) — one specified cut (the actor reply wait) whose wait-for edge is rank-checked, resumed on `RpcReplyReady`.
+- [Prospero Supervision](prospero-supervision.md) — the `ControlPlaneLifecycle` edge, the `cutClaim` race with retirement, and the two-stage quiescence that runs `VC-ABORT-DROP`.
 - [Native Type Mappings](native-type-mappings.md) — which computation-expression regions saturate through this recipe and which compile to data flow.
 - [Fractional Permissions and Execution Lanes](fractional-permissions.md) — three-lane `DCont` / `Tensor` / `Inet` routing and fractional share splitting across `and!`.
 - [Negative and Fractional Types](negative-and-fractional-types.md) — optional compact-closed `Neg<'A>` / `Frac<'A>` duals over the PHG.

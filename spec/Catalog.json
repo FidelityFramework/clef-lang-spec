@@ -60,6 +60,7 @@
         "atomic-operations",
         "synchronous-rpc-liveness",
         "scheduler-contract",
+        "prospero-supervision",
         "platform-bindings",
         "platform-predicates",
         "clef-expr",

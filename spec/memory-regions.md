@@ -194,6 +194,8 @@ The region types of this chapter name storage a target provides, and the platfor
 
 On the JSIR pathway, no region of this chapter exists: the host garbage collector owns placement, every lifetime class of the [lifetime lattice](closure-representation.md) has a home, and `Arena`, `Mmio`, and every region-typed storage construct SHALL be diagnosed as unavailable for the target (the CCS8030 pattern of [Platform Bindings](platform-bindings.md)). The lifetime lattice itself still classifies every value at design time on that pathway; only the storage classes of this chapter are absent.
 
+**Actor arenas and supervision.** A Prospero restart resets the actor's `Arena` and its `DCont` frame ([Prospero Supervision §7](prospero-supervision.md)) after the `VC-ABORT-DROP` drop map has released every live standalone `pi = 1` region; foreign handles are finalized separately through the single-actor `TeardownLedger` (`CCS8371`), and the two sets are disjoint (`CCS8367`). Prospero's control plane is placed outside every actor arena, so an arena reset never touches supervision state. A reference that would survive its arena's reset is region escape, `CCS8102`.
+
 ## Grammar
 
 ```fsgrammar

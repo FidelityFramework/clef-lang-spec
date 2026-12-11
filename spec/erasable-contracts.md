@@ -69,6 +69,8 @@ Under Clef's strict `Reject` policy:
 3. **Quantified collection facts:** `List.forall`, `Array.forall`, `Seq.forall`, and `View.forall` (plus `*.exists`) are recognized structurally on the PHG as single quantified collection facts; `filter` establishes `*.forall p result` and `map` discharges element-wise function `require`s once for any collection length.
 4. **Signature behavioral subtyping & FFI boundaries:** A module implementing `signature ... end` SHALL satisfy contravariant `require` (`sig.require => impl.require`) and covariant `ensure` (`impl.ensure => sig.ensure`, `CCS8460`). On `[<FidelityExtern>] val`, `require` binds Clef callers while `ensure` is recorded explicitly as a declared foreign boundary assumption.
 
+**Logical-fuel elision.** The turn-budget fuel checks of [Scheduler Contract §4](scheduler-contract.md) placed at loop back-edges and recursive SCC entries are elided to zero instructions where `decreases E` and the loop `invariant` let the ProofKernel prove the iteration or recursion bound within the turn budget. A check that cannot be elided remains as passively witnessed `scf`/`arith`; opaque foreign code with no provable fuel and no declared watchdog backstop is `CCS8372` ([Prospero Supervision §9](prospero-supervision.md)).
+
 ## 6. Diagnostics
 
 | Code | Name | Condition |

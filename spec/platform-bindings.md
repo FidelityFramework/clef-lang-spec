@@ -697,6 +697,20 @@ CCS intrinsics have restrictions:
 
 ---
 
+## PlatformAsync Quiescence Boundary
+
+Every asynchronous external operation an actor arms (I/O, DMA, timer, host promise) crosses the witness boundary through exactly three operations. This is the boundary [Prospero Supervision §7](prospero-supervision.md) quiesces against; it is the only completion surface Olivier and Prospero see.
+
+| Operation | Contract |
+|---|---|
+| `submit` | Arms the operation, bound to the submitting actor's `IncarnationToken`. Increments that slot's `teardownCount`. |
+| `cancel` | Requests cancellation and returns `CancelResult`: `QuiescedNow` if the operation is guaranteed never to complete or touch its buffers again (the count is decremented at once), or `CancelPending` if a completion is still in flight. `cancel` SHALL NOT block. |
+| `onComplete` | Delivers the completion as a `ResumptionEdge` ([DCont Representation §2](dcont-representation.md)) and decrements `teardownCount`. It is delivered **at most once** per `submit`. After `cancel` returned `QuiescedNow` it SHALL NOT be delivered; after `CancelPending` it is delivered exactly once, as the post-quiescence completion that ends the operation's use of its buffers. |
+
+**NORMATIVE**: Concrete adapters — `io_uring` or `epoll` on Linux, completion ports on Windows, DMA and peripheral interrupts on an MCU, promises on the JSIR pathway — SHALL realize these three operations below the witness boundary and SHALL NOT expose any further completion operation above it. An adapter that can deliver `onComplete` twice, or after reporting `QuiescedNow`, violates the boundary; where CCS can establish such a path in a binding it SHALL reject it with `CCS8373` (`PlatformAsyncQuiescenceViolation`).
+
+---
+
 ## Diagnostics
 
 | Code | Message |

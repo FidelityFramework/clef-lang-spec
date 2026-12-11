@@ -671,6 +671,8 @@ or rechecking at lowering remains required by Conformance §6.
 > that lower bound, although both satisfy `(r - 1) ≤ 1023`. Assuming `r ≥ 1`
 > in a query does not establish that the source excludes those outcomes.
 
+**Foreign handles under supervision.** A foreign handle acquired by an actor is recorded in that incarnation's `TeardownLedger` and finalized during stage 2 of [Prospero Supervision §7](prospero-supervision.md). In this phase the ledger is confined to a single actor: a handle sent in a message, stored in a shared region, or captured by another actor's frame is rejected with `CCS8371`. The ledger is strictly disjoint from the compiler-emitted `VC-ABORT-DROP` drop maps of [DCont Representation §6](dcont-representation.md), which release `pi = 1` regions only; overlap is `CCS8367`.
+
 ## 6. Examples
 
 ### 6.1 GTK Bindings

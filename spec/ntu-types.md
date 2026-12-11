@@ -35,6 +35,8 @@ type NTUWidth =
     | Resolved of WidthDimension      // the platform description's declared width at a boundary its ABI governs
 ```
 
+**Supervision fields.** The slot, generation, discriminant and mailbox-index fields of [Prospero Supervision §4](prospero-supervision.md) are plain `int` whose width is the `Selected` coeffect settled from the build manifest's capacities (`i4` on a fabric target through `i32` on a cloud target). `Resolved (WidthDimension ...)` applies to them only where they are placed inside an atomic, ABI or hardware carrier word; the carrier has the declared dimension, and the field keeps its selected width inside it.
+
 ### 2.2 The Numeric Kinds
 
 | Kind | Clef | Dimension | Width / representation | MLIR type |

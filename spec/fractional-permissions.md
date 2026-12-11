@@ -32,6 +32,8 @@ Each owned resource binding introduced by `use`, `use!`, or an `Owner`-scoped al
 5. **Orthogonality to `AccessLattice`:** Arbitrary narrowing-to-widening casts (`ReadOnly -> ReadWrite`) remain unconditionally forbidden (`CCS8022`, [Access Kinds](access-kinds.md)). Exclusive authority is restored strictly by balanced fractional recombination at a structured PHG join hyperedge.
 6. **Deterministic scope-exit reclamation:** Every `use` / `use!` scope SHALL exit with $\pi = 1$ on its owned resource (`CCS8471` if a share escapes or fails to recombine), licensing deterministic single-free cleanup with zero reference counting and zero garbage collection.
 
+**Actor payloads: borrow versus move.** Within one actor, a message payload MAY be borrowed at a fraction `0 < pi < 1` across the cuts of a turn, discharged in `QF_LRA` as above. Crossing an actor boundary is a move at `pi = 1`: a payload sent to another actor, or returned in `RpcOwnedFault<'Req>`, carries full ownership. A live standalone `pi = 1` region at an abort site or cut is released by the `VC-ABORT-DROP` drop map ([DCont Representation §6](dcont-representation.md), [Prospero Supervision §7](prospero-supervision.md)).
+
 ## 3. Separate Solver Discharge
 
 Under [Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls), fractional share conservation ($\sum_{i=1}^k \pi_i = 1$) discharges in **`QF_LRA`** as an independent solver query, separate from `QF_BV` `AccessLattice` containment queries and `QF_LIA` region-lifetime queries.

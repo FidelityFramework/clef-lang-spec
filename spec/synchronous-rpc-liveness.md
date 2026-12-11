@@ -5,7 +5,7 @@ category: Semantics
 status: normative
 ---
 
-Clef classifies every synchronous request-and-reply call between actors by its contribution to the program's wait-for graph. The classification is computed at compile time, governs whether deadlock freedom is statically guaranteed for that call, and is surfaced to the developer through diagnostics and an opt-in annotation. The design rationale and its relationship to the session-types literature are developed in the [Deadlock Freedom design note](https://clef-lang.com/docs/design/concurrency/deadlock-freedom-as-an-obligation/). This section specifies the normative behavior.
+Clef classifies every synchronous request-and-reply call between actors by its contribution to the program's wait-for graph. The classification is computed at compile time, governs whether deadlock freedom is statically guaranteed for that call, and is surfaced to the developer through diagnostics and typed RPC call forms. The design rationale and its relationship to the session-types literature are developed in the [Deadlock Freedom design note](https://clef-lang.com/docs/design/concurrency/deadlock-freedom-as-an-obligation/). This section specifies the normative behavior.
 
 The research account in [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.1–5.3 and 8.2, supplies a finite communication-summary construction and a rank argument excluding represented wait cycles. Its finite-batch completion lemma separately requires whole-continuation termination, request-selection fairness, delivery and terminal cleanup. These are manuscript results under stated premises; this chapter remains the normative owner of wait classification.
 
@@ -16,7 +16,7 @@ This section governs synchronous inter-actor calls: a call that suspends the cal
 | Construct | Suspends caller | Wait-for edge | Classified |
 |-----------|-----------------|---------------|------------|
 | `actor <! msg` (Tell) | No | None | No |
-| `actor.PostAndReply msg` | Yes | caller → callee | Yes |
+| `Actor.postAndReply` and its typed variants ([Typed RPC Surface](#typed-rpc-surface)) | Yes | caller → callee | Yes |
 | Parked `Actor.receive()` on a reply | Yes | caller → completer | Yes |
 
 ## The Wait-For Relation
@@ -60,6 +60,8 @@ and RoutingKind =
  
 ```
 
+`WaitClass` is a Tier-2 PHG coeffect recorded on the RPC node and carried through saturation and lowering without recomputation. Like the other coeffects of [Closed-Set Type Constraints §1](closed-set-type-constraints.md), it is not part of nominal type identity and SHALL NOT be branched on as a `match 'T with` discriminant or in a `when` guard (`CCS8503`).
+
 ### AcyclicStatic
 
 A sound summary covers the possible callees, and the strongly-connected-component analysis of \(W\) places this site in no cycle. This excludes circular synchronous waits through the represented dependencies. No annotation is written and no diagnostic is emitted.
@@ -68,7 +70,7 @@ A sound summary covers the possible callees, and the strongly-connected-componen
 
 The possible callees are covered by a sound summary and the site lies on a connection cycle, while the justified action-dependency graph admits a topological order. A connection cycle records references between actors. A blocking cycle records actions waiting on one another. A strictly increasing priority along every possible blocking chain excludes the latter. The priority is inferred from checked dependencies. No annotation is written.
 
-A developer may propose a priority with `[<RpcPriority(n)>]` or select among valid orders. The annotation supplies an ordering obligation. The implementation SHALL check it against the possible blocking actions and the premises used to exclude candidate edges. Labeling actions with priorities cannot remove a blocking dependency. An explicit priority that contradicts a required ordering, or whose required justification cannot be established, is a compile error.
+A developer may propose a priority with `Actor.postAndReplyWithPriority priority` or select among valid orders. The priority argument supplies an ordering obligation. The implementation SHALL check it against the possible blocking actions and the premises used to exclude candidate edges. Labeling actions with priorities cannot remove a blocking dependency. An explicit priority that contradicts a required ordering, or whose required justification cannot be established, is a compile error.
 
 ### Unresolved
 
@@ -84,24 +86,54 @@ The ordering obligation is a Tier 2 obligation in the verification architecture.
 
 Classification is sound and conservative. `AcyclicStatic` and `OrderedCyclic` exclude circular synchronous waits through the represented dependencies under their checked premises. An execution-safe site may remain `Unresolved` when the required summary or ordering is unavailable. Scheduler progress and any blocking outside this chapter's scope require their own realization contracts.
 
+## Typed RPC Surface
+
+Synchronous calls are ordinary typed functions of the `Actor` module. Priority and supervision are arguments, not attributes; the timeout is an RFC 0011 duration ([Units of Measure](units-of-measure.md)), never a bare integer.
+
+```clef
+Actor.postAndReply :
+    ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcFault>
+
+Actor.postAndReplyWithPriority :
+    int -> ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcFault>
+
+Actor.postAndReplySupervised :
+    int<ms> -> ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcFault>
+
+Actor.tryPostAndReplyOwned :
+    int<ms> -> ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcOwnedFault<'Req>>
+```
+
+`RpcFault` and `RpcOwnedFault<'Req>` are the closed unions of [Prospero Supervision §2](prospero-supervision.md). `Actor.tryPostAndReplyOwned` returns the unconsumed request in every fault case, so a caller holding a linear or `pi = 1` request never loses it to a failed call.
+
+The pre-RFC-0008 attribute forms `[<RpcPriority(n)>]` and `[<SupervisedRpc(timeoutMs = ...)>]` are retired. They are not CCS attributes and SHALL be rejected with `CCS0040` (`RemovedAttribute`), whose replacements are `Actor.postAndReplyWithPriority` and `Actor.postAndReplySupervised` respectively.
+
+### Reply Semantics
+
+Every outstanding synchronous call has one entry in a global, epoch-keyed `replyTable`, keyed by the caller's `IncarnationToken` and a per-call sequence number ([Prospero Supervision §3](prospero-supervision.md)). The callee receives a linear `ReplyToken<'Reply>` naming that entry.
+
+1. **Linear reply token.** On every path of the callee's handler, the `ReplyToken<'Reply>` SHALL be consumed exactly once: by replying, or by the callee's own fault, which Prospero resolves on its behalf. A path that ends without consuming it is rejected with `CCS8368` (`ReplyTokenNotConsumed`); a path that consumes it twice with `CCS8369` (`ReplyTokenDoubleUse`).
+2. **Dependent reply contracts.** A call site MAY state erased `require` and `ensure` contracts relating the request to the reply ([Erasable Contracts](erasable-contracts.md)); the `ensure` is discharged at the callee's reply and assumed at the caller's `Ok` arm. The contracts are erased; they add no runtime check.
+3. **Exact-once resolution.** A `replyTable` entry is resolved exactly once, by a single atomic first-claim between the callee's reply, the timeout, and the callee's fault. The winner writes the result and fires `RpcReplyReady` ([DCont Representation §2](dcont-representation.md)); a loser is dropped. A reply that arrives after the timeout won is discarded and counted; it never reaches the caller.
+4. **Timeouts return to the caller.** Timeout expiry resolves the entry to `Error RpcTimeout` (or `RpcOwnedTimeout req`) and resumes the caller with that value. It is not a fault of the caller, and the caller's supervisor is not invoked.
+5. **Callee faults route to the callee's supervisor.** A crash, budget fault or stop of the callee is handled by the callee's Prospero supervisor ([Prospero Supervision §9](prospero-supervision.md)); the caller receives `RpcCalleeCrashed`, `RpcBudgetFault` or `RpcCalleeStopped` as a value. Refusal at admission returns `RpcAdmissionRefused` ([Prospero Supervision §8](prospero-supervision.md)).
+
 ## Developer Override
 
 The classification is visible and steerable at the call site. Three resolutions are available when a site is flagged:
 
-```fsharp
+```clef
 // 1. Propose a priority whose ordering obligations the compiler checks.
-[<RpcPriority(2)>]
-let response = inventory.PostAndReply (Query item)
+let response = Actor.postAndReplyWithPriority 2 inventory (Query item)
 
 // 2. Refactor the call to an asynchronous send, removing the wait-for edge.
 inventory <! Query (item, replyTo)
 
 // 3. Opt the call out of the static guarantee into supervised execution.
-[<SupervisedRpc(timeoutMs = 5000)>]
-let response = router.PostAndReply (Route msg)
+let response = Actor.postAndReplySupervised 5000<ms> router (Route msg)
 ```
 
-`[<RpcPriority(n)>]` and `[<SupervisedRpc(...)>]` are CCS attributes. A call carrying `[<SupervisedRpc(...)>]` is classified `Unresolved RequestedSupervision` regardless of its callee resolvability, which lets a developer accept the runtime discipline deliberately for a call that would otherwise be statically guaranteed.
+A call through `Actor.postAndReplySupervised` or `Actor.tryPostAndReplyOwned` is classified `Unresolved RequestedSupervision` regardless of its callee resolvability, which lets a developer accept the runtime discipline deliberately for a call that would otherwise be statically guaranteed. A timeout that is not provably positive is rejected with `CCS8363`.
 
 ## Compiler Intrinsics
 
@@ -115,43 +147,50 @@ type NodeAnnotation =
 
 // Diagnostic emission for the Unresolved case
 | Unresolved reason ->
-    diagnostic CCS8030 node.Span
+    diagnostic CCS8360 node.Span
         (sprintf "synchronous RPC uses supervised timeout: %s"
                  (describeWaitReason reason))
 ```
 
-A cycle diagnostic SHALL report the candidate chain and whether simultaneous blocking has been established. CCS8031 reports an error for a feasible blocking cycle in the statically guaranteed path. For an unresolved candidate, it explains the conservative finding alongside CCS8030 and the supervised classification:
+A cycle diagnostic SHALL report the candidate chain and whether simultaneous blocking has been established. CCS8361 reports an error for a feasible blocking cycle in the statically guaranteed path. For an unresolved candidate, the conservative finding is explained alongside CCS8360 and the supervised classification, without CCS8361:
 
 ```fsharp
 | WaitCycle (path, feasibility) ->
-    reportWaitCycle CCS8031 node.Span feasibility
+    reportWaitCycle CCS8361 node.Span feasibility
         (renderWaitPath path)   // e.g. "A.handleFoo → B.query → A.handleBar"
  
 ```
 
 CCS/Baker SHALL settle the checked wait semantics and callee reply obligations
 for `AcyclicStatic` and `OrderedCyclic` calls. For an admitted `Unresolved` call,
-it SHALL elaborate the supervised path that arms a timeout and routes expiry
-to the caller's supervisor. Alex passively witnesses that settled control and
+it SHALL elaborate the supervised path that arms a timeout and resolves expiry
+to `Error RpcTimeout` returned to the caller (see [Reply Semantics](#reply-semantics));
+callee faults route to the callee's Prospero supervisor. Alex passively witnesses that settled control and
 its premises. Composer's backend SHALL realize the target contract's
 scheduling, cancellation and cleanup behavior needed for timeout recovery.
 Static ordering classification alone does not establish those runtime properties.
 
 ## Diagnostics
 
-| Code | Message |
-|------|---------|
-| CCS8030 | Synchronous RPC uses supervised timeout: unresolved routing, unproved wait order, or explicit supervision request |
-| CCS8031 | Synchronous wait cycle: candidate chain with feasibility unresolved, or established simultaneous blocking |
-| CCS8032 | Explicit `RpcPriority` ordering obligation is contradicted or remains unproved |
-| CCS8033 | `SupervisedRpc` timeout must be a positive integer |
+The RPC diagnostics occupy `CCS8360`–`CCS8363`. They were previously listed as `CCS8030`–`CCS8033`, which collided with the platform-intrinsic block of [Platform Bindings](platform-bindings.md); those codes belong to Platform Bindings alone.
+
+| Code | Severity | Name | Message |
+|------|----------|------|---------|
+| CCS8360 | Info (Warning where the site was not explicitly supervised) | `RpcSupervisedTimeoutInfo` | Synchronous RPC uses supervised timeout: unresolved routing, unproved wait order, or explicit supervision request |
+| CCS8361 | Error | `RpcFeasibleDeadlockCycle` | Synchronous wait cycle with established simultaneous blocking on the statically guaranteed path |
+| CCS8362 | Error | `RpcPriorityContradicted` | The ordering obligation of `Actor.postAndReplyWithPriority` is contradicted or remains unproved |
+| CCS8363 | Error | `RpcInvalidTimeout` | The `int<ms>` timeout of a supervised call is not provably positive |
+
+Reply-token linearity is diagnosed with `CCS8368` and `CCS8369` ([Prospero Supervision §10](prospero-supervision.md)).
 
 ## Grammar
 
 ```fsgrammar
-rpc-attribute :=
-    [< RpcPriority ( int-literal ) >]
-    [< SupervisedRpc ( timeoutMs = int-literal ) >]
+rpc-call :=
+    Actor.postAndReply actor-ref expr
+    Actor.postAndReplyWithPriority expr actor-ref expr
+    Actor.postAndReplySupervised duration-expr actor-ref expr
+    Actor.tryPostAndReplyOwned duration-expr actor-ref expr
 
 wait-class :=
     AcyclicStatic

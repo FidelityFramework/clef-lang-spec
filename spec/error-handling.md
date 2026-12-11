@@ -356,7 +356,24 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8208 | Error | A second platform description of one form among the platform binding's sources; the first is read, each other is reported at its declaration |
 | CCS8209 | Error | Malformed, inconsistent or ambiguous device-access declaration or plan selection |
 | CCS8210 | Error | A used MMIO operation lacks established access evidence, including a contradicted or pending required predicate |
-| CCS8300 | Warning | Exception-style error handling detected; use the Result-based pattern |
+| CCS8300 | Error | Exception-style error handling detected; use the Result-based pattern |
+| CCS8350 | Error | `ActTrapFrontend`: unchanged; a `sat` obligation trapped in the front end ([Obligation Elision and Bootstrap](obligation-elision-and-bootstrap.md)) |
+| CCS8360 | Info / Warning | `RpcSupervisedTimeoutInfo`: a synchronous RPC uses the supervised timeout path ([Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md#diagnostics)) |
+| CCS8361 | Error | `RpcFeasibleDeadlockCycle`: a synchronous wait cycle with established simultaneous blocking |
+| CCS8362 | Error | `RpcPriorityContradicted`: the ordering obligation of `Actor.postAndReplyWithPriority` is contradicted or unproved |
+| CCS8363 | Error | `RpcInvalidTimeout`: a supervised RPC `int<ms>` timeout is not provably positive |
+| CCS8364 | Error | `DContStateOutOfRange`: a frame discriminant store outside `[0, N+1]` (`VC-STATE`, [DCont Representation §6](dcont-representation.md)) |
+| CCS8365 | Error | `DContDoubleResume`: a frame consumable twice without the `cutClaim` first-claim (`VC-ONE`) |
+| CCS8366 | Error | `DContNonCopyableMultiShot`: a multi-shot frame with a slot outside `PureCopyable`, or multi-shot on an actor frame (`VC-MULTI`) |
+| CCS8367 | Error | `DContAbortDropOverlap`: a `VC-ABORT-DROP` drop map omits a live standalone `pi = 1` region or overlaps the `TeardownLedger` |
+| CCS8368 | Error | `ReplyTokenNotConsumed`: a callee path ends without consuming its linear `ReplyToken<'Reply>` |
+| CCS8369 | Error | `ReplyTokenDoubleUse`: a `ReplyToken<'Reply>` consumed more than once |
+| CCS8370 | Error | `ActorGenWrapUnbounded`: neither the generation wrap horizon nor saturation to `SlotRetired` is established ([Prospero Supervision §6](prospero-supervision.md)) |
+| CCS8371 | Error | `ForeignHandleEscapesActor`: a foreign handle escapes the actor whose `TeardownLedger` owns it |
+| CCS8372 | Error | `TurnFuelUnprovedOpaqueFfi`: opaque foreign code with unproved turn fuel and no declared watchdog backstop |
+| CCS8373 | Error | `PlatformAsyncQuiescenceViolation`: a `PlatformAsync` completion possible after reported quiescence or more than once |
+| CCS8374 | Error | `ActorRefStaleIncarnation`: an incarnation-pinned value used after its incarnation has ended |
+| CCS8375 | Error | `ControlPlaneDataPlaneContention`: a Prospero step path contends for bounded data-plane capacity |
 | CCS8400 | Error | Code generation error |
 | CCS8401 | Error | Unsupported construct in code generation |
 | CCS8403 | Error | A settlement obligation the compiler committed to could not be established from current source premises (program initialization order, ordinary binding demand); reported at that commitment, never discharged by a default ([Conformance §6.1](conformance.md)) |
@@ -685,6 +702,6 @@ Null-freedom is by construction and has exactly one diagnostic, `CCS8010` (the `
 | Code | Severity | Message |
 |------|----------|---------|
 | CCS8100 | Error | Region mismatch: a handle of region '{r1}' where region '{r2}' is required ([Memory Regions](memory-regions.md)) |
-| CCS8300 | Warning | Exception-style error handling detected; use the Result-based pattern |
+| CCS8300 | Error | Exception-style error handling detected; use the Result-based pattern |
 
-A warning is promoted to an error under the `--warnaserror` policy, the rule every warning in the framework follows (the FPGA timing budget's `CCS0100` is the reference case).
+Both codes are errors. `CCS8300` is not a warning and is not subject to warning policy; exception constructs are rejected unconditionally, as in the live `Diagnostics.clef`. More generally, a warning is promoted to an error under the `--warnaserror` policy, the rule every warning in the framework follows (the FPGA timing budget's `CCS0100` is the reference case).

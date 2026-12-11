@@ -316,6 +316,8 @@ The actor model eliminates most need for explicit atomics:
 
 Most developers never use `Atomic` directly. The actor runtime uses it internally.
 
+**`Split32Seqlock` telemetry carrier.** On a 32-bit target, a control-plane telemetry entry and its sequence number exceed one atomic word. The per-carrier SPSC telemetry rings of [Scheduler Contract §9](scheduler-contract.md) then use `Split32Seqlock`: the single writer stores an odd sequence with `Release`, writes the payload words, and stores the next even sequence with `Release`; the reader loads the sequence with `Acquire` before and after reading the payload and discards the slot if either load was odd or they differ. The writer never waits, so the ring stays wait-free from Handler mode. The first-claim words of [Prospero Supervision §2](prospero-supervision.md) (`IncarnationFate`) and of [DCont Representation §6](dcont-representation.md) (`cutClaim`) are single-word compare-and-swap operations under `SeqCst`.
+
 ## Compiler Intrinsics
 
 Atomic operations are CCS (Clef Compiler Service) intrinsics:
