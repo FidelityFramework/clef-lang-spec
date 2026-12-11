@@ -221,6 +221,14 @@ token ident =
 > LL(2) lookahead and remain ordinary identifiers everywhere else (`let frame = video.next ()` and a
 > record field named `basis` are valid). See [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
 
+> **Clef Note (contextual `axis`, RFC 0014)**: [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) likewise introduces
+> **zero** additions to the frozen 48-entry `ident-keyword` table. `axis` is a contextual **declaration**
+> keyword (at module and `signature ... end` declaration head position: `axis t : Time`,
+> `axis gx = basis North`) and a contextual **generic-parameter sort** keyword (inside `<...>` immediately
+> before a `typar`: `<axis 'A>`). It is recognized with LL(2) lookahead and remains an ordinary identifier
+> everywhere else (`let axis = -1` and a record field named `axis` are valid). See
+> [NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014).
+
 The following token forms are reserved, except when they are part of a symbolic keyword ([§](lexical-analysis.md#symbolic-keywords)).
 
 ```fsgrammar

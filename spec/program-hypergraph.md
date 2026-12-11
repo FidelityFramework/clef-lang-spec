@@ -198,6 +198,8 @@ A hyperedge is an analysis-time structure. It participates in saturation and con
 
 > **Clef Note**: The two forms of item 1 are one rule with two carriers. Node-local codata carries settled consequences such as a sparse layout or storage placement. Reification carries an annotation a backend pass must still consume, such as the co-location annotation on the operations a partitioner groups. CCS/Baker elaborates a $k$-ary geometric operation's sparse arithmetic and settles its joint premises before publication ([Grade Discipline §5.3](grade-discipline.md)). Alex witnesses the resulting operations and reads their settled local facts. It does not enumerate the hyperedge's participants or derive a layout or arithmetic construction during emission.
 
+> **Clef Note (axis layout, RFC 0014)**: For signals and named tensors ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)), Baker settles stride descriptors, tiling factors, and validated hardware-axis pins before publication. It attaches them as node-local codata, with tile-assignment, co-location, and pipeline-stage annotations reified deliberately under item 1. `Fidelity.PHG` carries them immutably. Alex witnesses them into admitted portable MLIR without deriving a layout, and target backends consume the reified annotations, not the hyperedges.
+
 The witness SHALL retain or establish the correspondence between each consumed fact and the operations that realize it. A later transformation SHALL preserve that correspondence through an admitted rule or re-establish the affected property. Copying an attribute alone does not meet this requirement. Static discharge may justify an executable dynamic check or protocol; it does not establish the outcome of an unknown runtime input.
 
 ### 5.1 Scoped re-evaluation and witness authorization
@@ -305,6 +307,7 @@ Several chapters define properties that ride the PHG as coeffects and are commit
 | Width | [Width Inference](width-inference.md) |
 | Representation selection and rounding | [Numeric Selection](numeric-selection.md), [Rounding](rounding.md) |
 | Static-basis tensor support and symmetry $(\beta, \sim)$, packed slot layout | [Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013) |
+| Axis extents, settled stride permutations, tiling factors, hardware-axis pins | [NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014) |
 | Durability (`survives-power-loss`, `atomic-write`, `sealed`) | [Modular Blob Storage §7](modular-blob-storage.md) |
 | Chained, replayable | [Namespace Storage §5](namespace-storage.md) |
 

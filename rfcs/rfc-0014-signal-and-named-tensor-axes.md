@@ -1,7 +1,7 @@
 # RFC 0014: Signal Axes, Named Tensor Axes, and Target-Optimal Hardware Layout
 
 - **RFC:** 0014
-- **Status:** Draft (per [Change Process and Specification Management](../spec/change-process-management.md) §5.1)
+- **Status:** Accepted (human-approved specification amendment; normative text landed in the affected chapters)
 - **Track:** RFC (Language & Specification Amendment — promoted from RFD-B with two-phase delivery and strict static-deployment guardrails)
 - **Implementation Series:** **4 of 4** — Dimensional & Axis Extension Series (ordered by implementation prerequisite and likelihood of success):
   1. **[RFC 0011](./rfc-0011-dimension-and-measure.md)**: First-Class `dimension` and `measure` Declarations with Exact Scale Algebra *(Prerequisite)*
@@ -314,7 +314,9 @@ let convPool
 
 ## 7. Unresolved Questions
 
-1. **Phase 2 ship criteria & target-pathway priority:** Should Phase 2 initially target **LLVM (CPU/SIMD) + CIRCT (FPGA)** first and add **GPU + MLIR-AIE** layout cost models incrementally, or require all four pathways before exiting `--preview:named-tensors`?
-2. **Role-tag sugar on contractions:** When a role-tagged axis `[Query: SeqLen; Key: SeqLen]` contracts with a tensor having a bare `SeqLen` axis, should `Tensor.contract<Key = SeqLen>` (explicit pairing syntax) be required, or should matching roles (`Key: SeqLen` on both operands) be preferred?
-3. **Single-tail polymorphism in Phase 2 v1:** Confirm whether `[Batch; ..'Rest]` is required in Phase 2 v1 (essential for generic batch-polymorphic layers like `softmax` / `layerNorm`) or can be deferred until fixed-rank named tensors stabilize.
-4. **Target-section layout pinning surface:** Confirm exact `.fidproj` TOML / BAREWire descriptor syntax for pinning logical axes to `SimdLane`, `WarpLane`, `NpuTile`, and `FpgaPipelineStage` without adding layout annotations to Clef source types.
+All questions are resolved for acceptance:
+
+1. **Phase 2 ship criteria & target-pathway priority — Resolved:** Phase 1 ships first. Phase 2 is delivered first on the **LLVM (CPU/SIMD)** pathway together with the portable admitted-MLIR and BAREWire stride contract. **GPU**, **MLIR-AIE**, and **CIRCT** sections validate hardware-axis pins (`CCS8565`) and BAREWire stride contracts (`CCS8567`) at saturation from the first release; their layout cost models are added incrementally without any change to source semantics.
+2. **Role-tag sugar on contractions — Resolved:** Matching roles. `Tensor.contract<Key>` pairs the slot named `Key` (role or bare name) in both operands; there is no `Tensor.contract<Key = SeqLen>` pairing form, and a role-tagged slot never matches a bare slot implicitly (`CCS8560`).
+3. **Single-tail polymorphism in Phase 2 v1 — Resolved:** Included. At most one `..'Rest` tail per axis list (`[Batch; ..'Rest]`), never multi-tail or set-difference rows.
+4. **Target-section layout pinning surface — Resolved:** Pins live only in `.fidproj` target sections and BAREWire boundary descriptors, mapping a logical axis to `SimdLane`, `WarpLane`, `NpuTile`, or `FpgaPipelineStage` or fixing the contiguous innermost axis; Clef source types carry no layout annotation. Baker validates pins against each section's `PlatformContext` and reconciles BAREWire stride permutations and padding before PHG publication ([NTU Dimensional Architecture §7.4](../spec/ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)).

@@ -37,6 +37,7 @@ module-signature-element :=
     basis-defn                      -- basis identity, optional dimension and metric (RFC 0012)
     'frame' ident                   -- abstract frame: basis hidden; Transform<'A -> 'B> only (RFC 0012)
     frame-defn                      -- transparent frame: enables cross-module Frame.reorient (RFC 0012)
+    axis-defn                       -- axis identity, optional sampling dimension or basis projection (RFC 0014)
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -178,6 +179,26 @@ module Navigation : requireQualifiedAccess =
     basis Forward, Right, Down : Length (+)
     frame Body = (Forward, Right, Down)
     let bodyToEnu : Transform<Body -> ENU> = ...
+```
+
+### Axis Signatures
+
+The `axis-defn` element ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) may appear in a
+signature. It exposes the nominal identity of each axis together with any declared sampling dimension
+or `= basis` projection; clients may then name the axis in `Signal<...>` and `Tensor<...>` types and in
+`Tensor.contract<...>`. Extents and physical layout are never part of a signature.
+
+```clef
+signature
+    axis t : Time
+    axis f : 1 / Time
+    val analyze : Signal<t, ms, V> -> Signal<f, kHz, Complex<V * ms>>
+end
+module SpectralDsp : requireQualifiedAccess =
+    axis t : Time
+    axis f : 1 / Time
+    let analyze (audio: Signal<t, ms, V>) : Signal<f, kHz, Complex<V * ms>> =
+        Signal.fft audio
 ```
 
 The all-or-none rules in [§](#signature-conformance) govern partial revelation: a record or union

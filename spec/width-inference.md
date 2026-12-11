@@ -96,6 +96,8 @@ The compiler settles width and representation as **coeffects** on the PHG, toget
 
 For a static-basis rank-2 tensor ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013), [RFC 0013](../rfcs/rfc-0013-static-basis-symmetry-and-sparsity-packing.md)), width and representation are settled per packed slot: one coeffect for each of the $\lvert \beta / {\sim} \rvert$ slots, selected independently from that slot's analyzed range, never one common width imposed on a dense $k^2$ array. The two-part support and symmetry coeffect $(\beta, \sim)$ rides the PHG beside these widths and is not part of the type.
 
+For signals and named tensors ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014), [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md)), Baker propagates the sample step range of `Signal<'A, 'Step, 'Val>`, its element value range, and each tensor element range into this analysis. The same ranges, together with the `QF_LIA` axis extents, supply the stencil and `View` index bounds proofs. Axis identity contributes no width.
+
 Preservation concerns the property and its evidence across each lowering edge. The implementation may carry this correspondence in compiler metadata or a checked witness without introducing runtime type inspection. When a representation of the source type has served its structural purpose, releasing it SHALL preserve or re-check the obligations still required below that edge ([Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering)).
 
 ## 6. Unobservable Ranges

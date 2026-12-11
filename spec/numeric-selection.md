@@ -189,6 +189,8 @@ The source kind and its selected representation have distinct roles:
 
 A precision-floor finding concerns accuracy; failure to cover the value's dynamic range is the hard coverage error of §2.1. The two findings SHALL NOT be conflated.
 
+**Signals and named tensors ([RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md)).** The element of a `Signal` or `Tensor` is a source kind `int<'U>` or `float<'U>` ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)), and its representation is a Baker coeffect selected by this chapter from the propagated range. Hardware-axis pins (`SimdLane`, `WarpLane`, `NpuTile`, `FpgaPipelineStage`) in `.fidproj` target sections or BAREWire descriptors constrain layout only. They SHALL NOT enter the selection score; a pin unrealizable under the selected representation and platform capability is `CCS8565`.
+
 ## 9. Carriage and the Real Interval Domain
 
 Numeric selection uses the same Program Hypergraph coeffect frame that width inference uses for integers:

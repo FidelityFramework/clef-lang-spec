@@ -301,6 +301,8 @@ Coordinate frames and dimensioned algebras ([Grade Discipline §8](grade-discipl
 
 Static-basis tensor symmetry and sparsity ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013), [RFC 0013](../rfcs/rfc-0013-static-basis-symmetry-and-sparsity-packing.md)) add no Tier-1 identity component: `Symmetric<'F, 'U>` and the other structural contract types are ordinary library types, while the inferred element-support mask and symmetry quotient $(\beta, \sim)$, the $\lvert \beta / {\sim} \rvert$ packed layout, and the per-slot widths are Tier-2 PHG coeffects retained through saturation and lowering. Per-slot dimensions $\dim(b_i) \cdot \dim(b_j)$ of a heterogeneous-basis tensor are checked in `QF_LIA` after `QF_BV` settlement (`CCS8555`).
 
+Signal and tensor axes (§7.4, [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md)) are Tier-1 nominal dimensional identity components discharged in `QF_UF`: `Signal<t, ms, V>` and `Signal<f, kHz, V>` are distinct types, as are tensors over different logical axis lists (`CCS8560`). Axis extents, stride permutations, tiling factors, and hardware-axis pins are Tier-2 PHG coeffects beside the type.
+
 #### 7.2.1 Separation from Dependent and Refinement Type Systems
 
 **NORMATIVE:** Clef's source type system is Hindley-Milner extended with the Dimensional Type System (DTS), not a dependent or refinement source type system ([DBC §2](https://arxiv.org/abs/2603.25414), [DTS/DMM §5.2](https://arxiv.org/abs/2603.16437)). Nominal types SHALL NOT be indexed by runtime values or arbitrary term-level propositions (no $\Pi$/$\Sigma$ value-indexed types in type unification). Value ranges, bit-packed field layouts, shared-length equalities, and storage disjointness are compiler-managed Program Hypergraph relations and settled coeffects discharged in decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA`, and DMM region/access lattices). Declared domain boundaries (including record `invariant` predicates where admitted) supply Tier-2 premises to PHG analyses and coeffect settlement; they SHALL NOT alter Hindley-Milner type equality or introduce runtime proof witnesses.
@@ -316,6 +318,57 @@ When the exact scale between them is `1` (for example `mm/ms` and `m/s`), the tr
 incurs no scaling; otherwise the boundary descriptor SHALL record the exact rational
 factor and its range-coverage obligation, and a boundary between measures with no
 connected scale path SHALL be rejected (`CCS8053`).
+
+For an axis-carrying buffer (§7.4), the contract additionally carries the logical axis
+signature and the agreed physical stride permutation and padding. Both sides SHALL agree on
+all three; any disagreement is rejected at compile time (`CCS8567`).
+
+### 7.4 Signal and Named Tensor Axes (RFC 0014)
+
+[RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) introduces contextual `axis` declarations for discrete and sampled indexing coordinates, distinct from the metric `basis` generators of [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames). Axis **identity** is a Tier-1 nominal sort discharged in `QF_UF`. Axis **extents**, shared-extent relations, and linear reshape relations are Tier-2 PHG coeffects discharged in `QF_LIA`; access and escape classes remain `QF_BV`. The three discharge as independent queries ([Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)). No source type is indexed by an extent or any other runtime value (§7.2.1).
+
+```fsgrammar
+axis-defn :=
+    'axis' access~opt ident-list axis-dim-annot~opt
+    'axis' access~opt ident '=' 'basis' long-ident    -- projection of an RFC 0012 basis generator
+
+axis-dim-annot :=
+    ':' dimension-expr                                -- optional sampling dimension (RFC 0011)
+
+axis-slot :=
+    long-ident                                        -- bare axis (Batch)
+    ident ':' long-ident                              -- role-tagged axis (Query: SeqLen)
+    '..' typar                                        -- single tail row variable
+
+axis-list :=
+    '[' axis-slot ( ';' axis-slot )* ']'              -- at most one '..' typar slot
+
+typar-defn :=
+    ...
+    'axis' typar axis-dim-annot~opt                   -- sort Axis
+```
+
+1. **Axis sort.** `axis t : Time` declares the nominal axis `t` with sampling dimension `Time` ([Units of Measure](units-of-measure.md#sampling-axes-and-signals)). `axis gx = basis North` projects a basis generator and inherits its dimension, but not its metric signature or handedness. `<axis 'A>` and `<axis 'A : D>` bind a type parameter of sort `Axis`. Axes are not subtyped. Supplying a different axis, or a non-axis identifier where sort `Axis` is required, is `CCS8560`.
+2. **Phase 1: signals.** `Signal<axis 'A, measure 'Step, measure 'Val>` is a `: struct` pairing a sample step `float<'Step>` (invariant `Step > 0.0`) with contiguous `ReadOnlyView<float<'Val>>` storage. `dim('Step)` SHALL equal the dimension of `'A` (`QF_LIA`). `Clef.Signal` provides:
+
+   ```clef
+   val Signal.fft<measure 'T : Time, measure 'V>       : Signal<t, 'T, 'V> -> Signal<f, 1 / 'T, Complex<'V * 'T>>
+   val Signal.ifft<measure 'T : Time, measure 'V>      : Signal<f, 1 / 'T, Complex<'V * 'T>> -> Signal<t, 'T, 'V>
+   val Signal.diff<axis 'A, measure 'S, measure 'V>      : Signal<'A, 'S, 'V> -> Signal<'A, 'S, 'V / 'S>
+   val Signal.integrate<axis 'A, measure 'S, measure 'V> : Signal<'A, 'S, 'V> -> float<'V * 'S>
+   ```
+
+   where `axis t : Time` and `axis f : 1 / Time`. Passing a frequency-domain signal where a time-domain signal is expected is `CCS8560`.
+3. **Phase 2: named tensors.** `Tensor<'E, axis-list>` has element kind `int<'U>` or `float<'U>`, never a width-named type; element width and representation are Baker coeffects ([Numeric Selection](numeric-selection.md)). Rank is statically fixed or single-tail polymorphic.
+   - A bare axis SHALL appear at most once in an axis list (`CCS8561`). Repeated occurrences of one axis kind SHALL carry distinct role tags (`[Batch; Query: SeqLen; Key: SeqLen]`); role-tagged slots of one kind share one extent (`len(Query) = len(Key)`, `QF_LIA`).
+   - An axis list holds at most one tail `..'Rest`. Tier-1 unification matches the fixed slots and binds the tail to the remainder; there are no multi-tail or set-difference row equations.
+   - `Tensor.contract<A>` and reductions such as `Tensor.mean<A>` name a role or bare axis. Contraction requires `A` in both operands and removes it from the result; a reduction requires `A` in its operand. Roles match by name: a role-tagged slot never matches a bare slot implicitly, and there is no pairing form. An absent or mismatched axis is `CCS8560`.
+   - Element-wise operations require identical logical axis sets. Broadcasting is explicit (`Tensor.broadcast<A>`); a mismatched axis set is `CCS8562`.
+   - Each contraction and element-wise operation emits shared-extent hyperedges (`len(x, A) = len(y, A)`) discharged statically or checked once at the dynamic entry boundary. A relation unprovable under the static-proof policy is `CCS8563`.
+   - `Tensor.flatten<A, B, C>` establishes `len(C) = len(A) * len(B)`, and `Tensor.unflatten` is its inverse. At least one of `len(A)`, `len(B)` SHALL be a compile-time constant. A symbolic-by-symbolic product leaves `QF_LIA` and is rejected with `CCS8564`. Such a reshape needs a constant bound or an explicit checked runtime boundary. Dynamic-rank data remains a contiguous `View<'T>`.
+4. **Logical versus physical layout.** Source axis order is logical. A logical reordering is a zero-copy relabeling of the stride descriptor. Physical rearrangement occurs only at an explicit `Tensor.materialize` or where a downstream SIMD, DMA, or BAREWire contract requires contiguity along a different innermost axis. An operation that requires a copy where a zero-copy contract applies is `CCS8566`.
+5. **Layout settlement.** For each section, Baker settles the contiguous innermost axis, stride permutation, and tiling factors against the section's `PlatformContext` and any pins. Baker attaches them before publication as node-local codata and deliberately reified annotations ([Program Hypergraph §5](program-hypergraph.md#5-emission-transport)). `.fidproj` target sections and BAREWire boundary descriptors MAY pin a logical axis to a hardware axis (`SimdLane`, `WarpLane`, `NpuTile`, `FpgaPipelineStage`) or fix the innermost axis. Clef source types SHALL NOT carry layout annotations. A pin that conflicts with another pin or with platform capability is `CCS8565`.
+6. **Delivery.** Phase 1 ships under `--preview:signal-axes`. Phase 2 ships under `--preview:named-tensors`, first on the LLVM (CPU/SIMD) pathway with the portable admitted-MLIR and BAREWire stride contract. GPU, MLIR-AIE, and CIRCT sections validate pins (`CCS8565`) and stride contracts (`CCS8567`) at saturation from the first release. Their layout cost models are added without changing source semantics.
 
 ---
 
