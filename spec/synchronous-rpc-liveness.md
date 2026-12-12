@@ -193,6 +193,7 @@ Reply-token linearity is diagnosed with `CCS8368` and `CCS8369` ([Prospero Super
 ```fsgrammar
 rpc-call :=
     Actor.postAndReply actor-ref expr
+    Actor.postAndReplyContract pred-expr pred-expr actor-ref expr
     Actor.postAndReplyWithPriority expr actor-ref expr
     Actor.postAndReplySupervised duration-expr actor-ref expr
     Actor.tryPostAndReplyOwned duration-expr actor-ref expr

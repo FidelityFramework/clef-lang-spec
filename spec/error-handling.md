@@ -298,6 +298,7 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 
 | Code | Severity | Meaning |
 |------|----------|---------|
+| CCS0039 | Error | Undefined identifier or member ([Interactive Development](interactive-development.md)), `Clef.Core`-restricted attribute outside `Clef.Core` ([Special Attributes and Types](special-attributes-and-types.md)), or direct user access to compiler-internal `Clef.Core` runtime modules (`DContRuntime`, `ActorRuntime`, `IncrementalRuntime`) ([Prospero Supervision](prospero-supervision.md), [Scheduler Contract](scheduler-contract.md)) |
 | CCS0040 | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)), and the pre-RFC-0008 `[<IncrementalCutoff>]`, whose replacement is a typed cutoff function parameter or a `signature ... end` `cutoff` member ([Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics)) |
 | CCS8000 | Error | An operator's operand is not numeric ([Width Inference](width-inference.md), the numeric constraint) |
 | CCS8001 | Error | The kind of an operator's operands cannot be determined at a binding that is not generalisable |

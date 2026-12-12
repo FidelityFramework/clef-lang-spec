@@ -179,12 +179,12 @@ type ControlPlane : structOfArrays(alignment = CacheLine), noCopy = {
     TeardownCount : View<int>
     Mailbox       : View<int>
 } invariant (View.sameLength5 Header RestartCount WindowStart TeardownCount Mailbox
-             && View.disjoint Header Mailbox)
+             && View.disjointAll5 Header RestartCount WindowStart TeardownCount Mailbox)
 ```
 
 **NORMATIVE**:
 
-1. The control-plane type SHALL carry `structOfArrays(alignment = CacheLine), noCopy`. Its type `invariant` is a header-only `CT_TYPE_INVARIANT` ([Erasable Contracts §2](erasable-contracts.md)): equal column lengths (`View.sameLength5`, the fixed-arity form of `Clef.Core.StructOfArrays.View`, which admits heterogeneous column element types) and pairwise column disjointness (`View.disjoint`). It is erased; no runtime check is emitted.
+1. The control-plane type SHALL carry `structOfArrays(alignment = CacheLine), noCopy`. Its type `invariant` is a header-only `CT_TYPE_INVARIANT` ([Erasable Contracts §2](erasable-contracts.md)): equal column lengths (`View.sameLength5`, the fixed-arity form of `Clef.Core.StructOfArrays.View`, which admits heterogeneous column element types) and pairwise column disjointness (`View.disjointAll5`, the fixed-arity pairwise form of `View.disjoint`). It is erased; no runtime check is emitted.
 2. Per-slot headers SHALL use `struct(layout = BitPacked)` wherever every field is statically bounded, which §4 and §6 guarantee for `Gen` and which §2 guarantees for every discriminant.
 3. Every column type SHALL be `ZeroInhabited`, so that the control plane is zero-initialized as all-`SlotVacant` (`CCS8530` otherwise).
 4. The control plane SHALL be placed outside every actor arena. A restart that resets an actor's arena SHALL NOT touch control-plane storage, and no actor-arena reference SHALL alias a control-plane column.

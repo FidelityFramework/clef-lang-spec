@@ -102,7 +102,7 @@ type Incremental<'T when 'T : equality> = intrinsic
 
 The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired (`CCS0040`). The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
 
-`Incremental.var` creates a settable source and `Incremental.set` updates it. `Incremental.map1` and `Incremental.map2` derive a node from one or two sources with a supplied cutoff. `Incremental.bind` selects an active dependency from a source value, and `Incremental.returnVal` creates a constant node.
+`Incremental.var` creates a settable source and `Incremental.set` updates it. `Incremental.map` and `Incremental.zipWith` derive a node from one or two sources under the default structural equality cutoff, while `Incremental.map1` and `Incremental.map2` accept an explicit cutoff function. `Incremental.bind` selects an active dependency from a source value, and `Incremental.returnVal` creates a constant node.
 
 ### 2.2 Hardware-Targeted Type
 
@@ -621,7 +621,7 @@ When `Incremental<'T>` is intrinsic, the following library-level operations are 
 |---|---|
 | `Incremental.stabilize()` | Compiler inserts stabilization at context-appropriate boundaries |
 | `Incremental.set_cutoff` | Inferred from type equality semantics, a typed cutoff function parameter, or a `signature ... end` `cutoff` member |
-| `Incremental.bind` / `Incremental.map` | `let!` and `return` in incremental CE; desugars to PHG edges |
+| `Incremental.bind` / `Incremental.map` / `Incremental.zipWith` / `Incremental.map1` / `Incremental.map2` / `Incremental.returnVal` | `let!`, `and!`, and `return` in `incremental { ... }` CE (alongside direct `Incremental.var` / `Incremental.set` sources and explicit combinator calls); desugars to PHG edges |
 | `Incremental.Observer` | Prospero demand registration for actor nodes |
 | Manual graph construction | Compiler derives the PHG reactive plan and realizes static or dynamic instances |
 | Manual height computation | Compiler assigns heights statically for applicative subgraphs |
