@@ -102,6 +102,8 @@ type Incremental<'T when 'T : equality> = intrinsic
 
 The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired (`CCS0040`). The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
 
+`Incremental.var` creates a settable source and `Incremental.set` updates it. `Incremental.map1` and `Incremental.map2` derive a node from one or two sources with a supplied cutoff. `Incremental.bind` selects an active dependency from a source value, and `Incremental.returnVal` creates a constant node.
+
 ### 2.2 Hardware-Targeted Type
 
 For explicit hardware dispatch, a measure-annotated variant carries the target:
@@ -317,13 +319,15 @@ The compiler inserts stabilization at context-specific boundaries:
 | Batch data processing | At chunk boundaries |
 | Stream processing | At element or micro-batch boundaries |
 
-The developer does not call `stabilize()` manually. The compiler determines insertion points from the enclosing computation context.
+`Incremental.read` demands the node for the read and stabilizes pending changes before returning its value. Completion of an actor turn also triggers stabilization automatically. When explicitly queried for diagnostics, `Incremental.stabilize ()` runs pending stabilization and returns the number of nodes recomputed.
 
 Logical stabilization and frame presentation are distinct. An adapter to another reactive system must establish its read, write, batching, effect, suspension and failure behavior; the stabilization boundary alone does not establish behavioral equivalence.
 
 ### 6.3 Demand Registration
 
 An `Incremental<'T>` node that no downstream consumer observes does not participate in stabilization, even if its inputs are stale. Prospero manages demand registration for actor-based nodes. For non-actor contexts, the compiler derives demand from the PHG plan, with runtime state where observation depends on dynamic instances or lifetimes.
+
+Static observation follows the demand edges in the PHG plan. For dynamic observation, `Incremental.observe` registers demand for a node and its active dependencies. `Incremental.unobserve` withdraws one registration. A shared dependency continues to participate while any observer still demands it.
 
 ## 7. Computation Expression
 
@@ -339,6 +343,8 @@ type IncrementalBuilder() =
 
 let incremental = IncrementalBuilder()
 ```
+
+In `incremental { }`, `let!` and `return` express the same dependency selection and constant-node construction as the prelude combinators `Incremental.bind` and `Incremental.returnVal`.
 
 ### 7.2 Desugaring to PHG Edges
 

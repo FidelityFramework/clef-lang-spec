@@ -94,6 +94,9 @@ Synchronous calls are ordinary typed functions of the `Actor` module. Priority a
 Actor.postAndReply :
     ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcFault>
 
+Actor.postAndReplyContract :
+    ('Req -> bool) -> ('Req -> 'Reply -> bool) -> ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcFault>
+
 Actor.postAndReplyWithPriority :
     int -> ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcFault>
 
@@ -104,6 +107,8 @@ Actor.tryPostAndReplyOwned :
     int<ms> -> ActorRef<'Msg> -> 'Req -> Result<'Reply, RpcOwnedFault<'Req>>
 ```
 
+`Actor.tell target message`, also written `target <! message`, returns the mailbox admission result without waiting for a reply. `Actor.receive ()` parks the current behavior until its mailbox delivers the next message.
+
 `RpcFault` and `RpcOwnedFault<'Req>` are the closed unions of [Prospero Supervision §2](prospero-supervision.md). `Actor.tryPostAndReplyOwned` returns the unconsumed request in every fault case, so a caller holding a linear or `pi = 1` request never loses it to a failed call.
 
 The pre-RFC-0008 attribute forms `[<RpcPriority(n)>]` and `[<SupervisedRpc(timeoutMs = ...)>]` are retired. They are not CCS attributes and SHALL be rejected with `CCS0040` (`RemovedAttribute`), whose replacements are `Actor.postAndReplyWithPriority` and `Actor.postAndReplySupervised` respectively.
@@ -113,7 +118,7 @@ The pre-RFC-0008 attribute forms `[<RpcPriority(n)>]` and `[<SupervisedRpc(timeo
 Every outstanding synchronous call has one entry in a global, epoch-keyed `replyTable`, keyed by the caller's `IncarnationToken` and a per-call sequence number ([Prospero Supervision §3](prospero-supervision.md)). The callee receives a linear `ReplyToken<'Reply>` naming that entry.
 
 1. **Linear reply token.** On every path of the callee's handler, the `ReplyToken<'Reply>` SHALL be consumed exactly once: by replying, or by the callee's own fault, which Prospero resolves on its behalf. A path that ends without consuming it is rejected with `CCS8368` (`ReplyTokenNotConsumed`); a path that consumes it twice with `CCS8369` (`ReplyTokenDoubleUse`).
-2. **Dependent reply contracts.** A call site MAY state erased `require` and `ensure` contracts relating the request to the reply ([Erasable Contracts](erasable-contracts.md)); the `ensure` is discharged at the callee's reply and assumed at the caller's `Ok` arm. The contracts are erased; they add no runtime check.
+2. **Dependent reply contracts.** A call site MAY state erased `require` and `ensure` contracts relating the request to the reply ([Erasable Contracts](erasable-contracts.md)); the `ensure` is discharged at the callee's reply and assumed at the caller's `Ok` arm. The contracts are erased; they add no runtime check. In `Actor.postAndReplyContract`, the caller proves the first predicate for the request. At each `ReplyToken.reply`, the callee discharges the second predicate for that request and reply. The caller assumes it in the `Ok` arm. Both predicates erase to zero runtime instructions.
 3. **Exact-once resolution.** A `replyTable` entry is resolved exactly once, by a single atomic first-claim between the callee's reply, the timeout, and the callee's fault. The winner writes the result and fires `RpcReplyReady` ([DCont Representation §2](dcont-representation.md)); a loser is dropped. A reply that arrives after the timeout won is discarded and counted; it never reaches the caller.
 4. **Timeouts return to the caller.** Timeout expiry resolves the entry to `Error RpcTimeout` (or `RpcOwnedTimeout req`) and resumes the caller with that value. It is not a fault of the caller, and the caller's supervisor is not invoked.
 5. **Callee faults route to the callee's supervisor.** A crash, budget fault or stop of the callee is handled by the callee's Prospero supervisor ([Prospero Supervision §9](prospero-supervision.md)); the caller receives `RpcCalleeCrashed`, `RpcBudgetFault` or `RpcCalleeStopped` as a value. Refusal at admission returns `RpcAdmissionRefused` ([Prospero Supervision §8](prospero-supervision.md)).

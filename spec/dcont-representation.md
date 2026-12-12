@@ -63,6 +63,8 @@ The live-across computation is the one analysis this chapter adds over `seq`. It
 
 ## 5. The Witnessed Form and the Target Legs
 
+`DCont.create` returns a `DContHandle<'Yield, 'Resume, 'Result>` for a flat frame in its initial state. `DCont.yieldCut` yields a value at a numbered cut and receives the value delivered on resumption. `DCont.step` starts or resumes the frame and returns a `DContStep<'Yield, 'Result>` recording suspension, completion or abort. These intrinsics saturate to the same frame and segments that back `async`, a parked `Actor.receive ()` and a synchronous RPC reply wait. The witness dispatches on the frame discriminant with `scf.index_switch` and zero casts.
+
 What crosses the witness boundary is standard dialects only: a discriminant, a byte frame with static `memref.view`s at literal offsets, function values, and `scf.index_switch` over the discriminant. No continuation dialect, no `llvm` dialect, no new op. The correspondence table of [Closure Representation §6.3](closure-representation.md) covers every constituent; the suspension form adds the discriminant switch and nothing else.
 
 ```mlir
@@ -134,6 +136,8 @@ Every obligation the suspension form generates is quantifier-free, in the discha
 | VC-ONE | each suspended frame is resumed at most once, and the resumption and a Prospero retirement of the same cut are mutually exclusive | none; affine | affine obligation on the frame value, realized by the atomic `cutClaim`; `CCS8365` |
 | VC-MULTI | every slot of a multi-shot frame has a type in the `PureCopyable` whitelist, and the frame is not an actor frame | quantifier-free; enumerated | per-slot membership check over the enumerated capture set; `CCS8366` |
 | VC-ABORT-DROP | at every abort site and every cut, the drop map covers exactly the live standalone `pi = 1` regions, and is strictly disjoint from the `TeardownLedger` | none; sets | per-site set equality and disjointness, enumerated; `CCS8367` |
+
+`DCont.clone` copies a declared multi-shot frame admitted by VC-MULTI and gives the copy its own VC-ONE claim. `DCont.abort` retires a suspended frame only if it wins that cut’s claim. The winning abort releases the resources in the VC-ABORT-DROP map.
 
 **VC-ONE is affine and claimed.** A suspended frame is consumed at most once. Two parties can race for it: delivery on its `ResumptionEdge` and Prospero retiring the incarnation ([Prospero Supervision §7](prospero-supervision.md)). Each suspended cut carries a `cutClaim` word, and both parties SHALL take it by a single atomic first-claim ([Atomic Operations](atomic-operations.md)) before touching the frame. The winner proceeds; the loser observes the claim and SHALL NOT resume, retire or finalize the frame. A path on which two parties can consume one frame without the claim is rejected with `CCS8365`.
 

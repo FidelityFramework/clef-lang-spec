@@ -15,6 +15,8 @@ This file specifies the observable dispatch discipline of the scheduler: fairnes
 
 **NORMATIVE**: User code SHALL NOT address the scheduler. The scheduler's clients are the supervisor and the compiler. No operation of this contract is exposed as a language-level API.
 
+CCS rejects user access to the compiler-internal `ActorRuntime`, `DContRuntime` and `IncrementalRuntime` modules outside `Clef.Core` with `CCS0039`. The host or harness boots a supervision domain through `Actor.runSystem : int -> (unit -> 'T) -> 'T`. Actor turns have no scheduling authority through this entry point.
+
 The dependency direction is part of the contract's purpose. Prospero's supervision guarantees are theorems whose premises are the clauses of this file, so the supervisor is specified against the scheduler, and the scheduler is specified against the execution substrate beneath it, never the reverse.
 
 ## 2. Definitions

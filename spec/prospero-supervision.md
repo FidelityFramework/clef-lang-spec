@@ -25,6 +25,8 @@ It does not specify dispatch order, fairness or turn atomicity ([Scheduler Contr
 
 **NORMATIVE**: User code SHALL NOT address Prospero's control plane directly. Actors observe supervision only through the typed results of §§2, 8 and the RPC surface of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md).
 
+`DContRuntime`, `ActorRuntime` and `IncrementalRuntime` are compiler-internal carrier modules. CCS SHALL reject direct references to them from user code outside `Clef.Core` with `CCS0039`. At the supervision-domain boundary, the host boots the domain with `Actor.runSystem`, and the supervisor harness uses `Prospero.currentToken`, `Prospero.superviseFault`, `Prospero.retireToken` and `Prospero.resetFrame`. Ordinary actor logic observes the typed results described above.
+
 ## 2. Closed Lifecycle Vocabulary
 
 Every type in this section is a closed Clef discriminated union. Each corresponds one-to-one, case for case and in declaration order, with a Rocq `Inductive` in the proof hub. None is declared as a closed enumeration; each is a `: struct` value-layout union ([Type Definitions](type-definitions.md#type-traits)) whose payload-free cases are stored inline, so that a value of the type occupies its discriminant and nothing else. Each payload-free type has its first case at discriminant `0`, so compiler-derived `ZeroInhabited('T)` holds and zero-filled control-plane storage (§5) is well-formed; a declaration that broke this would be rejected at every zero-filling introduction with `CCS8530` ([Special Attributes and Types](special-attributes-and-types.md)).
@@ -237,8 +239,13 @@ A send to a slot not in `SlotActive` or `SlotInitializing` is refused at reserve
 An actor MAY spawn another actor from within a turn:
 
 ```clef
+type ActorBehavior<'Msg> = 'Msg -> unit
+
 val Actor.spawn<'Msg> : ActorBehavior<'Msg> -> Result<ActorRef<'Msg>, RpcFault>
+val Actor.spawnState<'State, 'Msg> : ('State -> 'Msg -> 'State) -> 'State -> Result<ActorRef<'Msg>, RpcFault>
 ```
+
+`Actor.spawnState behavior initialState` and the two-argument overload `Actor.spawn behavior initialState` run the stateful behavior once per message, carrying its returned state into the next turn. All spawn forms follow the same admission rules.
 
 **NORMATIVE**:
 
@@ -247,6 +254,8 @@ val Actor.spawn<'Msg> : ActorBehavior<'Msg> -> Result<ActorRef<'Msg>, RpcFault>
 3. The slot claim SHALL be a single atomic first-claim on the slot header ([Atomic Operations](atomic-operations.md)) taken against the `maxActors`-sized control plane of §5. Spawn admission SHALL NOT draw on the reserved control-plane capacity of [Scheduler Contract §5](scheduler-contract.md): a domain whose data plane is saturated by spawn refusals SHALL still be able to retire, restart and escalate. A spawn path that contends for control-plane capacity is rejected with `CCS8375`.
 4. The spawned incarnation is placed under the spawning actor's supervisor and its `RestartStrategy` (§9). `RestForOne` orders slots by spawn order, including dynamically spawned slots.
 5. Only the returned `ActorRef<'Msg>` escapes to user code. The `IncarnationToken` of the new incarnation remains control-plane state (§3).
+
+`val Actor.armTimer : int<ms> -> int -> int` takes a delay and an expiry tag and returns the armed tag.
 
 A **standalone async timer** is a timer armed by a turn without an enclosing synchronous call. It lowers as an external `ResumptionEdge` delivery of [DCont Representation](dcont-representation.md) on the interrupt member, carrying the source tag `TimerExpiry` and bound to the arming incarnation's `IncarnationToken`. It is governed by the 3-op `PlatformAsync` quiescence boundary ([Platform Bindings](platform-bindings.md#platformasync-quiescence-boundary)) exactly as I/O and DMA edges are: stage 2 of §7 cancels every armed timer, `QuiescedNow` or `CancelPending` decrements `teardownCount`, and an expiry delivered after reported quiescence or more than once is rejected with `CCS8373`. A stale-token expiry is dropped and counted (§3).
 
