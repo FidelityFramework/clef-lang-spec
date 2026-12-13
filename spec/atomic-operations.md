@@ -101,7 +101,7 @@ module Atomic.SeqCst =
 
     /// Compare and swap, return success and old value
     val compareExchange<'T when 'T : unmanaged> :
-        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> ('T * bool)
 
     /// Atomically add, return old value
     val fetchAdd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
@@ -129,7 +129,7 @@ module Atomic.Relaxed =
     val store<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> unit
     val exchange<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     val compareExchange<'T when 'T : unmanaged> :
-        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> ('T * bool)
     val fetchAdd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     // ... other operations
 ```
@@ -142,17 +142,17 @@ For synchronization patterns:
 module Atomic.Acquire =
     val load<'T when 'T : unmanaged> : cell:byref<'T> -> 'T
     val compareExchange<'T when 'T : unmanaged> :
-        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> ('T * bool)
 
 module Atomic.Release =
     val store<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> unit
     val compareExchange<'T when 'T : unmanaged> :
-        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> ('T * bool)
 
 module Atomic.AcquireRelease =
     val exchange<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     val compareExchange<'T when 'T : unmanaged> :
-        cell:byref<'T> -> expected:'T -> desired:'T -> struct ('T * bool)
+        cell:byref<'T> -> expected:'T -> desired:'T -> ('T * bool)
     val fetchAdd<'T when 'T : unmanaged> : cell:byref<'T> -> value:'T -> 'T
     // ... other operations
 ```

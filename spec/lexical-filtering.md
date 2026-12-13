@@ -61,15 +61,14 @@ let SimpleSample() =
     (x,y,r1,r2)
 ```
 
-Normal Syntax
+Explicit Delimiters
 
-```fsharp
-#indent "off"
+```clef
 let SimpleSample() =
     let x = 10 + 12 - 3 in
     let y = x * 2 + 1 in
-    let r1,r2 = x/3, x%3 in
-    (x,y,r1,r2)
+    let r1, r2 = x / 3, x % 3 in
+    (x, y, r1, r2)
 ```
 
 #### done keyword
@@ -79,65 +78,60 @@ the scope of structured constructs such as `match`, `for`, `while` and `if`/`the
 
 Lightweight Syntax
 
-```fsharp
+```clef
 let FunctionSample() =
     let tick x = printfn "tick %d" x
     let tock x = printfn "tock %d" x
     let choose f g h x =
         if f x then g x else h x
-    for i = 0 to 10 do
-        choose (fun n -> n%2 = 0) tick tock i
+    for i in 0 .. 10 do
+        choose (fun n -> n % 2 = 0) tick tock i
     printfn "done!"
 ```
 
-Normal Syntax
+Explicit Delimiters (`in` / `done`)
 
-```fsharp
-#indent "off"
+```clef
 let FunctionSample() =
     let tick x = printfn "tick %d" x in
     let tock x = printfn "tock %d" x in
     let choose f g h x =
         if f x then g x else h x in
-    for i = 0 to 10 do
-        choose (fun n -> n%2 = 0) tick tock i
+    for i in 0 .. 10 do
+        choose (fun n -> n % 2 = 0) tick tock i
     done;
     printfn "done!"
 ```
 
 #### if / then / else Scope
 
-When the lightweight syntax option is enabled, the scope of `if`/`then`/`else` is implicit from
-indentation. Without the lightweight syntax option, `begin`/`end` or parentheses are often required to
-delimit such constructs.
+When indentation-aware syntax is used, the scope of `if`/`then`/`else` is implicit from
+indentation; explicit `begin`/`end` or parentheses may also delimit such constructs.
 
 Lightweight Syntax
 
-```fsharp
+```clef
 let ArraySample() =
     let numLetters = 26
     let results = Array.create numLetters 0
     let data = "The quick brown fox"
-    for i = 0 to data.Length - 1 do
-        let c = data.Chars(i)
-        let c = Char.ToUpper(c)
+    for c in data do
+        let c = Char.toUpper c
         if c >= 'A' && c <= 'Z' then
             let i = Char.code c - Char.code 'A'
             results.[i] <- results.[i] + 1
     printfn "done!"
 ```
 
-Normal Syntax
+Explicit Delimiters
 
-```fsharp
-#indent "off"
+```clef
 let ArraySample() =
     let numLetters = 26 in
     let results = Array.create numLetters 0 in
     let data = "The quick brown fox" in
-    for i = 0 to data.Length - 1 do
-        let c = data.Chars(i) in
-        let c = Char.ToUpper(c) in
+    for c in data do
+        let c = Char.toUpper c in
         if c >= 'A' && c <= 'Z' then begin
             let i = Char.code c - Char.code 'A' in
             results.[i] <- results.[i] + 1
@@ -173,9 +167,6 @@ expr +:=
     | while expr do expr $done
     | if expr then $begin expr $end
     | for pat in expr do expr $done
-    | for expr to expr do expr $done
-    | try expr $end with expr $done
-    | try expr $end finally expr $done
 
     | expr $app expr            // equivalent to " expr ( expr )"
     | expr $sep expr            // equivalent to " expr ; expr "
@@ -187,10 +178,6 @@ elif-branch +:=
 
 else-branch +:=
     | else $begin expr $end
-
-class-or-struct-type-body +:=
-    | $begin class-or-struct-type-body $end
-                                // equivalent to class-or-struct-type-body
 
 module-elems +:=
     | $begin module-elem ... module-elem $end
@@ -217,7 +204,7 @@ the first non-whitespace token after the `=` token.
 Other structured constructs also introduce offside lines at the following places:
 
 - The column of the first token after `then` in an `if`/`then`/`else` construct.
-- The column of the first token after `try`, `else`, `->`, `with` (in a `match`/`with` or `try`/`with`), or `with` (in a
+- The column of the first token after `else`, `->`, `with` (in a `match`/`with`), or `with` (in a
     type extension).
 - The column of the first token of a `(`, `{` or `begin` token.
 - The start of a `let`, if or `module` token.
@@ -269,14 +256,13 @@ pushed at the following times:
 
 - Immediately after the start of a file, excluding lexical directives such as `#if`.
 - Immediately after an = token is encountered in a _Let_ or _Member_ context.
-- Immediately after a _Paren_ , _Then_ , _Else_ , _WithAugment_, _Try_ , _Finally_ , _Do_ context is pushed.
+- Immediately after a _Paren_, _Then_, _Else_, _WithAugment_, or _Do_ context is pushed.
 - Immediately after an infix token is encountered.
-- Immediately after a -> token is encountered in a _MatchClauses_ context.
-- Immediately after an `interface`, `class`, or `struct` token is encountered in a type declaration.
+- Immediately after a `->` token is encountered in a _MatchClauses_ context.
 - Immediately after an `=` token is encountered in a [record expression](expressions.md) when the subsequent token
-    either (a) occurs on the next line or (b) is one of _try_ , _match_ , _if_ , _let_ , _for_ , _while_ or _use_.
-- Immediately after a `<-` token is encoutered when the subsequent token either (a) does not occur
-    on the same line or (b) is one of _try_ , _match_ , _if_ , _let_ , _for_ , _while_ or _use_.
+    either (a) occurs on the next line or (b) is one of `match`, `if`, `let`, `for`, `while`, or `use`.
+- Immediately after a `<-` token is encountered when the subsequent token either (a) does not occur
+    on the same line or (b) is one of `match`, `if`, `let`, `for`, `while`, or `use`.
 
 Here “immediately after” refers to the fact that the column position associated with the _SeqBlock_ is
 the first token following the significant token.
@@ -307,24 +293,23 @@ keywords:
 | --- | --- |
 | _Let_ | The `let` keyword |
 | _If_ | The `if` or `elif` keyword |
-| _Try_ | The `try` keyword |
 | _Lazy_ | The `lazy` keyword |
 | _Fun_ | The `fun` keyword |
 | _Function_ | The `function` keyword |
-| _WithLet_ | The `with` keyword as part of a record expression or an object expression whose members use the syntax `{ new Foo with M() = 1 and N() = 2 }` |
-| _WithAugment_ | The `with` keyword as part of an extension, interface, or object expression whose members use the syntax `{ new Foo member x.M() = 1 member x. N() = 2 }` |
-| _Match_ | the `match` keyword |
-| _For_ | the `for` keyword |
+| _WithLet_ | The `with` keyword in a record copy-and-update expression `{ e with f = v }` |
+| _WithAugment_ | The `with` keyword introducing members on a type definition or type extension |
+| _Match_ | The `match` keyword |
+| _For_ | The `for` keyword |
 | _While_ | The `while` keyword |
 | _Then_ | The `then` keyword |
 | _Else_ | The `else` keyword |
 | _Do_ | The `do` keyword |
 | _Type_ | The `type` keyword |
-| _Namespace_ | The `namespace` keyword |
 | _Module_ | The `module` keyword |
-| _Member_ | The `member`, `abstract`, `default`, or `override` keyword, if the _Member_ context is not already active, because multiple tokens may be present.<br>- or -<br>`(` is the next token after the `new` keyword. This distinguishes the member declaration `new(x) = ... from the expression new x()` |
-| _Paren(token)_ | `(`, `begin`, `struct`, `sig`, `{`, `[`, `[\|`, or `quote-op-left` |
-| _MatchClauses_ | The `with` keyword in a _Try_ or _Match_ context immediately after a `function` keyword. |
+| _Signature_ | The `signature` declaration keyword |
+| _Member_ | The `member` keyword, if the _Member_ context is not already active |
+| _Paren(token)_ | `(`, `begin`, `{`, `[`, or `quote-op-left` |
+| _MatchClauses_ | The `with` keyword in a _Match_ context or immediately after a `function` keyword. |
 | _Vanilla_ | An otherwise unprocessed keyword in a _SeqBlock_ context. |
 
 ### Balancing Rules
@@ -337,18 +322,16 @@ The following table lists the contexts that the compiler pops and the balancing 
 
 | Token | Contexts Popped and Balancing Conditions: |
 | --- | --- |
-| `End` | Enclosing context is one of the following:<br> `WithAugment`<br> `Paren(interface)`<br> `Paren(class)`<br> `Paren(sig)`<br> `Paren(struct)`<br> `Paren(begin)` |
+| `end` | Enclosing context is `WithAugment`, `Signature`, or `Paren(begin)` |
 | `;;` | Pop all contexts from stack |
 | `else` | `If` |
 | `elif` | `If` |
 | `done` | `Do` |
 | `in` | `For` or `Let` |
-| `with` | `Match`, `Member`, `Interface`, `Try`, `Type` |
-| `finally` | `Try` |
+| `with` | `Match`, `Member`, `Type` |
 | `)` | `Paren(()` |
 | `}` | `Paren({)` |
 | `]` | `Paren([)` |
-| `\|]` | `Paren([\|)` |
 | `quote-op-right` | `Paren(quote-op-left)` |
 
 ### Offside Tokens, Token Insertions, and Closing Contexts
@@ -356,18 +339,17 @@ The following table lists the contexts that the compiler pops and the balancing 
 The _offside limit_ for the current offside stack is the rightmost offside line for the offside contexts on
 the context stack. The following example shows the offside limits:
 
-```fsharp
+```clef
 let FunctionSample() =
     let tick x = printfn "tick %d" x
     let tock x = printfn "tock %d" x
     let choose f g h x =
         if f x then g x else h x
-    for i = 0 to 10 do
-        choose (fun n - > n% 2 = 0 ) tick tock i
+    for i in 0 .. 10 do
+        choose (fun n -> n % 2 = 0) tick tock i
     printfn "done!"
 //      ^ Offside limit for inner `let` and `for` contexts
 //  ^ Offside limit for outer `let` context
- 
 ```
 
 When a token occurs on or before the _offside limit_ for the current offside stack, and a _permitted
@@ -478,15 +460,12 @@ the argument list.
     and Y = {
         x : int
     }
-    and Z() = class
-        member x.Eight = 4 + 4
-    end
     ```
 
 - In a _For_ context, the `done` token may align precisely with the `for` keyword.
 
-    ```fsharp
-    for i = 1 to 3 do
+    ```clef
+    for i in 1 .. 3 do
         expr
     done
     ```
@@ -499,7 +478,7 @@ expression to align with the `match`, so
 that a long series of matches does not
 increase indentation.
 
-    ```fsharp
+    ```clef
     match x with
     | Some(_) -> 1
     | None ->
@@ -509,17 +488,9 @@ increase indentation.
     3
     ```
 
-- In an _Interface_ context, the `end` token may align precisely with the `interface` keyword.
-
-    ```fsharp
-    interface IDisposable with
-        member x.Dispose() = printfn disposing!"
-    end
-    ```
-
 - In an _If_ context, the `then`, `elif`, and `else` tokens may align precisely with the `if` keyword.
 
-    ```fsharp
+    ```clef
     if big
     then callSomeFunction()
     elif small
@@ -527,30 +498,10 @@ increase indentation.
     else doSomeCleanup()
     ```
 
-- In a _Try_ context, the `finally` and `with` tokens may align precisely with the `try` keyword.
-
-    Example 1:
-
-    ```fsharp
-    try
-        callSomeFunction()
-    finally
-        doSomeCleanup()
-    ```
-
-    Example 2:
-
-    ```fsharp
-    try
-        callSomeFunction()
-    with Failure(s) ->
-        doSomeCleanup()
-    ```
-
 - In a _Do_ context, the `done` token may align precisely with the `do` keyword.
 
-    ```fsharp
-    for i = 1 to 3
+    ```clef
+    for i in 1 .. 3
         do
             expr
         done
@@ -617,14 +568,13 @@ module MyNestedModule = begin
 end
 ```
 
-Similarly, the bodies of classes, interfaces, and structs delimited by `{` ... `}`, `class` ... `end`, `struct` ... `end`,
-or `interface` ... `end` may be undented to the offside line established by the `type` keyword. For
-example:
+Similarly, the bodies of record types delimited by `{` ... `}` and inline signatures delimited by `signature` ... `end` may be undented to the offside line established by the `type` or `signature` keyword. For example:
 
-```fsharp
-type MyNestedModule = interface
-    abstract P : int
-end
+```clef
+type Point : struct = {
+    X: float
+    Y: float
+}
 ```
 
 #### Undentation of Bodies of Collection and Computation Expressions

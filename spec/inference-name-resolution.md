@@ -15,99 +15,76 @@ Each point in the interpretation of an F# program is subject to an environment. 
 encompasses:
 
 - All referenced source packages and native libraries.
-- _ModulesAndNamespaces_ : a table that maps `long-ident`s to a list of signatures. Each signature is
-    either a namespace declaration group signature or a module signature.
-
-    For example, `Collections` may map to one namespace declaration group signature for
-    each referenced package that contributes to the `Collections` namespace, and to a
-    module signature, if a module called `Collections` is declared or in a referenced
-    package.
+- _ModulesAndNamespaces_ : a table that maps dotted module paths (`long-ident`s) to module signatures (Clef has no `namespace` construct; dotted paths such as `Fidelity.Collections` are modules).
 
     If the program references multiple packages, the packages are added to the name resolution
-environment in the order in which the references appear in the project file. The order is
-important only if ambiguities occur in referencing the contents of packages; for example, if
-two packages define the type `MyNamespace.C`.
+    environment in the order in which the references appear in the project file.
 
 - _ExprItems_ : a table that maps names to the following items:
     - A value
     - A union case for use when constructing data
     - An active pattern result tag for use when returning results from active patterns
-    - A type name for each class or struct type
 - _FieldLabels_ : a table that maps names to sets of field references for record types
 - _PatItems_ : a table that maps names to the following items:
     - A union case, for use when pattern matching on data
     - An active pattern case name, for use when specifying active patterns
-    - A literal definition
+    - A literal definition (matched as a constant pattern when capitalized or written qualified)
 - _Types_ : a table that maps names to type definitions. Two queries are supported on this table:
     - Find a type by name alone. This query may return multiple types. For example, a type name like `Map` may resolve to multiple generic types with different arities.
 
     - Find a type by name and generic arity `n`. This query returns at most one type. For example, the resolution of `Map` with `n = 2` returns a single type `Map<'Key, 'Value>`.
-- _ExtensionsInScope_ : a table that maps type names to one or more member definitions
+- _ExtensionsInScope_ : a table that maps type names to one or more optional extension member definitions
 
 The dot notation is resolved during type checking by consulting these tables.
 
 ### Name Resolution in Module and Namespace Paths
 
 Given an input `long-ident` and environment `env`, _Name Resolution in Module and Namespace Paths_
-computes the result of interpreting `long-ident` as a module or namespace. The procedure returns a
-list of modules and namespace declaration groups.
+computes the result of interpreting `long-ident` as a module path. The procedure returns the matching
+module signatures in scope.
 
 _Name Resolution in Module and Namespace Paths_ proceeds through the following steps:
 
-1. Consult the _ModulesAndNamespaces_ table to resolve the `long-ident` prefix to a list of modules
-    and namespace declaration group signatures.
-2. If any identifiers remain unresolved, recursively consult the declared modules and sub-modules
-    of these namespace declaration groups.
+1. Consult the _ModulesAndNamespaces_ table to resolve the `long-ident` prefix to module signatures.
+2. If any identifiers remain unresolved, recursively consult the declared sub-modules of those modules.
 3. Concatenate all the results.
-
-If the `long-ident` starts with the special pseudo-identifier keyword `global`, the identifier is resolved
-from the root _ModulesAndNamespaces_ table, ignoring `open` directives and local module abbreviations.
-
-For example, if the environment contains two referenced packages, and each package has namespace
-declaration groups for the namespaces `Fidelity`, `Fidelity.Collections`, and
-`Fidelity.Collections.Concurrent`, _Name Resolution in Module and Namespace Paths_ for
-`Fidelity.Collections` returns the two namespace declaration groups named `Fidelity.Collections`, one
-from each package.
 
 ### Opening Modules and Namespace Declaration Groups
 
 An explicit `open` declaration introduces accessible names within its enclosing lexical scope.
 These imported names are not declarations exported by that scope, and the import does not carry
-into an unrelated module or namespace declaration group. Accessible contents can also be referenced
+into an unrelated module. Accessible contents can also be referenced
 by a qualified path without an `open`. Module abbreviations provide local, private paths, as specified
 in [Module Abbreviations](namespaces-and-modules.md#module-abbreviations).
 
 Clef rejects `[<AutoOpen>]`; opening a module does not implicitly open its submodules. See
 [Custom Attributes Recognized by Clef](special-attributes-and-types.md#custom-attributes-recognized-by-clef).
 
-When a module or namespace declaration group `F` is opened, the compiler adds items to the name
-environment as follows:
+When a module `F` is opened, the compiler adds items to the name environment as follows:
 
 1. Add each type definition in the original order of declaration in `F`. Adding a type definition
     involves the following procedure:
-    - If the type is a struct type (or an abbreviation of such a type), add the type name to
-    the _ExprItems_ table.
     - If the type definition is a record, add the record field labels to the _FieldLabels_ table, unless
-    the type has the `RequireQualifiedAccess` attribute.
+    the type has the `requireQualifiedAccess` trait.
     - If the type is a union, add the union cases to the _ExprItems_ and _PatItems_ tables, unless the
-    type has the `RequireQualifiedAccess` attribute.
-    - Add the type to the _TypeNames_ table. For generic types such as `List<'T>`, add an entry under
+    type has the `requireQualifiedAccess` trait.
+    - Add the type to the _Types_ table. For generic types such as `List<'T>`, add an entry under
     `List` that records the generic arity.
 
-2. Add each value in the original order of declaration in `F` , as follows:
+2. Add each value in the original order of declaration in `F`, as follows:
 
     - Add the value to the _ExprItems_ table.
     - If any value is an active pattern, add the tags of that active pattern to the _PatItems_ table
     according to the original order of declaration.
     - If the value is a literal, add it to the _PatItems_ table.
-3. Add the member contents of each type extension in `Fi` to the _ExtensionsInScope_ table according
-    to the original order of declaration in `Fi`.
-4. Add each sub-module or sub-namespace declaration group in `Fi` to the _ModulesAndNamespaces_
-    table according to the original order of declaration in `Fi`.
+3. Add the member contents of each type extension in `F` to the _ExtensionsInScope_ table according
+    to the original order of declaration in `F`.
+4. Add each sub-module in `F` to the _ModulesAndNamespaces_
+    table according to the original order of declaration in `F`.
 
 ### Name Resolution in Expressions
 
-Given an input `long-ident` , environment `env` , and an optional count `n` of the number of subsequent
+Given an input `long-ident`, environment `env`, and an optional count `n` of the number of subsequent
 type arguments `<_, ..., _>`, _Name Resolution in Expressions_ computes a result that contains the
 interpretation of the `long-ident` `<_, ..., _>` prefix as a value or other expression item, and a residue
 path `rest`.
@@ -129,19 +106,17 @@ proceeds as follows:
 2. If `ident` does not exist as a value in the _ExprItems_ table, perform a backtracking search as
     follows:
 
-    - Consider each division of `long-ident` into `[namespace-or-module-path].ident[.rest]`, in
-    which the `namespace-or-module-path` becomes successively longer.
-    - For each such division, consider each module signature or namespace declaration group
-    signature `F` in the list that is produced by resolving `namespace-or-module-path` by using Name
-    _Resolution in Module and Namespace Paths_.
-    - For each such `F` , attempt to resolve `ident[.rest]` in the following order. If any resolution
+    - Consider each division of `long-ident` into `[module-path].ident[.rest]`, in
+    which `module-path` becomes successively longer.
+    - For each such division, consider each module signature `F` in the list produced by resolving
+    `module-path` via _Name Resolution in Module and Namespace Paths_.
+    - For each such `F`, attempt to resolve `ident[.rest]` in the following order. If any resolution
     succeeds, then terminate the search:
         - A value in `F`. Return this item and `rest`.
         - A union case in `F`. Return this item and `rest`.
-        - An exception constructor in `F`. Return this item and `rest`.
         - A type in `F`. If `rest` is empty, then return this type; if not, resolve using _Name
         Resolution for Members_.
-        - A [sub-]module in `F`. Recursively resolve `rest` against the contents of this module.
+        - A sub-module in `F`. Recursively resolve `rest` against the contents of this module.
 3. If steps 1 and 2 do not resolve `long-ident`, look up `ident` in the _Types_ table.
 
     - If the generic arity `n` is available, then look for a type that matches both `ident` and `n`.
@@ -347,10 +322,9 @@ _Name Resolution for Types_ proceeds through the following steps:
     residue `rest`.
 2. If `ident` is not present in the _Types_ table:
 
-    - Divide `long-ident` into `[namespace-or-module-path].ident[.rest]`, in which the `namespace-
-    or-module-path` becomes successively longer.
-    - For each such division, consider each module and namespace declaration group `F` in the list
-    that results from resolving `namespace-or-module-path` by using _Name Resolution in Module
+    - Divide `long-ident` into `[module-path].ident[.rest]`, in which `module-path` becomes successively longer.
+    - For each such division, consider each module `F` in the list
+    that results from resolving `module-path` by using _Name Resolution in Module
     and Namespace Paths_ ([§](inference-name-resolution.md#name-resolution-in-module-and-namespace-paths)).
     - For each such `F` , attempt to resolve `ident[.rest]` in the following order. Terminate the
     search when the expression is successfully resolved.

@@ -26,7 +26,6 @@ pat :=
     pat :: pat                          -- "cons" pattern
     pat : type                          -- pattern with type constraint
     pat , ... , pat                     -- tuple pattern
-    struct (pat , ... , pat)            -- struct tuple pattern
     ( pat )                             -- parenthesized pattern
     list-pat                            -- list pattern
     array-pat                           -- array pattern
@@ -183,21 +182,19 @@ If a union type carries the `requireQualifiedAccess` trait, writing the bare nam
 
 ### Literal Patterns
 
-If `long-ident` from [§](patterns.md#named-patterns) resolves to a literal value, the pattern is a literal pattern. The pattern is
-equivalent to the corresponding constant pattern.
+If `long-ident` from [§](patterns.md#named-patterns) resolves to a `let literal` definition **and** either begins with an uppercase letter (such as `Case1`) or is written as a qualified name (such as `Limits.maxEntries`), the pattern is a literal pattern equivalent to the corresponding constant pattern. An unqualified lowercase identifier in pattern position always binds a fresh pattern variable (never matching a lowercase `let literal`).
 
-In the following example, the `let literal` binding modifier ([§](namespaces-and-modules.md#literal-definitions-in-modules)) is first used to define two literals, and these
-literals are used as identifiers in the match expression:
+In the following example, the `let literal` binding modifier ([§](namespaces-and-modules.md#literal-definitions-in-modules)) defines two uppercase literals used in a match expression:
 
-```fsharp
+```clef
 let literal Case1 = 1
 
 let literal Case2 = 100
 
 let result =
-    match 1 00 with
+    match 100 with
     | Case1 -> "Case1"
-    | Case2 -> "Case 2 "
+    | Case2 -> "Case2"
     | _ -> "Some other case"
 ```
 

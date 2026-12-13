@@ -275,7 +275,7 @@ The function becomes the entry point to the program. At startup, Clef executes a
 
 #### Entry Point Modes
 
-Clef supports multiple entry point modes, specified via `output_kind` in the project file. The entry convention is target-specific: the symbol the platform hands control to, and the way the program terminates, are fixed by the target's ABI, not by a single universal freestanding form.
+Clef supports four entry conventions, determined by the platform description that the project selects (no separate `output_kind` entry setting is needed): the symbol the platform hands control to, and the way the program terminates, are fixed by the selected platform's ABI, not by a single universal freestanding form.
 
 | Mode | Entry Symbol | libc Required | Description |
 |------|-------------|---------------|-------------|
@@ -287,7 +287,7 @@ Clef supports multiple entry point modes, specified via `output_kind` in the pro
 
 #### Freestanding Entry Point Generation
 
-Freestanding builds (`output_kind = "freestanding"`) run without libc, so the compiler supplies the entry itself. What that entry looks like is fixed by the target: a hosted OS that loads an ELF image and services syscalls hands control to a `_start` symbol and expects an exit syscall to terminate; a bare-metal target has neither. The two cases below are the ends of that range.
+Freestanding targets (selected by the project's platform description) run without libc, so the compiler supplies the entry itself. What that entry looks like is fixed by the target: a hosted OS that loads an ELF image and services syscalls hands control to a `_start` symbol and expects an exit syscall to terminate; a bare-metal target has neither. The two cases below are the ends of that range.
 
 **Hosted ELF (Linux/ELF freestanding).** On a hosted OS that loads an ELF image without libc, the compiler generates a `_start` wrapper function that:
 

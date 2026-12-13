@@ -102,8 +102,8 @@ The intrinsic numeric kinds (`int`, `float`) and `string` provide built-in stati
 
 | Kind | Intrinsic static operations |
 | --- | --- |
-| Integer kind: `int` (and dimensioned `int<'u>`) | `op_BitwiseAnd`, `op_BitwiseOr`, `op_ExclusiveOr`, `op_LeftShift`, `op_RightShift`, `op_UnaryPlus`, `op_UnaryNegation`, `op_LogicalNot`, `op_OnesComplement`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `Sign`, `Abs` |
-| Real kind: `float` (and dimensioned `float<'u>`) | `Sin`, `Cos`, `Tan`, `Sinh`, `Cosh`, `Tanh`, `Atan`, `Acos`, `Asin`, `Exp`, `Ceiling`, `Floor`, `Round`, `Log10`, `Log`, `Sqrt`, `Atan2`, `Pow`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`, `op_UnaryNegation`, `Sign`, `Abs` |
+| Integer kind: `int` (and dimensioned `int<'u>`) | `op_BitwiseAnd`, `op_BitwiseOr`, `op_ExclusiveOr`, `op_LeftShift`, `op_RightShift`, `op_UnaryPlus`, `op_UnaryNegation`, `op_LogicalNot`, `op_OnesComplement`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `Abs` |
+| Real kind: `float` (and dimensioned `float<'u>`) | `Sin`, `Cos`, `Tan`, `Sinh`, `Cosh`, `Tanh`, `Atan`, `Acos`, `Asin`, `Exp`, `Ceiling`, `Floor`, `Round`, `Log10`, `Log`, `Sqrt`, `Atan2`, `Pow`, `op_Addition`, `op_Subtraction`, `op_Multiply`, `op_Division`, `op_Modulus`, `op_UnaryPlus`, `op_UnaryNegation`, `Abs` |
 | String type: `string` | `op_Addition` |
 
 ### Over-constrained User Type Annotations
@@ -149,15 +149,10 @@ Each definition is one of the following:
     static~opt member ident~opt ident pat1 ... patn = expr
     ```
 
-For a function, value, or member definition in a class:
+For a member definition on a record, union, or enumeration type:
 
-1. If the definition is an instance function, value or member, checking uses an environment to
-    which both of the following have been added:
-    - The instance variable for the class, if one is present.
-    - All previous function and value definitions for the type, whether static or instance.
-2. If the definition is static (that is, a static function, value or member defeinition), checking uses an
-    environment to which all previous static function, value, and member definitions for the type
-    have been added.
+1. If the definition is an instance member, checking uses an environment containing the receiver parameter and all previous members of the type.
+2. If the definition is a static member, checking uses an environment containing all previous static members of the type.
 
 ### Ambiguities in Function and Value Definitions
 
@@ -329,8 +324,6 @@ A right-hand side expression is _safe_ if it is any of the following:
 
 - A function expression, including those whose bodies include references to variables that are
     defined recursively.
-- An object expression that implements an interface, including interfaces whose member bodies
-    include references to variables that are being defined recursively.
 - A `lazy` delayed expression.
 - A record, tuple, list, or data construction expression whose field initialization expressions are all
     safe.
@@ -389,10 +382,10 @@ record construction might evaluate the `OnVisit` callback as part of initializat
 In practice, function values in records are not evaluated during construction, so the
 warning can be suppressed or ignored by using compiler options.
 
-The F# compiler performs a simple approximate static analysis to determine whether immediate
+The Clef compiler performs a static analysis to determine whether immediate
 cyclic dependencies are certain to occur during the evaluation of a set of recursive value definitions.
 The compiler creates a graph of definite references and reports an error if such a dependency cycle
-exists. All references within function expressions, object expressions, or delayed expressions are
+exists. All references within function expressions or delayed expressions are
 assumed to be indefinite, which makes the analysis an under-approximation. As a result, this check
 catches naive and direct immediate recursion dependencies, such as the following:
 
@@ -460,15 +453,14 @@ printf "%A" parent
 
 Generalization is the process of inferring a generic type for a definition where possible, thereby
 making the construct reusable with multiple different types. Generalization is applied by default at
-all function, value, and member definitions, except where listed later in this section. Generalization
-also applies to member definitions that implement generic virtual methods in object expressions.
+all function, pure value, and member definitions, except where listed later in this section.
 
 Generalization is applied incrementally to items in a recursive group after each item is checked.
 
 Generalization of measure variables is constrained: a generalizable measure variable `'U` bounded by
 $\dim('U) = D$ is generalized together with its bound, so the scheme retains `<measure 'U : D>`
 (or `<dimension 'D, measure 'U : 'D>` when `D` is itself generalized). Scheme equivalence follows
-Hermite-normal-form equivalence over both measure and dimension variables
+exact linear reduction over $\mathbb{Q}$ for both measure and dimension variables
 ([Units of Measure §Generalization of Measure Variables](units-of-measure.md#generalization-of-measure-variables)).
 
 Generalization takes a set of ungeneralized but type-checked definitions _checked-defns_ that form
@@ -485,8 +477,7 @@ checked in the recursive group, and an environment _env_. Generalization involve
 2. Generalize all type inference variables that are not otherwise ungeneralizable and for which any
     of the following is true:
     - The variable is present in the inferred types of one or more of `generalizable-defns`.
-    - The variable is a type parameter copied from the enclosing type definition (for members and
-       “let” definitions in classes).
+    - The variable is a type parameter copied from the enclosing type definition (for members on a type).
     - The variable is explicitly declared as a generic parameter on an item.
 
 The following type inference variables cannot be generalized:
@@ -512,47 +503,12 @@ environment or present in ungeneralizable definitions.
 
 5. Repeat steps 2 through 4.
 
-Informally, generalizable expressions represent a subset of expressions that can be freely copied and
-instantiated at multiple types without affecting the typical semantics of an F# program. The
-following expressions are generalizable:
+In Clef, a value definition with no explicit parameters is generalizable wherever its defining expression is **pure** (reads no mutable storage and allocates no escaping mutable storage) — for example `let empty = Empty`, pure `ReadOnly` array literals, or pure calls/constructors. Mutable bindings (`let mutable`), mutable arrays (`mutable [ ... ]`), records with mutable fields, and effectful expressions are not generalizable.
 
-- A function expression
-- An object expression that implements an interface
-- A delegate expression
-- A “let” definition expression in which both the right-hand side of the definition and the body of
-    the expression are generalizable
-- A “let rec” definition expression in which the right-hand sides of all the definitions and the body
-    of the expression are generalizable
-- A tuple expression, all of whose elements are generalizable
-- A record expression, all of whose elements are generalizable, where the record contains no
-    mutable fields
-- A union case expression, all of whose arguments are generalizable
-- An exception expression, all of whose arguments are generalizable
-- An empty array expression
-- A `ReadOnly` array literal or pure constructor/call with no escaping mutable storage (generalizing free closed-set-constrained and unconstrained phantom type parameters per [Closed-Set Type Constraints and Static Type Matching §3.5.3](closed-set-type-constraints.md))
-- A simple constant expression
-- An application of a type function that has the `GeneralizableValue` attribute.
+Where a definition writes an explicit generic parameter list (`let f<'T> ...`), that list is **complete** in both parameters and constraints: the definition SHALL NOT generalize additional inferred generic parameters or add inferred constraints beyond those explicitly listed. For example:
 
-Explicit type parameter definitions on value and member definitions can affect the process of type
-inference and generalization. In particular, a declaration that includes explicit generic parameters
-will not be generalized beyond those generic parameters. For example, consider this function:
-
-```fsharp
-let f<'T> (x : 'T) y = x
-```
-
-During type inference, this will result in a function of the following type, where `'_b` is a type
-inference variable that is yet to be resolved.
-
-```fsharp
-f<'T> : 'T -> '_b -> '_b
-```
-
-To permit generalization at these definitions, either remove the explicit generic parameters (if they
-can be inferred), or use the required number of parameters, as the following example shows:
-
-```fsharp
-let throw<'T,'U> (x:'T) (y:'U) = x
+```clef
+let f<'T, 'U> (x: 'T) (y: 'U) = x
 ```
 
 ### Generalization, immutable sharing, and deferred computation

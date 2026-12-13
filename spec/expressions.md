@@ -23,11 +23,9 @@ expr :=
     expr .[ slice-ranges ]              -- slice expression
     expr <- expr                        -- assignment expression
     expr , ... , expr                   -- tuple expression
-    struct (expr , ... , expr)          -- struct tuple expression
-    new type expr                       -- simple object expression
-    { new base-call object-members interface-impls } -- object expression
     { field-initializers }              -- record expression
-    { expr with field-initializers }    -- record cloning expression
+    { expr with field-initializers }    -- record copy-and-update expression
+    { expr }                            -- record copy expression (shallow copy of mutable fields without forcing immutable ones)
     'mutable'~opt [ expr ; ... ; expr ] -- native contiguous array literal (ReadOnly by default; ReadWrite with mutable)
     'mutable'~opt [ comp-or-range-expr ] -- computed native contiguous array expression
     [| expr ; ... ; expr |]             -- deprecated array literal alias (CCS8520 warning; scheduled for removal)
@@ -209,14 +207,11 @@ This section describes the following data expressions:
 - Record expressions
 - Copy-and-update record expressions
 - Function expressions
-- Object expressions
 - Delayed expressions
 - Computation expressions
 - Sequence expressions
 - Range expressions
-- Lists via sequence expressions
-- Arrays via sequence expressions
-- Null expressions
+- Array comprehensions
 - 'printf' formats
 
 ### Simple Constant Expressions
@@ -300,20 +295,7 @@ let three = (1,2,"3")
 let blastoff = (10,9,8,7,6,5,4,3,2,1,0)
 ```
 
-The expression has the type `S<ty1 * ... * tyn>` for fresh types `ty1 ... tyn` and fresh pseudo-type `S` that indicates the "structness" (i.e. reference tuple or struct tuple) of the tuple. Each individual
-expression `expri` is checked using initial type `tyi`. The pseudo-type `S` participates in type checking similar to normal types until it is resolved to either reference or struct tuple, with a default of reference tuple.
-
-An expression of the form `struct (expr1 , ..., exprn)` is a _struct tuple expression_. For example:
-
-```fsharp
-let pair = struct (1,2)
-```
-
-A _struct tuple expression_ is checked in the same way as a _tuple expression_, but the pseudo-type `S` is resolved to struct tuple.
-
-Tuple types `ty1 * ... * tyn` are compiled to native product types with sequential field layout. There is no limit on tuple arity in Clef.
-
-> **Clef Note**: In Clef, tuples are compiled directly to unboxed product types with deterministic memory layout. Fields are laid out sequentially with natural alignment. There is no distinction between "reference tuples" and "struct tuples" - both compile to value types with the same representation. The `struct` keyword on tuples is accepted for source compatibility with managed F#.
+The expression has the product type `ty1 * ... * tyn` for fresh types `ty1 ... tyn`; each individual expression `expri` is checked using initial type `tyi`. Clef has one tuple form (`a, b` with type `A * B`); there is no `struct (a, b)` syntax because every tuple in Clef is already an unboxed value type with sequential field layout and natural alignment. There is no limit on tuple arity in Clef.
 
 ### Array Expressions (`[ ... ]`, `mutable [ ... ]`, and Computed Arrays)
 
@@ -434,46 +416,15 @@ variable.
 
 An expression of the form `fun pat1 ... patn -> expr` is a _function expression_. For example:
 
-```fsharp
+```clef
 (fun x -> x + 1)
 (fun x y -> x + y)
-(fun [x] -> x) // note, incomplete match
-(fun (x,y) (z,w) -> x + y + z + w)
+(fun (x, y) (z, w) -> x + y + z + w)
 ```
 
 An unparenthesized function expression `fun pat1 ... patn -> expr` is also admitted directly as the right-hand operand of the forward pipe operator (`lhs |> fun x -> expr`). When `fun` starts mid-line (such as after `|>`), its body offside floor is bounded by the enclosing statement's minimum column (`minCol + 1`), allowing chained multi-line piped lambdas without redundant parentheses. The polymorphic prelude intrinsic `id<'T> (value: 'T) : 'T` (declared in `Clef.Core`) serves as the zero-cost identity pass-through in pipelines (`lhs |> id`).
 
-Function expressions that involve only variable patterns are a primitive elaborated form. Function
-expressions that involve non-variable patterns elaborate as if they had been written as follows:
-
-```fsharp
-fun v1 ... vn ->
-    let pat1 = v 1
-    ...
-    let patn = vn
-    expr
-```
-
-These parameter-pattern decisions belong to the completed declared application,
-not partial application formation. For example, forming the following partial
-application does not reach its failed pattern:
-
-```fsharp
-let f = fun [x] y -> y
-let g = f [] // ok
- 
-```
-
-If the result of the completed application `g 3` is demanded, its parameter
-pattern fails. Execution then follows the always-active
-[exhausted-match contract](patterns.md#exhausted-match-rules): termination with
-a source diagnostic, not a catchable `MatchFailureException`. An ordinary
-unused binding of that result remains deferred:
-
-```fsharp
-let z = g 3 // deferred until z is demanded
- 
-```
+Every parameter pattern `pat1 ... patn` of a function expression (like every `let` binding pattern) SHALL be irrefutable; a refutable parameter pattern (such as `fun [x] -> x` or `fun (Some x) -> x`) SHALL be refused at compile time. Function expressions that involve only variable patterns are a primitive elaborated form; irrefutable destructuring patterns (tuples, records, single-case unions) elaborate to corresponding local bindings inside the body.
 
 ### Delayed Expressions
 
@@ -575,9 +526,9 @@ expr { let ... }
 expr { let! ... }
 expr { use ... }
 expr { while ... }
+expr { while! ... }
 expr { yield ... }
 expr { yield! ... }
-expr { try ... }
 expr { return ... }
 expr { return! ... }
 expr { match! ... }
@@ -725,8 +676,8 @@ The following notes apply to the translations:
     code instead of generated by the translation, and a builder b contains a Source method.
     Otherwise, src (e) denotes e.
 - Assert() checks whether a custom operator is allowed. If not, an error message is reported.
-    Custom operators may not be used within try/with, try/finally, if/then/else, use, match, or
-    sequential execution expressions such as (e1;e2). For example, you cannot use if/then/else in
+    Custom operators may not be used within if/then/else, use, match, or
+    sequential execution expressions such as (e1; e2). For example, you cannot use if/then/else in
     any computation expressions for which a builder defines any custom operators, even if the
     custom operators are not used.
 - The operator eop denotes one of =, ?=, =? or ?=?.
@@ -1348,10 +1299,10 @@ where:
 | `%o` | `int` (or `enum`) formatted as an unsigned octal integer. |
 | `%e, %E, %f, %F, %g, %G` | `float`, optionally with a unit of measure |
 | `%M` | `decimal`, possibly with a unit of measure |
-| `%O` | Any type with SRTP-resolved `ToString` member |
-| `%A` | Any type with SRTP-resolved formatting |
+| `%O` | Any type with compile-time resolved `ToString` member |
+| `%A` | Any type with compile-time resolved formatting |
 
-> **Clef Note**: The `%O` and `%A` format specifiers use statically resolved type parameters rather than runtime type inspection. The type must have appropriate formatting members resolvable at compile time. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
+> **Clef Note**: The `%O` and `%A` format specifiers resolve formatting members statically at compile time without runtime type inspection. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
 | `%a` | Formatter of type `'State -> 'T -> 'Residue` for a fresh variable type `'T` |
 | `%t` | Formatter of type `'State -> 'Residue` |
 
@@ -1372,36 +1323,17 @@ applications, type applications, and item lookups, as shown in the following tab
 | `expr expr` | Function or member application expression |
 | `expr(expr)` | High precedence function or member application expression |
 | `expr<types>` | Type application expression |
-| `expr< >` | Type application expression with an empty type list |
-| `type expr` | Simple object expression |
 
 The following are examples of application expressions:
 
-```fsharp
+```clef
 Math.PI
-Math.PI.ToString()
 (3 + 4).ToString()
 Environment.getVariable("PATH").Length
-Console.WriteLine("Hello World")
+Map<int, int>.empty
 ```
 
-Application expressions may start with object construction expressions that do not include the `new`
-keyword:
-
-```fsharp
-MyRecord()
-List<int>(10)
-KeyValuePair(3,"Three")
-MyType().GetProperty()
-Map<int,int>.empty.[1]
-```
-
-If the `long-ident-or-op` starts with the special pseudo-identifier keyword `global`, F# resolves the
-identifier with respect to the global namespace; that is, ignoring all `open` directives (see [§](inference-application-resolution.md#resolving-application-expressions)). For example:
-
-```fsharp
-global.Math.PI
-```
+Clef has no classes, no constructors (`new T(...)`), no object expressions (`{ new ... }`), and no `global` pseudo-identifier; records, unions, and structs are constructed with record literals and union constructors.
 
 is resolved to `Math.PI` ignoring all `open` directives.
 
@@ -2302,24 +2234,14 @@ form are specified in the subsections that follow.
 
 ### Default Demand and Sharing
 
-Clef is **lazy by default**, with call-by-need sharing. An ordinary value binding
-or supplied function argument denotes a deferred computation whose identity
-exists before its result. Merely binding, passing or capturing that computation
-SHALL NOT force it, except at an explicit [eager frontier](#eager-expressions).
-Its first demand evaluates the required computation; later
-demands through the same binding or argument share the result rather than replay
-it. Two separately created computations are not implicitly one shared instance.
+Clef is **lazy by default for pure expressions that read no mutable storage**, with call-by-need sharing. A pure binding, argument, or element that reads no mutable storage denotes a deferred computation whose identity exists before its result: merely binding, passing, or capturing it SHALL NOT force it unless marked `eager`. Its first demand evaluates it once; later demands through the same binding share that result rather than replaying it.
 
-This rule includes effects inside an ordinary deferred argument or initializer.
-For example, `(fun _ -> 0) (trace 1; 42)` does not execute `trace 1`, while a
-demanded `(fun _ -> 0) (eager (trace 1; 42))` does. In
-`let x = (trace 1; 42) in x + x`, the demanded arithmetic result requires `x`,
-and the shared initializer executes `trace 1` once. A discarded ordinary binding
-does not become an effect root merely because its initializer contains effects.
-These rules do not erase explicit effect roots: when a sequential expression
-`expr1; expr2` is itself demanded, its sequencing contract requires `expr1`
-before `expr2`. Entry, startup, resource, subscription and foreign-call contracts
-must specify their activation and demanded operands separately.
+By contrast, an expression that **reads mutable storage** or is **not pure (has an observable effect)** is evaluated **where it is written** — at its binding, at its application argument site, or when constructing an aggregate element or field:
+
+- `let old = a.[0]` followed by `a.[0] <- 9` binds `old` to the element's value before the mutation.
+- `let x = (trace 1; 42)` executes `trace 1` where the binding is reached, even if `x` is never used.
+- A pure expression with no mutable reads (`let y = expensive ()`) waits until `y` is first demanded (or forced via `eager`).
+- In a sequential expression `expr1; expr2`, `expr1` (type `unit`) executes before `expr2`. Entry, startup, resource, subscription, and foreign-call contracts specify their activation boundaries separately.
 
 Demand is operation-specific. A branch demands its condition and selected arm;
 an arithmetic operation demands the operands needed for its result; a case test
@@ -2362,7 +2284,7 @@ The execution of demanded elaborated Clef expressions results in values. Values 
 - Primitive constant values
 - Values for value types, containing a value for each field in the value type
 - Function values with associated closure environments
-- References to record, union, and class instances
+- References to record and union instances
 - Pointers to mutable locations (including static mutable locations, mutable fields and array elements)
 
 Evaluation assumes the following evaluation context:
@@ -2523,10 +2445,9 @@ At runtime, an elaborated array expression `[ e1; ...; en ]` (or `mutable [ e1; 
 At runtime, an elaborated record construction `{ field1 = e1; ... ; fieldn = en }ty` is evaluated as
 follows:
 
-- The result has type `ty` and a shared deferred binding for each field expression;
-  the activated constructor demands direct explicit eager fields in source order.
-- A demanded field forces its binding; unused fields remain deferred. Storage
-  specialization preserves the default demand and sharing obligations.
+- Initializers for `mutable` fields, effectful field initializers, field initializers that read mutable storage, and direct `eager` field initializers are evaluated in source order when the record is constructed (so every `mutable` field always holds a concrete value and reading it evaluates nothing).
+- Pure immutable field initializers that read no mutable storage retain a shared deferred binding and are evaluated on first field demand; unused pure fields remain deferred.
+- Mutable fields of a non-`struct` record are shared across bindings (`let d = c` shares `c`'s mutable fields); copying a record explicitly uses `{ c }` (which copies mutable field values without forcing deferred immutable fields) or copy-and-update `{ c with ... }`.
 
 ### Evaluating Function Expressions
 
@@ -2535,36 +2456,14 @@ At runtime, an elaborated function expression `(fun v1 ... vn -> expr)` is evalu
 - The expression produces the callable for `expr` and its required captures; it
   does not execute the body.
 - Immutable captures preserve their binding's value or shared deferred identity
-  without forcing an unevaluated initializer. Mutable captures preserve the
+  without forcing an unevaluated pure initializer. Mutable captures preserve the
   original storage cell. Already established values and references are retained,
   not reconstructed by replaying their initializers. Physical representation
   follows [Closure Representation](closure-representation.md).
 
 ### Evaluating Definition Expressions
 
-An ordinary value definition `pat = expr` establishes one shared deferred
-initializer and the bindings introduced by `pat` in the local environment. A
-simple named pattern does not force an ordinary initializer. A reached direct
-`eager` initializer instead uses the explicit binding frontier above, even when
-the bound value is unused. Demanding an ordinary binding forces
-only the initializer and pattern structure needed to obtain that binding;
-bindings extracted from the same initializer share its evaluation. Pattern
-selection and failure must retain their own demand and failure contracts rather
-than using a blanket eager-initialization rule. Explicit sequential effects,
-mutable storage operations and startup activation have separate contracts.
-
-An ordinary initializer that reads mutable storage reads it when the binding is
-first demanded, not when the definition is reached. The value obtained is the
-storage's contents at that first demand; a later demand through the same binding
-shares that value even after the storage has changed. A definition reached
-inside a selected arm has the same contract within that arm. An implementation
-that reads the storage before the first demand SHALL establish that no write to
-that storage can occur between the earlier read and the first demand. Where that
-cannot be established, the binding's realization is a shared deferred carrier;
-an implementation that instead commits to an earlier read without that proof
-SHALL diagnose the unestablished obligation at that commitment
-([Conformance §6.1](conformance.md)) and SHALL NOT discharge it by reading at the
-definition.
+A value definition `pat = expr` (where `pat` is irrefutable) evaluates `expr` where the definition is reached whenever `expr` reads mutable storage, is not pure (has an observable effect), or is marked `eager`. Otherwise (a pure expression reading no mutable storage), `pat = expr` establishes one shared deferred initializer and the bindings introduced by `pat` in the local environment; demanding any binding forces the initializer once and shares its result across all bindings extracted from `pat`.
 
 ### Evaluating Integer For Loops
 

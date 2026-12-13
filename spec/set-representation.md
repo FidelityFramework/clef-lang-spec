@@ -145,12 +145,12 @@ let rec add value set =
     if isEmpty set then
         node value empty empty 1  // at the sentinel: a fresh arena node, both links indexing the sentinel
     else
-        let cmp = compare value (setValue set)
-        if cmp < 0 then
+        match compare value (setValue set) with
+        | Comparison.Less ->
             rebalance (setLeft set (add value (left set)))
-        elif cmp > 0 then
+        | Comparison.More ->
             rebalance (setRight set (add value (right set)))
-        else
+        | Comparison.Equal ->
             set  // Value already exists, return unchanged
  
 ```
@@ -168,10 +168,10 @@ Set.contains : 'T -> Set<'T> -> bool
 let rec contains value set =
     if isEmpty set then false
     else
-        let cmp = compare value (setValue set)
-        if cmp < 0 then contains value (left set)
-        elif cmp > 0 then contains value (right set)
-        else true
+        match compare value (setValue set) with
+        | Comparison.Less -> contains value (left set)
+        | Comparison.More -> contains value (right set)
+        | Comparison.Equal -> true
 ```
 
 **Complexity**: O(log n)
@@ -299,14 +299,15 @@ Set.remove : 'T -> Set<'T> -> Set<'T>
 let rec remove value set =
     if isEmpty set then set                                    // value absent: the sentinel's index, unchanged
     else
-        let cmp = compare value (setValue set)
-        if cmp < 0 then rebalance (setLeft set (remove value (left set)))
-        elif cmp > 0 then rebalance (setRight set (remove value (right set)))
-        elif isEmpty (left set) then right set                 // at most one child: the other link's index; 0 when set was a leaf
-        elif isEmpty (right set) then left set
-        else
-            let (v, right') = spliceMin (right set)            // in-order successor of set
-            rebalance (node v (left set) right' (height set))
+        match compare value (setValue set) with
+        | Comparison.Less -> rebalance (setLeft set (remove value (left set)))
+        | Comparison.More -> rebalance (setRight set (remove value (right set)))
+        | Comparison.Equal ->
+            if isEmpty (left set) then right set               // at most one child: the other link's index; 0 when set was a leaf
+            elif isEmpty (right set) then left set
+            else
+                let (v, right') = spliceMin (right set)        // in-order successor of set
+                rebalance (node v (left set) right' (height set))
 
 // spliceMin t: the least value of t, and t without that node.
 // Witnessed only under the test isEmpty t = false on the same index (the site above and the

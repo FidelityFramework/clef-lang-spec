@@ -18,13 +18,11 @@ The following describes the syntactic forms of types as they appear in programs:
 ```fsgrammar
 type :=
     ( type )
-    type - > type                  -- function type
+    type -> type                   -- function type
     type * ... * type              -- tuple type
-    struct (type * ... * type)     -- struct tuple type
     typar                          -- variable type
     long-ident                     -- named type, such as int
     long-ident <type-args>         -- named type, such as list<int>
-    long-ident < >                 -- named type, such as Option< >
     type long-ident                -- named type, such as int list
     type [ , ... , ]               -- array type
     type typar-defns               -- type with constraints
@@ -124,7 +122,7 @@ Type variables participate fully in:
 - Unification during type checking
 - Constraint propagation
 - Let-polymorphism (generalization at let-binding sites)
-- SRTP constraint collection and resolution
+- Static member-constraint collection and resolution
 
 Monomorphization, the instantiation of polymorphic types with concrete types, [occurs during PHG saturation](program-hypergraph.md) when code generation requires concrete representations. This timing preserves optimization opportunities and maintains principal types throughout type inference.
 
@@ -196,19 +194,7 @@ Tuple types in Clef represent anonymous product types with a direct, unboxed mem
 > └─────────────┴─────────────────────────────┘
 > ```
 >
-> Tuples are stack-allocated by default, or arena-allocated when escaping their scope.
-
-#### Struct Tuple Types
-
-A _struct tuple type_ has the following form:
-
-```fsgrammar
-struct ( ty 1 * ... * tyn )
-```
-
-> **Clef Note**: In Clef, ALL tuples have value semantics with direct memory layout - there is no distinction between "reference tuples" and "struct tuples" at the representation level. The `struct` keyword is accepted for compatibility with managed F# code, but both forms compile to the same unboxed representation. There is no `System.Tuple` or `System.ValueTuple` - tuples are native anonymous product types.
-
-The "structness" annotation of tuple expressions and tuple patterns is accepted for source compatibility but has no effect on memory representation in Clef - all tuples are laid out directly without heap allocation.
+> Tuples are stack-allocated by default, or arena-allocated when escaping their scope. Clef has one tuple form (`A * B`); there is no separate `struct (A * B)` tuple syntax because every tuple in Clef is already an unboxed product value type.
 
 ### Array Types
 
@@ -409,7 +395,7 @@ During constraint solving (see [§](inference-constraint-solving.md#constraint-s
 
 The constraint `type : comparison` is a `comparison constraint`. Such a constraint is met if all the following conditions hold:
 
-- If the type is a named type, then the type definition does not have, and is not inferred to have, the `noComparison` trait, and the type supports ordering operations.
+- If the type is a named type, then the type definition does not have, and is not inferred to have, the `noComparison` or `noEquality` trait (`noEquality` implies `noComparison`), and the type supports ordering operations.
 - If the type has `comparison dependencies` `ty1, ..., tyn`, then each of these must satisfy `tyi : comparison`.
 
 > **Clef Note**: In Clef, equality and comparison are resolved statically at compile time against the native witness hierarchy. The compiler verifies that appropriate `(=)` and `compare` operations exist for the types at compile time. Comparison capability is a compile-time property verified by CCS.
@@ -484,38 +470,15 @@ form composed of:
 
 ### Characteristics of Type Definitions
 
-Type definitions include native types (such as `string`, `int`, `array`) and types that are defined in F# code (see [§](type-definitions.md#type-definitions)). The following terms are used to describe type definitions:
+Type definitions include native types (such as `string`, `int`, `array`) and types defined in Clef modules (see [§](type-definitions.md#type-definitions)). The following terms are used to describe type definitions:
 
-- Type definitions may be _generic_, with one or more type parameters; for example, `Map<'Key,'Value>`.
-- The generic parameters of type definitions may have associated `formal type constraints`.
-- Type definitions may have _custom attributes_ (see [§](special-attributes-and-types.md)), some of which are relevant to checking and inference.
+- Type definitions may be _generic_, with one or more type, dimension, measure, basis, frame, or axis parameters; for example, `Map<'Key, 'Value>`.
+- The generic parameters of type definitions may have associated _formal type constraints_.
+- Type definitions may carry type traits (`struct`, `structOfArrays`, `noCopy`, `noEquality`, `noComparison`, `customEquality`, `customComparison`, `requireQualifiedAccess`).
 - Type definitions may be _type abbreviations_ (see [§](type-definitions.md#type-abbreviations)). These are eliminated for the purposes of checking and inference (see [§](types-and-type-constraints.md#expanding-abbreviations-and-inference-equations)).
+- Type definitions have one of four nominal kinds: `Record`, `Union`, `Enum`, or `Abbreviation` (plus `Abstract` inside inline `signature ... end` blocks). Records and unions with the `struct` trait have inline value layout; Clef has no classes, no interfaces, no base-type inheritance, and no delegates.
 
-- Type definitions have a `kind` which is one of the following:
-  - `Class`
-  - `Interface`
-  - `Struct`
-  - `Record`
-  - `Union`
-  - `Enum`
-  - `Measure`
-  - `Abstract`
-
-  > **Clef Note**: The `Delegate` kind from managed F# is not supported - Clef uses function types directly.
-
-  The kind is determined at the point of declaration by Type Kind Inference (see [§](type-definitions.md#type-kind-inference)) if it is not specified explicitly as part of the type definition. The _kind_ of a type refers to the kind of its outermost named type definition, after expanding abbreviations. For example, a type is a _class_ type if it is a named type `C<types>` where `C` is of kind _class_.
-
-- Type definitions may be _sealed_. Record, union, function, tuple, struct, enum, and array types are all sealed, as are class types that are marked with the `SealedAttribute` attribute.
-- Type definitions may have zero or one _base type declarations_. Each base type declaration
-  represents an additional type that is supported by any values that are formed using the type
-  definition. Furthermore, some aspects of the base type are used to form the implementation of
-  the type definition.
-- Type definitions may have one or more _interface declarations_. These represent additional
-  encapsulated types that are supported by values that are formed using the type.
-
-Class, interface, function, tuple, record, and union types are all _reference_ type definitions (meaning they use pointer indirection in their representation). A type is a reference type if its outermost named type definition is a reference type, after expanding type definitions.
-
-Struct types are _value types_ (meaning they have direct, non-pointer representation).
+Records and unions without `: struct` are _reference_ type definitions (indirected when heap/arena-placed). `: struct` records and unions, tuples, primitives, and enumerations are _value types_ with direct inline representation.
 
 > **Clef Note**: The distinction between "reference types" and "value types" in Clef is about memory representation (pointer vs. direct), not about heap vs. stack allocation. Both can be stack-allocated or arena-allocated depending on escape analysis.
 
@@ -603,7 +566,7 @@ Clef has no class inheritance hierarchy and no universal base type. Every type b
 
 ### Static Member Witnesses
 
-Polymorphic operations across types are resolved statically at compile time through SRTP member constraints and intrinsic witnesses rather than runtime interface dispatch tables.
+Polymorphic operations across types are resolved statically at compile time through member constraints on ordinary generic parameters and closed-set constraints rather than runtime interface dispatch tables.
 
 ### Type Equivalence
 
@@ -682,24 +645,16 @@ The following types permit _default initialization_:
 - **Enum types**: Zero value of the underlying type
 - **Arrays**: Initialized with default values for element type
 
-The following types do NOT permit default initialization:
+The following types do NOT permit zero-initialization (`CCS8530` on `Array.zeroCreate` or zero-filling `Arena.alloc`):
 
-- **Records and unions**: Must be constructed with explicit values
+- **Non-zero-inhabited types**: Types whose `BitPacked` field range or attached `invariant` excludes logical zero (`ZeroInhabited('T) = false`)
 - **Function types**: No default function value
-- **Class types**: Must be constructed explicitly
 
-The `Unchecked.defaultof<'T>` function is available but should be used with care - it produces zero-bit representations that may not be valid for all types. `Array.zeroCreate` creates arrays with default-initialized elements.
+`Unchecked.defaultof<'T>` is not available in Clef (`CCS8083`). `Array.zeroCreate` and `Arena.alloc` require compiler-derived `ZeroInhabited('T)` (`CCS8530` otherwise; use `Array.create`, `Arena.allocFill`, or `Arena.allocInit`).
 
 ### Type Conversions
 
-> **Clef Note**: Clef does not have "runtime types" in the managed F# sense. There is no boxing, no `System.Type`, and no runtime type discovery. All type conversions are verified at compile time.
-
-**Static Type Coercion**:
-
-Type coercion in Clef follows the static type hierarchy. A type `ty1` coerces to `ty2` (written `ty1 :> ty2`) if:
-
-- `ty1` inherits from or implements `ty2`
-- `ty1` and `ty2` are the same type
+> **Clef Note**: Clef has no subtyping, no runtime types, no boxing, no `System.Type`, and no runtime type discovery. All conversions are explicit and verified at compile time.
 
 **Array Type Conversions**:
 

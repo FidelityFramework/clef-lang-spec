@@ -65,8 +65,6 @@ union-type-signature := type-name type-traits~opt '=' union-type-cases type-exte
 record-type-signature := type-name type-traits~opt '=' '{' record-fields '}' type-extension-
     elements-signature~opt
 
-struct-type-signature := type-name type-traits~opt '=' struct type-elements-signature end
-
 enum-type-signature := type-name type-traits~opt '=' enum-type-cases
 
 type-extension-signature := type-name type-extension-elements-signature
@@ -417,29 +415,19 @@ The reason for this interpretation of types in value and member signatures is th
 
 > **Clef Note**: In native compilation, arity information enables direct function calls without closure overhead. Parenthesized signatures indicate that the implementation must be callable with that arity, enabling the compiler to generate efficient native calling conventions.
 
-#### Signature Conformance for Type Functions
+#### Signature Conformance for Generic Value Definitions
 
-If a value is a type function, then its corresponding value signature must have explicit type
-arguments. For example, the implementation
+A module-level value definition with explicit generic parameters (`let empty<'T> : list<'T> = Empty`) SHALL be pure or a function expression (effectful F#-style type functions are refused; see [Namespaces and Modules](namespaces-and-modules.md#type-function-definitions-in-modules)). Its corresponding signature writes the explicit generic parameter list:
 
-```fsharp
-let empty<'T> : list<'T> = printfn "hello"; []
+```clef
+let empty<'T> : list<'T> = Empty
 ```
 
-conforms to this signature:
+conforms to:
 
-```fsharp
+```clef
 val empty<'T> : list<'T>
 ```
-
-but not to this signature:
-
-```fsharp
-val empty : list<'T>
-```
-
-The reason for this rule is that the second signature indicates that the value is, by default,
-generalizable ([§](inference-constraint-solving.md#generalization)).
 
 ### Signature Conformance for Members
 

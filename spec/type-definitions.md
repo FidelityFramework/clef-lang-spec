@@ -152,20 +152,16 @@ type Color = Red | Green | Blue
 type Map<'T> = { entries: 'T[] }
 ```
 
-Type definitions can be declared in:
+Type definitions are declared inside module definitions.
 
-- Module definitions
-- Namespace declaration groups
-
-Clef supports the following kinds of type definitions:
+Clef supports four kinds of named type definitions:
 
 - Type abbreviations ([§](type-definitions.md#type-abbreviations))
-- Record type definitions ([§](type-definitions.md#record-type-definitions))
-- Union type definitions ([§](type-definitions.md#union-type-definitions))
-- Struct type definitions ([§](type-definitions.md#struct-type-definitions))
+- Record type definitions ([§](type-definitions.md#record-type-definitions)) (including `: struct` records)
+- Union type definitions ([§](type-definitions.md#union-type-definitions)) (including `: struct` unions)
 - Enum type definitions ([§](type-definitions.md#enum-type-definitions))
-- Type extension definitions ([§](type-definitions.md#type-extensions))
-- Dimension and measure definitions (`dimension D`, `measure u : D = r * e`; [§](units-of-measure.md#measure-definitions))
+
+Type extensions ([§](type-definitions.md#type-extensions)) add members to existing types, and dimension/measure declarations (`dimension D`, `measure u : D = r * e`; [§](units-of-measure.md#measure-definitions)) declare dimensional sorts rather than value types. Clef has no classes, no primary constructors (`type C(...)`), and no `struct ... end` blocks.
 
 With the exception of type abbreviations and type extension definitions, type definitions define
 fresh, named types that are distinct from other types.
@@ -289,12 +285,12 @@ Generic type parameters and `when` constraints precede the trait list: `type Map
 | `struct` | Records, unions | Value-layout representation with deterministic stack or arena layout (replaces `[<Struct>]`). |
 | `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1)` | Same as `struct` | Pure single-struct representation metadata (replaces `[<StructLayout(...)>]`); see [Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits). Invalid argument names or values, invalid `pack`, or unbounded `BitPacked` fields retain the existing diagnostics `CCS8531`, `CCS8532`, `CCS8533`, and `CCS8535`. |
 | `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit columnar layout of two or more immutable `View` or `array` fields (implies `struct`, replaces `[<StructOfArrays>]`); see [Access Kinds](access-kinds.md). |
-| `noCopy` | Struct types | Values are passed by reference (`inref<'T>`) rather than copied (replaces `[<NoCopy>]`). |
-| `noEquality` | Any type | No structural equality is generated ([Equality Traits](#equality-traits)). |
+| `noCopy` | Struct types | Values cannot be copied by value; callers pass an explicit `&x` borrow (`inref<'T>`) (replaces `[<NoCopy>]`). |
+| `noEquality` | Any type | No structural equality or ordering is generated; implies `noComparison` ([Equality Traits](#equality-traits)). |
 | `noComparison` | Any type | No structural comparison is generated ([Comparison Traits](#comparison-traits)). |
 | `customEquality` | Structural types | The type supplies its own `static member (=)` equality witness. |
 | `customComparison` | Structural types | The type supplies its own `static member CompareTo` comparison witness returning `Comparison`. |
-| `requireQualifiedAccess` | Records, unions, enumerations | Field labels or union cases must be qualified with the type name. |
+| `requireQualifiedAccess` | Records, unions, enumerations | Union cases and enum constants must be qualified with the type name; on a record, bare field names alone never select the record (once the record type is known from an annotation, typed value, or one qualified field `Point.X`, remaining fields may be written bare). |
 
 ```clef
 type InterpEntryPacked : struct(layout = BitPacked) = {
@@ -644,7 +640,7 @@ The example defines the enum type `Color`, which has the values `Red`, `Green`, 
 the constants `0`, `1`, and `2` respectively. The values are accessed by their qualified names: `Color.Red`,
 `Color.Green`, and `Color.Blue`.
 
-Each case SHALL be given a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CCS8012`).
+Each case SHALL evaluate to a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). An integer enumeration MAY declare a pure header function (such as `fun idx -> idx` or `fun idx -> 1 <<< idx`) computing each case's value from its zero-based index until an explicit value is written (after which every subsequent case writes its own constant expression). Constant expressions may use literals, operators, `if`/`match` branches, earlier cases of the same enumeration, and `let literal` definitions, provided every integer expression is total (e.g., no division by zero); duplicate integer values across cases are permitted. For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CCS8012`).
 
 The declaration of an enumeration type in an implementation file has the following effects on the
 typing environment:
@@ -666,7 +662,7 @@ type Color =
 let red = Red // not accepted, must use Color.Red
 ```
 
-Unlike unions, enumeration types are open: any integer of the underlying representation can be converted to an enumeration value via `enum<E>`, so a match over an enumeration cannot assume only the named constants occur unless an explicit `invariant` constrains the values:
+Unlike unions, enumeration types are open: any integer of the underlying representation can be converted to an enumeration value via `enum<E>`, so a match over an enumeration SHALL include a catch-all arm (`_`) unless path premises establish the value lies within the matched cases (enumerations do not admit type-attached `invariant`, `CCS8489`):
 
 ```clef
 let unknownColor : Color = enum<Color>(7)
@@ -782,486 +778,70 @@ listOfBigIntegers.Sum()
 
 ## Members
 
-Member definitions describe functions that are associated with type definitions and/or values of
-particular types. Member definitions can be used in type definitions. Members can be classified as
-follows:
+Member definitions associate functions and computed properties with a record, union, or enumeration type (either in the type definition itself or in a type extension). Clef has no classes, primary constructors, or OOP inheritance.
 
-- Property members
-- Method members
+- A _static member_ is prefixed by `static` and is associated with the type rather than a receiver value.
+- An _instance member_ omits `static` and binds a receiver identifier (`member x.Name ...`).
 
-A _static member_ is prefixed by `static` and is associated with the type, rather than with any particular
-object. Here are some examples of static members:
-
-```fsharp
-type MyClass() =
-    static let mutable adjustableStaticValue = "3"
-    static let staticArray = [| "A"; "B" |]
-    static let staticArray2 = [|[| "A"; "B" |]; [| "A"; "B" |] |]
-
-    static member StaticMethod(y:int) = 3 + 4 + y
-
-    static member StaticProperty = 3 + staticArray.Length
-
-    static member StaticProperty2
-        with get() = 3 + staticArray.Length
-
-    static member MutableStaticProperty
-        with get() = adjustableStaticValue
-        and set(v:string) = adjustableStaticValue <- v
-
-    static member StaticIndexer
-        with get(idx) = staticArray.[idx]
-
-    static member StaticIndexer2
-        with get(idx1,idx2) = staticArray2.[idx1].[idx2]
-
-    static member MutableStaticIndexer
-        with get (idx1) = staticArray.[idx1]
-        and set (idx1) (v:string) = staticArray.[idx1] <- v
+```clef
+type Vec2 : struct = { X: float; Y: float }
+with
+    static member Zero = { X = 0.0; Y = 0.0 }
+    static member (+) (a: Vec2, b: Vec2) = { X = a.X + b.X; Y = a.Y + b.Y }
+    member v.LengthSq = v.X * v.X + v.Y * v.Y
+    member v.Scale(k: float) = { X = v.X * k; Y = v.Y * k }
 ```
 
-An _instance member_ is a member without `static`. Here are some examples of instance members:
-
-```fsharp
-type MyClass() =
-    let mutable adjustableInstanceValue = "3"
-    let instanceArray = [| "A"; "B" |]
-    let instanceArray2 = [| [| "A"; "B" |]; [| "A"; "B" |] |]
-
-    member x.InstanceMethod(y:int) = 3 + y + instanceArray.Length
-
-    member x.InstanceProperty = 3 + instanceArray.Length
-
-    member x.InstanceProperty2
-        with get () = 3 + instanceArray.Length
-
-    member x.InstanceIndexer
-        with get (idx) = instanceArray.[idx]
-
-    member x.InstanceIndexer2
-        with get (idx1,idx2) = instanceArray2.[idx1].[idx2]
-
-    member x.MutableInstanceProperty
-        with get () = adjustableInstanceValue
-        and set (v:string) = adjustableInstanceValue <- v
-
-    member x.MutableInstanceIndexer
-        with get (idx1) = instanceArray.[idx1]
-        and set (idx1) (v:string) = instanceArray.[idx1] <- v
-```
-
-Members from a set of mutually recursive type definitions are checked as a single mutually recursive
-group. As with collections of recursive functions, recursive calls to potentially-generic methods may
-result in inconsistent type constraints:
-
-```fsharp
-type Test() =
-    static member Id x = x
-    member t.M1 (x: int) = Test.Id(x)
-    member t.M2 (x: string) = Test.Id(x) // error, x has type 'string' not 'int'
- 
-```
-
-A target method that has a full type annotation is eligible for early generalization ([§](inference-constraint-solving.md#generalization)).
-
-```fsharp
-type Test() =
-    static member Id<'T> (x:'T) : 'T = x
-    member t.M1 (x: int) = Test.Id(x)
-    member t.M2 (x: string) = Test.Id(x)
-```
+Members from a mutually recursive `type ... and ...` group are checked together; a member with an explicit generic parameter list and full type annotation is eligible for early generalization ([§](inference-constraint-solving.md#generalization)).
 
 ### Property Members
 
-A _property member_ is a `method-or-prop-defn` in one of the following forms:
+A _property member_ has one of the forms:
 
 ```fsgrammar
 static~opt member ident.~opt ident = expr
 static~opt member ident.~opt ident with get pat = expr
 static~opt member ident.~opt ident with set pat~opt pat = expr
 static~opt member ident.~opt ident with get pat = expr and set pat~opt pat = expr
-static~opt member ident.~opt ident with set pat~opt pat = expr and get pat = expr
 ```
 
-A property member in the form
-
-```fsgrammar
-static~opt member ident.~opt ident with get pat1 = expr1 and set pat2a pat2b~opt = expr2
-```
-
-is equivalent to two property members of the form:
-
-```fsgrammar
-static~opt member ident.~opt ident with get pat1 = expr1
-static~opt member ident.~opt ident with set pat2a pat2b~opt = expr2
-```
-
-Furthermore, the following two members are equivalent:
-
-```fsgrammar
-static~opt member ident.~opt ident = expr
-static~opt member ident.~opt ident with get() = expr
-```
-
-These two are also equivalent:
-
-```fsgrammar
-static~opt member ident.~opt ident with set pat = expr
-static~opt member ident.~opt ident with set() pat = expr
-```
-
-Thus, property members may be reduced to the following two forms:
-
-```fsgrammar
-static~opt member ident.~opt ident with get patidx = expr
-static~opt member ident.~opt ident with set patidx pat = expr
-```
-
-The `ident.~opt` must be present if and only if the property member is an instance member. When
-evaluated, the identifier `ident` is bound to the “this” or “self” object parameter that is associated
-with the object within the expression `expr`.
-
-A property member is an _indexer property_ if `patidx` is not the unit pattern `()`. Indexer properties
-called `Item` are special in the sense that they are accessible via the `.[]` notation. An `Item` property
-that takes one argument is accessed by using `x.[i]`; with two arguments by `x.[i,j]`, and so on.
-Setter properties must return type `unit`.
-
-The `.[]` notation for `Item` properties is available only for instance members.
-A static indexer property cannot be accessed using the `.[]` notation.
-
-Property members may be declared `abstract`. If a property has both a getter and a setter, then both
-must be abstract or neither must be abstract.
-
-Each property member has an implied property type. The property type is the type of the value that
-the getter property returns or the setter property accepts. If a property member has both a getter
-and a setter, and neither is an indexer property, the signatures of both the getter and the setter
-must imply the same property type.
-
-Static and instance property members are evaluated every time the member is invoked. For
-example, in the following, the body of the member is evaluated each time `C.Time` is evaluated:
-
-```fsharp
-type C () =
-    static member Time = Time.now()
-```
-
-Note that a static property member may also be written with an explicit `get` method:
-
-```fsharp
-static member ComputerName
-    with get() = Environment.getVariable("COMPUTERNAME")
-```
-
-Property members that have the same name may not appear in the same type definition even if
-their signatures are different. For example:
-
-```fsharp
-type C () =
-    static member P = false // error: Duplicate property.
-    member this.P = true
-```
-
-However, methods that have the same name can be overloaded when their signatures are different.
+The receiver `ident.` SHALL be present if and only if the member is an instance member. An instance property named `Item` is an indexer property accessible via `x.[i]` (and `x.[i] <- v` when a setter is defined); setters SHALL return `unit`. Property bodies are evaluated each time the property is accessed.
 
 ### Method Members
 
-A _method member_ is of the form:
+A _method member_ has the form:
 
 ```fsgrammar
 static~opt member ident.~opt ident pat1 ... patn = expr
 ```
 
-The `ident.~opt` can be present if and only if the method member is an instance member. In this case,
-the identifier `ident` corresponds to the receiver value on which the member is being invoked.
-
-Arity analysis ([§](inference-supplementary.md#arity-inference)) applies to method members.
-
-### Curried Method Members
-
-Methods that take multiple arguments may be written in iterated (“curried”) form. For example:
-
-```fsharp
-static member StaticMethod2 s1 s2 =
-    sprintf "In StaticMethod(%s,%s)" s1 s2
-```
-
-The rules of arity analysis ([§](inference-supplementary.md#arity-inference)) determine the compiled form of these members.
-
-The following limitations apply to curried method members:
-
-- Additional argument groups may not include optional or byref parameters.
-- When the member is called, additional argument groups may not use named
-    arguments([§](type-definitions.md#named-arguments-to-method-members)).
-- Curried members may not be overloaded.
-
-The compiled representation of a curried method member is a native method in which the arguments
-are concatenated into a single argument group.
+Method members may take tupled or curried arguments. Arity analysis ([§](inference-supplementary.md#arity-inference)) determines the native multi-argument calling convention.
 
 ### Named Arguments to Method Members
 
-Calls to methods, but not to let-bound functions or function values, may use named arguments.
-For example:
+Calls to tupled method members may pass arguments by formal parameter name after any positional arguments:
 
-```fsharp
-Console.WriteLine(format = "Hello {0}", arg0 = "World")
-Console.WriteLine("Hello {0}", arg0 = "World")
-Console.WriteLine(arg0 = "World", format = "Hello {0}")
+```clef
+type Pair : struct = { First: int; Second: int }
+with
+    static member Create(first: int, second: int) = { First = first; Second = second }
+
+let p = Pair.Create(second = 2, first = 1)
 ```
 
-The argument names that are associated with a method declaration are derived from the names
-that appear in the first pattern of a member definition, or from the names used in the signature for a
-method member. For example:
-
-```fsharp
-type C() =
-    member x.Swap(first, second) = (second, first)
-let c = C()
-c.Swap(first = 1,second = 2) // result is '(2,1)'
-c.Swap(second = 1,first = 2) // result is '(1,2)'
- 
-```
-
-Named arguments may be used only with the arguments that correspond to the arity of the
-member. That is, because members have an arity only up to the first set of tupled arguments, named
-arguments may not be used with subsequent curried arguments of the member.
-
-The resolution of calls that use named arguments is specified in _Method Application Resolution_ (see
-[§](inference-application-resolution.md#method-application-resolution)). The rules in that section describe how resolution matches a named argument with either a
-formal parameter of the same name or a “settable” return property of the same name. For example,
-the following code resolves the named argument to a settable property:
-
-```fsharp
-Form(Text = "Hello World")
-```
-
-If an ambiguity exists, assigning the named argument is assigned to a formal parameter rather than
-to a settable return property.
-
-The _Method Application Resolution_ ([§](inference-application-resolution.md#method-application-resolution)) rules ensure that:
-
-- Named arguments must appear after all other arguments, including optional arguments that
-    are matched by position.
-
-After named arguments have been assigned, the remaining required arguments are called the
-_required unnamed arguments_. The required unnamed arguments must precede the named
-arguments in the argument list. The _n_ unnamed arguments are matched to the first _n_ formal
-parameters; the subsequent named arguments must include only the remaining formal parameters.
-In addition, the arguments must appear in the correct sequence.
-
-For example, the following code is invalid:
-
-```fsharp
-// error: unnamed args after named
-Console.WriteLine(arg0 = "World", "Hello {0}")
-```
-
-Similarly, the following code is invalid:
-
-```fsharp
-type Foo() =
-    static member M (arg1, arg2, arg3) = 1
-// error: arg1, arg3 not a prefix of the argument list
-Foo.M(1, 2, arg2 = 3)
-```
-
-The following code is valid:
-
-```fsharp
-type Foo() =
-    static member M (arg1, arg2, arg3) = 1
-
-Foo.M (1, 2, arg 3 = 3)
-```
-
-The names of arguments to members may be listed in member signatures. For example, in a
-signature file:
-
-```fsharp
-type C =
-    static member ThreeArgs : arg1:int * arg2:int * arg3:int -> int
-    abstract TwoArgs : arg1:int * arg2:int -> int
-```
+Named arguments may appear in member signatures inside inline `signature ... end` blocks (`static member Create : first:int * second:int -> Pair`).
 
 ### Optional Arguments to Method Members
 
-Method members, but not functions definitions, may have optional arguments. F# supports
-two forms of optional arguments: F#-style optional arguments and caller-side optional arguments.
+Trailing tupled parameters of a method member may be marked optional with `?` (`?arg2`). Inside the member body, an optional parameter has type `Option<argType>`. Callers may omit optional arguments, supply them by position or name (`arg2 = 1`), or propagate an existing `Option` via `?arg2 = optVal`.
 
-Caller-side optional arguments are handled on the **caller side**. When a method call omits
-an optional argument, the compiler reads the default value from the method's metadata and
-explicitly passes that value. This contrasts with F#-style optional arguments, which are
-handled by the **callee**. With F#-style optional arguments, if an argument is omitted, the
-compiler passes `None`, and the callee determines the default value to use.
+Optional arguments may not be used in member constraints. The `?x` parameter syntax is the only way to declare an optional argument; caller-side default values and the former CLR optional-parameter attributes (`[<OptionalArgument>]`, `[<Optional>]`, `[<DefaultParameterValue(...)>]`) are pruned (`CCS0040`).
 
-From the caller's perspective both styles appear as optional arguments. However, their
-underlying mechanism and primary use cases differ.
+### No Implicit Member Conversions or Overloading
 
-The compiled representation of members varies as additional optional arguments are added. The
-addition of optional arguments to a member signature results in a compiled form that is not binary-
-compatible with the previous compiled form.
-
-#### F\#-Style Optional Arguments
-
-F#-style optional arguments must appear at the end of the argument list. An optional argument
-is marked with a `?` before its name in the method declaration. Inside the member, the argument
-has the type `option<argType>`. The `option` type is used to represent a value that may or may
-not exist.
-
-The following example declares a method member that has two optional arguments:
-
-```fsharp
-let defaultArg x y = match x with None -> y | Some v -> v
-
-type T() =
-    static member OneNormalTwoOptional (arg1, ?arg2, ?arg3) =
-        let arg2 = defaultArg arg2 3
-        let arg3 = defaultArg arg3 10
-        arg1 + arg2 + arg3
-```
-
-Optional arguments may be used in interface and abstract members. In a signature, optional
-arguments appear as follows:
-
-```fsharp
-static member OneNormalTwoOptional : arg1:int * ?arg2:int * ?arg3:int -> int
-```
-
-Callers may specify values for optional arguments in the following ways:
-
-- By name, such as `arg2 = 1`.
-- By propagating an existing optional value by name, such as `?arg2=None` or `?arg2=Some(3)` or
-    `?arg2=arg2`. This can be useful when building a method that passes optional arguments on to
-    another method.
-- By using normal, unnamed arguments that are matched by position.
-
-For example:
-
-```fsharp
-T.OneNormalTwoOptional(3)
-T.OneNormalTwoOptional(3, 2)
-T.OneNormalTwoOptional(arg1 = 3)
-T.OneNormalTwoOptional(arg1 = 3, arg2 = 1)
-T.OneNormalTwoOptional(arg2 = 3, arg1 = 0)
-T.OneNormalTwoOptional(arg2 = 3, arg1 = 0, arg3 = 11)
-T.OneNormalTwoOptional(0, 3, 11)
-T.OneNormalTwoOptional(0, 3, arg3 = 11)
-T.OneNormalTwoOptional(arg1 = 3, ?arg2 = Some 1)
-T.OneNormalTwoOptional(arg2 = 3, arg1 = 0, arg3 = 11)
-T.OneNormalTwoOptional(?arg2 = Some 3, arg1 = 0, arg3 = 11)
-T.OneNormalTwoOptional(0, 3, ?arg3 = Some 11)
-```
-
-The resolution of calls that use optional arguments is specified in _Method Application Resolution_ (see
-[§](inference-application-resolution.md#method-application-resolution)).
-
-Optional arguments may not be used in member constraints.
-
-The `?x` parameter syntax is the only way to declare an optional argument; an optional argument is
-always received as a value of type `'a option`. Caller-side default values are not supported: a
-callee that needs a fallback applies `defaultArg` to the received option. The former CLR
-optional-parameter attributes `[<OptionalArgument>]`, `[<Optional>]`, and `[<DefaultParameterValue(...)>]`
-are pruned ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)) and applying any of them is rejected with
-`CCS0040 [RemovedAttribute]` ([Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)).
-
-### Type-directed Conversions at Member Invocations
-
-As described in _Method Application Resolution_ (see [§](inference-application-resolution.md#method-application-resolution)), two type-directed conversions are
-applied at method invocations.
-
-#### Conversion to Reference Cells
-
-The second type-directed conversion enables an F# reference cell to be passed where a `byref<ty>` is
-expected. Given:
-
-- A formal out parameter of type `byref<ty>`
-- An actual argument that is not a byref type
-
-Then:
-
-- The actual parameter is interpreted as if it had type `ref<ty>`.
-
-For example:
-
-```fsharp
-type C() =
-    static member M1(arg: Action) = ()
-    static member M2(arg: byref<int>) = ()
-
-C.M1(fun () -> ()) // allowed
-let f = (fun () -> ()) in C.M1(f) // not allowed
-
-let result = ref 0
-C.M2(result) // allowed
- 
-```
-
-> Note: These type-directed conversions are primarily for interoperability with existing member-based libraries and do not apply at invocations of functions defined in modules or bound locally in expressions.
-
-A value of type `ref<ty>` may be passed to a function that accepts a byref parameter. The interior
-address of the heap-allocated cell that is associated with such a parameter is passed as the pointer
-argument.
-
-For example, consider the following C# code:
-
-```csharp
-public class C
-{
-    static public void IntegerOutParam(out int x) { x = 3; }
-}
-public class D
-{
-    virtual public void IntegerOutParam(out int x) { x = 3; }
-}
-```
-
-This C# code can be called by the following F# code:
-
-```fsharp
-let res1 = ref 0
-C.IntegerOutParam(res 1 )
-// res1.contents now equals 3
- 
-```
-
-Likewise, the abstract signature can be implemented as follows:
-
-```fsharp
-let x = {new D() with IntegerOutParam(res : byref<int>) = res <- 4}
-let res2 = ref 0
-x.IntegerOutParam(res2);
-// res2.contents now equals 4
- 
-```
-
-#### Conversion to Quotation Values
-
-Not a Clef construct. F# quotes a method argument implicitly where the parameter carries `[<ReflectedDefinition>]` and has the core library's `Expr<_>` type; Clef has no `ReflectedDefinition`, no run-time quotation value and no implicit quotation at a call ([Special Attributes and Types](special-attributes-and-types.md)). A quotation is written `<@ expr @>` where it is meant, and is compile-time data the compiler reads ([Expressions, Quoted Expressions](expressions.md)).
-
-### Overloading of Methods
-
-Multiple methods that have the same name may appear in the same type definition or extension.
-For example:
-
-```fsharp
-type Logger() =
-    member x.Log(message: string) =
-        Console.WriteLine message
-
-    member x.Log(message: string, level: string) =
-        Console.WriteLine ($"[{level}] {message}")
-```
-
-Methods must be distinct based on their name and fully inferred types, after erasure of type
-abbreviations and unit-of-measure annotations.
-
-Methods that take curried arguments may not be overloaded.
-
-### Naming Restrictions for Members
-
-A member in a record type may not have the same name as a record field in that type.
-
-A member may not have the same name and signature as another method in the type. This check
-ignores return types except for members that are named `op_Implicit` or `op_Explicit`.
+- **Explicit borrows (`&x`) only:** Clef performs no implicit conversion from `ref<T>` or ordinary values to `byref<T>`, `inref<T>`, or `outref<T>` at member calls; callers SHALL write explicit `&x` borrows ([Access Kinds](access-kinds.md)).
+- **No implicit quotation:** Clef has no `[<ReflectedDefinition>]` and no implicit quotation conversion; quotations are written `<@ expr @>` explicitly and exist only as compile-time data ([Expressions](expressions.md)).
+- **No method overloading:** Every member on a single type definition SHALL have a distinct name (no overloading by arity or parameter type; operators use static member dispatch). A member in a record type SHALL NOT share a name with a field of that record.
 
 ## Equality and Comparison
 
@@ -1359,8 +939,8 @@ results in a compile-time error because the component type `int -> int` does not
 Combinations of equality and comparison traits are restricted to:
 
 - No equality or comparison traits (structural defaults)
-- `noComparison` on any type
-- `noEquality, noComparison` on any type
+- `noComparison` on any type (keeps `=` / `<>`, removes `<` / `<=` / `>` / `>=` / `compare`)
+- `noEquality` on any type (implies `noComparison`; removes all equality and ordering — writing `noEquality, noComparison` is also accepted)
 - `customEquality, noComparison` on a structural type
 - `customEquality, customComparison` on a structural type
 - `customComparison` on a structural type (equality is derived from `T.CompareTo (a, b) = Comparison.Equal`)

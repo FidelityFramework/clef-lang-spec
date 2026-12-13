@@ -178,8 +178,8 @@ type ControlPlane : structOfArrays(alignment = CacheLine), noCopy = {
     WindowStart   : View<int<ms>>
     TeardownCount : View<int>
     Mailbox       : View<int>
-} invariant (View.sameLength5 Header RestartCount WindowStart TeardownCount Mailbox
-             && View.disjointAll5 Header RestartCount WindowStart TeardownCount Mailbox)
+} invariant (View.sameLength5 (View.asReadOnly Header) (View.asReadOnly RestartCount) (View.asReadOnly WindowStart) (View.asReadOnly TeardownCount) (View.asReadOnly Mailbox)
+             && View.disjointAll5 (View.asReadOnly Header) (View.asReadOnly RestartCount) (View.asReadOnly WindowStart) (View.asReadOnly TeardownCount) (View.asReadOnly Mailbox))
 ```
 
 **NORMATIVE**:

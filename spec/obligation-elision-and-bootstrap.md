@@ -19,11 +19,11 @@ When the compiler emits SMT-LIB2 queries from `PhgObligationStore` for Tier-2 so
    - `RangeBounds`
    - `BitwiseBounds`
    - `RealRangeBounds`
-2. **Unmodeled Obligations SHALL NOT Be Discharged Vacuously**: Obligation kinds without a faithful SMT-LIB2 negation encoding (such as `MatchExhaustive` and `RegionLifetime`) SHALL NOT emit `(assert false)`, SHALL NOT be promoted to `DischargedBySmt`, and SHALL NOT trigger solver `sat` traps regardless of solver output. Their queries SHALL remain satisfiable (`(assert true)`) and their structural or runtime checks SHALL remain enforced.
-3. **Verdict Disposition (Strict Front-End `sat` Trap)**: For every decidably modeled obligation kind, the solver verdict on the negated safety condition `(assert (not Safety))` SHALL determine one of three mutually exclusive dispositions:
+2. **Unmodeled Obligations SHALL NOT Be Discharged Vacuously**: Obligation kinds without a faithful SMT-LIB2 negation encoding (such as `MatchExhaustive` and `RegionLifetime`) SHALL NOT emit `(assert false)`, SHALL NOT be promoted to `DischargedBySmt`, and SHALL NOT trigger solver `sat` traps regardless of solver output. Their queries SHALL remain satisfiable (`(assert true)`), leaving `MatchExhaustive` and `RegionLifetime` to their dedicated structural compile-time verifiers (`CCS8521`, `CCS8101`/`CCS8102`).
+3. **Verdict Disposition (Strict Front-End `sat` Trap & Explicit `check` Guards)**: For every decidably modeled obligation kind, the solver verdict on the negated safety condition `(assert (not Safety))` SHALL determine one of three mutually exclusive dispositions:
    - **`unsat`** (safety proved, no counterexample exists): MAY authorize guard elision (`ActElideGuard`), promoting the obligation to `DischargedBySolver`.
    - **`sat`** (concrete counterexample exists under the established path and domain premises): SHALL trap immediately in the front end as a hard compile-time error (`CCS8350`, `ActTrapFrontend`), refusing backend lowering so provably violated or unguarded obligations do not roll downhill into codegen.
-   - **`unknown`** (solver timeout, incomplete theory, or unmodeled obligation kind): SHALL retain the runtime guard (`cf.assert`, `ActRetainGuard`).
+   - **`unknown`** (solver timeout, incomplete theory, or unmodeled obligation kind): for an explicit `check P then A else B` guard, SHALL retain the explicit runtime branch (`ActRetainGuard`) rather than eliding it; for an unguarded partial operation (`/` / `%` / shift / indexing / `Bits.ctz` / `Bits.popcount`), an undischarged required proof SHALL be refused at compile time (`CCS8483` / required proof obligation; no silent runtime trap or implicit backstop is synthesized).
 
 *Backing Rocq Theorems (`ClefSpec.Phg.ObligationElisionSoundness`):*
 - `unmodeled_never_promoted`

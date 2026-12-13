@@ -39,22 +39,19 @@ Covers resolution of application expressions:
 - Unqualified, item-qualified, and expression-qualified lookup
 - Function application resolution
 - Method application resolution
-- Implicit flexibility insertion
 
 ### [Constraint Solving and Definition Checking](inference-constraint-solving.md)
 
 Covers constraint solving and definition elaboration:
-- Equational and subtype constraint solving
+- Equational and measure/dimension constraint solving
 - Member constraint solving
 - Function, value, and member definition checking
 - Recursive definition processing
-- Generalization and condensation
+- Generalization
 
 ### [Supplementary Procedures](inference-supplementary.md)
 
 Covers additional inference procedures:
-- Dispatch slot inference and checking
 - Byref safety analysis
 - Mutable local promotion
 - Arity inference
-- Common method constraints

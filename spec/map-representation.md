@@ -188,12 +188,12 @@ let rec add key value map =
     if isEmpty map then
         node key value empty empty 1
     else
-        let cmp = compare key (mapKey map)
-        if cmp < 0 then
+        match compare key (mapKey map) with
+        | Comparison.Less ->
             rebalance (setLeft map (add key value (left map)))
-        elif cmp > 0 then
+        | Comparison.More ->
             rebalance (setRight map (add key value (right map)))
-        else
+        | Comparison.Equal ->
             // Key exists: create node with new value
             node key value (left map) (right map) (height map)
 ```
@@ -213,10 +213,10 @@ Map.tryFind : 'K -> Map<'K, 'V> -> 'V option
 let rec tryFind key map =
     if isEmpty map then None
     else
-        let cmp = compare key (mapKey map)
-        if cmp < 0 then tryFind key (left map)
-        elif cmp > 0 then tryFind key (right map)
-        else Some (mapValue map)
+        match compare key (mapKey map) with
+        | Comparison.Less -> tryFind key (left map)
+        | Comparison.More -> tryFind key (right map)
+        | Comparison.Equal -> Some (mapValue map)
 ```
 
 **Complexity**: O(log n) comparisons, O(1) allocations
@@ -316,14 +316,15 @@ Map.remove : 'K -> Map<'K, 'V> -> Map<'K, 'V>
 let rec remove key map =
     if isEmpty map then map                                    // key absent: the sentinel's index, unchanged
     else
-        let cmp = compare key (mapKey map)
-        if cmp < 0 then rebalance (setLeft map (remove key (left map)))
-        elif cmp > 0 then rebalance (setRight map (remove key (right map)))
-        elif isEmpty (left map) then right map                 // at most one child: the other link's index; 0 when map was a leaf
-        elif isEmpty (right map) then left map
-        else
-            let (k, v, right') = spliceMin (right map)         // in-order successor of map
-            rebalance (node k v (left map) right' (height map))
+        match compare key (mapKey map) with
+        | Comparison.Less -> rebalance (setLeft map (remove key (left map)))
+        | Comparison.More -> rebalance (setRight map (remove key (right map)))
+        | Comparison.Equal ->
+            if isEmpty (left map) then right map               // at most one child: the other link's index; 0 when map was a leaf
+            elif isEmpty (right map) then left map
+            else
+                let (k, v, right') = spliceMin (right map)     // in-order successor of map
+                rebalance (node k v (left map) right' (height map))
 
 // spliceMin t: the least key and value of t, and t without that node.
 // Witnessed only under the test isEmpty t = false on the same index (the site above and the

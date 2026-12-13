@@ -141,23 +141,14 @@ There is one real kind, `float`, with a dimension (`float<m>`). Its representati
 
 1. **`float` carries no representation claim.** Every reachable real value — whether bare `float` or dimensioned `float<m>` — SHALL have a bounded, observable range enclosure at representation commitment; an unobservable range is diagnosed uniformly (`CCS8011`) with no silent IEEE `f64` fallback ([Numeric Selection §6](numeric-selection.md)).
 
-2. **IEEE 754 compliance when IEEE is the selected representation**: where the selected representation is `f64`/`f32`, all floating-point operations follow IEEE 754 semantics including NaN propagation, infinities, and signed zeros.
+2. **Finite real semantics (no infinity, no NaN, one unsigned zero):** Clef's real kind `float` has no infinity, no NaN, and a single zero with no sign; division by zero is a partial operation with a required proof obligation (`divisor <> 0`) rather than producing infinity or NaN ([Numeric Selection §10](numeric-selection.md)).
 
 3. **No implicit real-integer change of kind**: `float x` takes an integer to a real, exactly where the selected real representation holds the range; `floor`, `ceiling`, `round` and `truncate` take a real to an integer, each with its range image ([Width Inference §7](width-inference.md)).
-   ```fsharp
-   let x : float = 42    // Error: expected float, got int
-   let x : float = 42.0  // OK
-   let x : float = float 42  // OK, exact: [42, 42]
+   ```clef
+   let x : float = 42       // Error: expected float, got int
+   let x : float = 42.0     // OK
+   let x : float = float 42 // OK, exact: [42, 42]
    ```
-
-**Special Values**:
-
-```fsharp
-let inf = infinity        // Positive infinity
-let ninf = -infinity      // Negative infinity
-let nan = nan             // Not a Number
-let isNan x = x <> x      // NaN property: NaN ≠ NaN
-```
 
 ### 2.5 Character
 
@@ -752,9 +743,9 @@ divide 10 2
 
 ### 5.3 List
 
-```fsharp
-let numbers : int list = [1; 2; 3; 4; 5]
-let empty : int list = []
+```clef
+let numbers : list<int> = List.of [ 1; 2; 3; 4; 5 ]
+let empty : list<int> = Empty
 ```
 
 **Memory Layout** (cons cells):

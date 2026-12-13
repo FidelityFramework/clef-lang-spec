@@ -48,17 +48,11 @@ Because an `ident-or-op` acts as an identifier, such names can be used in expres
 List.map ((+) 1) [ 1; 2; 3 ]
 ```
 
-The three character token `(*)` defines the `*` operator:
+A program SHALL NOT redefine any built-in language operator (such as `+`, `-`, `*`, `/`, `|>`, `<|`, `||>`, `<||`, `>>`, `<<`, `::`, `=`, `<<<`, `>>>`, `&&&`, `^^^`, `|||`, `~~~`); attempting to bind a built-in operator as a `let` definition is refused at compile time. Programs MAY define custom symbolic operators that do not collide with built-in operators. To define a custom operator that begins with `*`, whitespace must follow the opening parenthesis; otherwise `(*` is interpreted as the start of a comment:
 
-```fsgrammar
-let (*) x y = (x + y)
-```
-
-To define other operators that begin with `*`, whitespace must follow the opening parenthesis;
-otherwise `(*` is interpreted as the start of a comment:
-
-```fsgrammar
+```clef
 let ( *+* ) x y = (x + y)
+let (>=>) f g x = Result.bind g (f x)
 ```
 
 Symbolic operators and some symbolic keywords have a compiled name that is visible in the
@@ -249,34 +243,17 @@ infix-op :=
     ?
 ```
 
-The operators `+`, `-`, `+.`, `-.`, `%`, `%%`, `&`, `&&`, `?+`, `?-` can be used as both prefix and infix operators. User-defined prefix unary operators have spellings starting with `!` (other than `!=`) or consisting of two or more `~` characters (other than built-in `~~~`), binding tighter than binary operators and adjacent application. When these operators are used as prefix operators, the tilde character is prepended internally to generate the operator name so that the parser can distinguish such usage from an infix use of the operator. For example, `-x` is parsed as an application of the operator `~-` to the identifier `x`. This generated name is
-also used in definitions for these prefix operators. Consequently, the definitions of the following
-prefix operators include the `~` character:
+The operators `+`, `-`, `+.`, `-.`, `%`, `%%`, `&`, `&&`, `?+`, `?-` can be used as both prefix and infix operators. User-defined prefix unary operators have spellings starting with `!` (other than `!=`) or consisting of two or more `~` characters (other than built-in `~~~`), binding tighter than binary operators and adjacent application. When a built-in operator is supplied on a user-defined record or union type, it is defined as a `static member` on that type (redefining a built-in operator as a top-level `let` binding is refused; `static member (=)` is permitted only on types carrying `customEquality`):
 
-```fsgrammar
-// To completely redefine the prefix + operator:
-let (~+) x = x
+```clef
+type Mod7 : struct = { N: int }
+with
+    static member (~-) (x: Mod7) = { N = (7 - (x.N % 7)) % 7 }
+    static member (+) (x1: Mod7, x2: Mod7) = { N = (x1.N + x2.N) % 7 }
+    static member (-) (x1: Mod7, x2: Mod7) = { N = (x1.N - x2.N + 7) % 7 }
 ```
 
-```fsgrammar
-// To completely redefine the infix + operator to be addition modulo- 7
-let (+) a b = (a + b) % 7
-```
-
-```fsgrammar
-// To define the operator on a type:
-type C(n:int) =
-let n = n % 7
-    member x.N = n
-    static member (~+) (x:C) = x
-    static member (~-) (x:C) = C(-n)
-    static member (+) (x1:C,x2:C) = C(x1.N+x2.N)
-    static member (-) (x1:C,x2:C) = C(x1.N-x2.N)
-```
-
-The `::` operator is special. It represents the union case for the addition of an element to the head of
-an immutable linked list, and cannot be redefined, although it may be used to form infix expressions.
-It always accepts arguments in tupled form, as do all union cases, rather than in curried form.
+The `::` operator constructs a `list<'T>` cons node in expression position (and matches lists or contiguous views in pattern position) and cannot be redefined.
 
 ### Precedence of Symbolic Operators and Pattern/Expression Constructs
 
@@ -286,23 +263,26 @@ constructs. Higher precedence items are evaluated before lower precedence items.
 The following table shows the order of precedence, from highest to lowest, and indicates whether
 the operator or expression is associated with the token to its left or right. The `OP` marker represents
 the `symbolic-op` tokens that begin with the specified prefix, except those listed elsewhere in the
-table. For example, `+OP` represents any token that begins with a plus sign, unless the token appears
-elsewhere in the table.
+table. Bitwise operators (`<<<`/`>>>`, `&&&`, `^^^`, `|||`) occupy four dedicated precedence levels above comparisons:
 
 | Operator or expression | Associativity | Comments |
 | --- | --- | --- |
 | `f<types>` | Left | High-precedence type application; see [§](lexical-filtering.md#lexical-analysis-of-type-applications) |
 | `f(x)` | Left | High-precedence application; see [§](lexical-filtering.md#high-precedence-application) |
 | `.` `?` | Left |  |
-| _prefix-op_ | Left | Applies to prefix uses of these symbols |
+| _prefix-op_ (`-a`, `~~~a`, custom `!OP` / `~~...`) | Left | Applies to prefix uses of these symbols |
 | `\| rule` | Right | Pattern matching rules |
 | `f x` `lazy x` | Left | |
 | `**OP` | Right | |
 | `*OP` `/OP` `%OP` | Left |  |
 | `-OP` `+OP` | Left | Applies to infix uses of these symbols |
+| `<<<` `>>>` | Left | Bitwise shifts (above comparison) |
+| `&&&` | Left | Bitwise AND (above comparison) |
+| `^^^` | Left | Bitwise XOR (above comparison) |
+| `\|\|\|` | Left | Bitwise OR (above comparison) |
 | `::` | Right | |
 | `^OP` `@OP` | Right | |
-| `!=OP` `<OP` `>OP` `=OP` `\|OP` `&OP` `$` | Left |  |
+| `!=OP` `<OP` `>OP` `=OP` `\|OP` `&OP` `$` | Left | Comparisons, pipes (`\|>`, `<\|`, `\|\|>`, `<\|\|`), and custom operators |
 | `&` `&&` | Left |  |
 | `or` `\|\|` | Left |  |
 | `,` | Not associative |  |

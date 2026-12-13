@@ -37,7 +37,7 @@ An immutable binding preserves the identity of its value. Rebinding another name
 
 ### 2.2 Deferred demand and capture
 
-A computation's dimensional type is established independently of when its result is demanded. Deferral SHALL preserve that type and its pending constraints. At a closure, lazy value, or sequence boundary, range facts over immutable captured values remain available: Clef's [flat closures](closure-representation.md#22-capture-semantics) capture immutable bindings by value. Mutable captures share storage by reference. A guard checked before construction establishes a fact about that storage at the check, while a later read requires the fact to remain valid. Storage-dependent constraints SHALL be established for the relevant demand or invocation, or remain unresolved. For an ordinary binding whose initializer reads mutable storage, the relevant demand is the binding's first demand ([Expressions](expressions.md#evaluating-definition-expressions)); the guard facts valid at that demand, not those valid where the definition is written, bound the binding. [Memoization](lazy-representation.md) preserves the result already computed. The assumptions used to compute it SHALL hold at the relevant reads.
+A computation's dimensional type is established independently of when its result is demanded. Deferral SHALL preserve that type and its pending constraints. At a closure, lazy value, or sequence boundary, range facts over immutable captured values remain available: Clef's [flat closures](closure-representation.md#22-capture-semantics) capture immutable bindings by value. Mutable captures share storage by reference. Because an expression that reads mutable storage is evaluated where it is written ([Expressions](expressions.md#evaluating-definition-expressions)), the guard facts valid at that definition or read site bound the read value; a subsequent read through a mutable capture requires the fact to remain valid at that read. [Memoization](lazy-representation.md) preserves the result already computed. The assumptions used to compute it SHALL hold at the relevant reads.
 
 These rules constrain the compiler's joint analysis and every target realization, including native flat environments and host closures on the JSIR pathway. Eager traversal of a compiler graph SHALL NOT be treated as evidence that a deferred source computation has executed. A lowering may change the representation of a capture, but SHALL preserve the capture mode, dimensional identity, and the validity conditions of any range fact it uses ([Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering)).
 
@@ -113,7 +113,7 @@ There is no explicit conversion in Clef, because there is nothing to convert bet
 | Intent | Written as | Range |
 |---|---|---|
 | reduce a nonnegative integer modulo `2^n` | `x % 2^n` or `x &&& (2^n − 1)` | `[0, 2^n − 1]` |
-| saturate to `[lo, hi]` | `clamp lo hi x` (`min hi (max lo x)`) | `[lo, hi]` |
+| saturate to `[lo, hi]` | `clamp lo hi x` (partial: requires `lo <= hi` proved, else refused) | `[lo, hi]` |
 | real to integer | `floor`, `ceiling`, `round`, `truncate` | the integer image of the range |
 | integer to real | `float x` | `[a, b]`, exact where the selected real representation holds it |
 

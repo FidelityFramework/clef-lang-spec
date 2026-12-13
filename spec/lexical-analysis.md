@@ -299,8 +299,8 @@ regexp verbatim-string-char =
 
 token verbatim-string = @" verbatim-string-char * "
 
-token octetchar = ' simple-or-escape-char 'B
-token octetarray = " string-char * "B
+token octetchar = ' ( simple-or-escape-char | trigraph ) 'B
+token octetarray = " ( string-char | trigraph ) * "B
 token verbatim-octetarray = @" verbatim-string-char * "B
 token simple-or-escape-char = escape-char | simple-char
 token simple-char = any char except newline,return,tab,backspace,',\,"
@@ -337,8 +337,7 @@ let s = @"abc\def"
 ```
 
 String-like and character-like literals can also be specified for octet-ranged `array<int>` (`[0, 255]`, settled to 8-bit `i8` elements per [NTU Types §4.1](ntu-types.md)).
-These tokens cannot contain Unicode characters that have surrogate-pair UTF-16 encodings or UTF-
-16 encodings greater than 127.
+Direct characters in octet literals SHALL have codepoint `0`–`127`; octet values `128`–`255` are written exclusively using a decimal trigraph (`\128` through `\255`, e.g., `'\255'B` or `"\255\000"B`). Non-ASCII characters above 127 written directly in an octet literal are rejected.
 
 A triple-quoted string is specified by using three quotation marks (`"""`) to ensure that a string that
 includes one or more escaped strings is interpreted verbatim. For example, a triple-quoted string can

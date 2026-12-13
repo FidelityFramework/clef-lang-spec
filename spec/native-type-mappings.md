@@ -53,21 +53,19 @@ type Value =
     | Int of int 
     | Str of string 
     | Float of float
-let values : Value list = [Int 1; Str "hello"; Float 3.14]
+let values : array<Value> = [ Int 1; Str "hello"; Float 3.14 ]
 ```
 
 **Polymorphic formatting:**
-```fsharp
-// DOES NOT COMPILE in Clef  
+```clef
+// DOES NOT COMPILE in Clef (no obj)
 let show (x: obj) = sprintf "%A" x
 
-// Use SRTP with operator overloading
-type Showable = Showable
-    with static member inline ($) (Showable, x: int) = intToString x
-         static member inline ($) (Showable, x: string) = x
-         // ... additional overloads
-
-let inline show x = Showable $ x
+// Use a closed-set constraint or member constraint on ordinary 'T (no member overloading)
+let show<'T when 'T : (int | string)> (x: 'T) : string =
+    match 'T with
+    | int -> intToString x
+    | string -> x
 ```
 
 **Type-based dispatch:**
@@ -502,8 +500,8 @@ let result : Result<int, string> = Ok 42
 
 A list value is the `index` of its first node in the arena that holds the list. A node is a flat aggregate with a settled layout, a `memref<Exi8>` view at saturation ([List Operations Representation §5](list-operations-representation.md)):
 
-```fsharp
-let numbers : int list = [1; 2; 3]
+```clef
+let numbers : list<int> = List.of [ 1; 2; 3 ]
 ```
 
 **Layout** (per node):

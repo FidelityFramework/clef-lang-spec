@@ -54,8 +54,8 @@ _Unqualified Lookup_ proceeds through the following steps:
 1. Resolve `long-ident` by using _Name Resolution in Expressions_ ([§](inference-name-resolution.md#name-resolution)). This returns a _name resolution item_ `item` and a _residue long identifier_ `rest`.
 
 For example, the result of _Name Resolution in Expressions_ for `v.X.Y` may be a value reference `v`
-along with a residue long identifier `X.Y`. Likewise, `N.X(args).Y` may resolve to an overloaded
-method `N.X` and a residue long identifier `Y`.
+along with a residue long identifier `X.Y`. Likewise, `N.X(args).Y` may resolve to a
+member `N.X` and a residue long identifier `Y`.
 
 _Name Resolution in Expressions_ also takes as input the presence and count of subsequent type
 arguments in the first projection. If the first projection in `projs` is `<tyargs>`, _Unqualified Lookup_
@@ -245,21 +245,17 @@ Application Resolution_ does the following:
 
 ## Method Application Resolution
 
-Given a method group `M`, optional type arguments `<ActualTypeArgs>`, an optional syntactic argument
-`obj`, an optional syntactic argument `arg`, and overall initial type `ty`, _Method Application Resolution_
-resolves the overloading based on the partial type information that is available. It also:
+Given a member `M` (each member on a type has a distinct name; Clef has no method overloading), optional type arguments `<ActualTypeArgs>`, an optional syntactic argument
+`obj`, an optional syntactic argument `arg`, and overall initial type `ty`, _Method Application Resolution_ checks the invocation and:
 
-- Resolves optional and named arguments.
-- Resolves “out” arguments.
-- Resolves post-hoc property assignments.
-- Applies method application resolution.
-- Inserts _ad hoc_ conversions that are only applied for method calls.
+- Resolves optional (`?`) and named arguments.
+- Verifies explicit `&x` borrows for `byref`, `inref`, and `outref` parameters (no implicit conversions).
 
-If no syntactic argument is supplied, _Method Application Resolution_ tries to resolve the use of the
-method as a first class value, such as the method call in the following example:
+If no syntactic argument is supplied, _Method Application Resolution_ resolves the use of the
+member as a first-class function value, such as in the following example:
 
-```fsharp
-List.map String.length ["hello"; "world"]
+```clef
+Array.map String.length [ "hello"; "world" ]
 ```
 
 _Method Application Resolution_ proceeds through the following steps:
@@ -441,76 +437,11 @@ _Method Application Resolution_ proceeds through the following steps:
     the property.
     - If `arg` is not present, return a function expression that represents a first class function value.
 
-Two additional rules apply when checking arguments (see [§](type-definitions.md#type-directed-conversions-at-member-invocations) for examples):
+Clef performs no implicit type-directed argument conversions at member invocations:
 
-- If a formal parameter has delegate type `D`, an actual argument `farg` has known type
-      `ty1 -> ... -> tyn -> rty`, and the number of arguments of the Invoke method of delegate type
-      `D` is precisely `n`, interpret the formal parameter in the same way as the following:
-         `new D (fun arg1 ... argn -> farg arg1 ... argn)`.
-
-    For more information on the conversions that are automatically applied to arguments, see
-  [§](type-definitions.md#optional-arguments-to-method-members).
-  
-- If a formal parameter is an `out` parameter of type `byref<ty>`, and an actual argument type is
-      not a byref type, interpret the actual parameter in the same way as type `ref<ty>`. That is, an F#
-      reference cell can be passed where a `byref<ty>` is expected.
-
-One effect of these additional rules is that a method that is used as a first class function value can
-resolve even if a method is overloaded and no further information is available. For example:
-
-```fsharp
-let builder = StringBuilder()
-let append = builder.Append;;
-```
-
-_Method Application Resolution_ results in the following, despite the fact that `StringBuilder.Append` may be overloaded:
-
-```fsharp
-val append : string -> StringBuilder
-```
-
-The reason is that if the initial type contains no information about the expected number of
-arguments, the F# compiler assumes that the method has one argument.
-
-### Additional Propagation of Known Type Information
-
-For a call to an overloaded set of methods, the argument expressions have the form:
-
-```fsgrammar
-callerObjArgTy.Method(callerArgExpr1 , ... callerArgExprN)
-```
-
-calling
-
-```fsgrammar
-calledObjArgTy.Method(calledArgTy1, ... calledArgTyN)
-```
-
-Immediately prior to checking argument expressions, each argument
-position of the unnamed caller arguments for the method call is analysed to propagate type
-information extracted from method overloads to the expected types of lambda expressions. The
-rule is applied when
-
-- the candidates are overloaded
-- the caller argument at the given unnamed argument position is a syntactic lambda, possible
-    parenthesized
-- all the corresponding formal called arguments have `calledArgTy` either of
-
-  - function type `calledArgDomainTy1 -> ... -> calledArgDomainTyN -> calledArgRangeTy`
-        (after taking into account “function to delegate” adjustments), or
-  - some other type which would cause an overload to be discarded
-
-- at least one overload has enough curried lambda arguments for it corresponding expected
-    function type
-
-In this case, for each unnamed argument position, then for each overload:
-
-- Attempt to solve `callerObjArgTy = calledObjArgTy` for the overload, if the overload is for an
-    instance member. When making this application, only solve type inference variables present in
-    the `calledObjArgTy`. If any of these conversions fail, then skip the overload for the purposes of
-    this rule
-- Attempt to solve `callerArgTy = (calledArgDomainTy1_ -> ... -> calledArgDomainTyN_ -> ?)`. If
-    this fails, then skip the overload for the purposes of this rule
+- Clef has no delegates, no implicit `ref<ty>` -> `byref<ty>` conversion, and no implicit `inref<ty>` borrowing. Every `byref<'T>`, `inref<'T>`, and `outref<'T>` parameter SHALL receive an explicit `&x` borrow or reference expression ([Access Kinds](access-kinds.md)).
+- Optional parameters declared with `?` are passed explicitly or omitted as described in [§](type-definitions.md#optional-arguments-to-method-members).
+- Every member on a single type has a distinct name (no method overloading; see [Type Definitions](type-definitions.md#members)).
 
 ### Conditional Compilation of Member Calls
 

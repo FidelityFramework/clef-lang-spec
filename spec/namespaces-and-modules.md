@@ -173,54 +173,48 @@ with bracketed attributes. Trait names are drawn from a closed compiler table, a
   header form `module M : signature ... end =` is retired
   ([Namespace and Module Signatures](namespace-and-module-signatures.md)).
 
-The following code is well-formed in Clef regardless of textual module order:
+Mutually referencing sibling modules use `and` (`module A = ... and B = ...`):
 
-```fsharp
+```clef
 module Part1 =
+    let emptyCache () : Part2.StorageCache = { Entries = 0 }
 
-    let x = Part2.StorageCache()
-
-module Part2 =
-
-    type StorageCache() =
-        member cache.Clear() = ()
+and Part2 =
+    type StorageCache : struct = { Entries: int }
 ```
 
-No two types or modules may have identical names in the same namespace. If a type and a module in the same assembly and namespace are given the same name, the compiler will automatically append `Module` as a suffix to the compiled name. There is no attribute that controls this suffixing (the former `CompilationRepresentation` attribute is pruned; see [Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)).
+No two types or modules may have identical names in the same enclosing module. A type and a companion module in the same enclosing module MAY share a name (e.g., `type Cat` alongside `module Cat`), with the module's compiled symbol disambiguated automatically (the former `CompilationRepresentation` attribute is pruned; see [Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)):
 
-```fsharp
-type Cat(kind: string) =
-    member x.Meow() = printfn "meow"
-    member x.Purr() = printfn "purr"
-    member x.Kind = kind
+```clef
+type Cat : struct = { Kind: string }
+    with
+        member _.Meow () = printfn "meow"
+        member _.Purr () = printfn "purr"
 
-module Cat = // Cat is implicitly compiled as CatModule
-
-    let tabby = Cat "Tabby"
-    let purr (c:Cat) = c.Purr(); c
-    let purrTwice (c:Cat) = purr (purr c)
+module Cat =
+    let tabby : Cat = { Kind = "Tabby" }
+    let purr (c: Cat) = c.Purr (); c
+    let purrTwice (c: Cat) = purr (purr c)
 
 Cat.tabby |> Cat.purr |> Cat.purrTwice
 
-type Dog(kind: string) =
-    member x.Bark() = printfn "woof"
-    member x.Wag() = printfn "wag"
-    member x.Kind = kind
+type Dog : struct = { Kind: string }
+    with
+        member _.Bark () = printfn "woof"
+        member _.Wag () = printfn "wag"
 
-module Dog = // Dog is implicitly compiled as DogModule
-
-    let beagle = Dog "Beagle"
-    let bark (d:Dog) = d.Bark(); d
-    let barkTwice (d:Dog) = bark (bark d)
+module Dog =
+    let beagle : Dog = { Kind = "Beagle" }
+    let bark (d: Dog) = d.Bark (); d
+    let barkTwice (d: Dog) = bark (bark d)
 
 Dog.beagle |> Dog.bark |> Dog.barkTwice
 
-type Cage<'Pet>(pet: 'Pet) =
-    member x.Pet = pet
+type Cage<'Pet> = { Pet: 'Pet }
 
-module Cage = // Cage is compiled as Cage because Cage<'Pet> is a generic type so the name does not conflict
-    let putInCage pet = Cage pet
-    let getPet (cage: Cage<'Pet>) = cage.Pet
+module Cage =
+    let putInCage pet = { Pet = pet }
+    let getPet (c: Cage<'Pet>) = c.Pet
 
 let catCage = Cage.putInCage Cat.tabby
 let dogCage = Cage.putInCage Dog.beagle

@@ -203,21 +203,23 @@ type IOError =
     | DeviceError of code: int
 ```
 
-### The `option<'T>` Type
+### The `Option<'T>` Type
 
-For optional values where absence is not an error, Clef's native `option<'T>` provides a null-free, stack-allocated representation:
+For optional values where absence is not an error, Clef defines the native `Option<'T>` union (with `option<'T>` as its standard lowercase abbreviation, allowing both `Option<int>` and `int option`; `Result<'T, 'E>` has no lowercase alias):
 
-```fsharp
-type option<'T> =
+```clef
+type Option<'T> =
     | Some of 'T
     | None
+
+type option<'T> = Option<'T>
 ```
 
-The `option<'T>` type has an explicit discriminator tag (`None = 0`, `Some = 1`) with no null representation.
+The `Option<'T>` type has an explicit discriminator tag (`None = 0`, `Some = 1`) with no null representation.
 
-```fsharp
+```clef
 // Looking up a value that may not exist
-let tryFind key (map: Map<'K, 'V>) : option<'V> =
+let tryFind key (map: Map<'K, 'V>) : Option<'V> =
     match Map.tryFind key map with
     | Some v -> Some v
     | None -> None
@@ -320,10 +322,10 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8016 | Warning (error under `--warnaserror`) | An analysed range exceeds a higher-provenance claim, a library law's range or a declaration ([Numeric Selection §3.4](numeric-selection.md)) |
 | CCS8017 | retired | "a conversion cannot hold the range": there are no conversions |
 | CCS8018 | Error | A literal suffix: every width suffix (`L`, `u`, `uy`, `s`, `n`, `f`), `I`, and any suffix the language does not have ([Width Inference §7](width-inference.md)) |
-| CCS8019 | Warning (not promoted by `--warnaserror`) | A compatibility alias uses a width-named spelling (`uint32`, `byte`, `float32`, ...) or a width suffix on a literal (`0L`, `5u`, `1.0f`, ...); the alias denotes the numeric kind with a declared boundary representation |
+| CCS8019 | Warning | A compatibility alias uses a width-named spelling (`uint32`, `byte`, `float32`, ...) or a width suffix on a literal (`0L`, `5u`, `1.0f`, ...); the alias denotes the numeric kind with a declared boundary representation |
 | CCS8020–CCS8022 | Error | Access kinds ([Access Kinds](access-kinds.md)) |
 | CCS8030–CCS8033 | Error | Platform intrinsics ([Platform Bindings](platform-bindings.md)) |
-| CCS8040, CCS8042–CCS8050 | Error | Units of measure ([Units of Measure](units-of-measure.md)): mismatch, not in scope, cyclic abbreviation, variable in a literal, sort mismatch, no dimension, unresolved at a non-generalisable module-level binding (local leftover measure variables default to `1`), parameterised definition, arity (`CCS8041` is retired: rational exponents in $\mathbb{Q}$ are permitted) |
+| CCS8040, CCS8042–CCS8047, CCS8049–CCS8050 | Error | Units of measure ([Units of Measure](units-of-measure.md)): mismatch (`CCS8040`), not in scope (`CCS8042`), cyclic abbreviation (`CCS8043`), variable in a literal (`CCS8044`), sort mismatch (`CCS8045`), no dimension (`CCS8046`), unresolved at a non-generalisable module-level binding (`CCS8047`; local leftover measure variables default to `1`), parameterised definition (`CCS8049`), arity (`CCS8050`). (`CCS8041` no-integer-solution and `CCS8048` rational-exponent are retired: rational exponents in $\mathbb{Q}$ are permitted.) |
 | CCS8051 | Error | `MeasureScaleDimensionMismatch`: the right-hand side of a measure scale definition does not have the declared dimension (`measure bad : Time = 1000 * m`) ([Units of Measure](units-of-measure.md#dimension-homomorphism)) |
 | CCS8052 | Error | `InconsistentScaleCycle`: a cycle in the measure scale graph whose product of rational scales is not `1` ([Units of Measure](units-of-measure.md#exact-rational-scale-graph)) |
 | CCS8053 | Error | `DisconnectedMeasureScale`: `Measure.convert` between measures of the same dimension with no connected rational scale path |
@@ -333,7 +335,7 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8061 | Error | Boxing is not a Clef operation |
 | CCS8062 | Error | Dynamic invocation is not a Clef operation |
 | CCS8063 | Error | Quote expression patterns are not a Clef construct |
-| CCS8064 | Error | Instance member patterns (object expressions) are not a Clef construct |
+| CCS8064 | retired | Object expressions are not part of the Clef grammar |
 | CCS8065 | Error | Expression splices (`%e`, `%%e`) are not a Clef construct: a quotation is compile-time data read whole ([Expressions, Quoted Expressions](expressions.md)) |
 | CCS8066 | Error | A quotation referenced from executed code: a quotation has no run-time value; reported at each reachable reference, or at the quotation when it stands in executed expression position |
 | CCS8080 | Error | A BCL type or namespace is not available in Clef |
@@ -405,7 +407,7 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8480 | Error | `ContractImpureExpression`: Side effect, mutation, loop, FFI/MMIO, or non-total call inside an erased contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8481 | Error | `ContractUndefinedOperation`: Unguarded `/`, `%`, shift, `Bits.ctz`, `Bits.popcount`, or indexing inside a contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8482 | Error | `ContractRefuted`: Statically refuted `require`, `ensure`, `prove`, `check`, loop `invariant`, or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
-| CCS8483 | Error | `ContractUnsettled`: Unsettled (`unknown`) `require`, `ensure`, `prove`, loop `invariant`, or type `invariant` under strict `Reject` policy ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8483 | Error | `ContractUnsettled`: Unsettled (`unknown`) required proof on a contract (`require`, `ensure`, `prove`, loop `invariant`, type `invariant`) or unguarded partial operation ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8484 | Error | `ContractPlacementInvalid`: Misplaced contract clause, `Contract.old` outside `ensure`, malformed `check P then A else B`, refutable type `invariant` pattern, or `require let` anti-divergence/shadowing violation ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8485 | Error | `ErasedContractUsedAtRuntime`: Erased `require`/`require let`/`prove`/`prove let` symbol used in runtime code, `prove`/`prove let` used in `check` tier, or unapplied payload DU constructor on an invariant-bearing DU ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8486 | Error | `LemmaNotTotal`: Recursive `prove rec`/`prove let rec` or contract-called recursive function missing `decreases`, or forward/cyclic helper call in an erased helper or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |

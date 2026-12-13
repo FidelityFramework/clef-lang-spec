@@ -786,7 +786,7 @@ type FreestandingStartup =
 
 The startup shape is per-target. `_start` plus a numbered exit syscall is the hosted-ELF freestanding convention; a bare-metal target has neither.
 
-When `output_kind = "freestanding"` is specified in the project file for a hosted-ELF target, the compiler:
+When the project selects a freestanding hosted-ELF platform description, the compiler:
 
 1. Generates a `_start` wrapper function
 2. `_start` creates an empty string array, calls the F# `main`, and calls `Sys.exit`

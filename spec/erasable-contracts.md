@@ -78,7 +78,7 @@ Under Clef's strict `Reject` policy:
 | `CCS8480` | `ContractImpureExpression` | Side effect, mutation, loop, FFI/MMIO, or non-total call inside a contract |
 | `CCS8481` | `ContractUndefinedOperation` | Unguarded `/`, `%`, shift, `Bits.ctz`, `Bits.popcount`, or indexing inside a contract expression |
 | `CCS8482` | `ContractRefuted` | Statically refuted `require`, `ensure`, `prove`, `check`, or `invariant` |
-| `CCS8483` | `ContractUnsettled` | Unsettled (`unknown`) `require`, `ensure`, `prove`, or `invariant` under strict `Reject` policy |
+| `CCS8483` | `ContractUnsettled` | Unsettled (`unknown`) required proof on a contract (`require`, `ensure`, `prove`, `invariant`) or unguarded partial operation |
 | `CCS8484` | `ContractPlacementInvalid` | Misplaced contract clause, `Contract.old` outside `ensure`, or `check ... else` without continuation |
 | `CCS8485` | `ErasedContractUsedAtRuntime` | Named `require` predicate called in runtime code or named `prove` lemma called outside `prove` |
 | `CCS8486` | `LemmaNotTotal` | Recursive `prove rec` lemma or contract-called recursive function missing `decreases` |
