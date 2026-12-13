@@ -25,7 +25,7 @@ This chapter specifies Clef's Pure-NTU user-defined computation expression (CE) 
 The lexer recognizes:
 
 - **Bang keywords** (suffix `!` immediately adjacent to keyword with no intervening whitespace):
-  `let!`, `do!`, `use!`, `match!`, `and!`, `return!`, `yield!`
+  `let!`, `do!`, `use!`, `match!`, `and!`, `while!`, `return!`, `yield!`
 - **Plain CE keywords:**
   `use`, `return`, `yield`, and `try` (reserved solely to diagnose `CCS8300`)
 - **Builder module traits** ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md); comma-delimited `camelCase` traits after `:` in the module header, see [Namespaces and Modules, Module Traits](namespaces-and-modules.md#module-traits)):
@@ -72,6 +72,7 @@ ce-stmt       ::= 'let!' ce-pat '=' expr ( 'and!' ce-pat '=' expr )*
                 | 'for' ident 'in' expr '..' expr 'do' ce-body
                 | 'for' ident 'in' expr 'do' ce-body
                 | 'while' expr 'do' ce-body
+                | 'while!' expr 'do' ce-body     (* binds condition each iteration; accepts invariant/decreases *)
                 | 'if' expr 'then' ce-body ('elif' expr 'then' ce-body)* ('else' ce-body)?
                 | 'match' expr 'with' match-arm+
                 | contract-stmt                  (* require | ensure | prove | check | invariant | decreases *)
@@ -91,7 +92,7 @@ When an application prefix `builder-expr` is followed by `{` at the same line or
 ## 3. Builder Forms and Encapsulation
 
 1. **Module Builder (`Mod { ... }`):**
-   Any module declaring canonical CE operations (`Bind`, `Return`, `ReturnFrom`, `Yield`, `YieldFrom`, `Zero`, `Combine`, `Delay`, `Run`, `For`, `While`, `Using`, `Source`, `BindReturn`, `MergeSources`, `MergeSources3`, `Bind2`, `Bind2Return`, `Bind3`, `Bind3Return`, `Init`, `YieldInto`, `YieldFromInto`) or `[<CeOp>]` / `[<CustomOperation>]` functions may serve as a builder.
+   Any module declaring canonical CE operations (`Bind`, `Return`, `ReturnFrom`, `Yield`, `YieldFrom`, `Zero`, `Combine`, `Delay`, `Run`, `For`, `While`, `Using`, `Source`, `BindReturn`, `MergeSources`, `MergeSources3`, `Bind2`, `Bind2Return`, `Bind3`, `Bind3Return`, `Init`, `YieldInto`, `YieldFromInto`) or `[<CeOp>]` / `[<CustomOperation>]` functions may serve as a builder. Inside a computation expression, `while! cond do body` binds the monadic condition `cond` on each iteration via `Bind` and accepts `invariant`/`decreases` loop contracts in its preamble; `while!` is refused outside a computation expression.
 2. **Parameterized Module Builder (`Mod stateArg { ... }`):**
    Passes `stateArg` as the initial context argument to `Init` and threads the resulting accumulator/state through `YieldInto`, `YieldFromInto`, `[<CustomOperation>]`, and `Run`.
 3. **First-Class Record Builder (`recVal { ... }`):**
@@ -149,9 +150,9 @@ When an `if / elif / else` or `match` expression inside a monadic CE contains CE
    - Otherwise, `Combine` receives the two values directly.
 4. **Mixing `let!`/`and!`, `yield`/`yield!`, and `[<CustomOperation>]`:** Inside a monadic/applicative builder, `yield`/`yield!` lowers to `Yield`/`YieldFrom` chained with the continuation via `Combine`, and `[<CustomOperation>]` supports both step-producing operations (`op(args...)`, arity `k`, chained via `Combine`) and continuation-wrapping operations (`op(cont, args...)`, arity `k + 1`). When a parameterized monadic builder (`Mod stateArg { ... }`) declares a 2-parameter `Run (stateArg, body)` or `Init stateArg`, `stateArg` is passed to `Run` or prepended via `Combine(Init stateArg, body)`.
 
-### 4.5 Opt-In Implicit Yield (`ceImplicitYield`)
+### 4.5 Implicit Yield (`ceImplicitYield` and Built-in Comprehensions)
 
-Implicit yielding of bare expressions is **opt-in** per builder module via `ceImplicitYield` (`MOD_FLAG_CE_IMPLICIT_YIELD = 64`):
+Built-in array comprehensions (`[ ... ]`) and sequence expressions (`seq { ... }`) allow both explicit `yield` and implicit yielding of bare element expressions without requiring any opt-in trait. For user-defined computation expression builders, implicit yielding of bare expressions is **opt-in** per builder module via `ceImplicitYield` (`MOD_FLAG_CE_IMPLICIT_YIELD = 64`):
 
 1. **Strict Statement Precedence:** Inside a `ceImplicitYield` builder, statements are classified in exact order:
    1. Erased contracts (`require`, `ensure`, `prove`, `invariant`, `decreases`, `check`)

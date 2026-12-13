@@ -85,7 +85,7 @@ let readEntry (i: int) : int =
 
 ```fsharp
 // Writing uses ordinary assignment; CCS checks used = Write (10) <= WriteOnly (10)
-let writePulse (output: byref<int>) =
+let writePulse (output: outref<int>) =
     output <- 5             // OK: store only (no load emitted)
     // output <- output + 1 // ERROR CCS8021: RHS reads a WriteOnly location
 ```
@@ -135,7 +135,7 @@ Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), access and 
 
 Declaration-level `[<ReadOnly>]` on a `val` or `let` is **omitted** rather than replaced: bindings are immutable and read-only by default, and a function that exposes read-only storage returns `ReadOnlyView<'T>` or `ReadOnlyJsRef<'T>`. Applying `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef(...)>]`, `[<In>]`, `[<Out>]`, or `[<NoCopy>]` is rejected with `CCS0040 [RemovedAttribute]`.
 
-**Non-widening is preserved.** The conversions in [Explicit Permission Conversions](#explicit-permission-conversions-for-binding-and-forwarding) apply to these types exactly: `byref<'T>` narrows to `inref<'T>` or `outref<'T>`, `View<'T>` to `ReadOnlyView<'T>` or `WriteOnlyView<'T>`, and `JsRef<'T>` to `ReadOnlyJsRef<'T>`. The reverse widenings (`inref<'T> -> byref<'T>`, `ReadOnlyView<'T> -> View<'T>`, `ReadOnlyJsRef<'T> -> JsRef<'T>`) are rejected with `CCS8022` (`canConvert accReadOnly accReadWrite = false`). Writing through `inref<'T>`, `ReadOnlyView<'T>`, or `ReadOnlyJsRef<'T>` is `CCS8020`; reading through `outref<'T>` or `WriteOnlyView<'T>` is `CCS8021`. Deep `ReadOnly` projection through these types blocks nested writes (`projectPerm`).
+**Non-widening and explicit narrowing/borrowing are preserved.** The conversions in [Explicit Permission Conversions](#explicit-permission-conversions-for-binding-and-forwarding) apply to these types exactly: `byref<'T>` narrows explicitly to `inref<'T>` or `outref<'T>`, `View<'T>` explicitly to `ReadOnlyView<'T>` or `WriteOnlyView<'T>` (`View.asReadOnly`, `View.asWriteOnly`), and `JsRef<'T>` explicitly to `ReadOnlyJsRef<'T>` — there is zero implicit coercion between passing types. Likewise, forming a reference for any `byref<'T>`, `outref<'T>`, or `inref<'T>` parameter SHALL write an explicit prefix borrow `&e` at the call site (borrowing immutable storage as `byref`/`outref` is `CCS8020`; overlapping borrows where at least one permits writing are excluded; borrowed references cannot escape their storage scope or be captured in closures). The reverse widenings (`inref<'T> -> byref<'T>`, `ReadOnlyView<'T> -> View<'T>`, `ReadOnlyJsRef<'T> -> JsRef<'T>`) are rejected with `CCS8022` (`canConvert accReadOnly accReadWrite = false`). Writing through `inref<'T>`, `ReadOnlyView<'T>`, or `ReadOnlyJsRef<'T>` is `CCS8020`; reading through `outref<'T>` or `WriteOnlyView<'T>` is `CCS8021`. Deep `ReadOnly` projection through these types blocks nested writes (`projectPerm`).
 
 ```clef
 let fill (dst: WriteOnlyView<int>) (v: int) =

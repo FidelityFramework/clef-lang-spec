@@ -15,22 +15,21 @@ definitions, which contain expressions.
 Declaration elements are processed in the context of an _environment_. The definition of the
 elements of an environment is found in [§](inference-name-resolution.md#name-resolution).
 
-> **NORMATIVE**: Modules in Clef organize names, not compilation, and are **open across files**.
-> Multiple source files — and nested `module` declarations — MAY declare and contribute into the
-> same module path (for example, `module MyCompany.MyLibrary` in two files contributes declarations
-> into the single `MyCompany.MyLibrary` module environment); Clef does not retain F#/CLR's
-> single-file static-class restriction on modules. Duplicate value or type definitions within the
-> same module path remain compile-time errors. Mutual references between modules — and between
-> types or values within modules — are resolved by CCS's syntactic dependency analysis (see
-> [§](program-structure.md#compilation-pipeline)), not by recursion keywords. Clef has no `let rec`,
-> no `and` for grouping mutual definitions, and no `module rec`. The `[<AutoOpen>]` attribute is not
-> part of Clef; module re-exports are explicit. See [§](special-attributes-and-types.md) for the
-> attribute set.
+> **NORMATIVE**: Source files compile in strict project `sources` order, and declarations within each
+> file are checked top-to-bottom. Recursive functions and mutually recursive definitions use
+> `let rec ... and ...`, mutually recursive types use `type ... and ...`, and mutually referencing
+> sibling modules use `module A = ... and B = ...`. Clef has no `module rec` and no `[<AutoOpen>]`;
+> module re-exports are explicit. Multiple source files MAY contribute into the same dotted module
+> path in compilation order; duplicate value or type definitions within the same module path remain
+> compile-time errors. See [§](special-attributes-and-types.md) for the attribute set.
 
 ```fsgrammar
 top-module-decl :=
     attributes~opt module access~opt long-ident module-traits~opt module-elems
                                             -- traits terminate at end of line
+
+module-defns :=
+    module-defn ( 'and' module-defn )*
 
 module-defn :=
     attributes~opt module access~opt ident module-header~opt = module-defn-body
@@ -50,8 +49,8 @@ module-defn-body :=
 
 module-elem :=
     module-function-or-value-defn           -- function, value, or bodyless foreign-extern val declarations
-    type-defns                              -- type definitions
-    module-defn                             -- nested module definitions
+    type-defns                              -- type definitions (`type ... and ...`)
+    module-defns                            -- nested module definitions (`module ... and ...`)
     module-abbrev                           -- module abbreviations
     import-decl                             -- import declarations
     compiler-directive-decl                 -- compiler directives
@@ -59,6 +58,7 @@ module-elem :=
 module-function-or-value-defn :=
     attributes~opt let binding-mod~opt function-defn
     attributes~opt let binding-mod~opt value-defn
+    attributes~opt let rec binding-mod~opt function-or-value-defn ( 'and' binding-mod~opt function-or-value-defn )*
     foreign-extern-attrs val gradeZero~opt access~opt ident pat1 ... patn : type   -- bodyless callable extern
     foreign-extern-attrs val gradeZero~opt access~opt ident : type                 -- bodyless value extern
     attributes~opt do expr
@@ -110,9 +110,7 @@ module MyCompany.MyLibrary
 let y = x + 1
 ```
 
-All contributions to a module path are in mutual scope across files in any source order. CCS detects
-mutual references, elaborates dependent modules in dependency order, and exposes the
-strongly-connected components of the file-level reference graph through its public API.
+Files contributing to a module path are elaborated in strict project `sources` order, so declarations in File B see earlier declarations in File A. Within a file, declarations are checked top-to-bottom; mutual references between functions use `let rec ... and ...`, between types use `type ... and ...`, and between sibling modules use `module A = ... and B = ...`.
 
 ## Module Definitions
 
@@ -130,12 +128,11 @@ module MyModule =
 ```
 
 When a module definition `M` is checked in an environment `env0`, the individual declarations are
-checked in order and an overall _module signature_ `Msig` is inferred for the module. An entry for `M` is
+checked in top-to-bottom order and an overall _module signature_ `Msig` is inferred for the module. An entry for `M` is
 then added to the _ModulesAndNamespaces_ table to environment `env0` to form the new environment
 used for checking subsequent modules.
 
-Module definitions, like namespace declaration groups, are processed in dependency order. Mutual
-references between modules are supported without recursion keywords.
+Mutually referencing sibling modules are written with `and` (`module A = ... and B = ...`); Clef has no `module rec`.
 
 ### Module Traits
 
@@ -240,24 +237,24 @@ Function and value definitionsin modules introduce named values and functions.
 let function-or-value-defn
 ```
 
-The following example defines value `x` and functions `id` and `fib`. Recursion is implicit; CCS
-detects the self-reference in `fib` from its body:
+The following example defines value `x`, function `id`, and recursive function `fib` (recursive
+functions declare `let rec`):
 
-```fsharp
+```clef
 module M =
     let x = 1
     let id x = x
-    let fib x = if x <= 2 then 1 else fib (x - 1) + fib (x - 2)
+    let rec fib x = if x <= 2 then 1 else fib (x - 1) + fib (x - 2)
 ```
 
 Function and value definitions in modules may declare explicit type variables and type constraints:
 
-```fsharp
+```clef
 let pair<'T>(x : 'T) = (x, x)
 let same<'T when 'T : equality>(x : 'T) (y : 'T) = x = y
 ```
 
-A value definition that has explicit type variables is called a type function ([§](namespaces-and-modules.md#type-function-definitions-in-modules)).
+A module-level value definition with explicit type parameters SHALL have a pure or function body ([§](namespaces-and-modules.md#type-function-definitions-in-modules)). A non-generalizable module-level `let` binding that leaves an unfixed type or measure variable after checking the enclosing module SHALL be refused and requires an explicit type annotation ([§](inference-constraint-solving.md#generalization)).
 
 Function and value definitions may specify retained attributes ([Special Attributes and Types](special-attributes-and-types.md))
 and carry lifecycle metadata through standardized `///` tags ([Source Documentation §3.2](source-documentation.md#32-extensible--tag-grammar)):
@@ -377,71 +374,21 @@ Value definitions within modules may have explicit generic parameters. For examp
 parameter to the value `empty`:
 
 ```fsharp
-let empty<'T> : (list<'T> * Set<'T>) = ([], Set.empty)
+let empty<'T> : List<'T> = Empty
 ```
 
-A value that has explicit generic parameters but has arity `[]` (that is, no explicit function parameters)
-is called a _type function_. The following are some example type functions from the F# library:
+A module-level value definition with explicit generic parameters and no explicit value parameters (such as `sizeof<'T>`, `Set.empty<'T>`, or `Map.empty<'Key, 'Value>`) SHALL be a pure expression or a function expression. Effectful value definitions with explicit type parameters (F#-style imperative type functions that execute side effects on each reference) are refused in Clef; an effectful polymorphic operation SHALL take an explicit `unit` parameter (`let next<'T> () = ...`).
 
-```fsharp
-val sizeof<'T> : int
-module Set =
-    val empty<'T> : Set<'T>
-module Map =
-    val empty<'Key,'Value> : Map<'Key,'Value>
-```
+> **Clef Note**: The `typeof<'T>` operation is not available in Clef because there is no runtime type system. Type information is resolved entirely at compile time. Use `sizeof<'T>` for size queries.
 
-> **Clef Note**: The `typeof<'T>` type function is not available in Clef because there is no runtime type system. Type information is resolved entirely at compile time. Use `sizeof<'T>` for size queries.
-
-Type functions are rarely used in F# programming, although they are convenient in certain
-situations. Type functions are typically used for:
-
-- Pure functions that compute type-specific information based on the supplied type arguments.
-- Pure functions whose result is independent of inferred type arguments, such as empty sets and
-    maps.
-
-Type functions receive special treatment during generalization ([§](inference-constraint-solving.md#generalization)) and signature conformance
-([§](namespace-and-module-signatures.md#signature-conformance)). Type functions may not be defined inside types, expressions, or
-computation expressions.
-
-In general, type functions should be used only for computations that do not have observable side
-effects. However, type functions may still perform computations. In this example, `r` is a type function
-that calculates the number of times it has been called
-
-```fsharp
-let mutable count = 1
-let r<'T> = (count <- count + 1); ref ([] : 'T list);;
-// count = 1
-let x1 = r<int>
-// count = 2
-let x2 = r<int>
-// count = 3
-let z0 = x1
-// count = 3
- 
-```
-
-The elaborated form of a type function is that of a function definition that takes one argument of
-type `unit`. That is, the elaborated form of
-
-```fsgrammar
-let ident typar-defns = expr
-```
-
-is the same as the compiled form for the following declaration:
-
-```fsgrammar
-let ident typar-defns () = expr
-```
-
-References to type functions are elaborated to invocations of such a function.
+Pure generic value definitions may not be defined inside types, expressions, or computation expressions.
 
 ### Active Pattern Definitions in Modules
 
 A value definition within a module that has an `active-pattern-op-name` introduces pattern-matching
 tags into the environment when the module is accessed or opened. For example,
 
-```fsharp
+```clef
 let (|A|B|C|) x = if x < 0 then A elif x = 0 then B else C
 ```
 
@@ -455,33 +402,21 @@ A `do` statement within a module has the following form:
 do expr
 ```
 
-The expression `expr` is checked with an arbitrary initial type `ty`. After checking `expr`, `ty` is asserted to
-be equal to `unit`. If the assertion fails, a warning rather than an error is reported.
-
-A `do` statement may have attributes:
-
-```fsharp
-let main() =
-    Console.WriteLine "Application started"
-    0
-
-[<EntryPoint>]
-do main() |> ignore
-```
+The expression `expr` SHALL have type `unit`. If `expr` has a non-`unit` type, it is a compile-time error (discarding a non-`unit` value requires an explicit `ignore expr`).
 
 ## Import Declarations
 
-Namespace declaration groups and module definitions can include _import declarations_ in the
+Module definitions and their signatures can include _import declarations_ in the
 following form:
 
 ```fsgrammar
 open long-ident
 ```
 
-Import declarations make elements of other namespace declaration groups and modules accessible
+Import declarations make elements of other modules accessible
 by the use of unqualified names. For example:
 
-```fsharp
+```clef
 module Geometry =
     let origin = (0.0, 0.0)
 
@@ -490,18 +425,7 @@ module Drawing =
     let start = origin
 ```
 
-Import declarations can be used in:
-
-- Module definitions and their signatures.
-- Namespace declaration groups and their signatures.
-
-An import declaration is processed by first resolving the `long-ident` to one or more namespace
-declaration groups and/or modules [ `F1`, ..., `Fn` ] by _Name Resolution in Module and Namespace Paths_
-([§](inference-name-resolution.md#name-resolution-in-module-and-namespace-paths)). For example, `Collections` may resolve to one or more namespace
-declaration groups, one for each source package that contributes a namespace declaration group in the
-current environment. Next, each `Fi` is added to the environment successively by using the technique
-specified in [§](inference-name-resolution.md#opening-modules-and-namespace-declaration-groups). An error occurs if any `Fi` is a module that carries the `requireQualifiedAccess`
-module trait.
+An import declaration resolves `long-ident` to its module environment and adds its accessible declarations into scope ([§](inference-name-resolution.md#name-resolution-in-module-and-namespace-paths)). Opening a module that carries the `requireQualifiedAccess` trait is a compile-time error.
 
 ## Module Abbreviations
 
@@ -513,7 +437,7 @@ module ident = long-ident
 
 For example:
 
-```fsharp
+```clef
 module Geometry =
     let origin = (0.0, 0.0)
 
@@ -522,49 +446,32 @@ module Drawing =
     let start = G.origin
 ```
 
-Module abbreviations can be used in:
-
-- Module definitions and their signatures.
-- Namespace declaration groups and their signatures.
-
-Module abbreviations are implicitly private to the module or namespace declaration group in which
-they appear.
-
-A module abbreviation is processed by first resolving the `long-ident` to a list of modules by _Name
-Resolution in Module and Namespace Paths_ (see [§](inference-name-resolution.md#name-resolution)). The list is then appended to the set of
-names that are associated with `ident` in the _ModulesAndNamespaces_ table.
-
-Module abbreviations may not be used to abbreviate namespaces.
+Module abbreviations can be used in module definitions and their signatures, and are implicitly private to the enclosing module.
 
 ## Accessibility Annotations
 
-Accessibilities may be specified on declaration elements in namespace declaration groups and
-modules, and on members in types. The table lists the accessibilities that can appear in user code:
+Accessibilities may be specified on declaration elements in modules and on members in types. The table lists the accessibilities that can appear in user code:
 
 | Accessibility | Description |
 | --- | --- |
 | `public` | No restrictions on access. |
-| `private` | Access is permitted only from the enclosing type, module, or namespace declaration group. |
-| `internal` | Access is permitted only from within the enclosing assembly, or from assemblies whose name is listed using the `InternalsVisibleTo` attribute in the current assembly. |
+| `private` | Access is permitted only from the enclosing type or module. |
+| `internal` | Access is permitted only from within the enclosing package or project. |
 
 The default accessibilities are `public`. Specifically:
 
-- Function definitions, value definitions, and type definitions in modules are public.
-- Modules and type definitions in namespaces are public.
+- Function definitions, value definitions, nested modules, and type definitions in modules are public.
 - Members in type definitions are public.
 
 Some definitions may not be given an accessibility and, by their nature, have
 restricted lexical scope. In particular:
 
-- Module abbreviations are lexically available only within the module or namespace
-    declaration group being defined, and only from their point of their definition onward.
+- Module abbreviations are lexically available only within the enclosing module, and only from their point of definition onward.
 
 Note that:
 
 - `private` on a member means “private to the enclosing type or module.”
-- `private` on a function or value definition in a module means “private to the module or
-    namespace declaration group.”
-- `private` on a type, module, or type representation in a module means “private to the module.”
+- `private` on a function, value, type, or nested module definition means “private to the enclosing module.”
 
 Non-public entities are not accessible from outside their defining scope.
 

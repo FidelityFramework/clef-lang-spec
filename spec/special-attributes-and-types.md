@@ -65,9 +65,10 @@ The following former attributes are **not** attributes in Clef. Each is expresse
 | --- | --- | --- |
 | `Struct`, `StructLayout(...)` | Type trait `type T : struct` / `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1) =` | [Type Definitions](type-definitions.md#type-traits) |
 | `StructOfArrays` | Type trait `structOfArrays` / `structOfArrays(alignment = ...)` | [Type Definitions](type-definitions.md#type-traits) |
-| `Flags`, `NoCopy`, `NoEquality`, `NoComparison`, `CustomEquality`, `CustomComparison`, `RequireQualifiedAccess` | Type traits `flags`, `noCopy`, `noEquality`, `noComparison`, `customEquality`, `customComparison`, `requireQualifiedAccess` (`requireQualifiedAccess` is also a module trait) | [Type Definitions](type-definitions.md#type-traits), [Namespaces and Modules](namespaces-and-modules.md) |
+| `NoCopy`, `NoEquality`, `NoComparison`, `CustomEquality`, `CustomComparison`, `RequireQualifiedAccess` | Type traits `noCopy`, `noEquality`, `noComparison`, `customEquality`, `customComparison`, `requireQualifiedAccess` (`requireQualifiedAccess` is also a module trait) | [Type Definitions](type-definitions.md#type-traits), [Namespaces and Modules](namespaces-and-modules.md) |
 | `VolatileField` / `Volatile` | Field modifier `mutable volatile Field : T` | [Type Definitions](type-definitions.md#field-modifiers) |
-| `FieldOffset(n)`, `DefaultValue` | Trailing field modifiers `Field : T with offset(n), defaultValue` | [Type Definitions](type-definitions.md#field-modifiers) |
+| `FieldOffset(n)` | Trailing field modifier `Field : T with offset(n)` | [Type Definitions](type-definitions.md#field-modifiers) |
+| `Flags`, `DefaultValue` | Pruned: all integer enumerations support bitwise operations directly; every record literal names every field explicitly | [Type Definitions](type-definitions.md#enum-type-definitions), [Type Definitions](type-definitions.md#field-modifiers) |
 | `CeBuilder`, `CeFlatYield`, `CeImplicitYield`, `CeAsync`, `CeSeq`, `CeExtends(...)`, `CeExtension(...)`, `InterpolatedHandler` | Module traits `module M : ceBuilder, ceFlatYield, ceImplicitYield, ceAsync, ceSeq, ceExtends(...), ceExtension(...), interpolatedHandler =` | [Computation Expressions](computation-expressions.md) |
 | `Literal` | Binding modifier `let literal NAME = ...` | [Namespaces and Modules](namespaces-and-modules.md) |
 | `GradeZero` | Binding modifier `let gradeZero` / `val gradeZero`; module trait `gradeZero` | [Namespaces and Modules](namespaces-and-modules.md) |
@@ -123,7 +124,6 @@ Memory layout for native compilation is controlled by type traits and field modi
 | `struct(...)` trait | Pure single-struct representation metadata (SHALL NEVER add, remove, or alter public members or constructors). Supports `layout = Sequential` (default, optional `pack = 1`), `layout = Explicit` (with per-field `with offset(n)`), and `layout = BitPacked` (declaration-local MSB-first biased-unsigned packing into a legal carrier `i<C>`, disallowing per-field `byref<'T>` with `CCS8533`). Optional `alignment = Natural \| CacheLine \| Page` binds the NTU alignment dimension. Invalid arguments emit `CCS8535`; unbounded fields emit `CCS8531`; `W > platform.Register` on CPU/WASM/GPU/AIE/JSIR emits `CCS8532`. |
 | `with offset(n)` | On a field within a `struct(layout = Explicit)` type, specifies the byte offset of the field from the start of the struct. |
 | `mutable volatile` | On a mutable field, indicates that accesses to the field use volatile memory semantics. Essential for memory-mapped I/O and peripheral access. |
-| `with defaultValue` | On a field declaration, specifies that the field is zero-initialized. Requires compiler-derived `ZeroInhabited('T)` (checking logical zero across all fields, closed enums, `BitPacked` biased ranges, and attached invariants); otherwise rejected with `CCS8530`. |
 
 > **Clef Note**: The `struct(layout = ...)` trait and `with offset(n)` field modifier are critical for defining types that must match specific memory layouts, such as hardware register descriptors or wire protocol structures. See [Memory Regions](memory-regions.md) for memory placement semantics.
 
@@ -243,14 +243,14 @@ The Clef compiler emits the following information as part of compilation:
 
 | Condition | Clef Handling |
 | --- | --- |
-| Division by zero (integer) | Returns `Error DivisionByZero` or causes hardware trap depending on platform configuration. |
-| Arithmetic overflow (checked context) | Returns `Error Overflow` in checked arithmetic operations. Unchecked operations wrap. |
+| Division by zero (integer) | Partial operation with required proof obligation (`divisor <> 0`). Discharged at compile time or guarded explicitly with `check divisor <> 0 then ... else ...`; an undischarged obligation is refused at compile time (no silent trap or configuration fallback). |
+| Arithmetic overflow (checked context) | Proven within the selected width range at compile time or guarded explicitly via `check ... then ... else ...`; wrapping arithmetic is explicit. |
 
 ### Array and Memory Errors
 
 | Condition | Clef Handling |
 | --- | --- |
-| Index out of bounds | Returns `Error IndexOutOfBounds` or causes program termination depending on bounds-checking configuration. |
+| Index out of bounds | Partial operation with required proof obligation (`0 <= i && i < len`). Discharged at compile time or guarded explicitly with `check ... then ... else ...`; an undischarged obligation is refused at compile time (no implicit bounds-checking trap configuration). |
 | Null reference | **Cannot occur** - Clef is null-free by construction. All references are valid. |
 | Out of memory | Platform-dependent behavior. Stack allocation may cause stack overflow. Arena allocation failures are explicit. |
 

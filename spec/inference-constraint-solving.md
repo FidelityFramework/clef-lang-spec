@@ -38,12 +38,12 @@ constraints that are associated with `typar` are then no longer primitive and ar
 New equational constraints of the form `type<tyarg11,..., tyarg1n> = type<tyarg21, ..., tyarg2n>`
 are reduced to a series of constraints `tyarg1i = tyarg2i` on identical named types and solved again.
 
-Arguments of sort `Measure` or `Dimension` are solved as two coupled `QF_LIA` equation systems
+Arguments of sort `Measure` or `Dimension` are solved as two coupled `QF_LRA` equation systems
 ([Units of Measure §Constraint Solving](units-of-measure.md#constraint-solving)): measure
-equalities in the measure group (exact identity; scale equations are never applied, so
+equalities in the measure vector space over $\mathbb{Q}$ (exact identity; scale equations are never applied, so
 `float<km>` and `float<m>` do not unify) and dimension equalities, including the bounds
 $\dim('U) = D$ introduced by `<measure 'U : D>`. Because the dimension homomorphism is linear on
-integer exponent vectors, both systems are solved by Hermite normal form over $\mathbb{Z}$. They
+rational exponent vectors ($\mathbb{Q}^{|\mathcal{M}|} \to \mathbb{Q}^{|\mathcal{D}|}$), both systems are solved by exact linear reduction over $\mathbb{Q}$. They
 remain independent solver calls from the `QF_BV` and `QF_UF` families
 ([Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)).
 
@@ -491,8 +491,6 @@ checked in the recursive group, and an environment _env_. Generalization involve
 
 The following type inference variables cannot be generalized:
 
-- A type inference variable `^typar` that is part of the inferred or declared type of a definition,
-    unless the definition is marked `inline`.
 - A type inference variable in an inferred type in the _ExprItems_ or _PatItems_ tables of `env` , or in
     an inferred type of a module in the _ModulesAndNamespaces_ table in `env`.
 - A type inference variable that is part of the inferred or declared type of a definition in which
@@ -565,110 +563,4 @@ Immutability of a binding and immutability of the storage reachable from its val
 
 Deferring evaluation does not discharge a typing constraint and does not, by itself, prohibit generalization. The implementation SHALL use the value's sharing and effect properties, together with its lexical constraints, to establish whether independent instantiations are sound. A flat closure's immutable captures retain their values; its mutable captures retain shared storage ([Closure Representation §2.2](closure-representation.md#22-capture-semantics)). Range facts carried into deferred bodies obey the validity rules of [Width Inference §2.2](width-inference.md#22-deferred-demand-and-capture). These are Clef semantic requirements across native and JSIR lowering; the host compiler's allocation and evaluation mechanisms are not a substitute for them.
 
-### Condensation of Generalized Types
-
-After a function or member definition is generalized, its type is condensed by removing generic type
-parameters that apply subtype constraints to argument positions. (The removed flexibility is
-implicitly reintroduced at each use of the defined function; see [§](inference-application-resolution.md#implicit-insertion-of-flexibility-for-uses-of-functions-and-members)).
-
-Condensation decomposes the type of a value or member to the following form:
-
-```fsgrammar
-ty11 * ... * ty1n -> ... -> tym1 * ... * tymn -> rty
-```
-
-The positions `tyij` are called the parameter positions for the type.
-
-Condensation applies to a type parameter `'a` if all of the following are true:
-
-- `'a` is not an explicit type parameter.
-- `'a` occurs at exactly one `tyij` parameter position.
-- `'a` has a single coercion constraint `'a :> ty` and no other constraints. However, one additional
-    nullness constraint is permitted if `ty` satisfies the nullness constraint.
-- `'a` does not occur in any other `tyij`, nor in `rty`.
-- `'a` does not occur in the constraints of any condensed `typar`.
-
-Condensation is a greatest-fixed-point computation that initially assumes all generalized type
-parameters are condensed, and then progressively removes type parameters until a minimal set
-remains that satisfies the above rules.
-
-The compiler removes all condensed type parameters and replaces them with their subtype
-constraint `ty`. For example:
-
-```fsharp
-let F x = (x :> IComparable).CompareTo(x)
-```
-
-After generalization, the function is inferred to have the following type:
-
-```fsharp
-F : 'a -> int when 'a :> IComparable
-```
-
-In this case, the actual inferred, generalized type for `F` is condensed to:
-
-```fsharp
-F : IComparable -> R
-```
-
-Condensation does not apply to arguments of unconstrained variable type. For example:
-
-```fsharp
-let ignore x = ()
-```
-
-with type
-
-```fsharp
-ignore: 'a -> unit
-```
-
-In particular, this is not condensed to
-
-```fsharp
-ignore: obj -> unit
-```
-
-In rare cases, condensation affects the points at which value types are boxed. In the following
-example, the value `3` is now boxed at uses of the function:
-
-```fsharp
-F 3
-```
-
-If a function is not generalized, condensation is not applied. For example, consider the following:
-
-```fsharp
-let test1 =
-    let ff = Seq.map id >> Seq.length
-    (ff [1], ff [| 1 |]) // error here
- 
-```
-
-In this example, `ff` is not generalized, because it is not defined by using a generalizable expression.
-Computed functions such as `Seq.map id >> Seq.length` are not generalizable. This means that its
-inferred type, after processing the definition, is
-
-```fsharp
-F : '_a -> int when '_a :> seq<'_b>
-```
-
-where the type variables are not generalized and are unsolved inference variables. The application
-of `ff` to `[1]` equates `'a` with `int list`, making the following the type of `F`:
-
-```fsharp
-F : int list -> int
-```
-
-The application of `ff` to an array type then causes an error. This is similar to the error returned by
-the following:
-
-```fsharp
-let test1 =
-    let ff = Seq.map id >> Seq.length
-    (ff [1], ff ["one"]) // error here
- 
-```
-
-Again, `ff` is not generalized, and its use with arguments of type `int list` and `string list` is not
-permitted.
+Clef has no subtyping or subtype-coercion condensation; generalized type parameters remain invariant across function and member types. Non-generalizable bindings (such as computed function compositions) retain their unsolved inference variables rather than generalizing them; at module level, leaving an unfixed type or measure variable after checking the enclosing module is refused and requires an explicit annotation.

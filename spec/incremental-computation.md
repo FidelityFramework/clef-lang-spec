@@ -18,17 +18,17 @@ specified effect boundary requires it. The following intrinsic contracts refine
 that default along separate axes; push delivery does not imply eager source
 activation, and deferral alone does not imply memoization:
 
-| Property | Observable&lt;'T&gt; | Cold&lt;'T&gt; | Lazy&lt;'T&gt; | Incremental&lt;'T&gt; |
-|---|---|---|---|---|
-| Activation / demand | Producer/subscription contract; a cold wrapper defers connection | Explicit start/force | First force | Demand registration; stale nodes recompute at stabilization |
-| Delivery once active | Producer pushes each emission | Completion of the started computation | Force returns the shared result | Demanded consumers observe a validated cached result |
-| Intrinsic result cache | None | None | Once, retained indefinitely | Retained until dependency validation requires recomputation |
-| Dependency invalidation | No implicit dependency cache | None | None | Conservative staleness propagates to dependents |
-| Change suppression | Explicit operator only | None | No recomputation after first force | Cutoff suppresses only the unchanged output's propagation |
-| Work guarantee | Preserve every required emission | Preserve the start contract | Preserve single computation and sharing | Selective work; no fixed graph-size or execution-time bound |
+| Property | Observable&lt;'T&gt; | Lazy&lt;'T&gt; | Incremental&lt;'T&gt; |
+|---|---|---|---|
+| Activation / demand | Producer/subscription contract; `unit -> Observable<'T>` defers connection | First force | Demand registration; stale nodes recompute at stabilization |
+| Delivery once active | Producer pushes each emission | Force returns the shared result | Demanded consumers observe a validated cached result |
+| Intrinsic result cache | None | Once, retained indefinitely | Retained until dependency validation requires recomputation |
+| Dependency invalidation | No implicit dependency cache | None | Conservative staleness propagates to dependents |
+| Change suppression | Explicit operator only | No recomputation after first force | Cutoff suppresses only the unchanged output's propagation |
+| Work guarantee | Preserve every required emission | Preserve single computation and sharing | Selective work; no fixed graph-size or execution-time bound |
 
 These are composable contracts, not a ranking. An `Observable<'T>` requires the
-compiler to preserve every required emission; `Cold<Observable<'T>>` can defer
+compiler to preserve every required emission; a deferred `unit -> Observable<'T>` can defer
 its connection without changing push delivery after activation. An
 `Incremental<'T>` exposes dependency and cutoff semantics for selective
 recomputation. Suppressing recomputation requires establishing that every
@@ -96,11 +96,11 @@ and canonical proof-support boundaries as specified in [Program Hypergraph §5.1
 
 ### 2.1 Core Type
 
-```fsharp
+```clef
 type Incremental<'T when 'T : equality> = intrinsic
 ```
 
-The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired (`CCS0040`). The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
+The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter (`Incremental.map1`, `Incremental.map2`) or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired (`CCS0040`). The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
 
 `Incremental.var` creates a settable source and `Incremental.set` updates it. `Incremental.map` and `Incremental.zipWith` derive a node from one or two sources under the default structural equality cutoff, while `Incremental.map1` and `Incremental.map2` accept an explicit cutoff function. `Incremental.bind` selects an active dependency from a source value, and `Incremental.returnVal` creates a constant node.
 
@@ -108,7 +108,7 @@ The `'T : equality` constraint provides the default cutoff predicate. Structural
 
 For explicit hardware dispatch, a measure-annotated variant carries the target:
 
-```fsharp
+```clef
 type Incremental<'T, measure 'Target when 'T : equality> = intrinsic
 ```
 
@@ -331,17 +331,17 @@ Static observation follows the demand edges in the PHG plan. For dynamic observa
 
 ## 7. Computation Expression
 
-### 7.1 Builder Type
+### 7.1 Builder Module
 
-```fsharp
-type IncrementalBuilder() =
-    member _.Bind(node: Incremental<'T>, f: 'T -> Incremental<'U>) : Incremental<'U>
-    member _.Return(value: 'T) : Incremental<'T>
-    member _.ReturnFrom(node: Incremental<'T>) : Incremental<'T>
-    member _.Combine(a: Incremental<'T>, b: Incremental<'T>) : Incremental<'T>
-    member _.Zero() : Incremental<unit>
-
-let incremental = IncrementalBuilder()
+```clef
+module incremental : ceBuilder =
+    let Bind (node: Incremental<'T>) (f: 'T -> Incremental<'U>) : Incremental<'U> =
+        Incremental.bind f node
+    let Return (value: 'T) : Incremental<'T> =
+        Incremental.returnVal value
+    let ReturnFrom (node: Incremental<'T>) : Incremental<'T> = node
+    let Combine (a: Incremental<unit>) (b: Incremental<'T>) : Incremental<'T> = ...
+    let Zero () : Incremental<unit> = Incremental.returnVal ()
 ```
 
 In `incremental { }`, `let!` and `return` express the same dependency selection and constant-node construction as the prelude combinators `Incremental.bind` and `Incremental.returnVal`.
@@ -558,9 +558,9 @@ An `Observable<'T>` feeding into an `Incremental<'T>` is a common pattern: an ev
 <a id="114-incremental--cold-frosty"></a>
 <a id="incremental--cold"></a>
 
-### 11.4 Incremental + Cold
+### 11.4 Incremental + Deferred Start
 
-A `Cold<Incremental<'T>>` represents a deferred incremental subgraph. The subgraph is not constructed (and no dependencies are registered) until the cold value is forced. On NPU targets, this means DMA descriptors are configured but not activated until demand arrives.
+A `unit -> Incremental<'T>` represents a deferred incremental subgraph. The subgraph is not constructed (and no dependencies are registered) until the function is invoked. On NPU targets, this means DMA descriptors are configured but not activated until demand arrives.
 
 ### 11.5 Incremental + Interaction Nets
 
@@ -603,14 +603,11 @@ let router = incremental {
 
 ### 12.3 Level 1: Inferred
 
-The compiler recognizes that an actor's receive function is pure (or has only tracked effects) and automatically inserts dependency tracking and cutoff checks:
+The compiler recognizes that an actor's receive handler is pure (or has only tracked effects) and automatically inserts dependency tracking and cutoff checks:
 
-```fsharp
-type Router() =
-    inherit Actor<SensorInput>()
-    override this.Receive input =
-        bitnetRoute input  // Compiler infers: cacheable, structural cutoff
- 
+```clef
+let routerReceive (input: SensorInput) : RoutingDecision =
+    bitnetRoute input  // Compiler infers: cacheable, structural cutoff
 ```
 
 ## 13. What Disappears

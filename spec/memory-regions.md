@@ -146,7 +146,7 @@ General-purpose RAM with standard memory semantics.
 Read-only program memory, typically for embedded systems and immutable program-lifetime constants (`ReadOnly` access coeffect):
 
 ```fsharp
-let lookupTable : array<int> = [| 0; 1; 4; 9; 16; 25 |]  // Program-lifetime immutable -> Flash (ReadOnly)
+let lookupTable : array<int> = [ 0; 1; 4; 9; 16; 25 ]  // Program-lifetime immutable -> Flash (ReadOnly)
 ```
 
 **Properties**:

@@ -96,7 +96,6 @@ _Item-Qualified Lookup_ proceeds as follows:
         projection must be `<types>`.
         - If the value has type `byref<ty2>`, add a byref dereference to the elaborated
         expression.
-        - Insert implicit flexibility for the use of the value ([§](inference-application-resolution.md#implicit-insertion-of-flexibility-for-uses-of-functions-and-members)).
 
         Then Apply _Expression-Qualified Lookup_ for type `ty` and any remaining projections.
 
@@ -166,20 +165,16 @@ _Item-Qualified Lookup_ proceeds as follows:
 
     - If `item` is an implicitly resolved symbolic operator name `op`
 
-        - If `op` is a unary, binary or the ternary operator ?<-, resolve to the following
-        expressions, respectively:
+        - If `op` is a unary, binary, or ternary operator, resolve through a member constraint on ordinary generic type variables `'a`, `'b`, `'c` ([§](types-and-type-constraints.md#member-constraints)):
 
-            ```fsharp
-            (fun (x:^a) -> (^a : static member (op) : ^a -> ^b) x)
-            (fun (x:^a) (y:^b) ->
-                ((^a or ^b) : static member (op) : ^a * ^b -> ^c) (x,y))
-            (fun (x:^a) (y:^b) (z:^c)
-                -> ((^a or ^b or ^c) : static member (op) : ^a * ^b * ^c -> ^d) (x,y,z))
+            ```clef
+            (fun (x: 'a) -> 'a.(op) x)
+            (fun (x: 'a) (y: 'b) -> ('a or 'b).(op) (x, y))
+            (fun (x: 'a) (y: 'b) (z: 'c) -> ('a or 'b or 'c).(op) (x, y, z))
             ```
 
-        - The resulting expressions are static member constraint invocation expressions ([§](expressions.md#member-constraint-invocation-expressions)),
-        which enable the default interpretation of operators by using type-directed
-        member resolution.
+        - The resulting expressions invoke static member constraints ([§](expressions.md#member-constraint-invocation-expressions)),
+        enabling type-directed member resolution at compile time without requiring `inline` or `^` sigils.
         - Recheck the entire expression with additional subsequent projections `.projs`.
 
 ### Expression-Qualified Lookup
@@ -531,82 +526,3 @@ the member is adjusted as follows:
     static members and then with instance members, as follows:
   - Static members: `Type.M(args)` => `()`
   - Instance members: `expr.M(args)` => `()`
-
-### Implicit Insertion of Flexibility for Uses of Functions and Members
-
-At each use of a data constructor, named function, or member that forms an expression, flexibility is
-implicitly added to the expression. This flexibility is associated with the use of the function or
-member, according to the inferred type of the expression. The added flexibility allows the item to
-accept arguments that are statically known to be subtypes of argument types to a function without
-requiring explicit upcasts
-
-The flexibility is added by adjusting each expression `expr` which represents a use of a function or
-member as follows:
-
-- The type of the function or member is decomposed to the following form:
-
-    ```fsgrammar
-    ty11 * ... * ty1n -> ... -> tym1 * ... * tymn -> rty
-    ```
-
-- If the type does not decompose to this form, no flexibility is added.
-- The positions `tyij` are called the “parameter positions” for the type. For each parameter position
-    where `tyij` is not a sealed type, and is not a variable type, the type is replaced by a fresh type
-    variable `ty'ij` with a coercion constraint `ty'ij :> tyij`.
-- After the addition of flexibility, the expression elaborates to an expression of type
-
-    ```fsgrammar
-    ty'11 * ... * ty'1n -> ... -> ty'm1 * ... * ty'mn -> rty
-    ```
-
-    but otherwise is semantically equivalent to `expr` by creating an anonymous function expression
-    and inserting appropariate coercions on arguments where necessary.
-
-This means that F# functions whose inferred type includes an unsealed type in argument position
-may be passed subtypes when called, without the need for explicit upcasts. For example:
-
-```fsharp
-type Base() =
-    member b.X = 1
-
-type Derived(i : int) =
-    inherit Base()
-    member d.Y = i
-
-let d = new Derived(7)
-
-let f (b : Base) = b.X
-
-// Call f: Base -> int with an instance of type Derived
-let res = f d
-
-// Use f as a first-class function value of type : Derived -> int
-let res2 = (f : Derived -> int)
-```
-
-The F# compiler determines whether to insert flexibility after explicit instantiation, but before any
-arguments are checked. For example, given the following:
-
-```fsharp
-let M<'b>(c :'b, d :'b) = 1
-let obj = new obj()
-let str = ""
-```
-
-these expressions pass type-checking:
-
-```fsharp
-M<obj>(obj, str)
-M<obj>(str, obj)
-M<obj>(obj, obj)
-M<obj>(str, str)
-M(obj, obj)
-M(str, str)
-```
-
-These expressions do not, because the target type is a variable type:
-
-```fsharp
-M(obj, str)
-M(str, obj)
-```

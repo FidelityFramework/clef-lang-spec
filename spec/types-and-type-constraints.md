@@ -28,28 +28,23 @@ type :=
     type long-ident                -- named type, such as int list
     type [ , ... , ]               -- array type
     type typar-defns               -- type with constraints
-    typar :> type                  -- variable type with subtype constraint
-    # type                         -- anonymous type with subtype constraint
 
 type-args := type-arg , ..., type-arg
 
 type-arg :=
     type                           -- type argument
     measure                        -- unit of measure argument
-    static-parameter               -- static parameter
 
 atomic-type :=
     type : one of
-            #type typar ( type ) long-ident long-ident <type-args>
+            typar ( type ) long-ident long-ident <type-args>
 
 typar :=
     _                              -- anonymous variable type
-    ' ident                        -- type variable
-    ^ ident                        -- static head-type type variable
+    ' ident                        -- type variable (always statically resolved)
 
 constraint :=
-    static-typars : ( member-sig ) -- member "trait" constraint
-    typar : (new : unit -> 'T)     -- default constructor constraint
+    typars : ( member-sig )        -- member constraint
     typar : struct                 -- value type constraint
     typar : not struct             -- reference type constraint
     typar : enum< type >           -- enum decomposition constraint
@@ -68,9 +63,9 @@ typar-defns := < typar-defn, ..., typar-defn typar-constraints opt >
 
 typar-constraints := when constraint and ... and constraint
 
-static-typars :=
-    ^ ident
-    (^ ident or ... or ^ ident )
+typars :=
+    typar
+    ( typar or ... or typar )
 
 member-sig := <see Section 10>
 ```
@@ -94,9 +89,9 @@ Syntactic types are checked and converted to _static types_ as they are encounte
 specification device used to describe
 
 - The process of type checking and inference.
-- The connection between syntactic types and the execution of F# programs.
+- The connection between syntactic types and the execution of Clef programs.
 
-Every expression in an F# program is given a unique inferred static type, possibly involving one or
+Every expression in a Clef program is given a unique inferred static type, possibly involving one or
 more explicit or implicit generic parameters.
 
 For the remainder of this specification we use the same syntax to represent syntactic types and
@@ -170,7 +165,7 @@ During checking, _Name Resolution_ (see [§](inference-name-resolution.md#name-r
   parameter.
 - If name resolution fails, the current _floating type variable environment_ is consulted, although
   only in the context of a syntactic type that is embedded in an expression or pattern. If the type
-  variable name is assigned a type in that environment, F# uses that mapping. Otherwise, a fresh
+  variable name is assigned a type in that environment, Clef uses that mapping. Otherwise, a fresh
 
 type inference variable is created (see [§](inference-constraint-solving.md#constraint-solving)) and added to both the type inference environment
 and the floating type variable environment.
@@ -178,11 +173,7 @@ and the floating type variable environment.
 A type of the form `_` is an _anonymous variable_ type. A fresh type inference variable is created and
 added to the type inference environment (see [§](inference-constraint-solving.md#constraint-solving)) for such a type.
 
-A type of the form `^ident` is a _statically resolved type variable_. A fresh type inference variable is
-created and added to the type inference environment (see [§](inference-constraint-solving.md#constraint-solving)). This type variable is tagged with
-an attribute that indicates that it can be generalized only at `inline` definitions (see [§](inference-constraint-solving.md#generalization)). The
-same restriction on generalization applies to any type variables that are contained in any type that is
-equated with the `^ident` type in a type inference equation.
+Every type variable `'ident` in Clef is resolved statically at compile time; Clef has no runtime type objects and no separate `^ident` sigil.
 
 > Note: This specification generally uses uppercase identifiers such as `'T` or `'Key` for user-declared generic type parameters,
  and uses lowercase identifiers such as `'a` or `'b` for compiler-inferred generic parameters.
@@ -257,69 +248,26 @@ type when constraints
 
 During checking, `type` is first checked and converted to a static type, then `constraints` are checked
 and added to the current inference constraints. The various forms of constraints are described
-in (see [§](types-and-type-constraints.md#type-constraints))
-
-A type of the form `typar :> type` is a _type variable with a subtype constraint_ and is equivalent to
-`typar when typar :> type`.
-
-A type of the form `#type` is an _anonymous type with a subtype constraint_ and is equivalent to `'a
-when 'a :> type` , where `'a` is a fresh type inference variable.
+in [§](types-and-type-constraints.md#type-constraints).
 
 ## Type Constraints
 
 A _type constraint_ limits the types that can be used to create an instance of a type parameter or type
-variable. F# supports the following type constraints:
+variable. Clef has no subtyping, no nullness constraints, and no delegate constraints. Clef supports the following type constraints:
 
-- Subtype constraints
-- Nullness constraints
+- Closed-set type constraints ([Closed-Set Type Constraints](closed-set-type-constraints.md))
 - Member constraints
-- Default constructor constraints
-- Value type constraints
-- Reference type constraints
-- Enumeration constraints
-- Delegate constraints
+- Value type (`struct`) and reference type (`not struct`) constraints
+- Enumeration constraints (`enum<underlying-type>`)
 - Unmanaged constraints
 - Equality and comparison constraints
 
-### Subtype Constraints
-
-An _explicit subtype constraint_ has the following form:
-
-```fsgrammar
-typar :> type
-```
-
-During checking, `typar` is first checked as a variable type, `type` is checked as a type, and the
-constraint is added to the current inference constraints. Subtype constraints affect type coercion as
-specified in (see [§](types-and-type-constraints.md#subtyping-and-coercion))
-
-Note that subtype constraints also result implicitly from:
-
-- Expressions of the form `expr :> type`.
-- Patterns of the form `pattern :> type`.
-- The use of generic values, types, and members with constraints.
-- The implicit use of subsumption when using values and members (see [§](inference-application-resolution.md#implicit-insertion-of-flexibility-for-uses-of-functions-and-members)).
-
-A type variable cannot be constrained by two distinct instantiations of the same named type. If two
-such constraints arise during constraint solving, the type instantiations are constrained to be equal.
-For example, during type inference, if a type variable is constrained by both `IA<int>` and `IA<string>`,
-an error occurs when the type instantiations are constrained to be equal. This limitation is
-specifically necessary to simplify type inference, reduce the size of types shown to users, and help
-ensure the reporting of useful error messages.
-
 ### Null-Freedom
 
-Clef enforces **absolute null-freedom**. All types are non-nullable by construction — there is no `null` literal and no nullness constraint. Any use of `null` or a nullness constraint is rejected at compile time with `CCS8010`. See [§](#nullness) for the complete null-freedom model.
+Clef enforces **absolute null-freedom**. All types are non-nullable by construction — there is no `null` literal and no nullness constraint. Code that represents optional values SHALL use the native `option<'T>` algebra:
 
-Code that represents optional values MUST use the native `option<'T>` algebra:
-
-```fsharp
-// Compile-time error (CCS8010):
-let maybeNull : string = null
-
-// Clef pattern:
-let maybeValue : string option = None  // OK: explicit optionality
- 
+```clef
+let maybeValue : option<string> = None  // OK: explicit optionality
 ```
 
 ### Member Constraints
@@ -327,31 +275,26 @@ let maybeValue : string option = None  // OK: explicit optionality
 An _explicit member constraint_ has the following form:
 
 ```fsgrammar
+typar : ( member-sig )
 ( typar or ... or typar ) : ( member-sig )
 ```
 
-For example, the F# library defines the + operator with the following signature:
+Because Clef has no runtime types and resolves every generic parameter `'a` statically at compile time, member constraints attach to ordinary `'a` type variables, do not require `inline`, are invoked with ordinary `x.Name` or `'a.Name` syntax (no witness-call wrapper), and compose with closed-set constraints (`'T : (A | B)`):
 
-```fsharp
-val inline (+) : ^a -> ^b -> ^c
-    when (^a or ^b) : (static member (+) : ^a * ^b -> ^c)
+```clef
+let area<'T when 'T : (member Area : unit -> float)> (shape: 'T) : float =
+    shape.Area()
+
+val (+) : 'a -> 'b -> 'c
+    when ('a or 'b) : (static member (+) : 'a * 'b -> 'c)
 ```
-
-This definition indicates that each use of the `+` operator results in a constraint on the types that
-correspond to parameters `^a`, `^b`, and `^c`. If these are named types, then either the named type for
-`^a` or the named type for `^b` must support a static member called `+` that has the given signature.
 
 In addition:
 
-- Each `typar` must be a statically resolved type variable (see [§](types-and-type-constraints.md#variable-types)) in the form `^ident`. This ensures
-  that the constraint is resolved at compile time against a corresponding named type. It also
-  means that generic code cannot use this constraint unless that code is marked inline (see [§](inference-constraint-solving.md#generalization)).
-- The `member-sig` cannot be generic; that is, it cannot include explicit type parameter definitions.
-- The conditions that govern when a type satisfies a member constraint are specified in (see [§](inference-constraint-solving.md#solving-member-constraints)).
-
-> Note: Member constraints are primarily used to define overloaded functions in the F# library and are used relatively rarely in F# code.<br>
-Uses of overloaded operators do not result in generalized code unless definitions are marked as inline. For example, the function<br><br> `let f x = x + x`<br><br>
-results in a function `f` that can be used only to add one type of value, such as `int` or `float`. The exact type is determined by later constraints.
+- Member constraints resolve against original and intrinsic members of the concrete type, never optional extension members.
+- When combined with a closed-set constraint (`'T : (A | B)`), every member of the closed set SHALL satisfy the member constraint at the definition site ([Closed-Set Type Constraints](closed-set-type-constraints.md)).
+- The `member-sig` cannot declare its own generic type parameters.
+- The conditions that govern when a type satisfies a member constraint are specified in [§](inference-constraint-solving.md#solving-member-constraints).
 
 A type variable may not be involved in the support set of more than one member constraint that has
 the same name, staticness, argument arity, and support set (see [§](inference-constraint-solving.md#solving-member-constraints)). If it is, the argument and
@@ -427,17 +370,11 @@ During constraint solving (see [§](inference-constraint-solving.md#constraint-s
 typar : delegate< tupled-arg-type , return-type>    -- NOT SUPPORTED
 ```
 
-Clef uses function types directly for callbacks and event handling. Where managed F# would use delegates, Clef uses first-class functions:
+Clef uses function types directly for callbacks and event handling:
 
-```fsharp
-// Managed F# pattern (NOT supported):
-let handler : EventHandler = new EventHandler(fun sender args -> ...)
-
-// Clef pattern (correct):
-let handler : obj -> EventArgs -> unit = fun sender args -> ...
+```clef
+let handler : SensorId -> SensorReading -> unit = fun sender reading -> ...
 ```
-
-The delegate constraint syntax is accepted for source compatibility but produces a compile-time error.
 
 ### Unmanaged Constraints
 
@@ -467,15 +404,15 @@ typar : comparison
 
 During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : equality` is met if both of the following conditions are true:
 
-- The type is a named type, and the type definition does not have, and is not inferred to have, the `NoEquality` attribute.
+- The type is a named type, and the type definition does not have, and is not inferred to have, the `noEquality` trait.
 - The type has `equality` dependencies `ty1,..., tyn`, each of which satisfies `tyi: equality`.
 
 The constraint `type : comparison` is a `comparison constraint`. Such a constraint is met if all the following conditions hold:
 
-- If the type is a named type, then the type definition does not have, and is not inferred to have, the `NoComparison` attribute, and the type supports ordering operations.
+- If the type is a named type, then the type definition does not have, and is not inferred to have, the `noComparison` trait, and the type supports ordering operations.
 - If the type has `comparison dependencies` `ty1, ..., tyn`, then each of these must satisfy `tyi : comparison`.
 
-> **Clef Note**: In Clef, equality and comparison are resolved through SRTP (Statically Resolved Type Parameters) against the native witness hierarchy. The compiler verifies that appropriate `(=)` and `compare` operations exist for the types at compile time. Comparison capability is a compile-time property verified by CCS.
+> **Clef Note**: In Clef, equality and comparison are resolved statically at compile time against the native witness hierarchy. The compiler verifies that appropriate `(=)` and `compare` operations exist for the types at compile time. Comparison capability is a compile-time property verified by CCS.
 
 An equality constraint is satisfied by:
 - All primitive types (`int`, `float`, `bool`, `string`, etc.)
@@ -516,30 +453,22 @@ Likewise, in a signature file:
 val id<'T> : 'T -> 'T
 ```
 
-Explicit type parameter definitions can include `explicit constraint declarations`. For example:
+Explicit type parameter definitions can include _explicit constraint declarations_. Clef has no subtyping; member capabilities are expressed directly with member constraints:
 
-```fsharp
-let closeResources<'T when 'T :> ICloseable> (x: 'T, y: 'T) =
+```clef
+let closeResources<'T when 'T : (member Close : unit -> unit)> (x: 'T, y: 'T) =
     x.Close()
     y.Close()
 ```
 
-The constraint in this example requires that `'T` be a type that supports the `ICloseable` interface (or trait, resolved via SRTP in Clef).
-
-However, in most circumstances, declarations that imply subtype constraints on arguments can be written more concisely:
-
-```fsharp
-let throw (x: exn) = raise x
-```
-
 Multiple explicit constraint declarations use `and`:
 
-```fsharp
-let processOrdered<'T when 'T : comparison and 'T :> ICloseable> (x: 'T, y: 'T) =
-    if compare x y < 0 then x.Close() else y.Close()
+```clef
+let processOrdered<'T when 'T : comparison and 'T : (member Close : unit -> unit)> (x: 'T, y: 'T) =
+    if compare x y = Comparison.Less then x.Close() else y.Close()
 ```
 
-> **Clef Note**: Member capabilities such as deterministic cleanup are resolved statically through SRTP member constraints in Clef. The native library provides trait-like patterns for common capabilities.
+> **Clef Note**: Member capabilities such as deterministic cleanup are resolved statically through member constraints on ordinary `'T` type parameters in Clef.
 
 Explicit type parameter definitions can declare custom attributes on type parameter definitions (see [§](special-attributes-and-types.md)).
 
@@ -695,23 +624,6 @@ previously they were not. For example, given `Χ = { 'a = int }`, we have `list<
 Two static types `ty1` and `ty2` are _feasibly equivalent_ if `ty1` and `ty2` may become definitely equivalent if
 further constraints are added to the current inference constraints. Thus `list<int>` and `list<'a>` are
 feasibly equivalent for the empty constraint set.
-
-### Subtyping and Coercion
-
-A static type `ty2` _coerces to_ static type `ty1` (with respect to a set of current inference constraints X), if
-`ty1` is in the transitive closure of the base types and interface types of `ty2`. Static coercion is written
-with the `:>` symbol:
-
-```fsharp
-ty2 :> ty1
-```
-
-Variable types `'T` coerce to all types `ty` if the current inference constraints include a constraint of the
-form `'T :> ty2`, and `ty` is in the inclusive transitive closure of the base and interface types of `ty2`.
-
-A static type `ty2` _feasibly coerces_ to static type `ty1` if `ty2` _coerces_ to `ty1` may hold through the addition
-of further constraints to the current inference constraints. The result of adding constraints is defined
-in `Constraint Solving` (see [§](inference-constraint-solving.md#constraint-solving)).
 
 ### Nullness
 

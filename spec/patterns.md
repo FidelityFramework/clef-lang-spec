@@ -179,6 +179,8 @@ let getArea (s: Shape) =
     | Square (width = w) -> w*w
 ```
 
+If a union type carries the `requireQualifiedAccess` trait, writing the bare name of one of its cases in pattern position SHALL be refused at compile time (it does not silently bind as a pattern variable).
+
 ### Literal Patterns
 
 If `long-ident` from [§](patterns.md#named-patterns) resolves to a literal value, the pattern is a literal pattern. The pattern is
@@ -491,7 +493,7 @@ let totalSize data =
 ```
 
 The `long-identi` are resolved in the same way as field labels for record expressions and must
-together identify a single, unique F# record type. Not all record fields for the type need to be
+together identify a single, unique Clef record type. Not all record fields for the type need to be
 specified in the pattern.
 
 ## Array Patterns
@@ -542,19 +544,9 @@ match (1, 2) with
 
 ### Exhausted Match Rules
 
-When a demanded match has no rule whose pattern and guard both succeed,
-execution terminates with a diagnostic identifying the failed source match.
-This failure is always active, including when `DEBUG` is absent. It does not
-produce a result value, synthesize `unit` or a default payload, return `Error`,
-or raise a catchable language exception. The conditional compilation policy for
-[`assert`](expressions.md#assertion-expressions) does not disable match failure.
+Every `match` expression carries a compile-time exhaustiveness obligation: the compiler SHALL prove that at least one arm is selected for every admitted scrutinee value (taking active `when` guards and path premises into account). A `match` expression whose exhaustiveness is not proved SHALL be refused at compile time rather than failing at run time.
 
-Failure preserves the ordered selection rules above. A false guard proceeds to
-the next rule, including another rule for the same constructor. Only exhaustion
-of the rules terminates execution. Effects of already demanded pattern tests
-and guards occur in their established order; no later body is evaluated and no
-payload is extracted from a constructor that failed its test. A match inside an
-undemanded computation remains deferred under the ordinary evaluation policy.
+Selection preserves the ordered rule semantics above. A false guard proceeds to the next rule, including another rule for the same constructor. Effects of already demanded pattern tests and guards occur in their established order; no later body is evaluated and no payload is extracted from a constructor that failed its test. A match inside an undemanded computation remains deferred under the ordinary evaluation policy.
 
 ## Pattern Match Lowering
 
@@ -596,16 +588,7 @@ target comparisons in Baker. Alex navigates the settled decisions at their actua
 occurrences and composes physical operations through Elements, Patterns and Witnesses. It
 does not reconstruct source pattern ordering or move guard evaluation between regions.
 
-An exhausted decision uses an always-active source requirement before its
-successful continuation. Baker retains the shared input identity and checked
-type, the boolean pattern test or terminal guard, and the selected body in the
-requirement's evidence. The internal `Require` operation has a unit result only
-on success; failure terminates with its diagnostic. It is not the source
-`assert` expression and is not conditional on `DEBUG`. Alex must witness the
-requirement and continuation in that established occurrence order, preserving
-the diagnostic through target lowering. A proven successful test may remove
-redundant runtime work; it cannot authorize an unguarded payload read or invent
-a result for the failure path.
+Because every admitted `match` expression has its exhaustiveness proved statically before lowering, Baker witnesses the proved decision tree directly with no silent runtime fallback or unguarded payload read. Alex navigates the settled decision occurrences in order, preserving pattern-test and guard order through target lowering.
 
 ### Record Pattern Extraction
 

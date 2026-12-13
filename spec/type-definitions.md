@@ -85,14 +85,8 @@ field-mods :=
 
 field-mod :=
     'offset' '(' int-literal ')'
-    'defaultValue'
 
 as-defn := as ident
-
-struct-type-defn :=
-    type-name type-traits~opt '=' struct struct-type-body end
-
-struct-type-body := type-defn-elements
 
 enum-type-defn :=
     type-name type-traits~opt '=' enum-type-cases
@@ -176,17 +170,17 @@ Clef supports the following kinds of type definitions:
 With the exception of type abbreviations and type extension definitions, type definitions define
 fresh, named types that are distinct from other types.
 
-Mutual type references across type definitions in the same module or namespace are resolved
-automatically by CCS's syntactic dependency analysis (see [§](program-structure.md#compilation-pipeline)):
+Mutual type references between type definitions in the same module are grouped explicitly with `and`
+(see [Namespaces and Modules](namespaces-and-modules.md)):
 
-```fsharp
+```clef
 type RowVector =
-    { Entries: int[] }
+    { Entries: array<int> }
     member x.Length = x.Entries.Length
     member x.Permute() = { ColumnVector.Entries = x.Entries }
 
-type ColumnVector =
-    { Entries: int[] }
+and ColumnVector =
+    { Entries: array<int> }
     member x.Length = x.Entries.Length
     member x.Permute() = { RowVector.Entries = x.Entries }
 ```
@@ -280,10 +274,9 @@ In Clef, every named type definition has an explicit syntactic kind:
 - `{ ... }` defines a record type (or a value-layout struct record when declared `type R : struct = { ... }`).
 - `| Case ...` defines a discriminated union (or a value-layout struct union when declared `type U : struct = | ...`).
 - `| Name = const` defines an enumeration type.
-- `struct ... end` defines an explicit struct type.
 - `type Name = existing-type` defines a type abbreviation.
 
-The `struct` trait may appear on record definitions, union definitions, and explicit `struct`/`end` definitions. It may not be applied to type abbreviations or enumeration types.
+The `struct` trait may appear on record definitions and union definitions. It may not be applied to type abbreviations or enumeration types.
 
 ## Type Traits
 
@@ -293,15 +286,14 @@ Generic type parameters and `when` constraints precede the trait list: `type Map
 
 | Trait | Applies To | Meaning |
 | --- | --- | --- |
-| `struct` | Records, unions, `struct ... end` definitions | Value-layout representation with deterministic stack or arena layout (replaces `[<Struct>]`). |
+| `struct` | Records, unions | Value-layout representation with deterministic stack or arena layout (replaces `[<Struct>]`). |
 | `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1)` | Same as `struct` | Pure single-struct representation metadata (replaces `[<StructLayout(...)>]`); see [Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits). Invalid argument names or values, invalid `pack`, or unbounded `BitPacked` fields retain the existing diagnostics `CCS8531`, `CCS8532`, `CCS8533`, and `CCS8535`. |
-| `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit Struct-of-Arrays layout (replaces `[<StructOfArrays>]`); see [Access Kinds](access-kinds.md). |
-| `flags` | Enumerations | Bit-flag enumeration whose cases may be combined (replaces `[<Flags>]`). |
+| `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit columnar layout of two or more immutable `View` or `array` fields (implies `struct`, replaces `[<StructOfArrays>]`); see [Access Kinds](access-kinds.md). |
 | `noCopy` | Struct types | Values are passed by reference (`inref<'T>`) rather than copied (replaces `[<NoCopy>]`). |
-| `noEquality` | Any type | No structural equality or hashing is generated ([Equality Traits](#equality-traits)). |
+| `noEquality` | Any type | No structural equality is generated ([Equality Traits](#equality-traits)). |
 | `noComparison` | Any type | No structural comparison is generated ([Comparison Traits](#comparison-traits)). |
-| `customEquality` | Structural types | The type supplies its own equality witness. |
-| `customComparison` | Structural types | The type supplies its own comparison witness. |
+| `customEquality` | Structural types | The type supplies its own `static member (=)` equality witness. |
+| `customComparison` | Structural types | The type supplies its own `static member CompareTo` comparison witness returning `Comparison`. |
 | `requireQualifiedAccess` | Records, unions, enumerations | Field labels or union cases must be qualified with the type name. |
 
 ```clef
@@ -314,9 +306,9 @@ type InterpEntryPacked : struct(layout = BitPacked) = {
 type DocEntrySoA : structOfArrays(alignment = CacheLine), noCopy = {
     TextOff : View<SourceOffset>
     TextLen : View<SourceOffset>
-} invariant (TextLen.Length = TextOff.Length && View.disjoint TextOff TextLen)
+} invariant (TextLen.Length = TextOff.Length && View.disjoint (View.asReadOnly TextOff) (View.asReadOnly TextLen))
 
-type AccessBits : flags =
+type AccessBits =
     | Read  = 1
     | Write = 2
 
@@ -327,19 +319,17 @@ type Token : noEquality, noComparison, requireQualifiedAccess =
 
 ### Field Modifiers
 
-Record and struct fields carry two kinds of modifiers in place of the former `[<VolatileField>]` / `[<Volatile>]`, `[<FieldOffset(...)>]`, and `[<DefaultValue>]` attributes:
+Record and struct fields carry two kinds of modifiers in place of the former `[<VolatileField>]` / `[<Volatile>]` and `[<FieldOffset(...)>]` attributes:
 
-1. **Prefix `volatile`:** `mutable volatile Field : Type` marks a mutable field whose accesses use volatile memory semantics (memory-mapped I/O and peripheral access). `volatile` is contextual after `mutable` (or `val mutable`) and **SHALL NOT** become a reserved identifier.
-2. **Trailing `with` field modifiers:** `Field : Type with field-mod (',' field-mod)*` inside `{ ... }` or `struct ... end`, supporting:
-   - `offset(n)` — byte offset of the field from the start of a `struct(layout = Explicit)` type;
-   - `defaultValue` — the field is zero-initialized, which requires compiler-derived `ZeroInhabited('T)` (`CCS8530` otherwise).
+1. **Prefix `volatile`:** `mutable volatile Field : Type` marks a mutable field whose accesses use volatile memory semantics (memory-mapped I/O and peripheral access). `volatile` is contextual after `mutable` and **SHALL NOT** become a reserved identifier.
+2. **Trailing `with` field modifiers:** `Field : Type with offset(n)` inside `{ ... }` specifies the byte offset of the field from the start of a `struct(layout = Explicit)` type.
 
-`with` inside `{ ... }` is LL(1)-unambiguous because a type-extension `with member ...` only occurs after the closing `}`. Field modifiers terminate at the end of the field's line under the offside rule; the next aligned field begins a new `record-field`.
+Every record literal names every field explicitly; there is no `defaultValue` field modifier. `with` inside `{ ... }` is LL(1)-unambiguous because a type-extension `with member ...` only occurs after the closing `}`. Field modifiers terminate at the end of the field's line under the offside rule; the next aligned field begins a new `record-field`.
 
 ```clef
 type UartRegs : struct(layout = Explicit) = {
     mutable volatile Status : int with offset(0)
-    Control                 : int with offset(4), defaultValue
+    Control                 : int with offset(4)
 }
 ```
 
@@ -464,23 +454,9 @@ let f x = x.dx // x is inferred to have type R
 
 In this example, the lookup `.dx` is resolved to be a field lookup.
 
-### Structural Hashing, Equality, and Comparison for Record Types
+### Structural Equality and Comparison for Record Types
 
-Record types implicitly implement the following interfaces and dispatch slots unless they are
-explicitly implemented as part of the definition of the record type:
-
-```fsharp
-interface IStructuralEquatable
-interface IStructuralComparable
-interface IComparable
-override GetHashCode : unit -> int
-override Equals : 'T -> bool  // where 'T is the record type
- 
-```
-
-> **Clef Note**: In Clef, `Equals` uses the specific type rather than `obj`. Equality comparison is resolved at compile time through SRTP constraints.
-
-The implicit implementations of these interfaces and overrides are described in [§](type-definitions.md#equality-hashing-and-comparison).
+Record types implicitly receive compiler-generated structural equality and comparison witnesses resolved statically at compile time, unless opted out via `noEquality` / `noComparison` or overridden via `customEquality` / `customComparison`. See [§](type-definitions.md#equality-and-comparison).
 
 ### With/End in Record Type Definitions
 
@@ -556,27 +532,11 @@ type OneChoice =
 
 ### Members in Union Types
 
-Union types may declare members ([§](type-definitions.md#members)), overrides, and interface implementations. As with all
-types that declare overrides and interface implementations, they are subject to _Dispatch Slot
-Checking_ ([§](inference-supplementary.md#dispatch-slot-checking)).
+Union types may declare instance and static members ([§](type-definitions.md#members)).
 
-### Structural Hashing, Equality, and Comparison for Union Types
+### Structural Equality and Comparison for Union Types
 
-Union types implicitly implement the following interfaces and dispatch slots unless they are explicitly
-implemented as part of the definition of the union type:
-
-```fsharp
-interface IStructuralEquatable
-interface IStructuralComparable
-interface IComparable
-override GetHashCode : unit -> int
-override Equals : 'T -> bool  // where 'T is the union type
- 
-```
-
-> **Clef Note**: In Clef, `Equals` uses the specific type rather than `obj`. Equality comparison is resolved at compile time through SRTP constraints.
-
-The implicit implementations of these interfaces and overrides are described in [§](type-definitions.md#equality-hashing-and-comparison).
+Union types implicitly receive compiler-generated structural equality and comparison witnesses resolved statically at compile time, unless opted out via `noEquality` / `noComparison` or overridden via `customEquality` / `customComparison`. See [§](type-definitions.md#equality-and-comparison).
 
 ### With/End in Union Type Definitions
 
@@ -615,9 +575,7 @@ member x.Name = match x with Result(nm) -> nm | Request(_,nm) -> nm
 
 ## Struct Type Definitions
 
-A _struct type definition_ is a type definition whose instances are stored inline inside the stack frame or
-object of which they are a part. The type is represented as a value type with [deterministic memory layout](type-representation-architecture.md).
-In Clef, value-layout types are defined as `: struct` records or `: struct` unions (or explicit `struct ... end` blocks); Clef has no OOP primary constructors (`type T(...)`) or `new(...)` constructors.
+A _struct type definition_ is a record or union type carrying the `struct` trait whose instances are stored inline inside the stack frame or enclosing aggregate of which they are a part, with [deterministic memory layout](type-representation-architecture.md). Clef has no `struct ... end` block, no OOP primary constructors (`type T(...)`), and no `new(...)` constructors.
 
 ```clef
 type Complex : struct = {
@@ -626,7 +584,7 @@ type Complex : struct = {
 }
 ```
 
-Struct types may also declare mutable fields and instance or static members:
+A `struct` record may declare mutable fields and instance or static members. A `struct` record with mutable fields stays flat in place and is copied by value on binding or passing; assigning a mutable field (`x.Real <- r`) requires the `struct` value itself to reside in mutable storage (`let mutable`, `byref`, or a mutable container element), and is rejected with `CCS8020` otherwise:
 
 ```clef
 type MutableComplex : struct = {
@@ -636,19 +594,6 @@ type MutableComplex : struct = {
 with
     member x.R = x.Real
     member x.I = x.Imaginary
-    member x.Change(r, i) = x.Real <- r; x.Imaginary <- i
-```
-
-Explicit `struct ... end` blocks are also supported for `val` fields and members:
-
-```clef
-type ComplexBlock =
-    struct
-        val real: float
-        val imaginary: float
-        member x.R = x.real
-        member x.I = x.imaginary
-    end
 ```
 
 A struct type must be valid according to the native compilation rules for structs; in particular, recursively
@@ -662,9 +607,7 @@ type BadStruct : struct = {
 }
 ```
 
-> **Clef Note**: In Clef, struct types are always zero-initializable with deterministic inline memory layout. Public struct types should be designed with zero-initialization in mind.
-
-[Record Type Definitions](#record-type-definitions) use the `struct` trait to change their representation from a reference type to a value type:
+[Record Type Definitions](#record-type-definitions) use the `struct` trait to change their representation from a reference type to an inline value type:
 
 ```clef
 type Vector3 : struct = { X: float; Y: float; Z: float }
@@ -678,10 +621,6 @@ type PacketHeader : struct(layout = Sequential, pack = 1) = {
     Length : int
 }
 ```
-
-Record structs have the following limitations:
-
-- Unlike normal F# structs you cannot call the default constructor
 
 ## Enum Type Definitions
 
@@ -705,41 +644,35 @@ The example defines the enum type `Color`, which has the values `Red`, `Green`, 
 the constants `0`, `1`, and `2` respectively. The values are accessed by their qualified names: `Color.Red`,
 `Color.Green`, and `Color.Blue`.
 
-Each case MUST be given a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CCS8012`).
+Each case SHALL be given a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CCS8012`).
 
 The declaration of an enumeration type in an implementation file has the following effects on the
 typing environment:
 
 - Brings a named type into scope.
-- Adds the named type to the inferred signature of the containing namespace or module.
+- Adds the named type to the inferred signature of the containing module.
 
 Enum types satisfy the `enum<underlying-type>` constraint for their underlying type.
 
 Each enum type declaration implicitly carries the `requireQualifiedAccess` trait and
-does not add the tags of the enumeration to the name environment. An enumeration whose cases are
-combinable bit flags declares the `flags` trait (`type AccessBits : flags = | Read = 1 | Write = 2`).
+does not add the tags of the enumeration to the name environment. Every enumeration whose constants are integers supports bitwise operations (`|||`, `&&&`, `^^^`, `~~~`) directly without requiring a separate trait.
 
-```fsharp
+```clef
 type Color =
     | Red = 0
     | Green = 1
     | Blue = 2
 
 let red = Red // not accepted, must use Color.Red
- 
 ```
 
-Unlike unions, enumeration types are fundamentally "incomplete," because enumerations can
-be converted to and from their underlying primitive type representation. For example, a `Color` value
-that is not in the above enumeration can be generated by using the `enum` function from the F#
-library:
+Unlike unions, enumeration types are open: any integer of the underlying representation can be converted to an enumeration value via `enum<E>`, so a match over an enumeration cannot assume only the named constants occur unless an explicit `invariant` constrains the values:
 
-```fsharp
+```clef
 let unknownColor : Color = enum<Color>(7)
 ```
 
-This statement adds the value named `unknownColor`, equal to the constant `7`, to the `Color`
-enumeration.
+This expression constructs a `Color` value with underlying integer `7` without modifying the `Color` type definition.
 
 ## Type Extensions
 
@@ -752,59 +685,46 @@ type string with
 ```
 
 Type extensions may be applied to any accessible type definition except those defined by type
-abbreviations. For example, to add an extension method to a list type, use `'a List` because `'a list`
-is a type abbreviation of `'a List`. For example:
+abbreviations. For example, to add an extension member to `array<'a>`:
 
-```fsharp
-type 'a List with
-    member x.GetOrDefault(n) =
-        if x.Length > n then x.[n]
-        else Unchecked.defaultof<'a>
-let intlst = [1; 2; 3]
-intlst.GetOrDefault(1) //2
-intlst.GetOrDefault(4) //0
- 
-```
+```clef
+type 'a array with
+    member x.TryGet(n) =
+        if n >= 0 && n < x.Length then Some x.[n]
+        else None
 
-For an array type, backtick marks can be used to define an extension method to the array type:
-
-```fsharp
-type 'a ``[]`` with
-    member x.GetOrDefault(n) =
-        if x.Length > n then x.[n]
-        else Unchecked.defaultof<'a>
-let arrlist = [| 1; 2; 3 |]
-arrlist.GetOrDefault(1) //2
-arrlist.GetOrDefault(4) //0
- 
+let arr = [ 1; 2; 3 ]
+arr.TryGet(1) // Some 2
+arr.TryGet(4) // None
 ```
 
 A type can have any number of extensions.
 
-If the type extension is in the same module or namespace declaration group as the original type
+If the type extension is in the same module as the original type
 definition, it is called an _intrinsic extension_. Members that are defined in intrinsic extensions follow
 the same name resolution and other language rules as members that are defined as part of the
 original type definition.
 
-If the type extension is not intrinsic, it must be in a module, and it is called an _extension member_.
-Opening a module that contains an extension member extends the name resolution of the dot
-syntax for the extended type. That is, extension members are accessible only if the module that
+If the type extension is not intrinsic, it must be in a module, and it is called an _optional extension member_.
+Opening a module that contains an optional extension member extends the name resolution of the dot
+syntax for the extended type. That is, optional extension members are accessible only if the module that
 contains the extension is open.
 
 Name resolution for members that are defined in type extensions behaves as follows:
 
 - In method application resolution (see [§](inference-application-resolution.md#method-application-resolution)), regular members (that is, members that are part of
-    the original definition of a type, plus intrinsic extensions) are preferred to extension members.
-- Extension members that are in scope and have the correct name are included in the group of
+    the original definition of a type, plus intrinsic extensions) are preferred to optional extension members.
+- Optional extension members that are in scope and have the correct name are included in the group of
     members considered for method application resolution (see [§](inference-application-resolution.md#method-application-resolution)).
-- An intrinsic member is always preferred to an extension member. If an extension member has
-    the same name and type signature as a member in the original type definition or an inherited
-    member, then it will be inaccessible.
+- An intrinsic member is always preferred to an optional extension member. If an optional extension member has
+    the same name and type signature as a member in the original type definition, then it is inaccessible.
+- Member constraints ([Types and Type Constraints](types-and-type-constraints.md#member-constraints)) resolve against original and intrinsic members only, not optional extension members.
 
 The following illustrates the definition of one intrinsic and one extension member for the same type:
 
 ```clef
-namespace Numbers
+module Numbers
+
 type Complex : struct = {
     Real: float
     Imaginary: float
@@ -815,8 +735,6 @@ type Complex with
     static member Create(a, b) = { Real = a; Imaginary = b }
     member x.RealPart = x.Real
     member x.ImaginaryPart = x.Imaginary
-
-namespace Numbers
 
 module ComplexExtensions =
 
@@ -1345,27 +1263,20 @@ A member in a record type may not have the same name as a record field in that t
 A member may not have the same name and signature as another method in the type. This check
 ignores return types except for members that are named `op_Implicit` or `op_Explicit`.
 
-## Equality, Hashing, and Comparison
+## Equality and Comparison
 
-Functional programming in F# frequently involves the use of structural equality, structural hashing,
-and structural comparison. For example, the following expression evaluates to `true`, because tuple
-types support structural equality:
+Functional programming in Clef frequently involves the use of structural equality and structural
+comparison. For example, the following expression evaluates to `true`, because tuple types support
+structural equality:
 
-```fsharp
+```clef
 (1, 1 + 1) = (1, 2)
-```
-
-Likewise, these two function calls return identical values:
-
-```fsharp
-hash (1, 1 +1 )
-hash (1,2)
 ```
 
 Similarly, an ordering on constituent parts of a tuple induces an ordering on tuples themselves, so all
 the following evaluate to `true`:
 
-```fsharp
+```clef
 (1, 2) < (1, 3)
 (1, 2) < (2, 3)
 (1, 2) < (2, 1)
@@ -1373,20 +1284,18 @@ the following evaluate to `true`:
 ```
 
 The same applies to lists, options, arrays, and user-defined record, union, and struct types whose
-constituent field types permit structural equality, hashing, and comparison. For example, given:
+constituent field types permit structural equality and comparison. For example, given:
 
-```fsharp
+```clef
 type R = R of int * int
 ```
 
 then all of the following also evaluate to `true`:
 
-```fsharp
+```clef
 R (1, 1 + 1) = R (1, 2)
 
 R (1, 3) <> R (1, 2)
-
-hash (R (1, 1 + 1)) = hash (R (1, 2))
 
 R (1, 2) < R (1, 3)
 R (1, 2) < R (2, 3)
@@ -1395,10 +1304,10 @@ R (1, 2) > R (1, 0)
 ```
 
 To facilitate this, by default, record, union, and struct type definitions, called _structural types_,
-implicitly receive compiler-generated structural equality, hashing, and comparison witnesses resolved
+implicitly receive compiler-generated structural equality and comparison witnesses resolved
 statically at compile time.
 
-Enum types implicitly derive support for equality, hashing, and comparison through their underlying
+Enum types implicitly derive support for equality and comparison through their underlying
 integral representation.
 
 ### Equality Traits
@@ -1409,8 +1318,8 @@ The following table lists the effects of each trait on a type:
 
 | Trait | Effect |
 | --- | --- |
-| `noEquality` | ▪ No structural equality or hashing is generated for the type.<br>▪ The type does not satisfy the `'T : equality` constraint. |
-| `customEquality` | ▪ The type supplies explicit statically resolved equality (`Equals : 'T -> bool`) and hashing (`GetHashCode : unit -> int`) members. |
+| `noEquality` | ▪ No structural equality is generated for the type.<br>▪ The type does not satisfy the `'T : equality` constraint. |
+| `customEquality` | ▪ The type SHALL define `static member (=) (a: T, b: T) : bool`. This is the sole context in which `static member (=)` may be defined. |
 | None | ▪ For a structural type, the default is no equality if any structural field type `F` fails `F : equality`, and structural equality if all structural field types `F` satisfy `F : equality`. |
 
 Equality inference also determines the _constraint dependencies_ of a generic structural type:
@@ -1428,7 +1337,7 @@ The following table lists the effects of each trait on a type:
 | Trait | Effect |
 | --- | --- |
 | `noComparison` | ▪ No structural comparison is generated for the type.<br>▪ The type does not satisfy the `'T : comparison` constraint. |
-| `customComparison` | ▪ The type supplies an explicit statically resolved `CompareTo : 'T -> int` member. |
+| `customComparison` | ▪ The type SHALL define `static member CompareTo (a: T, b: T) : Comparison`. |
 | None | ▪ For a structural type, the default is no comparison if any structural field type `F` fails `F : comparison`, and structural comparison if all structural field types `F` satisfy `F : comparison`. |
 
 This check also determines the _constraint dependencies_ of a generic structural type:
@@ -1454,14 +1363,15 @@ Combinations of equality and comparison traits are restricted to:
 - `noEquality, noComparison` on any type
 - `customEquality, noComparison` on a structural type
 - `customEquality, customComparison` on a structural type
-- `customComparison` on a structural type (with structural equality)
+- `customComparison` on a structural type (equality is derived from `T.CompareTo (a, b) = Comparison.Equal`)
 
 ### Behavior of Generated Structural Equality
 
 For a structural type `T`, compiler-generated structural equality between values `x : T` and `y : T` is statically monomorphized as follows:
 
-1. If `T` supplies a custom `CompareTo` witness without custom equality, equality tests `CompareTo(x, y) = 0`.
-2. Otherwise:
+1. If `T` declares `customEquality`, equality invokes `T.(=)(x, y)`.
+2. If `T` declares `customComparison` without `customEquality`, equality tests `T.CompareTo(x, y) = Comparison.Equal`.
+3. Otherwise:
     - If `T` is a struct or record type, compare each corresponding pair of fields of `x` and `y` in declaration order using statically resolved `(=)`, short-circuiting on the first `false` result.
     - If `T` is a union type, compare the union case tags of `x` and `y` first, then compare each corresponding payload field pair for the active case in declaration order, short-circuiting on the first `false` result.
 
@@ -1469,19 +1379,17 @@ For a structural type `T`, compiler-generated structural equality between values
 
 For a structural type `T`, compiler-generated structural comparison between values `x : T` and `y : T` is statically monomorphized as follows:
 
-- If `T` is a struct or record type, compare each corresponding pair of fields of `x` and `y` in declaration order using statically resolved `compare`, returning the first non-zero result (or `0` if all fields compare equal).
-- If `T` is a union type, compare the union case tags of `x` and `y` first (ordered by declaration index), then compare each corresponding payload field pair for the active case in declaration order, returning the first non-zero result.
+- If `T` declares `customComparison`, comparison invokes `T.CompareTo(x, y)` returning `Comparison`.
+- Otherwise, if `T` is a struct or record type, compare each corresponding pair of fields of `x` and `y` in declaration order using statically resolved `compare`, returning the first non-`Comparison.Equal` result (or `Comparison.Equal` if all fields compare equal).
+- Otherwise, if `T` is a union type, compare the union case tags of `x` and `y` first (ordered by declaration index), then compare each corresponding payload field pair for the active case in declaration order, returning the first non-`Comparison.Equal` result.
 
-### Behavior of Generated Structural Hashing
+### Behavior of `=` and `compare`
 
-For a structural type `T`, compiler-generated structural hashing deterministically combines the hashes of the active tag (for union types) and constituent fields in declaration order, using statically resolved `hash` for each field type.
-
-### Behavior of Hash, =, and Compare
-
-Generic `(=)`, `compare`, and `hash` are statically resolved per concrete type during monomorphization:
+Generic `(=)` and `compare` are statically resolved per concrete type during monomorphization (Clef has no built-in generic `hash` function):
 
 - Ordinal UTF-8 byte comparison for `string` values.
-- Lexicographic element-wise structural equality and comparison for arrays, tuples, lists, and options.
+- Length-first comparison for `array<'T>`, `View<'T>`, and `ReadOnlyView<'T>` (shorter compares less; equal lengths compare element-wise from index `0`).
+- Lexicographic element-first structural equality and comparison for `list<'T>`, tuples, and `option<'T>`.
 - IEEE 754 floating-point equality and total comparison semantics for floating-point primitives.
-- Natural signed or unsigned ordering for integral primitives and enumerations.
+- Natural signed or unsigned ordering for integral primitives and enumerations (by underlying integer value).
 - No runtime boxing, dynamic type tests, or runtime exception throws: types that do not satisfy `'T : equality` or `'T : comparison` are rejected at compile time.

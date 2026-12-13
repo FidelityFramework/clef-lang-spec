@@ -15,19 +15,19 @@ Clef specifies `Observable<'T>` as a compiler-known intrinsic type for push-base
 activation, delivery and reuse contracts also listed in
 [Incremental Computation §1](incremental-computation.md):
 
-| Property | Observable&lt;'T&gt; | Cold&lt;'T&gt; | Lazy&lt;'T&gt; | Incremental&lt;'T&gt; |
-|---|---|---|---|---|
-| Activation / demand | Producer/subscription contract; a cold wrapper defers connection | Explicit start/force | First force | Demand registration; stale nodes recompute at stabilization |
-| Delivery once active | Producer pushes each emission | Completion of the started computation | Force returns the shared result | Demanded consumers observe a validated cached result |
-| Intrinsic result cache | None | None | Once, retained indefinitely | Retained until dependency validation requires recomputation |
-| Dependency invalidation | No implicit dependency cache | None | None | Conservative staleness propagates to dependents |
-| Change suppression | Explicit operator only | None | No recomputation after first force | Cutoff suppresses only the unchanged output's propagation |
-| Work guarantee | Preserve every required emission | Preserve the start contract | Preserve single computation and sharing | Selective work; no fixed graph-size or execution-time bound |
+| Property | Observable&lt;'T&gt; | Lazy&lt;'T&gt; | Incremental&lt;'T&gt; |
+|---|---|---|---|
+| Activation / demand | Producer/subscription contract; `unit -> Observable<'T>` defers connection | First force | Demand registration; stale nodes recompute at stabilization |
+| Delivery once active | Producer pushes each emission | Force returns the shared result | Demanded consumers observe a validated cached result |
+| Intrinsic result cache | None | Once, retained indefinitely | Retained until dependency validation requires recomputation |
+| Dependency invalidation | No implicit dependency cache | None | Conservative staleness propagates to dependents |
+| Change suppression | Explicit operator only | No recomputation after first force | Cutoff suppresses only the unchanged output's propagation |
+| Work guarantee | Preserve every required emission | Preserve single computation and sharing | Selective work; no fixed graph-size or execution-time bound |
 
 Clef's [lazy-by-default evaluation](expressions.md#default-demand-and-sharing)
 applies to ordinary bindings and arguments. These intrinsic contracts refine
 activation, delivery and cache behavior independently. Push delivery does not
-force an otherwise undemanded producer expression or activate a cold source.
+force an otherwise undemanded producer expression or activate a deferred `unit -> 'T` source.
 Cutoff can reduce recomputation; it does not establish a fixed work or time
 bound for an arbitrary graph.
 
@@ -334,9 +334,9 @@ The canonical composition (§1.1, §7.2): an event source drives a cached derive
 <a id="82-observable--cold-frosty"></a>
 <a id="observable--cold"></a>
 
-### 8.2 Observable + Cold
+### 8.2 Observable + Deferred Start
 
-A `Cold<Observable<'T>>` represents a deferred subscription: the producer is not connected and no observer is registered until the cold value is forced. This expresses a reactive source whose side effects (opening a device, joining a stream) are withheld until demand arrives.
+A `unit -> Observable<'T>` represents a deferred subscription: the producer is not connected and no observer is registered until the function is invoked. This expresses a reactive source whose side effects (opening a device, joining a stream) are withheld until demand arrives.
 
 ### 8.3 Observable + BAREWire
 

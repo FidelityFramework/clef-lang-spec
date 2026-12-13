@@ -13,9 +13,9 @@ and no file extension is reserved for one. A module's public surface is describe
 source file as its implementation, using an inline `signature ... end` block placed immediately
 before the `module` declaration it constrains.
 
-CCS computes compilation order from whole-program syntactic dependency analysis
-([§](program-structure.md#compilation-pipeline)). It checks clients against the corresponding
-module implementations and their inline signatures. A signature may expose a type abstractly
+Source files compile in strict project `sources` order, and declarations within each file are checked
+top-to-bottom ([§](program-structure.md#compilation-pipeline)). CCS checks clients against the
+preceding module implementations and their inline signatures. A signature may expose a type abstractly
 while concealing its representation ([§](#abstract-type-signatures)).
 
 ```fsgrammar
@@ -212,16 +212,19 @@ alignment facts carried by `CallableInterfaceDigest`. A physical representation
 change SHALL propagate to ABI and layout consumers without exposing source-level
 implementation details, subject to `PremiseBreak = 0` in [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
 
-Signature declarations, like module declarations, are processed in dependency order computed by CCS
-(see [§](program-structure.md#compilation-pipeline)). The following inline signature is well-formed
-regardless of the textual order of the two modules:
+Signature declarations, like module declarations, are processed in strict project `sources` order and
+top-to-bottom within each file (see [Namespaces and Modules](namespaces-and-modules.md)). A type
+referenced by a signature SHALL be declared earlier in compilation order (or grouped with `and` for
+mutually referencing sibling modules):
 
-```fsharp
-signature Utilities.Part1 =
-    val x : Utilities.Part2.StorageCache
-
+```clef
 signature Utilities.Part2 =
     type StorageCache
+end
+
+signature Utilities.Part1 =
+    val x : Utilities.Part2.StorageCache
+end
 ```
 
 Outside an inline `signature ... end` block (or explicit `struct` field list), a module-level `val`

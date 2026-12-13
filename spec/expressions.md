@@ -45,13 +45,9 @@ expr :=
     match expr with rules               -- match expression
     if expr then expr elif-branches? else-branch? -- conditional expression
     while expr do expr                  -- while loop
-    for ident = expr to expr do expr    -- simple for loop
-    for pat in expr-or-range-expr do expr -- sequence for loop
-    assert expr                         -- assert expression
+    for pat in expr-or-range-expr do expr -- for loop (range or sequence)
     <@ expr @>                          -- quoted expression
     <@@ expr @@>                        -- quoted expression
-
-    (static-typars : (member-sig) expr) -- static member invocation
 ```
 
 Expressions are defined in terms of patterns and other entities that are discussed later in this
@@ -117,7 +113,6 @@ comp-expr :=
     match! expr with pat -> comp-expr | ... | pat -> comp-expr
     match expr with pat -> comp-expr | ... | pat -> comp-expr
     while expr do comp-expr
-    for ident = expr to expr do comp-expr
     for pat in expr-or-range-expr do comp-expr
     comp-expr ; comp-expr
     expr
@@ -180,7 +175,7 @@ form. This specification uses the following elaborated forms:
 - Default initialization expressions
 - Local definitions of values and functions: `let ident = expr in expr`
 - Applications of methods and functions (with static overloading resolved)
-- For-loops: `for ident = expr to expr do expr`
+- For-loops: `for var in expr1 .. expr2 do expr`
 - While-loops: `while expr do expr`
 - Sequencing: `expr; expr`
 - The constructs required for the elaboration of pattern matching ([§](patterns.md#patterns)):
@@ -328,7 +323,7 @@ An expression of the form `[ expr1 ; ... ; exprn ]` (or newline-separated elemen
 - **Element unification & closed-set `meet`:** All `expri` unify against a single element type `'T` under exact nominal NTU identity (intersecting closed-set constraints via `meet`, `CCS8502` on empty intersection).
 - **Pure-value generalization:** Plain `ReadOnly` `[ ... ]` literals carry no escaping mutable storage and generalize free closed-set and phantom parameters when pure; `mutable [ ... ]` allocates writable storage and enforces value restriction (`CCS8506`).
 - **Static length & `Flash` placement:** `[ e1; ...; en ]` attaches the exact ProofKernel length fact `Array.length arr = n` (`0` for `[]`). Constant `ReadOnly` scalar integer-backed literals and empty `[]` qualify as initialization constant expressions placed in `Flash` (`memref.global constant`, zero call-by-need memo cell); dynamic `[ ... ]`, `mutable [ ... ]`, and non-scalar module-level arrays are call-by-need by default (running at startup only under explicit `eager`).
-- **Computed array expressions (`[ lo .. hi ]`, `[ lo .. step .. hi ]`, `[ for ... -> ... ]`, `[ for ... do yield ... ]`):** Known-exact-extent comprehensions allocate a single buffer of extent `N` upfront and seal `permitted = ReadOnly (01)` unless prefixed with `mutable`. Stepped ranges `[ lo .. step .. hi ]` require `step <> 0` (`OB_DIV_NONZERO`, `CCS8350`), computing `N = if lo <= hi then (hi - lo) / step + 1 else 0` for `step > 0` and `N = if lo >= hi then (lo - hi) / (-step) + 1 else 0` for `step < 0`. Dynamic-extent comprehensions (`if cond then yield e`, `yield! xs`, `while`) **SHALL** support automatic ambient arena inference and ProofKernel `QF_LIA` upper bounds unconditionally, with `Arena.array &arena [ for ... ]` standardized strictly as an opt-in explicit form.
+- **Computed array expressions (`[ lo .. hi ]`, `[ lo .. step .. hi ]`, `[ for ... -> ... ]`, `[ for ... do yield ... ]`):** Known-exact-extent comprehensions allocate a single buffer of extent `N` upfront and seal `permitted = ReadOnly (01)` unless prefixed with `mutable`. Both explicit `yield` and implicit bare element expressions are permitted. An element of an array comprehension waits until first needed unless it reads mutable storage or is not pure. Stepped ranges `[ lo .. step .. hi ]` require `step <> 0` (`OB_DIV_NONZERO`, `CCS8350`), computing `N = if lo <= hi then (hi - lo) / step + 1 else 0` for `step > 0` and `N = if lo >= hi then (lo - hi) / (-step) + 1 else 0` for `step < 0`. Dynamic-extent comprehensions (`if cond then yield e`, `yield! xs`, `while`) **SHALL** support automatic ambient arena inference and ProofKernel `QF_LIA` upper bounds unconditionally, with `Arena.array &arena [ for ... ]` standardized strictly as an opt-in explicit form.
 - **Canonical indexing:** `arr.[i]` and `arr.[i] <- v` are the sole canonical indexed access forms; dotless `arr[i]` is rejected so `f [ x ]` is unambiguous.
 - **Deprecated `[| ... |]` delimiter:** Legacy `[| ... |]` is deprecated and emits **`CCS8520 [DeprecatedArrayPipeSyntax]`** (warning during transition) ahead of grammar removal.
 
@@ -379,41 +374,26 @@ which must resolve to a field `F` i in a unique record type `R` as follows:
 - If `field-labeli` is not a single identifier or if the initial type is a variable type, then the field label
     is resolved by performing _Field Label Resolution_ (see [§](inference-name-resolution.md#name-resolution)) on `field-labeli`. This procedure
     results in a set of fields `FSeti`. Each element of this set has a corresponding record type, thus
-    resulting in a set of record types `RSeti`. The intersection of all `RSeti` must yield a single record
-    type `R`, and each field then resolves to the corresponding field in `R`.
+    resulting in a set of record types `RSeti`. The intersection of all `RSeti` must be non-empty; if
+    more than one admissible record type remains, the latest record definition in scope is selected as `R`,
+    and each field then resolves to the corresponding field in `R`.
     The set of fields must be complete. That is, each field in record type `R` must have exactly one
     field definition. Each referenced field must be accessible (see [§](namespaces-and-modules.md#accessibility-annotations)), as must the type `R`.
 
 After all field labels are resolved, the overall record expression is asserted to be of type
-`R<ty1, ..., tyN>` for fresh types `ty1, ..., tyN`. Each `expri` is then checked in turn. The initial type is
-determined as follows:
-
-1. Assume the type of the corresponding field `Fi` in `R<ty1, ..., tyN>` is `ftyi`
-2. If the type of `Fi` prior to taking into account the instantiation `<ty1, ..., tyN>` is a named type, then
-    the initial type is a fresh type inference variable `fty'i` with a constraint `fty'i :> ftyi`.
-3. Otherwise the initial type is `ftyi`.
+`R<ty1, ..., tyN>` for fresh types `ty1, ..., tyN`. Each `expri` is then checked in turn with initial type `ftyi`, the instantiated type of field `Fi` in `R<ty1, ..., tyN>` (Clef has no subtyping).
 
 Primitive record constructions are an elaborated form in which the fields appear in the same order
 as in the record type definition. Record expressions themselves elaborate to a form that may
 introduce local value definitions to ensure that expressions are evaluated in the same order that the
 field definitions appear in the original expression. For example:
 
-```fsharp
-type R = {b : int; a : int }
+```clef
+type R = { b : int; a : int }
 { a = 1 + 1; b = 2 }
 ```
 
 The expression on the last line elaborates to `let v = 1 + 1 in { b = 2; a = v }`.
-
-Records expressions are also used for field initializations in additional struct constructor
-definitions ([§](type-definitions.md#struct-type-definitions)). For example:
-
-```fsharp
-type Point : struct =
-    val x : int
-    val y : int
-    new(x, y) = { x = x; y = y }
-```
 
 ### Copy-and-update Record Expressions
 
@@ -442,13 +422,7 @@ The expression `expr` is first checked with the same initial type as the overall
 field definitions are resolved by using the same technique as for record expressions. Each field label
 must resolve to a field `Fi` in a single record type `R` , all of whose fields are accessible. After all field
 labels are resolved, the overall record expression is asserted to be of type `R<ty1, ..., tyN>` for fresh
-types `ty1, ..., tyN`. Each `expri` is then checked in turn with initial type that results from the following
-procedure:
-
-1. Assume the type of the corresponding field `Fi` in `R<ty1, ..., tyN>` is `ftyi`.
-2. If the type of `Fi` before considering the instantiation `<ty1, ..., tyN>` is a named type, then the
-    initial type is a fresh type inference variable `fty'i` with a constraint `fty'i :> ftyi`.
-3. Otherwise, the initial type is `ftyi`.
+types `ty1, ..., tyN`. Each `expri` is then checked in turn with initial type `ftyi`, the instantiated type of field `Fi` in `R<ty1, ..., tyN>` (Clef has no subtyping).
 
 A copy-and-update record expression elaborates as if it were a record expression written as follows:
 
@@ -558,11 +532,12 @@ conditional or nested computation is not such a transparent wrapper.
 There is **no recursive search or hoisting** for eager markers. If an enclosing
 ordinary initializer or argument remains deferred, an eager marker inside its
 nested application or branch is not reached. For example, an unused binding
-`let x = if p then eager work() else value` does not force `p` or `work()`;
-an unused argument in `ignore (g (eager work()))` does not activate `g`.
-To activate that argument deliberately, write `ignore (eager (g (eager work())))`.
-An unselected branch, uncalled function body, unforced lazy/cold computation or
-unpulled sequence body likewise does not execute its contained eager marker.
+`let x = if p then eager work() else value` does not force `p` or `work()`.
+For `ignore e`, when `e` is effectful (not pure) its effect is evaluated and the
+result is discarded (returning `unit`); when `e` is pure, `ignore e` does not
+force evaluation of `e` (write `ignore (eager e)` to force a pure expression
+deliberately). An unselected branch, uncalled function body, unforced lazy
+computation or unpulled sequence body does not execute its contained eager marker.
 
 Partial applications retain both completed eager values and ordinary deferred
 identities. An eager actual is demanded when that partial formation is itself
@@ -695,8 +670,6 @@ Then, T is defined for each computation expression e:
 **T** (if e then ce, **V** , **C** , q) = **T** (ce, **V** , v. **C** (if e then v else b.Zero()), q)
 
 **T** (if e then ce1 else ce2 , **V** , **C** , q) = Assert(not q); **C** (if e then {| `ce` 1 |} 0 ) else {| `ce` 2 |} 0 )
-
-**T** (for x = e1 to e2 do ce, **V** , **C** , q) = **T** (for x in e1 .. e2 do ce, **V** , **C** , q)
 
 **T** (for p1 in e1 do joinOp p2 in e2 onWord (e3 `eop` e4 ) ce, **V** , **C** , q) =
 Assert(q); **T** (for `pat` ( **V** ) in b.Join( `src` (e1 ), `src` (e2 ), p1 .e3 , p2 .e4 ,
@@ -1304,15 +1277,13 @@ range expressions.
 Range expressions also occur as part of the translated form of expressions, including the following:
 
 - `[ expr1 .. expr2 ]`
-- `[| expr1 .. expr2 |]`
 - `for var in expr1 .. expr2 do expr3`
 
-A sequence iteration expression of the form `for var in expr1 .. expr2 do expr3 done` is sometimes
-elaborated as a simple for loop-expression ([§](expressions.md#simple-for-loop-expressions)).
+A sequence iteration expression of the form `for var in expr1 .. expr2 do expr3` is elaborated as a simple for loop-expression ([§](expressions.md#simple-for-loop-expressions)).
 
-### Lists via Sequence Expressions
+### Array Comprehensions
 
-A _list sequence expression_ is an expression in one of the following forms
+An expression in one of the following forms is an _array comprehension_ producing `array<'T>` (or mutable `array<'T>` when prefixed with `mutable`):
 
 ```fsgrammar
 [ comp-expr ]
@@ -1320,40 +1291,18 @@ A _list sequence expression_ is an expression in one of the following forms
 [ range-expr ]
 ```
 
-In all cases `[ cexpr ]` elaborates to `Seq.toList (seq { cexpr })`.
+Both explicit `yield` and implicit bare element expressions are supported without opt-in. An element of an array comprehension waits until first needed unless it reads mutable storage or is not pure:
 
-For example:
-
-```fsharp
+```clef
 let x2 = [ yield 1; yield 2 ]
+let x3 = [
+    1
+    if isMonday () then
+        2
+]
 ```
 
-```fsharp
-let x3 = [ yield 1
-           if Time.now().dayOfWeek = DayOfWeek.Monday then
-               yield 2]
-```
-
-### Arrays Sequence Expressions
-
-An expression in one of the following forms is an _array sequence expression_ :
-
-```fsgrammar
-[| comp-expr |]
-[| short-comp-expr |]
-[| range-expr |]
-```
-
-In all cases `[| cexpr |]` elaborates to `Seq.toArray (seq { cexpr })`.
-
-For example:
-
-```fsharp
-let x2 = [| yield 1; yield 2 |]
-let x3 = [| yield 1
-    if Time.now().dayOfWeek = DayOfWeek.Monday then
-        yield 2 |]
-```
+Legacy `[| cexpr |]` is deprecated (`CCS8520`) in favor of `[ cexpr ]`. To construct a persistent `list<'T>`, use `Empty`, `::`, or `List.of [ ... ]`.
 
 ### 'printf' Formats
 
@@ -1615,21 +1564,21 @@ instead of Item.
 
 ### Slice Expressions
 
-For native contiguous containers (`array<'T>`, `View<'T>`, and `ReadOnlyView<'T>`), 1-D slice expressions `arr.[lo..hi]`, `arr.[lo..]`, `arr.[..hi]`, and `arr.[*]` **SHALL** return a **zero-copy borrowed view** lowered directly to `memref.subview` (and O(1) `{ buf, off, len }` on JSIR), never copying elements:
+For native contiguous containers (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`, and `string` as an immutable array of `char`), 1-D slice expressions `arr.[lo..hi]`, `arr.[lo..]`, `arr.[..hi]`, and `arr.[*]` **SHALL** return a **zero-copy borrowed view** lowered directly to `memref.subview` (and O(1) `{ buf, off, len }` on JSIR), never copying elements:
 
 - Slicing `array<'T>` or `View<'T>` produces nominal Tier 1 type **`View<'T>`** (coeffect-independent) with `slice.permitted = projectPerm parent.permitted ReadWrite` (blocking writes on slices of `ReadOnly` `[ ... ]` with `CCS8020`).
-- Slicing `ReadOnlyView<'T>` produces nominal Tier 1 type **`ReadOnlyView<'T>`** (`permitted = ReadOnly (01)`).
-- ProofKernel discharges `0 <= lo /\ hi + 1 <= dim` (when `lo <= hi`, with `View.length slice = max(0, hi - lo + 1)`) in `QF_LIA` (`CCS8350` on static out-of-bounds). Slices are not l-values (`arr.[lo..hi] <- v` is rejected).
+- Slicing `ReadOnlyView<'T>` produces nominal Tier 1 type **`ReadOnlyView<'T>`** (`permitted = ReadOnly (01)`), and slicing `string` produces `string` (immutable zero-copy codepoint slice).
+- When `hi < lo`, a slice produces an empty view of length `0` regardless of `lo` and `hi` (there is no `null`). When `lo <= hi`, ProofKernel discharges `0 <= lo /\ hi + 1 <= dim` (with `View.length slice = hi - lo + 1`) in `QF_LIA` (`CCS8350` on static out-of-bounds). Slices are not l-values (`arr.[lo..hi] <- v` is rejected).
 - Callers requiring a fresh owned `array<'T>` copy use explicit library functions: `Array.slice lo hi arr` (inclusive `lo..hi`, matching `arr.[lo..hi]` and `View.slice lo hi v`), `Array.take n arr`, `Array.skip n arr`, `Array.copy arr`, or `View.toArray slice`.
 
 For user-defined sliceable types, multi-dimensional slice expressions translate as:
 
-`e1.[sliceArg1, ,,, sliceArgN]` → `e1.GetSlice(args1, ..., argsN)`
+`e1.[sliceArg1, ..., sliceArgN]` → `e1.GetSlice(args1, ..., argsN)`
 
-`e1.[sliceArg1, ,,, sliceArgN] <- expr` → `e1.SetSlice(args1, ...,argsN, expr)`
+`e1.[sliceArg1, ..., sliceArgN] <- expr` → `e1.SetSlice(args1, ..., argsN, expr)`
 
 where each `sliceArgN` is one of the following and translated to `argsN` (giving one or two args) as
-indicated
+indicated:
 
 `*` → `None, None`
 
@@ -1645,99 +1594,39 @@ Because this is a shallow syntactic translation, the `GetSlice` and `SetSlice` n
 any of the relevant _Name Resolution_ ([§](inference-name-resolution.md#name-resolution)) techniques, including defining the method as a type
 extension for an existing type.
 
-For example, if a matrix type has the appropriate overloads of the GetSlice method (see below), it is
-possible to do the following:
+For example, if a matrix type defines the appropriate `GetSlice` member:
 
-```fsharp
-matrix.[1..,*] // get rows 1.. from a matrix (returning a matrix)
-matrix.[1..3,*] // get rows 1..3 from a matrix (returning a matrix)
-matrix.[*,1..3] // get columns 1..3from a matrix (returning a matrix)
-matrix.[1..3,1,.3] // get a 3x3 sub-matrix (returning a matrix)
-matrix.[3,*] // get row 3 from a matrix as a vector
-matrix.[*,3] // get column 3 from a matrix as a vector
- 
-```
-
-In addition, CIL array types of rank 1 to 4 are assumed to support a type extension that defines a
-method `GetSlice` that has the following signature:
-
-```fsharp
-type 'T[] with
-    member arr.GetSlice : ?start1:int * ?end1:int -> 'T[]
-type 'T[,] with
-    member arr.GetSlice : ?start1:int * ?end1:int * ?start2:int * ?end2:int -> 'T[,]
-    member arr.GetSlice : idx1:int * ?start2:int * ?end2:int -> 'T[]
-    member arr.GetSlice : ?start1:int * ?end1:int * idx2:int - > 'T[]
-type 'T[,,] with
-    member arr.GetSlice : ?start1:int * ?end1:int * ?start2:int * ?end2:int *
-                          ?start3:int * ?end3:int
-                            -> 'T[,,]
-type 'T[,,,] with
-    member arr.GetSlice : ?start1:int * ?end1:int * ?start2:int * ?end2:int *
-                          ?start3:int * ?end3:int * ?start4:int * ?end4:int
-                            -> 'T[,,,]
-```
-
-In addition, CIL array types of rank 1 to 4 are assumed to support a type extension that defines a
-method `SetSlice` that has the following signature:
-
-```fsharp
-type 'T[] with
-    member arr.SetSlice : ?start1:int * ?end1:int * values:T[] -> unit
-
-type 'T[,] with
-    member arr.SetSlice : ?start1:int * ?end1:int * ?start2:int * ?end2:int *
-                          values:T[,] -> unit
-    member arr.SetSlice : idx1:int * ?start2:int * ?end2:int * values:T[] -> unit
-    member arr.SetSlice : ?start1:int * ?end1:int * idx2:int * values:T[] -> unit
-
-type 'T[,,] with
-    member arr.SetSlice : ?start1:int * ?end1:int * ?start2:int * ?end2:int *
-                          ?start3:int * ?end3:int *
-                          values:T[,,] -> unit
-
-type 'T[,,,] with
-    member arr.SetSlice : ?start1:int * ?end1:int * ?start2:int * ?end2:int *
-                          ?start3:int * ?end3:int * ?start4:int * ?end4:int *
-                          values:T[,,,] -> unit
+```clef
+matrix.[1..,*]     // rows 1.. from a matrix
+matrix.[1..3,*]    // rows 1..3 from a matrix
+matrix.[*,1..3]    // columns 1..3 from a matrix
+matrix.[1..3,1..3] // 3x3 sub-matrix
+matrix.[3,*]       // row 3 as a vector
+matrix.[*,3]       // column 3 as a vector
 ```
 
 ### Member Constraint Invocation Expressions
 
-An expression of the following form is a member constraint invocation expression:
+Because Clef resolves every generic parameter `'a` statically at compile time with no `^a` sigil and no witness-call wrapper, members required by a member constraint ([§](types-and-type-constraints.md#member-constraints)) are invoked directly with ordinary member-call syntax (`x.Name(...)` for instance members, `'a.Name(...)` for static members), without requiring `inline`:
 
-```fsgrammar
-(static-typars : (member-sig) expr)
-```
+```clef
+type Duck : struct = { Name: string }
+    with
+        member _.Speak() = "I'm a duck"
+        member _.MakeNoise() = "quack"
 
-Type checking proceeds as follows:
+type Dog : struct = { Name: string }
+    with
+        member _.Speak() = "I'm a dog"
+        member _.MakeNoise() = "grrrr"
 
-1. The expression is checked with initial type `ty`.
-2. A statically resolved member constraint is applied ([§](types-and-type-constraints.md#member-constraints)):
-    <br>`static-typars: (member-sig)`
-3. `ty` is asserted to be equal to the return type of the constraint.
-4. `expr` is checked with an initial type that corresponds to the argument types of the constraint.
+let speak<'a when 'a : (member Speak : unit -> string)
+              and 'a : (member MakeNoise : unit -> string)> (a: 'a) =
+    printfn "It said: %s" (a.Speak())
+    printfn "Then it went: %s" (a.MakeNoise())
 
-The elaborated form of the expression is a member invocation. For example:
-
-```fsharp
-let inline speak (a: ^a) =
-    let x = (^a : (member Speak: unit -> string) (a))
-    printfn "It said: %s" x
-    let y = (^a : (member MakeNoise: unit -> string) (a))
-    printfn "Then it went: %s" y
-
-type Duck() =
-    member x.Speak() = "I'm a duck"
-    member x.MakeNoise() = "quack"
-type Dog() =
-    member x.Speak() = "I'm a dog"
-    member x.MakeNoise() = "grrrr"
-
-let x = new Duck()
-let y = new Dog()
-speak x
-speak y
+speak { Duck.Name = "Daffy" }
+speak { Dog.Name = "Rex" }
 ```
 
 Outputs:
@@ -1872,9 +1761,7 @@ syntax rule for lightweight syntax ([§](lexical-filtering.md#basic-lightweight-
 for sequential execution expressions that implement functions or immediately follow tokens such as
 `begin` and `(`.
 
-The expression `expr1` is checked with an arbitrary initial type `ty`. After checking `expr1`, `ty` is asserted
-to be equal to `unit`. If the assertion fails, a warning rather than an error is reported. The expression
-`expr2` is then checked with the same initial type as the overall expression.
+The expression `expr1` SHALL have type `unit`. If `expr1` has a non-`unit` type, it is a compile-time error (discarding a non-`unit` value requires an explicit `ignore expr1`). The expression `expr2` is then checked with the same initial type as the overall expression.
 
 Sequential execution expressions are a primitive elaborated form.
 
@@ -2011,7 +1898,7 @@ If `'E` exposes a statically resolved `Dispose : unit -> unit` member, the compi
 A sequence iteration of the form
 
 ```fsgrammar
-for var in expr1 .. expr2 do expr3 done
+for var in expr1 .. expr2 do expr3
 ```
 
 where the type of `expr1` or `expr2` is equivalent to `int`, is elaborated as a simple for-loop expression
@@ -2019,23 +1906,21 @@ where the type of `expr1` or `expr2` is equivalent to `int`, is elaborated as a 
 
 ### Simple for-Loop Expressions
 
-An expression of the following form is a _simple for loop expression_ :
+Clef has no `for var = expr1 to expr2` loop form (`to` is not a keyword); integer range loops are written with `in` and `..`:
 
 ```fsgrammar
-for var = expr1 to expr2 do expr3 done
+for var in expr1 .. expr2 do expr3
 ```
 
-The `done` token is optional when `e2` appears on a later line and is indented from the column position
-of the `for` token. In this case, a `$done` token is automatically inserted, and an additional syntax rule
-for lightweight syntax applies ([§](lexical-filtering.md#basic-lightweight-syntax-rules-by-example)). For example:
+For example:
 
-```fsharp
-for x = 1 to 30 do
-    printfn "x = %d, x^2 = %d" x (x*x)
+```clef
+for x in 1 .. 30 do
+    printfn "x = %d, x^2 = %d" x (x * x)
 ```
 
 The bounds `expr1` and `expr2` are checked with initial type `int`. The overall type of the expression is
-`unit`. A warning is reported if the body `expr3` of the `for` loop does not have static type `unit`.
+`unit`, and the body `expr3` SHALL have static type `unit`.
 
 The identifier introduced by an integer for-loop SHALL be an immutable source binding,
 established afresh for each execution of the body with that iteration's value. Assignment
@@ -2044,30 +1929,20 @@ to it is a compile-time error. Closures retain that iteration's value under
 induction updates SHALL NOT change an earlier capture. An internal mutable counter
 used in elaboration is distinct from the source binding and inaccessible through it.
 Nested loops introduce distinct bindings even when their identifiers have the same
-spelling. This rule also applies to integer range syntax elaborated as a simple
-for-loop. Existing closure placement and lifetime obligations still apply.
+spelling. Existing closure placement and lifetime obligations still apply.
 
-The following shows the elaborated form of a simple for-loop expression for fresh variables `start`
+The following shows the elaborated form of a simple integer range for-loop expression for fresh variables `start`
 and `finish`:
 
-```fsharp
+```clef
 let start = expr1 in
 let finish = expr2 in
-for var = start to finish do expr3 done
+for var in start .. finish do expr3
 ```
 
-For-loops over ranges that are specified by variables are a primitive elaborated form. When
+For-loops over integer ranges that are specified by variables are a primitive elaborated form. When
 executed, the iterated range includes both the starting and ending values in the range, with an
 increment of 1.
-
-An expression of the form
-
-```fsgrammar
-for var in expr1 .. expr2 do expr3 done
-```
-
-is always elaborated as a simple for-loop expression whenever the type of `expr1` or `expr2` is
-equivalent to `int`.
 
 ### While Expressions
 
@@ -2088,20 +1963,7 @@ while Time.today().dayOfWeek = DayOfWeek.Monday do
     printfn "I don't like Mondays"
 ```
 
-The overall type of the expression is `unit`. The expression `expr1` is checked with initial type `bool`. A
-warning is reported if the body `expr2` of the while loop cannot be asserted to have type `unit`.
-
-### Assertion Expressions
-
-An _assertion expression_ has the following form:
-
-```fsgrammar
-assert expr
-```
-
-The expression `assert expr` evaluates `expr` and triggers a runtime assertion failure if the result is `false`.
-
-> **Clef Note**: In Clef, assertions are controlled by the `DEBUG` conditional compilation symbol. When disabled, assertion expressions are elided entirely. When enabled, a failed assertion causes program termination with diagnostic output.
+The overall type of the expression is `unit`. The expression `expr1` is checked with initial type `bool`. The body `expr2` of the while loop SHALL have type `unit`.
 
 ## Definition Expressions
 
@@ -2279,9 +2141,8 @@ let test() =
 test()
 ```
 
-In the example, the expression defines a set of recursive functions. If one or more recursive values
-are defined, the recursive expressions are analyzed for safety ([§](inference-constraint-solving.md#recursive-safety-analysis)). This may result in warnings
-(including some reported as compile-time errors) and runtime checks.
+In the example, the expression defines a set of recursive functions. A recursive definition SHALL NOT be marked `inline`: `let rec inline` is refused at compile time. If one or more recursive values
+are defined, the recursive expressions are analyzed for safety ([§](inference-constraint-solving.md#recursive-safety-analysis)). This may result in compile-time errors.
 
 #### Nested Recursive Functions and Captures
 
@@ -2487,8 +2348,10 @@ proof. Source demand and effect relationships SHALL survive Baker elaboration,
 admission, Alex witnessing and target lowering.
 
 Explicit `Lazy<'T>` exposes a memoized force operation; `seq<'T>` exposes fresh
-enumeration state; `Cold<'T>` exposes a start/force boundary; `Incremental<'T>`
-adds tracked invalidation and cache validation. They refine the default and are
+enumeration state; `Incremental<'T>` adds tracked invalidation and cache validation
+(a deferred start boundary is an ordinary function `unit -> 'T`). Clef provides all
+four pipe operators (`|>`, `<|`, `||>`, `<||`), which preserve demand and eager
+boundaries. They refine the default and are
 not interchangeable cache or scheduling policies. See [Lazy Representation](lazy-representation.md),
 [Sequence Representation](seq-representation.md) and [Incremental Computation](incremental-computation.md).
 
@@ -2636,18 +2499,16 @@ follows:
 
 ### Evaluating Field Lookups
 
-At runtime, an elaborated lookup of an F# field is evaluated as follows:
+At runtime, an elaborated lookup of a Clef record or struct field is evaluated as follows:
 
-- The elaborated form is `expr.F` for an instance field or `F` for a static field.
-- The (optional) `expr` is evaluated.
-- The value of the field is read from either the global field table or the local field table associated
-    with the object.
+- The elaborated form is `expr.F`.
+- `expr` is evaluated, and the field is read at its compile-time determined offset in the record or struct layout.
 
 > **Clef Note**: In Clef, there is no null reference check since all references are valid by construction.
 
 ### Evaluating Array Expressions
 
-At runtime, an elaborated array expression `[| e1; ...; en |]ty` is evaluated as follows:
+At runtime, an elaborated array expression `[ e1; ...; en ]` (or `mutable [ e1; ...; en ]`) is evaluated as follows:
 
 - The array has the declared element order and retains one shared initialization
   computation per element. Its activated constructor demands direct explicit
@@ -2707,7 +2568,7 @@ definition.
 
 ### Evaluating Integer For Loops
 
-At runtime, an integer for loop `for var = expr1 to expr2 do expr3 done` is evaluated as follows:
+At runtime, an integer range for loop `for var in expr1 .. expr2 do expr3` is evaluated as follows:
 
 - Expressions `expr1` and `expr2` are evaluated once, in that order, to values `v1` and `v2`.
 - The expression `expr3` is evaluated repeatedly with a fresh immutable binding for `var`
@@ -2716,10 +2577,10 @@ At runtime, an integer for loop `for var = expr1 to expr2 do expr3 done` is eval
 
 ### Evaluating While Loops
 
-As runtime, while-loops `while expr1 do expr2 done` are evaluated as follows:
+At runtime, while-loops `while expr1 do expr2` are evaluated as follows:
 
 - Expression `expr1` is evaluated to a value `v1`.
-- If `v1` is true, expression `expr2` is evaluated, and the expression `while expr1 do expr2 done` is
+- If `v1` is `true`, expression `expr2` is evaluated, and the expression `while expr1 do expr2` is
     evaluated again.
 - If `v1` is `false`, the loop terminates and the result is the unit value `()`.
 

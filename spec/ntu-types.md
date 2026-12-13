@@ -42,7 +42,7 @@ type NTUWidth =
 | Kind | Clef | Dimension | Width / representation | MLIR type |
 |------|------|-----------|------------------------|-----------|
 | integer | `int` | `int<m>` | the smallest declared integer representation covering the analysed range; exactly the range's width on fabric; signed only when the range is negative somewhere | `i<w>` from the node |
-| real | `float` | `float<m>` | the argmin of [Numeric Selection §2](numeric-selection.md) over the declared real representations covering the range; `f64` for a bare real of unobservable range | `f32`, `f64`, a posit or fixed-point format, from the node |
+| real | `float` | `float<m>` | the argmin of [Numeric Selection §2](numeric-selection.md) over the declared real representations covering the range; unobservable ranges are refused uniformly at commitment ([Numeric Selection §6](numeric-selection.md)) | `f32`, `f64`, a posit or fixed-point format, from the node |
 
 The spellings `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`, `uint64`, `byte`, `sbyte`, `uint`, `nativeint`, `unativeint`, `float32`, `single`, `double`, `float64` and `Posit8`…`Posit64` are not Clef types; a program that writes one is CCS8706. The suffixes `L`, `u`, `uy`, `s`, `n` and `f` are CCS8018. A literal is `int` or `float` at the dimensionless measure `1` with the point range `[v, v]`.
 

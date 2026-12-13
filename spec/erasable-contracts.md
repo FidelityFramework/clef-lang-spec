@@ -11,7 +11,7 @@ This chapter specifies Clef's six first-class contract keywords (`require`, `ens
 
 ## 1. Contract Forms and Runtime Erasure
 
-All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md)) using Clef's standard whitespace/offside-delimited expression syntax (matching `return`, `yield`, `do`, `if`, and `while`, with optional parentheses for grouping and one clause per keyword). `assert` remains distinct as a debug-only check.
+All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md)) using Clef's standard whitespace/offside-delimited expression syntax (matching `return`, `yield`, `do`, `if`, and `while`, with optional parentheses for grouping and one clause per keyword). Clef has no `assert` expression: static assertions use `prove`, and explicit runtime guards use `check P then A else B`.
 
 | Keyword | Placement | Meaning | Runtime Form |
 |---|---|---|---|
@@ -19,7 +19,7 @@ All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md))
 | `ensure P` / `ensure fun r -> P` | Function / `val` preamble | Body postcondition; caller premise | **None (100% erased)** |
 | `prove P` | Statement / expression; module-level `prove (P)` or `prove [rec] name (params) = ...` | Compiler-checked intermediate fact, parenthesized module-level sanity assertion (retained onward), or named erasable lemma | **None (100% erased)** |
 | `check P then A else B` | Expression | Always-active expression-oriented runtime guard; assumes `P` in `A` and `not P` in `B` | **0 instructions if proved (`A`); 1 branch otherwise** |
-| `invariant P` | Loop body preamble (`while`, `while!`, `for`) or nominal record/DU declaration (`invariant fun pat -> P`) | Holds on loop entry/step/exit, or on every constructed value of a deeply immutable nominal type | **None (100% erased)** |
+| `invariant P` | Loop body preamble (`while`, `while!`, `for`) or nominal record/DU declaration (`invariant fun pat -> P` or record shorthand `invariant (P)`) | Holds on loop entry/step/exit, or on every constructed/updated value of a nominal record or union | **None (100% erased)** |
 | `decreases E` | Function / `prove rec` / loop preamble | Well-founded non-negative termination measure | **None (100% erased)** |
 
 ## 2. Syntax, Placement, and Scoping
@@ -40,13 +40,13 @@ All six forms are active Clef keywords ([Lexical Analysis](lexical-analysis.md))
    - `require let` (non-recursive value, tuple, or helper function at module, preamble, loop, or local scope) is usable in `ST_IN_CONTRACT >= 1` (including `check` via non-destructive CBV ANF inline-unfolding with anti-divergence and anti-shadowing enforcement, `CCS8484`) and rejected in runtime code (`CCS8485`); `require let rec` is rejected (`CCS8484`).
    - `prove let` (including total `prove let rec` with `decreases` and explicit return annotation) is usable strictly in `ST_IN_CONTRACT = 1` (rejected in both runtime code and `check` predicates, `CCS8485`) and erases with zero runtime symbols.
 9. **Type-attached `invariant` on nominal types (`CT_TYPE_INVARIANT`):**
-   - Nominal `record` and discriminated union declarations (both reference and `struct`-trait value types, `type T : struct = ...`) MAY carry indented trailing `invariant fun <irrefPat> -> <bool-expr>` (or bare-field record shorthand `invariant (<bool-expr>)`) clauses (`CCS8484` on refutable patterns; `CCS8489` on enums, type abbreviations, `mutable` fields, `JsValue`/`JsRef`, heap-state-dependent predicates, or polarized untrusted foreign/JS boundaries; `CCS8486` on forward or self-mentioning helpers; `CCS8485` on first-class unapplied payload DU constructors). Immutable `View<'T>` / `ReadOnlyView<'T>` / `array<'T>` fields are permitted on `struct` records (`type R : struct = { ... }`, including `struct(layout = ...)` and `structOfArrays` traits) strictly when the `invariant` references **only immutable header metadata** (`.Length` and `View.disjoint`), never reading elements (`v.[i]`); writable views on reference records or element-dependent predicates remain `CCS8489`.
-   - Every introduction site (record literal, copy-and-update, DU constructor, and transitive zero-initialization via `Array.zeroCreate` / `NativeDefault.zeroed`) discharges `inv_T` (`CCS8482`/`CCS8483`, or `CCS8530` when `ZeroInhabited('T) = false`); every elimination site automatically assumes `inv_T`. Signature conformance enforces covariant `impl.inv_T => sig.inv_T` for abstract types and biconditional `impl.inv_T <=> sig.inv_T` for revealed types (`CCS8460`).
+   - Nominal `record` (with immutable or `mutable` fields) and discriminated union declarations (both reference and `struct`-trait value types, `type T : struct = ...`) MAY carry indented trailing `invariant fun <irrefPat> -> <bool-expr>` (or bare-field record shorthand `invariant (<bool-expr>)`) clauses (`CCS8484` on refutable patterns; `CCS8489` on enums, type abbreviations, `JsValue`/`JsRef`, heap-state-dependent predicates, or polarized untrusted foreign/JS boundaries; `CCS8486` on forward or self-mentioning helpers; `CCS8485` on first-class unapplied payload DU constructors). Immutable `View<'T>` / `ReadOnlyView<'T>` / `array<'T>` fields are permitted on `struct` records (`type R : struct = { ... }`, including `struct(layout = ...)` and `structOfArrays` traits) strictly when the `invariant` references **only immutable header metadata** (`.Length` and `View.disjoint`), never reading elements (`v.[i]`); writable views on reference records or element-dependent predicates remain `CCS8489`.
+   - Every introduction site (record literal, copy-and-update, DU constructor, and transitive zero-initialization via `Array.zeroCreate` / `NativeDefault.zeroed`) discharges `inv_T` (`CCS8482`/`CCS8483`, or `CCS8530` when `ZeroInhabited('T) = false`). On a record carrying `mutable` fields, one or more consecutive field assignments to that same record (`x.Lo <- 20; x.Hi <- 30`) re-discharge `inv_T` **once immediately after the last assignment in the consecutive sequence**, before any intervening expression observes or passes that record (`inv_T` is not assumed as a premise while the update sequence is open). Every elimination/observation site outside an open update sequence automatically assumes `inv_T`. Signature conformance enforces covariant `impl.inv_T => sig.inv_T` for abstract types and biconditional `impl.inv_T <=> sig.inv_T` for revealed types (`CCS8460`).
 
 ## 3. Purity, Guarded Definedness, and Exact Arithmetic
 
 1. **Strict purity (`CCS8480`):** Contract expressions SHALL contain no mutation (`<-`), no `mutable` bindings, no `while`/`for` loops, no FFI/MMIO/I/O calls, and no non-total function calls.
-2. **Guarded left-to-right definedness (`CCS8481`):** Every partial operation inside a contract (`/`, `%`, array/view indexing) SHALL be guarded by preceding left-to-right conjuncts (`b <> 0 && a / b > 0`) or already-established facts in scope, ensuring soundness of total SMT arithmetic.
+2. **Guarded left-to-right definedness (`CCS8481`):** Every partial operation inside a contract (`/`, `%`, shift, `Bits.ctz`, `Bits.popcount`, or array/view indexing) SHALL be guarded by preceding left-to-right conjuncts (`b <> 0 && a / b > 0`) or already-established facts in scope, ensuring soundness of total SMT arithmetic.
 3. **Exact integer contract arithmetic:** Integer arithmetic inside contracts denotes exact mathematical integers ($\mathbb{Z}$ in `QF_LIA`), independent of settled target register/carrier widths, so cached verdicts remain valid across target width changes.
 4. **Automatic write-invalidation frames:** Write invalidation across calls and assignments is derived automatically from [Access Kinds](access-kinds.md) and [Fractional Permissions](fractional-permissions.md); no separate `modifies` keyword is required.
 
@@ -76,7 +76,7 @@ Under Clef's strict `Reject` policy:
 | Code | Name | Condition |
 |---|---|---|
 | `CCS8480` | `ContractImpureExpression` | Side effect, mutation, loop, FFI/MMIO, or non-total call inside a contract |
-| `CCS8481` | `ContractUndefinedOperation` | Unguarded `/`, `%`, or indexing inside a contract expression |
+| `CCS8481` | `ContractUndefinedOperation` | Unguarded `/`, `%`, shift, `Bits.ctz`, `Bits.popcount`, or indexing inside a contract expression |
 | `CCS8482` | `ContractRefuted` | Statically refuted `require`, `ensure`, `prove`, `check`, or `invariant` |
 | `CCS8483` | `ContractUnsettled` | Unsettled (`unknown`) `require`, `ensure`, `prove`, or `invariant` under strict `Reject` policy |
 | `CCS8484` | `ContractPlacementInvalid` | Misplaced contract clause, `Contract.old` outside `ensure`, or `check ... else` without continuation |
@@ -84,13 +84,13 @@ Under Clef's strict `Reject` policy:
 | `CCS8486` | `LemmaNotTotal` | Recursive `prove rec` lemma or contract-called recursive function missing `decreases` |
 | `CCS8487` | `DecreasesNotWellFounded` | `decreases` measure not non-negative or not strictly falling |
 | `CCS8488` | `KernelProofRejected` | In-process proof kernel rejected a T3/T4 proof certificate, axiom assumption, budget overflow, or lowering-preservation violation |
-| `CCS8489` | `TypeInvariantInvalidTarget` | Type-attached `invariant` on a disallowed target (enum, abbreviation, mutable/view/`JsValue`/`JsRef` type, heap-dependent predicate, or untrusted foreign boundary) |
+| `CCS8489` | `TypeInvariantInvalidTarget` | Type-attached `invariant` on a disallowed target (enum, abbreviation, view/`JsValue`/`JsRef` type, heap-dependent predicate, or untrusted foreign boundary) |
 
 ## 7. Inline T3 & T4 Proofs, Erased Standard Combinators, and In-Process Proof Kernel
 
 ### 7.1 Grammar Freeze and Surface Forms
 
-1. **Grammar freeze (0 new keywords):** Active contract keywords SHALL remain frozen at the 6 RFC 0004 keywords (48 active keywords total). Exactly two surface grammar forms are added for T3/T4:
+1. **Grammar freeze (0 new keywords):** Active contract keywords SHALL remain frozen at the 6 RFC 0004 keywords (47 active keywords total). Exactly two surface grammar forms are added for T3/T4:
    - Comprehension-style universal expression: `for <pat> in <domain> -> <bool-expr>` (e.g., `for i in 0 .. xs.Length - 2 -> xs.[i] <= xs.[i + 1]` and `for x in xs -> x > 0`).
    - Composition of `prove`: bodyless `prove` law declarations inside `signature ... end` (mirroring bodyless `val`), parenthesized module-level `prove (P)`, and local erased `prove let <pat> = <expr>` bindings inside runtime functions.
 2. **Zero-leakage `prove let`:** Local `prove let` bindings emit zero runtime instructions and SHALL be referenced only in erased contract/proof sites (`require`, `ensure`, `prove`, `invariant`, `decreases`); reading a `prove let` binding in runtime code is rejected with **`CCS8485`**.

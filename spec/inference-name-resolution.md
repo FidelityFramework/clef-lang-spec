@@ -435,13 +435,13 @@ R_candidates = RSet_1 ∩ RSet_2 ∩ ... ∩ RSet_n
 
 An expected record type or a qualified field label shall constrain the owning record before ambiguity is decided. For a fresh, complete record literal, the set of supplied field definitions shall also constrain completeness: if candidates defining exactly that field set exist, candidates requiring additional fields shall be removed. A field projection or a partial copy-update shall not use the absence of other field definitions as evidence that those fields do not exist.
 
-The resolution proceeds based on the cardinality of the remaining admissible candidates:
+When more than one admissible record type remains in `R_candidates` (whether for a field projection `e.f`, a record literal, or a copy-update expression), the latest record definition in scope wins:
 
 | Cardinality | Result |
 |-------------|--------|
 | 0 | Error CCS8703: "No single record type contains all specified fields" |
 | 1 | Success: The unique record type `R` is identified |
-| > 1 | Error CCS8704: "Ambiguous record type. Could be: {types}. Use type annotation to disambiguate." |
+| > 1 | Success: The latest admissible record definition `R` in scope is selected |
 
 #### Step 3: Completeness Verification
 
@@ -479,7 +479,7 @@ Return the resolved record type `R` with:
 | CCS8701 | Record expression has no field definitions |
 | CCS8702 | Field name not found in any record type in scope |
 | CCS8703 | No single record type contains all specified fields |
-| CCS8704 | Multiple record types remain admissible (ambiguity) |
+| CCS8704 | Retired (when multiple record types remain admissible, the latest definition in scope is selected) |
 | CCS8705 | Record expression is incomplete (missing required fields) |
 
 A field-table reference whose owning record definition is absent violates a compiler invariant and shall produce CCS8090; it is distinct from a source field-resolution failure.

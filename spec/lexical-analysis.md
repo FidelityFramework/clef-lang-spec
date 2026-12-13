@@ -160,10 +160,10 @@ The following identifiers are treated as keywords of the Clef language:
 
 ```fsgrammar
 token ident-keyword =
-    and as assert begin check decreases do eager elif else end ensure
+    and as begin check decreases do done eager elif else end ensure
     false for fun function if in inline internal invariant lazy let
     match member module mutable of open or
-    private prove public rec require return static struct then to
+    private prove public rec require return static struct then
     true type use val when while with yield
 ```
 
@@ -179,9 +179,9 @@ token reserved-ident-keyword =
 > continuation constructs. `exception` (`CCS8300`) and `null` (`NullLiteralDisallowed`,
 > [FFI Boundary Semantics](ffi-boundary.md)) are not grammar keywords or reserved identifiers,
 > but remain explicitly banned constructs diagnosed by CCS. Former F#/CLR/OOP keywords
-> (`abstract`, `base`, `class`, `const`, `default`, `delegate`, `done`, `downcast`, `downto`,
+> (`abstract`, `base`, `class`, `const`, `default`, `delegate`, `downcast`, `downto`,
 > `extern`, `fixed`, `global`, `inherit`, `interface`, `namespace`, `new`, `override`, `sig`,
-> `upcast`, `void`) are removed from the Clef grammar and treated as ordinary identifiers.
+> `to`, `upcast`, `void`) are removed from the Clef grammar and treated as ordinary identifiers.
 
 The following identifiers are not reserved:
 
@@ -191,20 +191,22 @@ token ident =
     object recursive volatile
 ```
 
-> **Clef Note (contextual modifiers and traits, RFC 0008)**: The 48 keywords listed under
+> **Clef Note (contextual modifiers and traits, RFC 0008)**: The 47 keywords listed under
 > `ident-keyword` are frozen. RFC 0008 introduces no new keyword or reserved identifier. The
 > binding modifiers `literal` and `gradeZero` (between `let`/`val` and the bound name), the field
-> modifier `volatile` (after `mutable`), the trailing field modifiers `offset` and `defaultValue`
-> (after `with` in a field declaration), and every `camelCase` type or module trait name (after `:`
-> in a `type` or `module` header, for example `flags`, `noCopy`, `ceBuilder`, `gradeZero`) are
+> modifier `volatile` (after `mutable`), the trailing field modifier `offset`
+> (after `with` in a field declaration), the top-level declaration keyword `signature`
+> (`signature Name = ... end` or standalone `signature ... end`, [Namespace and Module Signatures](namespace-and-module-signatures.md)),
+> and every `camelCase` type or module trait name (after `:`
+> in a `type` or `module` header, for example `noCopy`, `ceBuilder`, `gradeZero`) are
 > **contextual** and remain ordinary identifiers everywhere else (`let literal = "ok"`,
-> `let offset = 4`, and `let ceBuilder = true` are valid). The trait `struct` and the
+> `let offset = 4`, `let signature = 0`, and `let ceBuilder = true` are valid). The trait `struct` and the
 > inline parameter type form `inline 'A -> 'B` reuse the existing `struct` and `inline`
 > keywords. The symbolic keyword `[< >]` remains for the retained attribute set
 > ([Special Attributes and Types](special-attributes-and-types.md)).
 
 > **Clef Note (contextual `dimension` and `measure`, RFC 0011)**: [RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)
-> likewise introduces **zero** additions to the frozen 48-entry `ident-keyword` table. `dimension` and
+> likewise introduces **zero** additions to the frozen 47-entry `ident-keyword` table. `dimension` and
 > `measure` are contextual **declaration** keywords (at module or signature declaration head position:
 > `dimension Length`, `measure km : Length = 1000 * m`) and contextual **generic-parameter sort**
 > keywords (inside `<...>` immediately before a `typar`: `<dimension 'D>`, `<measure 'U : 'D>`). Both are
@@ -213,7 +215,7 @@ token ident =
 > [Units of Measure](units-of-measure.md).
 
 > **Clef Note (contextual `basis`, `frame`, and `algebra`, RFC 0012)**: [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md)
-> likewise introduces **zero** additions to the frozen 48-entry `ident-keyword` table. `basis` and `frame`
+> likewise introduces **zero** additions to the frozen 47-entry `ident-keyword` table. `basis` and `frame`
 > are contextual **declaration** keywords (at module, `algebra`, and `signature ... end` declaration head
 > position: `basis North, East, Up : Length (+)`, `frame ENU = (East, North, Up)`) and contextual
 > **generic-parameter sort** keywords (inside `<...>` immediately before a `typar`: `<basis 'B>`,
@@ -222,7 +224,7 @@ token ident =
 > record field named `basis` are valid). See [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
 
 > **Clef Note (contextual `axis`, RFC 0014)**: [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) likewise introduces
-> **zero** additions to the frozen 48-entry `ident-keyword` table. `axis` is a contextual **declaration**
+> **zero** additions to the frozen 47-entry `ident-keyword` table. `axis` is a contextual **declaration**
 > keyword (at module and `signature ... end` declaration head position: `axis t : Time`,
 > `axis gx = basis North`) and a contextual **generic-parameter sort** keyword (inside `<...>` immediately
 > before a `typar`: `<axis 'A>`). It is recognized with LL(2) lookahead and remains an ordinary identifier
@@ -390,11 +392,13 @@ The following symbolic or partially symbolic character sequences are treated as 
 
 ```fsgrammar
 token symbolic-keyword =
-    let! use! do! yield! return! match!
+    let! and! use! do! yield! return! match! while!
     | -> <- . : ( ) [ ] [< >] [| |] { }
     ' # :?> :? :> .. :: := ;; ; =
     _? ?? <@ @> <@@ @@>
 ```
+
+> **Clef Note**: `:?>`, `:?`, and `:>` are retained in the lexer solely so legacy runtime type tests and casts are diagnosed (`CCS8500`, [Closed-Set Type Constraints](closed-set-type-constraints.md)); Clef has no subtyping or runtime type tests.
 
 The following symbols are reserved:
 

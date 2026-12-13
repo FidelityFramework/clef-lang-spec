@@ -135,11 +135,11 @@ There is one real kind, `float`, with a dimension (`float<m>`). Its representati
 
 | Kind | Clef | Representation | MLIR type |
 |------|------|----------------|-----------|
-| real | `float`, `float<dim>` | the argmin of [Numeric Selection §2](numeric-selection.md) over the declared real representations covering the range; IEEE `f64` for a bare real of unobservable range | `f32`, `f64`, a posit or fixed-point format, from the node |
+| real | `float`, `float<dim>` | the argmin of [Numeric Selection §2](numeric-selection.md) over the declared real representations covering the range; unobservable ranges are refused uniformly at commitment ([Numeric Selection §6](numeric-selection.md)) | `f32`, `f64`, a posit or fixed-point format, from the node |
 
 **Representation rules**:
 
-1. **`float` carries no representation claim.** A bare `float` with an unobservable range selects IEEE `f64`, the no-bet representation, without a diagnostic, and still carries range propagation; a dimensioned real with an unobservable range is a diagnostic at the dimensioning seam ([Numeric Selection §6](numeric-selection.md)).
+1. **`float` carries no representation claim.** Every reachable real value — whether bare `float` or dimensioned `float<m>` — SHALL have a bounded, observable range enclosure at representation commitment; an unobservable range is diagnosed uniformly (`CCS8011`) with no silent IEEE `f64` fallback ([Numeric Selection §6](numeric-selection.md)).
 
 2. **IEEE 754 compliance when IEEE is the selected representation**: where the selected representation is `f64`/`f32`, all floating-point operations follow IEEE 754 semantics including NaN propagation, infinities, and signed zeros.
 
@@ -533,12 +533,12 @@ string = memref<?xi8>
 3. **Web/JSON native** - no transcoding overhead
 4. **Embedded-friendly** - no UTF-16 surrogate handling
 
-**Character Iteration** (codepoints, not bytes):
-```fsharp
+**Immutable `char` Array Semantics**: A `string` is treated uniformly as an immutable array of Unicode scalar values (`char`), so iteration (`for c in s do`), head/tail matching (`c :: rest`, where `c : char` and `rest : string`), indexing (`s.[i]`, with required bounds proof `0 <= i && i < s.Length`), and zero-copy slicing (`s.[lo..hi]`, returning `string`) apply to `string` by the same rules as `array<char>`. `String.chars s` remains available as an explicit codepoint view.
+
+```clef
 // Iterating over Unicode scalar values
-for c in String.chars s do
+for c in s do
     printfn "%c" c  // c : char (UTF-32 codepoint, 4 bytes)
- 
 ```
 
 **Zero-Copy Slicing**: A substring is a `memref.subview` of the same buffer with an adjusted offset and dimension; no bytes are copied.
@@ -891,7 +891,7 @@ let apply : ('a -> 'b) -> 'a -> 'b = fun f x -> f x
 | Case | Representation |
 |------|----------------|
 | **Known call site** | Direct call (no indirection) |
-| **Inline function** | Expanded at the call site only when explicitly marked `inline` (SRTP generalization, buffer lifting) |
+| **Inline function** | Expanded at the call site only when explicitly marked `inline` (scope-bounded buffer lifting) |
 | **First-class value** | A function value (`func.constant`) or a closure pair `(fn, env)` |
 | **Captures environment** | The closure pair `(fn, env)`: `fn` a function value, `env` a `memref<Exi8>` ([Closure Representation §6.3](closure-representation.md)) |
 
@@ -924,17 +924,14 @@ env: ┌─────────────────────┐
 
 ### 6.3 Inline Semantics
 
-Functions are real functions unless marked `inline`, and `inline` is a semantic tool, not an optimization hint. CCS expands a body at its call sites only when the definition is explicitly marked `inline`, and the keyword is mandatory in exactly two cases:
+Functions are real functions unless marked `inline`, and `inline` is a semantic tool, not an optimization hint. CCS expands a body at its call sites only when the definition is explicitly marked `inline`. Because every generic type parameter `'T` is resolved statically at compile time, member constraints do not require `inline` or a separate `^` sigil ([Types and Type Constraints](types-and-type-constraints.md#member-constraints)). The `inline` keyword is mandatory when lifting a scope-bounded stack buffer into the caller's frame so a returned view does not dangle ([Special Attributes and Types](special-attributes-and-types.md), "Inline Functions and Escape Analysis").
 
-| Case | Why `inline` is required |
-|------|--------------------------|
-| SRTP-constrained definition | a `^typar` can only be generalized at an `inline` definition |
-| Lifting a scope-bounded buffer | a function that fills a stack buffer and returns a view over it must expand into the caller's frame so the view does not dangle ([Special Attributes and Types](special-attributes-and-types.md), "Inline Functions and Escape Analysis") |
+Because `inline` performs call-site expansion, recursive `inline` definitions (`let rec inline`) SHALL be refused at compile time.
 
 Everywhere else `inline` is discouraged, and platform-library code stays real functions: Clef targets many substrates through MLIR, and the optimizer decides inlining with whole-program context that a source-level `inline` binds away early.
 
-```fsharp
-let inline dot (a: ^V) (b: ^V) = ...        // required: SRTP generalization
+```clef
+let dot<'V when 'V : (static member Dot : 'V * 'V -> float)> (a: 'V) (b: 'V) = 'V.Dot(a, b)
 let inline readln () : string = ...         // required: returns a view over a stack buffer it fills
 let double x = x * 2                        // a real function; the optimizer may inline it
 ```

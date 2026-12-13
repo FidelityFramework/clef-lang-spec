@@ -179,14 +179,15 @@ val ntohl : int -> int   // protocol boundary width: 32-bit unsigned
 - Converts 32-bit value from network byte order to host byte order
 - Symmetric with `htonl`
 
-### 3.2.5 Bit-Scan, Population Count, Logical Shift, and Branchless Selection
+### 3.2.5 Bit-Scan, Population Count, and Branchless Selection
 
-In addition to network byte-order swaps, `Bits` provides four pure word-level intrinsics used by bitset worklists, vectorized PHG scans, and constant-time T4 code:
+In addition to network byte-order swaps, `Bits` provides three width-independent pure integer intrinsics used by bitset worklists, vectorized PHG scans, and constant-time T4 code (all operating on mathematical `int` without leaking target machine width):
 
-- **`Bits.ctz : int -> int`** — Counts trailing zero bits in the word (returns `64` on 64-bit targets when input is `0`). Realized via hardware count-trailing-zeros (`llvm.intr.cttz` on LLVM pathways).
-- **`Bits.popcount : int -> int`** — Counts set bits (`1`-bits) in the word. Realized via hardware population count (`llvm.intr.ctpop` on LLVM pathways).
-- **`Bits.shrUnsigned : int -> int -> int`** — Logical (zero-filling) unsigned right shift (`arith.shrui`).
-- **`Bits.select : bool -> int -> int -> int`** — Constant-time branchless conditional selection (`Bits.select cond a b` returns `a` when `cond` is `true` and `b` when `cond` is `false`). On constant-time / T4-witnessed regions (`PHG_T4_BRANCHLESS`), `Bits.select` (and bitwise `abs`) SHALL lower to pure bitwise sign/mask arithmetic (`mask = 0 - zext(cond); (a &&& mask) ||| (b &&& (~~~mask))`) with **zero control-flow branches and zero `arith.select`** instructions so backends cannot re-introduce secret-dependent branches.
+- **`Bits.ctz : int -> int`** — Returns the least bit index `i >= 0` where bit `i` of `a` is `1` (works uniformly on positive and negative two's-complement integers, independent of target word width). **Partial (`a <> 0`):** enforced as a required proof obligation at every call site (`a = 0` has no width-independent answer), enabling direct lowering to `llvm.intr.cttz` with `is_zero_poison = true` and zero extra zero-guard branch.
+- **`Bits.popcount : int -> int`** — Returns the count of bit indices `i >= 0` where bit `i` of `a` is `1`. **Partial (`a >= 0`):** enforced as a required proof obligation at every call site (negative integers have infinitely many `1`-bits in width-independent two's complement). Realized via hardware population count (`llvm.intr.ctpop` on LLVM pathways).
+- **`Bits.select : bool -> int -> int -> int`** — Total, pure branchless conditional selection (`Bits.select cond a b` returns `a` when `cond` is `true` and `b` when `cond` is `false`). On constant-time / T4-witnessed regions (`PHG_T4_BRANCHLESS`), `Bits.select` (and bitwise `abs`) SHALL lower to pure bitwise sign/mask arithmetic (`mask = 0 - zext(cond); (a &&& mask) ||| (b &&& (~~~mask))`) with **zero control-flow branches and zero `arith.select`** instructions so backends cannot re-introduce secret-dependent branches.
+
+*(Logical unsigned right shift on negative integers depends on machine word width and is not provided; for bounded non-negative values use `a >>> n`, and for explicit width masking write `(a &&& ((1 <<< w) - 1)) >>> n`.)*
 
 ### 3.4 Portable 4-Lane SIMD Intrinsics (`Simd` Module)
 
@@ -265,7 +266,6 @@ type IntrinsicModule =
 | `Bits.ntohl` | `Pure` |
 | `Bits.ctz` | `Pure` |
 | `Bits.popcount` | `Pure` |
-| `Bits.shrUnsigned` | `Pure` |
 | `Bits.select` | `Pure` (branchless constant-time) |
 | `Simd.matchEq4` | `Pure` (vectorized 4-lane) |
 | `Simd.anyNonZero4` | `Pure` (vectorized 4-lane) |
@@ -287,7 +287,6 @@ All operations are `Pure` category - no side effects, deterministic output.
 | `Bits.ntohl` | `int -> int` (32-bit unsigned boundary width) |
 | `Bits.ctz` | `int -> int` |
 | `Bits.popcount` | `int -> int` |
-| `Bits.shrUnsigned` | `int -> int -> int` |
 | `Bits.select` | `bool -> int -> int -> int` |
 | `Simd.matchEq4` | `int -> int -> int -> int -> int -> int` |
 | `Simd.anyNonZero4` | `int -> int -> int -> int -> bool` |

@@ -7,11 +7,10 @@ status: normative
 
 > **Clef Note**: Clef programs do not use CLI assemblies. The native AOT pathway compiles source to native binaries, with dependencies resolved at compile time from source packages or pre-compiled native libraries. Native interactive execution follows the same semantic and lowering contracts before LLVM JIT invocation; see [Interactive Development](interactive-development.md).
 
-A Clef project comprises implementation files (`.clef`) and library dependencies specified in the project file (`.fidproj`). Implementation files MAY be presented to the compiler in any order; CCS computes the compilation order from a syntactic dependency analysis (see [§](program-structure.md#compilation-pipeline)). There are no separate signature files, including F# `.fsi` files; module signatures, when present, are declared inline (see [§](namespace-and-module-signatures.md)).
+A Clef project comprises implementation files (`.clef`) and library dependencies specified in the project file (`.fidproj`). Implementation files compile in strict project `sources` order, and declarations within each file are checked top-to-bottom (see [§](program-structure.md#compilation-pipeline) and [Namespaces and Modules](namespaces-and-modules.md)). There are no separate signature files, including F# `.fsi` files; module signatures, when present, are declared inline (see [§](namespace-and-module-signatures.md)).
 
 ```fsgrammar
 implementation-file :=
-    namespace-decl-group ... namespace-decl-group
     named-module
     anonymous-module
 
@@ -32,20 +31,18 @@ signature-decl :=
 
 The set of implementation files is checked as follows.
 
-1. **Initial environment**. Form an initial environment `env0` by adding all library dependencies in the order specified in the project file. For each dependency, add the top-level types, modules, and namespaces to the environment.
+1. **Initial environment**. Form an initial environment `env0` by adding all library dependencies in the order specified in the project file. For each dependency, add its top-level types and modules to the environment.
 
    > **NORMATIVE**: Library imports SHALL be additive only. Clef rejects `[<AutoOpen>]` rather than using it to inject names. A library module's accessible contents become available by unqualified name through an explicit `open` declaration in the consuming lexical scope; they can also be referenced by a qualified path without an `open`.
 
    > **Clef Note**: The native standard library is automatically included and provides the core types (`string`, `option`, `int`, etc.) with native semantics. See [Native Type Mappings](native-type-mappings.md).
 
-2. **Dependency analysis**. CCS computes the topological order of all implementation files by syntactic dependency analysis (see [§](program-structure.md#compilation-pipeline)). The result is a sequence of compilation units, where each compilation unit is either a single file or a strongly-connected component (a set of files with mutually-recursive references, processed as a single dependency group).
+2. **Type checking in strict `sources` order**. For each implementation file, in the order listed in the project `sources` array:
+    - Check the file top-to-bottom against the current environment `env_{i-1}`, including any inline signatures, to produce the elaborated module declarations `Impl_i` and inferred signature `Sig_i`.
+    - If the file declares an inline `signature ... end` block for a module, check the implementation against the signature ([§](namespace-and-module-signatures.md#signature-conformance)).
+    - Add `Impl_i` (constrained by `Sig_i` if present) to `env_{i-1}` to produce `env_i`, which becomes the environment for the next file.
 
-3. **Type checking**. For each compilation unit, in topological order:
-    - Check the unit against the current environment `env_{i-1}`, including any inline signatures, to produce the elaborated namespace declaration groups `Impl_unit` and inferred signature `Sig_unit`.
-    - If the unit declares an inline `signature ... end` block for a module, check the implementation against the signature ([§](namespace-and-module-signatures.md#signature-conformance)).
-    - Add `Impl_unit` (constrained by `Sig_unit` if present) to `env_{i-1}` to produce `env_i`, which becomes the environment for the next compilation unit.
-
-> **NORMATIVE**: There is no concept of "compilation order" that the developer SHALL declare. CCS computes the order from the syntactic dependency graph. Mutually-recursive groups are processed as a single unit; CCS exposes the strongly-connected component structure for inspection and policy enforcement.
+> **NORMATIVE**: Source files SHALL be compiled in strict project `sources` order, and declarations within each file SHALL be checked top-to-bottom. Mutually recursive functions, types, and sibling modules are grouped explicitly with `let rec ... and ...`, `type ... and ...`, and `module ... and ...` ([Namespaces and Modules](namespaces-and-modules.md)).
 
 ### Differential Interface Cutoff
 
@@ -67,71 +64,39 @@ details, and SHALL satisfy `PremiseBreak = 0` under [Program Hypergraph §5.1](p
 
 ## Implementation Files
 
-Implementation files consist of one or more namespace declaration groups. For example:
+Implementation files define top-level modules using dotted or simple module paths (Clef has no `namespace` keyword; see [Namespaces and Modules](namespaces-and-modules.md)). For example:
 
-```fsharp
-namespace MyCompany.MyOtherLibrary
-
-    type MyType() =
-        let x = 1
-        member v.P = x + 2
-
-    module MyInnerModule =
-        let myValue = 1
-
-namespace MyCompany. MyOtherLibrary.Collections
-
-    type MyCollection(x : int) =
-        member v.P = x
-```
-
-An implementation file that begins with a `module` declaration defines a single namespace declaration
-group with one module. For example:
-
-```fsharp
+```clef
 module MyCompany.MyLibrary.MyModule
 
 let x = 1
+
+module MyInnerModule =
+    let myValue = 1
 ```
 
-is equivalent to:
-
-```fsharp
-namespace MyCompany.MyLibrary
-
-module MyModule =
-    let x = 1
-```
-
-The final identifier in the `long-ident` that follows the `module` keyword is interpreted as the module
-name, and the preceding identifiers are interpreted as the namespace.
-
-_Anonymous implementation files_ do not have either a leading `module` or `namespace` declaration.
+_Anonymous implementation files_ omit a leading `module` declaration.
 Within an implementation group for an executable image, only the last file may
 be anonymous. An anonymous implementation file contains module definitions that are implicitly
-placed in a module. The name of the module is generated from the name of the source file by
+placed in a module whose name is generated from the name of the source file by
 capitalizing the first letter and removing the filename extension. If the filename contains characters
 that are not valid in a Clef identifier, the resulting module name is unusable and a warning occurs.
 
 Given an initial environment `env0`, an implementation file is checked as follows:
 
 - Create a new constraint solving context.
-- Check the namespace declaration groups in the file against the existing environment `envi-1` and
-    incrementally add them to the environment ([§](namespaces-and-modules.md#namespace-declaration-groups)) to create a new environment `envi`.
-- Apply default solutions to any remaining type inference variables that include `default`
-    constraints. The defaults are applied in the order that the type variables appear in the type-
-    annotated text of the checked namespace declaration groups.
-- Check the inferred signature of the implementation file against any required signature by using
-    _Signature Conformance_ ([§](namespace-and-module-signatures.md#signature-conformance)). The resulting signature of an implementation file is the required
+- Check the module declarations in the file top-to-bottom against the existing environment `env_{i-1}` and
+    add them to the environment ([Namespaces and Modules](namespaces-and-modules.md)) to create a new environment `env_i`.
+- Apply default solutions to any remaining local type or measure inference variables where permitted.
+- Check the inferred signature of the implementation file against any inline signature by using
+    _Signature Conformance_ ([§](namespace-and-module-signatures.md#signature-conformance)). The resulting signature of an implementation file is the declared
     signature, if it is present; otherwise it is the inferred signature.
-- Report a “value restriction” error if the resulting signature of any item that is not a member,
-    constructor, function, or type function contains any free inference type variables.
-- Choose solutions for any remaining type inference variables in the elaborated form of an
-    expression. Process any remaining type variables in the elaborated form from left-to-right to
-    find a minimal type solution that is consistent with constraints on the type variable. If no unique
-    minimal solution exists for a type variable, report an error.
+- Refuse any non-generalizable module-level `let` binding that leaves an unfixed type or measure
+    variable after checking the enclosing module (value restriction; requires an explicit type annotation).
+- Default any remaining unconstrained local type inference variables to `unit` and any remaining
+    unconstrained local measure inference variables to `1`.
 
-The result of checking an implementation file is a set of elaborated namespace declaration groups.
+The result of checking an implementation file is a set of elaborated module declarations.
 
 ## Inline Module Signatures
 
@@ -158,7 +123,7 @@ The Composer compiler defines the `FIDELITY` compilation symbol for native compi
 
 ## Compiler Directives
 
-_Compiler directives_ are declarations in non-nested modules or namespace declaration groups in the following form:
+_Compiler directives_ are declarations in top-level modules in the following form:
 
 ```fsgrammar
 # id string ... string

@@ -209,7 +209,7 @@ governing chapters:
 | --- | --- | --- |
 | Type traits | `type T : struct(layout = Explicit), noEquality =` | [Type Definitions](type-definitions.md#type-traits) |
 | Module traits | `module M : Sig<int>, ceBuilder, gradeZero =` | [Namespaces and Modules](namespaces-and-modules.md#module-traits) |
-| Field modifiers | `mutable volatile F : int with offset(0), defaultValue` | [Type Definitions](type-definitions.md#field-modifiers) |
+| Field modifiers | `mutable volatile F : int with offset(0)` | [Type Definitions](type-definitions.md#field-modifiers) |
 | Binding modifiers | `let literal N = 64`, `let gradeZero f x = ...`, `val gradeZero ...` | [Namespaces and Modules](namespaces-and-modules.md) |
 | Inline parameter types | `(f: inline 'A -> 'B -> 'C)` | this section |
 | Access and passing types | `inref<'T>`, `outref<'T>`, `byref<'T>`, `ReadOnlyView<'T>`, `WriteOnlyView<'T>`, `ReadOnlyJsRef<'T>` | [Access Kinds](access-kinds.md#access-and-passing-types) |
@@ -236,7 +236,7 @@ infix-or-prefix-op :=
     +, -, +., -., %, %%, &, &&, ?+, ?-
 prefix-op :=
     infix-or-prefix-op
-    ~ ~~ ~~~    (and any repetitions of ~)
+    ~~ ~~~ ...  (two or more repetitions of ~; ~~~ is built-in bitwise NOT)
     !OP         (except !=)
 infix-op :=
     infix-or-prefix-op
@@ -249,10 +249,7 @@ infix-op :=
     ?
 ```
 
-The operators `+`, `-`, `+.`, `-.`, `%`, `%%`, `&`, `&&`, `?+`, `?-` can be used as both prefix and infix operators. When these
-operators are used as prefix operators, the tilde character is prepended internally to generate the
-operator name so that the parser can distinguish such usage from an infix use of the operator. For
-example, `-x` is parsed as an application of the operator `~-` to the identifier `x`. This generated name is
+The operators `+`, `-`, `+.`, `-.`, `%`, `%%`, `&`, `&&`, `?+`, `?-` can be used as both prefix and infix operators. User-defined prefix unary operators have spellings starting with `!` (other than `!=`) or consisting of two or more `~` characters (other than built-in `~~~`), binding tighter than binary operators and adjacent application. When these operators are used as prefix operators, the tilde character is prepended internally to generate the operator name so that the parser can distinguish such usage from an infix use of the operator. For example, `-x` is parsed as an application of the operator `~-` to the identifier `x`. This generated name is
 also used in definitions for these prefix operators. Consequently, the definitions of the following
 prefix operators include the `~` character:
 
@@ -299,7 +296,7 @@ elsewhere in the table.
 | `.` `?` | Left |  |
 | _prefix-op_ | Left | Applies to prefix uses of these symbols |
 | `\| rule` | Right | Pattern matching rules |
-| `f x` `lazy x` `assert x` | Left | |
+| `f x` `lazy x` | Left | |
 | `**OP` | Right | |
 | `*OP` `/OP` `%OP` | Left |  |
 | `-OP` `+OP` | Left | Applies to infix uses of these symbols |
