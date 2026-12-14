@@ -59,7 +59,7 @@ The error metric is therefore a **mixed absolute/relative form with an ULP floor
 
 where `ulp_min(r)` is the magnitude of `r`'s smallest representable positive normal (IEEE) or smallest representable magnitude in the regime covering the range (posit / fixed-point). Below `ulp_min(r)` the metric becomes effectively absolute, which is the correct near-zero semantics: absolute spacing is what matters near zero, and the contest becomes "whose smallest representable magnitude best resolves the near-zero cluster." An equivalent formulation excludes an `[−δ, +δ]` neighborhood of zero from the relative-error worst-case and scores near-zero behavior by `ulp_min(r)` directly.
 
-A consequence of correct posit modeling: **posits taper toward `1.0`, not toward zero.** Zero is a regime extreme where posits, like every representation, lose precision. Any claim that posits deliver high precision *near zero* is arithmetically false and SHALL NOT appear in selection diagnostics. The genuine near-zero argument for posits is the *exact accumulation* the quire provides (§8), not tapered near-zero precision.
+Posit precision peaks around magnitude `1.0` and tapers symmetrically toward the regime extremes at very large and very small magnitudes. Selection diagnostics SHALL model this continuous taper directly and SHALL attribute near-zero accumulation exactness to the quire (§8, §10.2).
 
 > **Posit32/es2 anchors.** Dynamic range ≈ `[10⁻³⁶, 10³⁶]`; relative error ≈ `2⁻²⁷` near `1.0`, degrading toward ≈ `2⁻⁸` at regime extremes. These two figures are **illustrative endpoints of a continuous taper**, not a two-point error model. The worst-case over `[a, b]` depends on where `[a, b]` sits on the taper — which is the entire point of the objective. An implementation SHALL compute the taper at the actual range endpoints and SHALL NOT hard-code the endpoint figures.
 
@@ -235,19 +235,25 @@ Each step consumes the preceding inference's output; the chain is verified durin
 
 > **Cross-target transfer fidelity.** A transfer edge that changes representation SHALL record whether every admitted source value is exactly representable at the destination. A fidelity annotation of **1.0** requires coverage and exact representability, including the precision needed across the admitted range. Dynamic-range coverage alone is insufficient. A lossy transfer SHALL carry a justified error bound and satisfy the declared boundary contract. The annotation is directional and derived from the source and destination specifications.
 
-### 10.2 The quire pass
+<a id="102-the-quire-pass"></a>
+
+### 10.2 The quire and exact-superaccumulator pass
 
 The quire pass is a CCS/Baker nanopass, **downstream of numeric selection**
-(it depends on the selected posit width) and **before settled publication to
-Alex**. Its recipe identifies eligible accumulation, settles the quire's size,
-storage and arithmetic obligations, and retains their joint participants,
-premises and rewrite correspondence in the PHG. Alex passively witnesses the
-admitted construction; Composer's backend owns target-specific lowering. This
-is one instance of arithmetic construction under §10.3.
+(it depends on the selected posit or fixed-point representation) and **before
+settled publication to Alex**. Its recipe identifies eligible accumulation,
+settles the accumulator's size, storage, and arithmetic obligations, and
+retains their joint participants, premises, and rewrite correspondence in the
+PHG. Alex passively witnesses the admitted construction; Composer's backend
+owns target-specific lowering. This is one instance of arithmetic construction
+under §10.3.
 
-- **Recognition.** An active pattern over PHG nodes identifies `fma`/`fold`/`reduce`-of-products over a selected posit representation as candidates. Recognition alone SHALL NOT authorize fusion. A sequential fold whose contract specifies rounded multiplication and addition at each step SHALL retain those semantics unless equivalence is established for the admitted inputs. A contract permitting exact products and accumulation with one final rounding MAY be realized by a quire MAC once its obligations are established (§10.3).
-- **Sizing.** The quire width `Q` follows the selected format. A b-posit (arXiv:2603.01615) uses a fixed universal quire of 800 bits (25 32-bit integers) for any width `n > 12`, independent of `n`. A full-gamut posit (Posit Standard 2022) uses `16n` bits, precision-dependent — 512 bits for posit32.
-- **Coeffect carriage.** The construction records *allocation* (100 B of state for a b-posit quire; 64 B for a full-gamut posit32 quire, before alignment and implementation overhead), *lifetime*, *capability*, and *dimension*, together with the arithmetic contract and discharged obligations of §10.3. Storage residency and any private partial accumulators are properties of the selected realization. An accumulation of `newtons × meters` carries dimension `joules`; finalization SHALL preserve that dimension.
+- **Recognition.** An active pattern over PHG nodes identifies `fma`/`fold`/`reduce`-of-products over a selected posit or fixed-point representation as candidates. Recognition alone SHALL NOT authorize fusion. A sequential fold whose contract specifies rounded multiplication and addition at each step SHALL retain those semantics unless equivalence is established for the admitted inputs. A contract permitting exact products and accumulation with one final rounding MAY be realized by a posit quire or fixed-point exact superaccumulator once its obligations are established (§10.3).
+- **Sizing.** The accumulator width `Q` follows the selected representation and admitted term count:
+  - A b-posit (arXiv:2603.01615) uses a fixed universal quire of 800 bits (25 32-bit integers) for any width `n > 12`, independent of `n`.
+  - A full-gamut posit (Posit Standard 2022) uses `16n` bits (512 bits for `posit32`, 256 bits for `posit16`).
+  - A fixed-point exact superaccumulator sizes its signed integer carrier from the exact product fractional width `f + g`, the maximum product integer width, and `⌈log₂ N⌉` guard bits for `N` admitted terms (or an established partial-sum bound), rounded up to the target's native limb granularity (for example, 192–256 bits / 24–32 bytes for `32.64` or `64.64` inner products on a 32-bit integer MCU).
+- **Coeffect carriage.** The construction records *allocation* (100 B of state for a b-posit quire; 64 B for a full-gamut posit32 quire; 24–32 B for a 192–256-bit fixed-point superaccumulator, before alignment and implementation overhead), *lifetime*, *capability*, and *dimension*, together with the arithmetic contract and discharged obligations of §10.3. Storage residency and any private partial accumulators are properties of the selected realization. An accumulation of `newtons × meters` carries dimension `joules`; finalization SHALL preserve that dimension.
 - **Scale hoisting and exact range propagation.** Where every product operand carries a uniform exact `Measure.convert` scale factor $r$, Baker SHALL hoist it out of the accumulation ($\sum (r \cdot a_i) \cdot b_i = r \cdot \sum a_i \cdot b_i$), applying one post-quire scaling step instead of per-element scaling ([Units of Measure](units-of-measure.md#conversion-fusion-and-quire-linearity-hoisting)). In general, an exact positive rational scale $r$ maps an operand range $[a, b]$ to $[r \cdot a, r \cdot b]$ before representation selection; the settled $r$ enters this analysis as a constant and requires no joint solver query.
 - **Per-capability lowering at the fork.** A target realization SHALL establish the operation-specific requirements of §10.4. A common accumulator width does not establish common instruction semantics, resource availability, or cost. The following table illustrates possible placements under those requirements.
 
@@ -270,7 +276,7 @@ The quire width `Q` is fixed by the selected format. The state size of each quir
 
 An accumulation-length bound together with operand bounds can establish partial-sum coverage. A checked invariant can establish it without a fixed length bound, for example when every reachable partial sum stays in a bounded interval. The expression `k · bits-per-product ≤ Q` is not the capacity law for addition. Repeated positive products eventually exceed any fixed accumulator unless their number or accumulated magnitude is bounded.
 
-A full-gamut posit quire has `16n` bits under the [Posit Standard (2022), §§3.1–3.4](https://posithub.org/docs/posit_standard-2.pdf). The b-posit design specifies an 800-bit quire for `n > 12` (arXiv:2603.01615). Neither fixed width establishes unlimited exact accumulation. Missing partial-sum evidence MAY remain a pending obligation during elaboration, but SHALL produce a located diagnostic if unresolved when committing the accumulation. Rounding intermediate blocks changes the exactness contract and SHALL NOT be introduced as a silent fallback.
+A full-gamut posit quire has `16n` bits under the [Posit Standard (2022), §§3.1–3.4](https://posithub.org/docs/posit_standard-2.pdf); the b-posit design specifies an 800-bit quire for `n > 12` (arXiv:2603.01615); a fixed-point exact superaccumulator derives its width from the product scale and the admitted term-count or partial-sum bound (§10.2). Every fixed width has a finite capacity envelope. Missing partial-sum evidence MAY remain a pending obligation during elaboration, and SHALL produce a located diagnostic if unresolved when committing the accumulation. Rounding intermediate blocks alters the exactness contract and SHALL NOT be introduced as a silent fallback.
 
 #### 10.2.2 Why the quire matters
 
@@ -288,7 +294,7 @@ Before committing a construction, the compiler SHALL establish:
 4. **Observable behavior.** The required treatment of signed zero, non-finite values, invalid values such as NaR, exceptional conditions, and any observable arithmetic status. An implementation MAY exclude a case only when the admitted input and intermediate-value contracts justify that exclusion.
 5. **Evidence.** The premises, capacity and error bounds, operation identities, and preservation evidence on which the construction depends. Unresolved premises MAY remain pending during elaboration but SHALL be diagnosed before the construction is committed.
 
-The source or library contract MAY permit an exact reduction, a particular rounded evaluation structure, or a stated error bound. Improved accuracy alone SHALL NOT establish equivalence to an operation with specified intermediate rounding.
+The source or library contract MAY permit an exact reduction, a particular rounded evaluation structure, or a stated error bound. Where a contract binds discrete rounding boundaries or a statistical distribution (such as a cryptographic Rényi-divergence sampling bound), the construction SHALL preserve that distribution contract; a smaller ULP error bound alone SHALL NOT establish equivalence to an operation with specified intermediate rounding.
 
 #### 10.3.1 Compensated, reproducible, and exact accumulation
 
@@ -324,7 +330,7 @@ Lowering SHALL preserve the construction's requirements through the emitted oper
 
 The implementation MAY compare execution cost among realizations that preserve the selected representation and required numerical contract. This comparison SHALL NOT alter the representation-selection objective of §2 and §7, admit a non-covering representation, or weaken the numerical contract.
 
-Cost analysis SHALL apply to each candidate realization's operations, dependency structure, storage, data movement, and coordination. Changing the construction can change work, span, and storage requirements. Estimates, measured results, and established bounds SHALL be distinguished and associated with the target configuration to which they apply. No cost estimate SHALL serve as proof of arithmetic eligibility or numerical accuracy.
+Cost analysis SHALL evaluate the complete construction region—including operand widths, storage and register footprint, defensive rescaling or compensation code, data movement, coordination, and loop operations—as a whole. Changing the construction can change work, span, operand sizing, and storage requirements. Estimates, measured results, and established bounds SHALL be distinguished and associated with the target configuration to which they apply. No cost estimate SHALL serve as proof of arithmetic eligibility or numerical accuracy.
 
 ### 10.5 Capacity, error, and decomposition obligations
 
@@ -395,7 +401,7 @@ A rescaling suggestion is valid only if the compiler establishes the transformed
 9. **Boundaries.** A declared boundary representation SHALL be honored when coverage and the transfer requirements of §10.1 are established; a covering-but-suboptimal declaration that satisfies those requirements SHALL compile and SHALL be witnessed at design time with the representation the open argmin would have selected (§5); a non-covering one SHALL be the hard coverage error of requirement 2, never a conversion.
 10. **Coeffect carriage.** The selected representation SHALL be recorded as a coeffect (codata) on the PHG beside the dimension and preserved through lowering without recomputation.
 11. **Capability gating.** A representation unavailable on the target SHALL NOT be selected; an accuracy-optimal but emulated choice under an emulation-permitting policy SHALL be selected and MAY be accompanied by a performance diagnostic; a required exact-accumulation capability that the target lacks SHALL be a capability failure, never a silent fallback to lossy accumulation.
-12. **Quire adequacy.** A quire construction authorized under §10.3 SHALL use the selected format's fixed quire width: 800 bits for a b-posit of width `n > 12` (arXiv:2603.01615), or `16n` bits for a full-gamut posit of width `n` (Posit Standard 2022). The compiler SHALL establish exact per-product representation and coverage of every reachable local partial sum and merge result in every permitted decomposition before committing exact accumulation (§10.2.1). Missing or inconsistent capacity evidence SHALL be diagnosed, never replaced by an unlimited-capacity assumption.
+12. **Quire and exact-superaccumulator adequacy.** An exact accumulation construction authorized under §10.3 SHALL use the required accumulator width for its representation: 800 bits for a b-posit of width `n > 12` (arXiv:2603.01615), `16n` bits for a full-gamut posit of width `n` (Posit Standard 2022), or the signed integer width covering exact product scale plus `⌈log₂ N⌉` term headroom (or an established partial-sum bound) for fixed-point superaccumulators (§10.2). The compiler SHALL establish exact per-product representation and coverage of every reachable local partial sum and merge result in every permitted decomposition before committing exact accumulation (§10.2.1). Missing or inconsistent capacity evidence SHALL be diagnosed, never replaced by an unlimited-capacity assumption.
 13. **Arithmetic semantics.** A construction SHALL preserve the admitted operands, term formation, accumulation, finalization, and observable behavior required by its contract (§10.3). Recognition of a reduction pattern SHALL NOT authorize reassociation, fusion, or removal of intermediate rounding.
 14. **Decomposition guarantees.** Claims of accuracy, reproducibility, and exactness SHALL identify their scope and required premises. Exact accumulation and merge SHALL satisfy §10.3.2 for all permitted decompositions; compensation or accumulator width alone SHALL NOT establish those properties.
 15. **Target realization.** Operation-specific arithmetic, resource, memory, and transfer requirements SHALL be established before committing a realization (§10.4). Lowering SHALL preserve those requirements; an unsupported requirement SHALL NOT be replaced by weaker arithmetic or an unproved memory assumption.
