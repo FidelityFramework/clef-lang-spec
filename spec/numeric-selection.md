@@ -330,7 +330,7 @@ Lowering SHALL preserve the construction's requirements through the emitted oper
 
 The implementation MAY compare execution cost among realizations that preserve the selected representation and required numerical contract. This comparison SHALL NOT alter the representation-selection objective of §2 and §7, admit a non-covering representation, or weaken the numerical contract.
 
-Cost analysis SHALL evaluate the complete construction region—including operand widths, storage and register footprint, defensive rescaling or compensation code, data movement, coordination, and loop operations—as a whole. Changing the construction can change work, span, operand sizing, and storage requirements. Estimates, measured results, and established bounds SHALL be distinguished and associated with the target configuration to which they apply. No cost estimate SHALL serve as proof of arithmetic eligibility or numerical accuracy.
+Cost analysis SHALL evaluate the complete construction region (including operand widths, storage and register footprint, defensive rescaling or compensation code, data movement, coordination, and loop operations) as a whole. Changing the construction can change work, span, operand sizing, and storage requirements. Estimates, measured results, and established bounds SHALL be distinguished and associated with the target configuration to which they apply. No cost estimate SHALL serve as proof of arithmetic eligibility or numerical accuracy.
 
 ### 10.5 Capacity, error, and decomposition obligations
 
