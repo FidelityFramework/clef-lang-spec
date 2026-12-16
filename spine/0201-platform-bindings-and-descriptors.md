@@ -12,7 +12,7 @@ A draft outside `clef-lang-spec`; nothing here is normative.
 **Decided 2026-12-15:** for an owned nullable C handle acquired under a `ResourceDescriptor` (`Some h`), source code must explicitly invoke the declared release binding on every admitted exit path (`diag.resource.unpaired-exit` if missed); the descriptor inserts zero automatic cleanup (matching `platform-bindings.md` lines 231–233; libraries may still wrap in `use`). The project owner's words: "1". The alternative considered was having the compiler automatically insert the declared release call on lexical scope exit. The other calls in this set are proposals in their wording.
 
 Enters the three-layer platform binding architecture and owned nullable C return contract from `platform-bindings.md` (left open by sets 172 and 176):
-- **Three-layer platform binding architecture:** Layer 1 **CCS Intrinsics** (`Sys.write`, `Sys.read`, `Sys.exit`, operating strictly over bounded stack arrays `array<int, 'n, Stack>` with octet range `[0, 255]` — zero denotable `nativeptr`, `voidptr`, or `NativePtr.*`), Layer 2 **Binding Libraries** (Farscape-generated `.clef` source with compile-time `<@ ... @>` metadata quotations, zero `.fbnd`), and Layer 3 **User Code**.
+- **Three-layer platform binding architecture:** Layer 1 **CCS Intrinsics** (`Sys.write : int -> ReadOnlyView<int> -> int -> int`, `Sys.read : int -> View<int> -> int -> int`, and `Sys.exit : int -> 'T`, operating strictly over bounded views of octet `[0..255]` elements with `0 <= count <= buf.Length` — zero denotable `nativeptr`, `voidptr`, or `NativePtr.*`, leaving file opening, closing, and path-based OS services to Layer 2), Layer 2 **Binding Libraries** (Farscape-generated `.clef` source with compile-time `<@ ... @>` metadata quotations, zero `.fbnd`), and Layer 3 **User Code**.
 - **Target availability (`CCS8030`):** Layer 1 `Sys` intrinsics have no realization on `--target jsir` (no file descriptors, syscalls, or process exit); reaching a `Sys` intrinsic on JSIR is diagnosed with **`CCS8030`**.
 - **Backend independence:** Generated binding source and the middle end describe boundary semantics independently of any backend dialect — never embedding LLVM dialect types or operations into bindings or middle-end contracts (MMIO and FFI contracts never force LLVM selection).
 - **Owned nullable return contracts (`ResourceDescriptor`):** A C extern returning a nullable owned handle may be paired with a sibling `<name>ResourceDescriptor : Expr<ResourceDescriptor>` specifying its exact qualified Clef release declaration. Native null converts to `None` (no resource acquired); non-null converts to `Some (CHandle<'T>)`.
@@ -21,7 +21,7 @@ That brings forward one crisp ownership-ergonomics question from `platform-bindi
 
 ```
 platform bindings (platform-bindings.md)
-├─ Layer 1: CCS Intrinsics        Sys.write, Sys.read, Sys.exit (bounded stack arrays; zero nativeptr)
+├─ Layer 1: CCS Intrinsics        Sys.write, Sys.read, Sys.exit (bounded ReadOnlyView/View buffers; zero nativeptr)
 │  └─ on --target jsir            refused: CCS8030 (no syscalls / FDs in JS isolate)
 ├─ Layer 2: Binding Libraries     Farscape .clef + compile-time <@ ... @> descriptors; backend-independent
 └─ Owned Nullable C Returns       sibling <name>ResourceDescriptor : Expr<ResourceDescriptor>
@@ -37,7 +37,7 @@ Where each entry comes from: `platform-bindings.md` lines 8–244; sets 6, 144, 
 
 | Question | Answer | Rule |
 |---|---|---|
-| How do Layer 1 `Sys` intrinsics pass buffers without raw pointers? | Through bounded stack arrays (`array<int, 'n, Stack>` with `[0, 255]` octet elements), opaque `CHandle<'T>`, and width-typed `Mmio` handles — never `nativeptr` or `voidptr` | `term.platform-intrinsic`, `rule.platform-bindings.bounded-surfaces` |
+| How do Layer 1 `Sys` intrinsics pass buffers without raw pointers? | Through bounded `ReadOnlyView<int>` (`Sys.write`) and `View<int>` (`Sys.read`) buffers with octet `[0..255]` elements (`0 <= count <= buf.Length`), opaque `CHandle<'T>`, and width-typed `Mmio` handles — never `nativeptr` or `voidptr`; file open/close and path-based OS APIs live in Layer 2 binding libraries | `term.platform-intrinsic`, `rule.platform-bindings.bounded-surfaces` |
 | What happens if a program compiled for `--target jsir` reaches a `Sys` intrinsic? | Refused with `CCS8030` (platform intrinsic not available for target) | `rule.platform-bindings.sys-unavailable-on-jsir` |
 | May generated binding source or middle-end contracts embed LLVM dialect types or ops? | No: boundary contracts and descriptors remain backend-independent; only the selected backend realizes them | `rule.platform-bindings.backend-independent` |
 | How does an extern paired with a `ResourceDescriptor` map nullable C handles? | Native null converts to `None` (no resource); non-null converts to `Some (CHandle<'T>)` | `term.resource-descriptor`, `rule.platform-bindings.owned-nullable-conversion` |
@@ -72,7 +72,7 @@ Where each entry comes from: `platform-bindings.md` lines 8–244; sets 6, 144, 
 **Left to later sets.**
 
 - `PlatformDescriptor` package ownership and board/MCU layering schemas.
-- Assigning a numeric `CCS` code to `diag.resource.unpaired-exit`.
+- Assigning a permanent diagnostic code to `diag.resource.unpaired-exit` (settled: `CLEF7021`).
 
 **Found in the chapters, not resolved.**
 
@@ -106,7 +106,7 @@ An owned foreign handle acquired under a resource descriptor leaves an admitted 
 
 :::add{key=rule.platform-bindings.bounded-surfaces kind=rule parent=sec.representation.platform-bindings keyword=SHALL binds=term.party.implementation
        subject=term.platform-intrinsic}
-The implementation SHALL expose Layer 1 [platform intrinsics][term.platform-intrinsic] exclusively through bounded stack-array buffers, opaque [C handles][term.ffi-boundary.c-handle], and width-typed MMIO handles, without introducing denotable raw-pointer types or raw-pointer arithmetic.
+The implementation SHALL expose Layer 1 [platform intrinsics][term.platform-intrinsic] (`Sys.write : int -> ReadOnlyView<int> -> int -> int`, `Sys.read : int -> View<int> -> int -> int`, and `Sys.exit : int -> 'T`, with octet `[0..255]` buffer elements and `0 <= count <= buf.Length`) exclusively through bounded [views][term.view], opaque [C handles][term.ffi-boundary.c-handle], and width-typed MMIO handles, without introducing denotable raw-pointer types or raw-pointer arithmetic (leaving file opening, closing, and path-based OS services to Layer 2 binding libraries).
 :::
 
 :::add{key=rule.platform-bindings.sys-unavailable-on-jsir kind=rule parent=sec.representation.platform-bindings keyword="SHALL NOT" binds=term.party.program

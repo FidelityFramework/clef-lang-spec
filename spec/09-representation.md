@@ -612,7 +612,7 @@ Layer 1 `Sys` intrinsics, backend-independent binding libraries, and owned nulla
 **[9.8.1/1]** A Layer 1 compiler-recognized system primitive (such as `Sys.write`, `Sys.read`, or `Sys.exit`) realized directly by the selected target backend without external binding declarations or raw pointers.
 
 <a id="rule.platform-bindings.bounded-surfaces"></a>
-**[9.8.1/2]** The implementation SHALL expose Layer 1 [platform intrinsics](#term.platform-intrinsic) exclusively through bounded stack-array buffers, opaque [C handles](#term.ffi-boundary.c-handle), and width-typed MMIO handles, without introducing denotable raw-pointer types or raw-pointer arithmetic. *(Set 0201)*
+**[9.8.1/2]** The implementation SHALL expose Layer 1 [platform intrinsics](#term.platform-intrinsic) (`Sys.write : int -> ReadOnlyView<int> -> int -> int`, `Sys.read : int -> View<int> -> int -> int`, and `Sys.exit : int -> 'T`, with octet `[0..255]` buffer elements and `0 <= count <= buf.Length`) exclusively through bounded [views](07-expressions.md#term.view), opaque [C handles](#term.ffi-boundary.c-handle), and width-typed MMIO handles, without introducing denotable raw-pointer types or raw-pointer arithmetic (leaving file opening, closing, and path-based OS services to Layer 2 binding libraries). *(Set 0201)*
 
 <a id="rule.platform-bindings.sys-unavailable-on-jsir"></a>
 > **[9.8.1/3]** [`CLEF7020`](diagnostics-catalog.md#CLEF7020) A program compiled for the [JSIR compilation target](01-program-structure.md#term.setting.compilation.target.jsir) SHALL NOT reach a Layer 1 `Sys` [platform intrinsic](#term.platform-intrinsic). *(when [jsir](01-program-structure.md#term.setting.compilation.target.jsir); Set 0201)*
