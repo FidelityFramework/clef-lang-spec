@@ -82,8 +82,8 @@ let release (lock: byref<Spinlock>) =
 
 **Left to later sets.**
 
-- Whether atomic `load` may also accept `inref<'T>` (read-only borrow of a shared atomic cell) alongside `byref<'T>`.
-- Whether `fetchAdd` / `fetchSub` carry range-enclosure / non-overflow obligations or modular wrap semantics on atomic counters.
+- Whether atomic `load` may also accept `inref<'T>` (read-only borrow of a shared atomic cell) alongside `byref<'T>`. *Settled 2026-12-16 by set 234 (`inref<'T>` admitted on `Atomic.load`).*
+- Whether `fetchAdd` / `fetchSub` carry range-enclosure / non-overflow obligations or modular wrap semantics on atomic counters. *Settled 2026-12-16 by set 234 (explicit modular two's-complement wrap-around at carrier width, `exception_to` set 170).*
 - Assigning a `CCS` diagnostic code to `diag.atomic.unsupported-representation`.
 
 **Found in the chapters, not resolved.**

@@ -66,7 +66,7 @@ Where each entry comes from: `grade-discipline.md` §8.1 (lines 279–297); `ntu
 
 **Left to later sets.**
 
-- Updating `gram.expr` (set 196) and `gram.module-elem` / `gram.sig-elem` (set 202) to reference `type-match-expr` and `basis-defn`/`frame-defn`/`algebra-defn`/`axis-defn` once this set is decided (kept separate to respect no-forward-references!).
+- Updating `gram.expr` (set 196) and `gram.module-elem` / `gram.sig-elem` (set 202) to reference `type-match-expr` and `basis-defn`/`frame-defn`/`algebra-defn`/`axis-defn` once this set is decided (kept separate to respect no-forward-references!). *Settled 2026-12-16 by set 238 (`gram.full-expr`, `gram.domain-decl`, `gram.full-module-elem`, `gram.full-sig-elem`, and `rule.grammar.surface-closure`).*
 
 **Found in the chapters, not resolved.**
 

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "prefix": "CLEF",
   "digits": 4,
-  "updated_at": "2026-12-16T01:43:23\u002B08:00",
+  "updated_at": "2026-12-16T21:37:48\u002B08:00",
   "bands": {
     "program": {
       "start": 1001,
@@ -13,7 +13,7 @@
     "lexical": {
       "start": 2001,
       "end": 2999,
-      "next_number": 2012,
+      "next_number": 2013,
       "label": "Lexical Structure \u0026 Source Documentation"
     },
     "types": {
@@ -37,13 +37,13 @@
     "modules": {
       "start": 6001,
       "end": 6999,
-      "next_number": 6014,
+      "next_number": 6015,
       "label": "Modules, Signatures, Attributes \u0026 Entry Points"
     },
     "representation": {
       "start": 7001,
       "end": 7999,
-      "next_number": 7044,
+      "next_number": 7045,
       "label": "Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR \u0026 Durability"
     }
   },
@@ -298,6 +298,23 @@
         "rule.directive.conditional.balanced"
       ],
       "summary": "A \u0060#if\u0060 directive has no matching \u0060#endif\u0060 in the same file, has more than one \u0060#else\u0060, or a \u0060#else\u0060 or \u0060#endif\u0060 appears with no enclosing \u0060#if\u0060."
+    },
+    {
+      "code": "CLEF2012",
+      "key": "diag.directive.invalid-nowarn",
+      "band": "lexical",
+      "chapter": "ch.lexical-structure",
+      "section": "sec.lexical.directives",
+      "added_in_set": 236,
+      "file_name": "0236-source-location-macros-and-nowarn.md",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2026-12-16",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.directive.nowarn.warnings-only"
+      ],
+      "summary": "A \u0060#nowarn\u0060 directive names an error-severity, unknown, or retired diagnostic code."
     },
     {
       "code": "CLEF3001",
@@ -1501,6 +1518,7 @@
       ],
       "raised_by": [
         "rule.real-selection.coverage-required",
+        "rule.transfer-fidelity.lossy-requires-contract",
         "rule.width-inference.boundary-coverage"
       ],
       "summary": "A fixed representation boundary or available target representations cannot cover the analyzed range enclosure of a numeric expression."
@@ -3071,6 +3089,23 @@
       "summary": "A client attempts to inspect or construct the hidden representation of an abstract type exposed through a module signature."
     },
     {
+      "code": "CLEF6014",
+      "key": "diag.inline-callback.non-parameter-position",
+      "band": "modules",
+      "chapter": "ch.modules",
+      "section": "sec.modules.attributes",
+      "added_in_set": 238,
+      "file_name": "0238-surface-grammar-closure.md",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2026-12-16",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.inline-callback.parameter-only"
+      ],
+      "summary": "An \u0060inline\u0060 function type annotation is written in a return type, stored record/union field, or other non-parameter position."
+    },
+    {
       "code": "CLEF7001",
       "key": "diag.atomic.unsupported-representation",
       "band": "representation",
@@ -3117,7 +3152,8 @@
       "assigned_at": "2026-12-15",
       "previous_codes": [],
       "raised_by": [
-        "rule.borrow.no-escape"
+        "rule.borrow.no-escape",
+        "rule.borrow.ref-return-no-local"
       ],
       "summary": "A \u0060byref\u0060, \u0060inref\u0060, or \u0060outref\u0060 reference outlives the storage it borrows, or is stored in a heap/escaping value or closure."
     },
@@ -3873,6 +3909,23 @@
         "rule.pat-protocol.selective-receive-table"
       ],
       "summary": "A Pat selective-receive tag dispatch table contains a duplicate, overlapping, or out-of-range message tag discriminant."
+    },
+    {
+      "code": "CLEF7044",
+      "key": "diag.ntu.misaligned-field-access",
+      "band": "representation",
+      "chapter": "ch.representation",
+      "section": "sec.representation.ntu",
+      "added_in_set": 232,
+      "file_name": "0232-ntu-substrate-dimensions-and-alignment.md",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2026-12-16",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.ntu.misaligned-field-no-borrow"
+      ],
+      "summary": "A program forms a \u0060byref\u0060, \u0060inref\u0060, or \u0060outref\u0060 borrow, or performs an atomic or \u0060volatile\u0060 access, on a field of a \u0060struct(layout = Explicit)\u0060 record whose statically computed alignment (\u0060gcd\u0060 of the enclosing struct alignment and the field byte offset) is less than the field\u0027s natural or carrier alignment."
     }
   ],
   "retired": [
@@ -6663,6 +6716,30 @@
       "key": "diag.CCS8379",
       "band": "expressions",
       "details": "Assigned CLEF4062 to diag.CCS8379 (retired legacy CCS8379)."
+    },
+    {
+      "timestamp": "2026-12-16T21:37:48\u002B08:00",
+      "action": "assigned",
+      "code": "CLEF7044",
+      "key": "diag.ntu.misaligned-field-access",
+      "band": "representation",
+      "details": "Assigned CLEF7044 to diag.ntu.misaligned-field-access."
+    },
+    {
+      "timestamp": "2026-12-16T21:37:48\u002B08:00",
+      "action": "assigned",
+      "code": "CLEF2012",
+      "key": "diag.directive.invalid-nowarn",
+      "band": "lexical",
+      "details": "Assigned CLEF2012 to diag.directive.invalid-nowarn."
+    },
+    {
+      "timestamp": "2026-12-16T21:37:48\u002B08:00",
+      "action": "assigned",
+      "code": "CLEF6014",
+      "key": "diag.inline-callback.non-parameter-position",
+      "band": "modules",
+      "details": "Assigned CLEF6014 to diag.inline-callback.non-parameter-position."
     }
   ]
 }

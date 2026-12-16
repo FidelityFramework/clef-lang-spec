@@ -8,7 +8,7 @@ status: normative
 <a id="ch.types"></a>
 # Clause 6: Types
 
-> Live specification rendered from `spine/` (386 entries, latest Set 0226) · [Compiler Contract Matrix](../matrix/06-types.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (387 entries, latest Set 0238) · [Compiler Contract Matrix](../matrix/06-types.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 What a type is, which types there are, and when two are the same.
 
@@ -516,7 +516,7 @@ The types that are built from other types, how each is written, and when two are
 
 ### 6.4.1 Syntax
 
-<a id="gram.long-ident"></a><a id="gram.typar"></a><a id="gram.named-type"></a><a id="gram.atomic-type"></a><a id="gram.applied-type"></a><a id="gram.tuple-type"></a><a id="gram.product-type"></a><a id="gram.function-type"></a><a id="gram.type"></a>
+<a id="gram.long-ident"></a><a id="gram.typar"></a><a id="gram.named-type"></a><a id="gram.atomic-type"></a><a id="gram.applied-type"></a><a id="gram.tuple-type"></a><a id="gram.product-type"></a><a id="gram.function-type"></a><a id="gram.type"></a><a id="gram.inline-function-type"></a>
 ```ebnf
 long-ident := ident ( '.' ident )*
 typar := '_' | "'" ident
@@ -525,8 +525,9 @@ atomic-type := typar | named-type | '(' type ')'
 applied-type := atomic-type long-ident*
 tuple-type := applied-type ( '*' applied-type )+
 product-type := tuple-type | applied-type
-function-type := product-type '->' type
+function-type := 'inline'? product-type '->' type
 type := function-type | product-type
+inline-function-type := 'inline' ( function-type | '(' function-type ')' )
 ```
 
 ### 6.4.2 Rules

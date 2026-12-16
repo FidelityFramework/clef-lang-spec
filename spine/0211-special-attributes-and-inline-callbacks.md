@@ -73,7 +73,7 @@ Where each entry comes from: `special-attributes-and-types.md` lines 10–120; s
 
 **Left to later sets.**
 
-- Formal grammar addition of `'inline' type` inside `gram.function-type` (set 26) for `f: inline 'A -> 'B`.
+- Formal grammar addition of `'inline' type` inside `gram.function-type` (set 26) for `f: inline 'A -> 'B`. *Settled 2026-12-16 by set 238 (`gram.inline-function-type`, `'inline'?` in `gram.function-type` of set 26, and parameter-only restriction).*
 
 **Found in the chapters, not resolved.**
 

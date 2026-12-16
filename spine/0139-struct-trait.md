@@ -72,7 +72,7 @@ Where each entry comes from: `type-definitions.md`, "Type Traits", "Record Type 
 
 **Left to later sets.**
 
-- `struct(layout = ..., alignment = ..., pack = ...)` and `structOfArrays`, with the representation layer. *`structOfArrays` settled 2026-12-14 by set 154.*
+- `struct(layout = ..., alignment = ..., pack = ...)` and `structOfArrays`, with the representation layer. *`structOfArrays` settled 2026-12-14 by set 154; `alignment = Natural | CacheLine | Page` and omission of `Packed` settled 2026-12-16 by set 232.*
 - `noCopy` trait and `inref<'T>` / `byref<'T>` access kinds. *Settled 2026-12-14 by sets 142 and 145.*
 - `volatile` field modifier on mutable fields of a `struct` (note: `type-definitions.md` line 340 writes `type UartRegs : struct(layout = Explicit) = { mutable volatile Status : int ... }`, which relies on mutable fields in a `struct`!).
 

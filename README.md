@@ -17,7 +17,7 @@ The specification is maintained as ordered, DuckDB-checked Markdown change sets 
 
 | Directory | Role |
 |---|---|
-| **[`spine/`](spine/FORMAT.md)** | Single source of truth: ordered change sets (`0001`–`0231`, `withdrawn/`), persistent diagnostic registry (`diagnostics-registry.json`), 11 DuckDB relational checks (`checks/`), and the formal change-set specification (`FORMAT.md`) |
+| **[`spine/`](spine/FORMAT.md)** | Single source of truth: ordered change sets (`0001`–`0238`, `withdrawn/`), persistent diagnostic registry (`diagnostics-registry.json`), 11 DuckDB relational checks (`checks/`), and the formal change-set specification (`FORMAT.md`) |
 | **[`spec/`](spec/Catalog.json)** | Rendered human-readable normative specification (concept-first prose with stable `[Clause.Section.Topic/Para]` anchors, YAML front matter, `Catalog.json`, and anchored [`diagnostics-catalog.md`](spec/diagnostics-catalog.md)) |
 | **[`matrix/`](matrix/README.md)** | Rendered internal compiler & verification view (grammar, vocabulary tables, conformance matrices linked 1-to-1 to `spec/` anchors, bi-directional diagnostics indexes, and [`diagnostics-table.json`](matrix/diagnostics-table.json)) |
 | **`scripts/`** | Clean F# scripts (`.fsx`): shared library (`SpineLib.fsx`), spine checker (`check-spine.fsx`), persistent diagnostic allocator/retirer (`sync-diagnostics.fsx`), and dual-view renderer (`render-chapter.fsx`) |

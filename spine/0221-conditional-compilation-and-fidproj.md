@@ -72,7 +72,7 @@ Where each entry comes from: `lexical-analysis.md`, "Conditional Compilation" (l
 
 **Left to later sets.**
 
-- `#nowarn` warning-suppression directives (`program-structure-and-execution.md` line 173) and `__LINE__` / `__SOURCE_FILE__` / `__SOURCE_DIRECTORY__` source-location macros (set 21 line 36).
+- `#nowarn` warning-suppression directives (`program-structure-and-execution.md` line 173) and `__LINE__` / `__SOURCE_FILE__` / `__SOURCE_DIRECTORY__` source-location macros (set 21 line 36). *Settled 2026-12-16 by set 236 (`#nowarn` warnings-only with all 4 code spellings + `__LINE__`/`__SOURCE_FILE__`/`__SOURCE_DIRECTORY__`).*
 
 **Found in the chapters, not resolved.**
 

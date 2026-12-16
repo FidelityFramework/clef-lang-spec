@@ -76,7 +76,7 @@ Where each entry comes from: `native-type-universe.md` §§2.5, 4.1 (lines 185�
 
 **Left to later sets.**
 
-- String-to-number parsing (`Int.tryParse`, `Float.tryParse`) and explicit numeric formatting (`String.ofInt`, etc.).
+- String-to-number parsing (`Int.tryParse`, `Float.tryParse`) and explicit numeric formatting (`String.ofInt`, etc.). *Settled 2026-12-16 by set 237 (`Int.parse`/`Float.parse` returning `Result<_, ParseError>`, plus `String.ofInt` and `String.ofFloat`).*
 
 **Found in the chapters, not resolved.**
 

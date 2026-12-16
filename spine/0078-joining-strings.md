@@ -60,7 +60,7 @@ Where each entry comes from: set 44 for `+`; set 25 for the string type; `expres
 **Left to later sets.**
 
 - A string with holes, `$"…{e}…"`, which the chapters define by joining.
-- A string made from a number, and the functions of a string. *`String.*` functions settled 2026-12-15 by set 219.*
+- A string made from a number, and the functions of a string. *`String.*` functions settled 2026-12-15 by set 219; `String.ofInt` and `String.ofFloat` settled 2026-12-16 by set 237.*
 - What joining costs, and where the new string is held.
 
 **Found in the chapters, not resolved.**

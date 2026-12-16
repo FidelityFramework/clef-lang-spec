@@ -70,7 +70,7 @@ Where each entry comes from: `map-representation.md` §§1–5; `set-representat
 
 **Left to later sets.**
 
-- `Map.map`, `Map.filter`, `Map.change`, `Map.count`, `Set.count`, `Set.minElement`, `Set.maxElement`, and `Map.[k]` indexer syntax (if desired).
+- `Map.map`, `Map.filter`, `Map.change`, `Map.count`, `Set.count`, `Set.minElement`, `Set.maxElement`, and `Map.[k]` indexer syntax (if desired). *`Map.{map,filter,change,count}` and `Set.{count,minElement,maxElement}` settled 2026-12-16 by set 237.*
 - Structural equality and lexicographical ordering of `Map<'K, 'V>` and `Set<'T>` values.
 
 **Found in the chapters, not resolved.**

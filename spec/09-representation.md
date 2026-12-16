@@ -8,7 +8,7 @@ status: normative
 <a id="ch.representation"></a>
 # Clause 9: Representation and regions
 
-> Live specification rendered from `spine/` (221 entries, latest Set 0231) · [Compiler Contract Matrix](../matrix/09-representation.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (240 entries, latest Set 0235) · [Compiler Contract Matrix](../matrix/09-representation.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 
@@ -24,8 +24,9 @@ Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 - [9.8 Platform bindings and system intrinsics](#sec.representation.platform-bindings) — Layer 1 `Sys` intrinsics, backend-independent binding libraries, and owned nullable foreign return contracts.
 - [9.9 Freestanding durability, blob storage, and namespace ledger](#sec.representation.durability) — The Freestanding Substrate durability coeffect, Modular Blob Storage (`MBS`), and ledger-backed Namespace Storage (`NSS`).
 - [9.10 Closures, capture modes, and escape lattice](#sec.representation.closures) — Flat closure representation, capture semantics for immutable and mutable bindings, and compile-time lifetime placement.
-- [9.11 Fractional permissions and execution lanes](#sec.representation.fractional-permissions) — Compile-time rational ownership shares across `and!` splits and three-lane (`DCont`, `Tensor`, `Inet`) execution classification.
-- [9.12 Negative and fractional types](#sec.representation.negative-fractional) — Optional compact-closed linear duals (`Neg<'A>` and `Frac<'A>`), strict multiplicity checking, and static cancellation.
+- [9.11 Native Type Universe (NTU) and platform dimensions](#sec.representation.ntu) — The multi-dimensional compile-time type substrate, platform-declared width dimensions, alignment qualifiers, and coeffect preservation through lowering.
+- [9.12 Fractional permissions and execution lanes](#sec.representation.fractional-permissions) — Compile-time rational ownership shares across `and!` splits and three-lane (`DCont`, `Tensor`, `Inet`) execution classification.
+- [9.13 Negative and fractional types](#sec.representation.negative-fractional) — Optional compact-closed linear duals (`Neg<'A>` and `Frac<'A>`), strict multiplicity checking, and static cancellation.
 
 <a id="sec.representation.regions"></a>
 ## 9.1 Memory regions and arenas
@@ -394,6 +395,25 @@ Opaque foreign handles, boundary null confinement, zero-copy buffer proof obliga
 <a id="rule.barewire.untagged-and-sticky"></a>
 **[9.3.4/2]** The implementation SHALL encode [BAREWire](#term.barewire) payloads without compiler type or schema tags and propagate any out-of-bounds cursor fault monotonically without reading or writing out-of-bounds memory. *(Set 0172)*
 
+<a id="term.target-section"></a>
+### 9.3.5 target section
+
+**[9.3.5/1]** A subgraph of a heterogeneous program graph assigned to one [compilation target](01-program-structure.md#term.setting.compilation.target) (such as CPU, GPU, FPGA, or NPU) whose representations, layouts, and target memory spaces are settled against that target's declared platform context.
+
+<a id="rule.section.per-target-context"></a>
+**[9.3.5/2]** Where a program graph spans multiple [target sections](#term.target-section), the implementation SHALL settle each section's numeric [representations](06-types.md#term.representation), layouts, and target-specific storage spaces (including GPU `Global`, `Shared`, and `Private` memory spaces) against that section's declared platform context and reconcile every cross-section data edge through a [BAREWire](#term.barewire) contract. *(Set 0233)*
+
+<a id="term.transfer-fidelity"></a>
+### 9.3.6 transfer fidelity
+
+**[9.3.6/1]** A directional compile-time property of a cross-section numeric transfer edge measuring whether every admitted source value is exactly representable at the destination (`1.0` iff both dynamic-range coverage and exact representability hold across the admitted range; `< 1.0` when covering but lossy).
+
+<a id="rule.transfer-fidelity.directional-exact"></a>
+**[9.3.6/2]** On every cross-section transfer edge that changes numeric [representation](06-types.md#term.representation), the implementation SHALL compute a directional [transfer fidelity](#term.transfer-fidelity) from the source and destination specifications, assigning fidelity `1.0` only where both [range enclosure](06-types.md#term.range-enclosure) coverage and exact representability hold for every admitted source value (never from dynamic-range coverage alone). *(Set 0233)*
+
+<a id="rule.transfer-fidelity.lossy-requires-contract"></a>
+> **[9.3.6/3]** [`CLEF3064`](diagnostics-catalog.md#CLEF3064) A program SHALL NOT commit a cross-section transfer whose directional [transfer fidelity](#term.transfer-fidelity) is strictly less than `1.0` without an explicit boundary contract and a justified error bound at the transfer site. *(Set 0233)*
+
 <a id="sec.representation.js-boundary"></a>
 ## 9.4 JavaScript Substrate profile and host boundaries
 
@@ -469,6 +489,16 @@ Forming `byref`, `inref`, and `outref` references, non-escape, and aliasing excl
 > **[9.5.1/4]** [`CLEF7002`](diagnostics-catalog.md#CLEF7002) A program SHALL NOT create two simultaneously active borrows of overlapping storage where at least one of those borrows has `byref<'T>` or `outref<'T>` write permission. *(Set 0168)*
 > *Diagnostic `CLEF7002` (`diag.borrow.aliasing-write`):* Two overlapping borrows are active at once where at least one permits writing (`byref` or `outref`).
 
+<a id="rule.borrow.disjoint-fields-allowed"></a>
+**[9.5.1/5]** The implementation SHALL allow simultaneous [borrow expressions](07-expressions.md#term.expression.borrow) targeting provably distinct [fields](07-expressions.md#term.field) at non-overlapping storage offsets of the same mutable record or struct (such as `&p.X` and `&p.Y`) as non-overlapping borrows, while continuing to refuse overlapping paths (such as `&p.X` with `&p.X`, `&p` with `&p.X`, or overlapping explicit-offset fields) under `rule.borrow.no-aliasing-write`. *(Set 0235)*
+
+<a id="rule.borrow.ref-return-tied-to-input"></a>
+**[9.5.1/6]** Where a function returns a `byref<'T>` or `inref<'T>` derived from one or more input `byref`, `inref`, or [view](07-expressions.md#term.view) parameters, the implementation SHALL infer the returned borrow's lifetime as the intersection of the contributing input parameters' extents (with zero source lifetime annotations) and enforce [access kind](07-expressions.md#term.access-kind) non-widening (`CCS8020`/`CCS8022`), supplying `View.itemRef` under the same bounds proof as indexing. *(Set 0235)*
+
+<a id="rule.borrow.ref-return-no-local"></a>
+> **[9.5.1/7]** [`CLEF7003`](diagnostics-catalog.md#CLEF7003) A program SHALL NOT return a `byref<'T>`, `inref<'T>`, or `outref<'T>` from a function unless every execution path returns a borrow derived solely from input `byref`, `inref`, or [view](07-expressions.md#term.view) storage that outlives the call (never from a local variable or temporary). *(Set 0235)*
+> *Diagnostic `CLEF7003` (`diag.borrow.escapes-scope`):* A `byref`, `inref`, or `outref` reference outlives the storage it borrows, or is stored in a heap/escaping value or closure.
+
 <a id="sec.representation.atomics"></a>
 ## 9.6 Atomic operations and memory ordering
 
@@ -488,6 +518,12 @@ Hardware atomic operations on `byref<'T>` storage cells, five memory orderings, 
 <a id="rule.atomic.target-hardware-supported"></a>
 > **[9.6.1/4]** [`CLEF7001`](diagnostics-catalog.md#CLEF7001) A program SHALL NOT apply an [atomic operation](#term.atomic-operation) to a cell whose settled [representation](06-types.md#term.representation) or alignment is not supported as a hardware atomic by the selected [compilation target](01-program-structure.md#term.setting.compilation.target). *(Set 0177)*
 > *Diagnostic `CLEF7001` (`diag.atomic.unsupported-representation`):* The settled representation or alignment of the target cell's type cannot be accessed atomically on the selected compilation target.
+
+<a id="rule.atomic.load-accepts-inref"></a>
+**[9.6.1/5]** The implementation SHALL allow `Atomic.load` (under [SeqCst](#term.memory-ordering.seq-cst), [Acquire](#term.memory-ordering.acquire), and [Relaxed](#term.memory-ordering.relaxed) orderings) to accept either `inref<'T>` ([ReadOnly](07-expressions.md#term.access-kind.read-only)) or `byref<'T>` ([ReadWrite](07-expressions.md#term.access-kind.read-write)), while continuing to require `byref<'T>` for every mutating [atomic operation](#term.atomic-operation). *(Set 0234)*
+
+<a id="rule.atomic.fetch-add-sub-modular"></a>
+**[9.6.1/6]** The implementation SHALL define `Atomic.fetchAdd` and `Atomic.fetchSub` with explicit modular two's-complement wrap-around semantics at the target cell's settled hardware atomic [integer representation](06-types.md#term.representation.integer) width, returning the cell's prior value atomically. *(exception to [`rule.width-inference.no-silent-overflow`](06-types.md#rule.width-inference.no-silent-overflow); Set 0234)*
 
 <a id="term.memory-ordering"></a>
 ### 9.6.2 memory ordering
@@ -654,87 +690,120 @@ Flat closure representation, capture semantics for immutable and mutable binding
 <a id="rule.closure.mutable-capture"></a>
 **[9.10.2/1]** When a [closure](#term.closure) captures a [mutable variable](07-expressions.md#term.mutable-storage.variable), the implementation SHALL capture it by reference to its shared storage cell so that every closure and enclosing-scope access over that binding observes the same changing storage, subject to lifetime containment. *(Set 0217)*
 
+<a id="sec.representation.ntu"></a>
+## 9.11 Native Type Universe (NTU) and platform dimensions
+
+The multi-dimensional compile-time type substrate, platform-declared width dimensions, alignment qualifiers, and coeffect preservation through lowering.
+
+<a id="term.ntu"></a>
+### 9.11.1 Native Type Universe
+
+**[9.11.1/1]** Clef's multi-dimensional compile-time type substrate attaching orthogonal width and [range enclosure](06-types.md#term.range-enclosure), [memory region](#term.region), [access kind](07-expressions.md#term.access-kind), [alignment](#term.alignment), and lifetime coeffects to types without exposing width-named numeric types or raw pointer addresses in source.
+
+<a id="rule.ntu.coeffects-preserved"></a>
+**[9.11.1/2]** Once [Native Type Universe](#term.ntu) coeffects (width, [range enclosure](06-types.md#term.range-enclosure), [alignment](#term.alignment), [memory region](#term.region), [access kind](07-expressions.md#term.access-kind), and [representation](06-types.md#term.representation)) are settled on the Program Hypergraph, the implementation SHALL preserve them through witness emission without erasing, weakening, or recomputing them downstream. *(Set 0232)*
+
+<a id="term.width-dimension"></a>
+### 9.11.2 width dimension
+
+**[9.11.2/1]** A target-declared boundary bit-width name supplied by the [platform description](02-conformance.md#term.party.platform-description) (such as `Pointer`, `Register`, or a fabric port width), used strictly at ABI, hardware, or atomic-carrier boundaries.
+
+<a id="rule.ntu.width-dimension-boundary-only"></a>
+**[9.11.2/2]** The implementation SHALL select bit widths for interior numeric values from their analyzed [range enclosure](06-types.md#term.range-enclosure) (`Selected` width), resolving a platform-declared [width dimension](#term.width-dimension) strictly at hardware, ABI, or atomic-carrier boundaries without widening interior values away from those boundaries. *(Set 0232)*
+
+<a id="term.alignment"></a>
+### 9.11.3 alignment
+
+**[9.11.3/1]** A compile-time layout constraint resolved against the [platform description](02-conformance.md#term.party.platform-description): `Natural` (type's natural size-dependent alignment), `CacheLine` (target cache-line boundary), or `Page` (target memory page boundary).
+
+<a id="rule.ntu.alignment-resolution"></a>
+**[9.11.3/2]** The implementation SHALL resolve `Natural`, `CacheLine`, and `Page` [alignment](#term.alignment) qualifiers from the target [platform description](02-conformance.md#term.party.platform-description) at saturation, enforcing declared alignment on layout and [Arena region](#term.region.arena) backing storage (without an interior `Packed` struct modifier; packed wire layouts use explicit offsets or [BAREWire](#term.barewire)). *(Set 0232)*
+
+<a id="rule.ntu.misaligned-field-no-borrow"></a>
+> **[9.11.3/3]** [`CLEF7044`](diagnostics-catalog.md#CLEF7044) A program SHALL NOT form a `byref`, `inref`, or `outref` borrow via a [borrow expression](07-expressions.md#term.expression.borrow), or perform an [atomic operation](#term.atomic-operation) or [volatile modifier](06-types.md#term.field-modifier.volatile) access, on a [field](07-expressions.md#term.field) of a `struct(layout = Explicit)` record whose statically computed [alignment](#term.alignment) (`gcd` of the enclosing struct alignment and the field byte offset) is less than the field's natural or carrier alignment. *(Set 0232)*
+> *Diagnostic `CLEF7044` (`diag.ntu.misaligned-field-access`):* A program forms a `byref`, `inref`, or `outref` borrow, or performs an atomic or `volatile` access, on a field of a `struct(layout = Explicit)` record whose statically computed alignment (`gcd` of the enclosing struct alignment and the field byte offset) is less than the field's natural or carrier alignment.
+
 <a id="sec.representation.fractional-permissions"></a>
-## 9.11 Fractional permissions and execution lanes
+## 9.12 Fractional permissions and execution lanes
 
 Compile-time rational ownership shares across `and!` splits and three-lane (`DCont`, `Tensor`, `Inet`) execution classification.
 
 <a id="term.fractional-permission"></a>
-### 9.11.1 fractional permission
+### 9.12.1 fractional permission
 
-**[9.11.1/1]** An exact rational ownership share `pi` in `(0, 1]` recorded on the Program Hypergraph outside Hindley-Milner generalization for an owned resource introduced by `use`, `use!`, or an `Owner`-scoped allocation.
+**[9.12.1/1]** An exact rational ownership share `pi` in `(0, 1]` recorded on the Program Hypergraph outside Hindley-Milner generalization for an owned resource introduced by `use`, `use!`, or an `Owner`-scoped allocation.
 
 <a id="rule.fractional.implicit-in-source"></a>
-**[9.11.1/2]** The implementation SHALL infer, split, and recombine [fractional permissions](#term.fractional-permission) implicitly in interior code without requiring fractional-share annotations in source. *(Set 0175)*
+**[9.12.1/2]** The implementation SHALL infer, split, and recombine [fractional permissions](#term.fractional-permission) implicitly in interior code without requiring fractional-share annotations in source. *(Set 0175)*
 
 <a id="rule.fractional.split-and-recombine"></a>
-**[9.11.1/3]** Where `k >= 2` sibling `and!` arms of a [computation expression](07-expressions.md#term.expression.computation) read a resource holding [fractional permission](#term.fractional-permission) `pi`, the implementation SHALL split `pi` into `k` shares summing to `pi` with effective [ReadOnly](07-expressions.md#term.access-kind.read-only) access and revoked disposal authority (`CCS8470` on write or disposal), restoring exclusive authority strictly upon balanced recombination at the structured join without weakening `AccessLattice` non-widening (`CCS8022`). *(Set 0175)*
+**[9.12.1/3]** Where `k >= 2` sibling `and!` arms of a [computation expression](07-expressions.md#term.expression.computation) read a resource holding [fractional permission](#term.fractional-permission) `pi`, the implementation SHALL split `pi` into `k` shares summing to `pi` with effective [ReadOnly](07-expressions.md#term.access-kind.read-only) access and revoked disposal authority (`CCS8470` on write or disposal), restoring exclusive authority strictly upon balanced recombination at the structured join without weakening `AccessLattice` non-widening (`CCS8022`). *(Set 0175)*
 
 <a id="rule.fractional.no-write-only-split"></a>
-> **[9.11.1/4]** [`CLEF7013`](diagnostics-catalog.md#CLEF7013) A program SHALL NOT split a [WriteOnly](07-expressions.md#term.access-kind.write-only) capability across concurrent `and!` arms using [fractional permissions](#term.fractional-permission) without disjoint sub-slicing. *(Set 0175)*
+> **[9.12.1/4]** [`CLEF7013`](diagnostics-catalog.md#CLEF7013) A program SHALL NOT split a [WriteOnly](07-expressions.md#term.access-kind.write-only) capability across concurrent `and!` arms using [fractional permissions](#term.fractional-permission) without disjoint sub-slicing. *(Set 0175)*
 > *Diagnostic `CLEF7013` (`diag.CCS8472`):* A program attempts to fractionally split a `WriteOnly` capability across concurrent arms without disjoint sub-slicing.
 
 <a id="rule.fractional.full-share-at-exit"></a>
-> **[9.11.1/5]** [`CLEF7012`](diagnostics-catalog.md#CLEF7012) A program SHALL NOT exit a [use binding](07-expressions.md#term.expression.definition.use) or `use!` scope without all split [fractional permissions](#term.fractional-permission) of its owned resource recombining to `1`. *(Set 0175)*
+> **[9.12.1/5]** [`CLEF7012`](diagnostics-catalog.md#CLEF7012) A program SHALL NOT exit a [use binding](07-expressions.md#term.expression.definition.use) or `use!` scope without all split [fractional permissions](#term.fractional-permission) of its owned resource recombining to `1`. *(Set 0175)*
 > *Diagnostic `CLEF7012` (`diag.CCS8471`):* Split fractional permission shares fail to recombine to `1` before `use`/`use!` scope exit or resource disposal.
 
 <a id="rule.fractional.separate-lra-query"></a>
-**[9.11.1/6]** The implementation SHALL discharge [fractional permission](#term.fractional-permission) conservation in `QF_LRA` as an independent solver query separate from `QF_BV` [access kind](07-expressions.md#term.access-kind) queries and `QF_LIA` [memory region](#term.region) lifetime queries. *(Set 0175)*
+**[9.12.1/6]** The implementation SHALL discharge [fractional permission](#term.fractional-permission) conservation in `QF_LRA` as an independent solver query separate from `QF_BV` [access kind](07-expressions.md#term.access-kind) queries and `QF_LIA` [memory region](#term.region) lifetime queries. *(Set 0175)*
 
 <a id="term.execution-lane"></a>
-### 9.11.2 execution lane
+### 9.12.2 execution lane
 
-**[9.11.2/1]** One of the three compile-time lowering classifications (`DCont`, `Tensor`, or `Inet`) assigned to a saturated Program Hypergraph region from its dependency and fractional-ownership structure.
+**[9.12.2/1]** One of the three compile-time lowering classifications (`DCont`, `Tensor`, or `Inet`) assigned to a saturated Program Hypergraph region from its dependency and fractional-ownership structure.
 
 <a id="rule.execution-lane.parallel-constraint"></a>
-> **[9.11.2/2]** [`CLEF7014`](diagnostics-catalog.md#CLEF7014) A program SHALL NOT place a [DCont](#term.execution-lane.dcont) sequential-lane anchor or conflicting mutable alias inside a region constrained to the [Tensor](#term.execution-lane.tensor) or [Inet](#term.execution-lane.inet) [execution lane](#term.execution-lane). *(Set 0175)*
+> **[9.12.2/2]** [`CLEF7014`](diagnostics-catalog.md#CLEF7014) A program SHALL NOT place a [DCont](#term.execution-lane.dcont) sequential-lane anchor or conflicting mutable alias inside a region constrained to the [Tensor](#term.execution-lane.tensor) or [Inet](#term.execution-lane.inet) [execution lane](#term.execution-lane). *(Set 0175)*
 > *Diagnostic `CLEF7014` (`diag.CCS8473`):* A region constrained to a parallel execution lane (`Tensor` or `Inet`) contains a sequential-lane anchor or conflicting mutable alias.
 
 <a id="term.execution-lane.dcont"></a>
-### 9.11.3 DCont
+### 9.12.3 DCont
 
-**[9.11.3/1]** The sequential and imperative [execution lane](#term.execution-lane) for delimited continuations, actors, loops, mutable writes, and Layer-1 FFI or MMIO boundaries. *(kind of [execution lane](#term.execution-lane))*
+**[9.12.3/1]** The sequential and imperative [execution lane](#term.execution-lane) for delimited continuations, actors, loops, mutable writes, and Layer-1 FFI or MMIO boundaries. *(kind of [execution lane](#term.execution-lane))*
 
 <a id="term.execution-lane.tensor"></a>
-### 9.11.4 Tensor
+### 9.12.4 Tensor
 
-**[9.11.4/1]** The dense data-parallel [execution lane](#term.execution-lane) for pure indexed computations with statically bounded ranges, disjoint write targets, and fractional read-only inputs. *(kind of [execution lane](#term.execution-lane))*
+**[9.12.4/1]** The dense data-parallel [execution lane](#term.execution-lane) for pure indexed computations with statically bounded ranges, disjoint write targets, and fractional read-only inputs. *(kind of [execution lane](#term.execution-lane))*
 
 <a id="term.execution-lane.inet"></a>
-### 9.11.5 Inet
+### 9.12.5 Inet
 
-**[9.11.5/1]** The irregular parallel [execution lane](#term.execution-lane) for pure `and!` fan-out graphs with conserved fractional shares and zero mutable aliasing. *(kind of [execution lane](#term.execution-lane))*
+**[9.12.5/1]** The irregular parallel [execution lane](#term.execution-lane) for pure `and!` fan-out graphs with conserved fractional shares and zero mutable aliasing. *(kind of [execution lane](#term.execution-lane))*
 
 <a id="sec.representation.negative-fractional"></a>
-## 9.12 Negative and fractional types
+## 9.13 Negative and fractional types
 
 Optional compact-closed linear duals (`Neg<'A>` and `Frac<'A>`), strict multiplicity checking, and static cancellation.
 
 <a id="term.negative-type"></a>
-### 9.12.1 negative type
+### 9.13.1 negative type
 
-**[9.12.1/1]** The optional nominal linear type `Neg<'A>` representing an additive dual / directed consumer wire paired with `'A` via `Neg.eta`, `Neg.eps`, and `Neg.adjoint`.
+**[9.13.1/1]** The optional nominal linear type `Neg<'A>` representing an additive dual / directed consumer wire paired with `'A` via `Neg.eta`, `Neg.eps`, and `Neg.adjoint`.
 
 <a id="rule.negative-fractional.optional-nominal"></a>
-**[9.12.1/2]** The implementation SHALL keep [negative types](#term.negative-type) (`Neg<'A>`) and [fractional types](#term.fractional-type) (`Frac<'A>`) zero-cost optional (leaving compilation units that do not reference them unaffected), nominal with no implicit subtyping with `'A`, and statically cancelled on direct `eta`–`eps` pairs into standard portable dialects. *(Set 0214)*
+**[9.13.1/2]** The implementation SHALL keep [negative types](#term.negative-type) (`Neg<'A>`) and [fractional types](#term.fractional-type) (`Frac<'A>`) zero-cost optional (leaving compilation units that do not reference them unaffected), nominal with no implicit subtyping with `'A`, and statically cancelled on direct `eta`–`eps` pairs into standard portable dialects. *(Set 0214)*
 
 <a id="rule.negative-fractional.strict-linearity"></a>
-> **[9.12.1/3]** [`CLEF7016`](diagnostics-catalog.md#CLEF7016) A program SHALL NOT drop (multiplicity 0) or duplicate (multiplicity > 1) any value of a [negative type](#term.negative-type) or [fractional type](#term.fractional-type) along any reachable control-flow path. *(Set 0214)*
+> **[9.13.1/3]** [`CLEF7016`](diagnostics-catalog.md#CLEF7016) A program SHALL NOT drop (multiplicity 0) or duplicate (multiplicity > 1) any value of a [negative type](#term.negative-type) or [fractional type](#term.fractional-type) along any reachable control-flow path. *(Set 0214)*
 > *Diagnostic `CLEF7016` (`diag.CCS8475`):* A `Neg<'A>` or `Frac<'A>` value is dropped (multiplicity 0) or duplicated (multiplicity > 1) on a reachable path (`LinearInverseMultiplicityError`).
 
 <a id="rule.negative-fractional.no-residual-escape"></a>
-> **[9.12.1/4]** [`CLEF7017`](diagnostics-catalog.md#CLEF7017) A program SHALL NOT allow an uncancelled value of a [negative type](#term.negative-type) or [fractional type](#term.fractional-type) to escape `main`, an [FFI boundary](#term.ffi-boundary), or any non-reversible entry point. *(Set 0214)*
+> **[9.13.1/4]** [`CLEF7017`](diagnostics-catalog.md#CLEF7017) A program SHALL NOT allow an uncancelled value of a [negative type](#term.negative-type) or [fractional type](#term.fractional-type) to escape `main`, an [FFI boundary](#term.ffi-boundary), or any non-reversible entry point. *(Set 0214)*
 > *Diagnostic `CLEF7017` (`diag.CCS8476`):* An uncancelled `Neg<'A>` or `Frac<'A>` value escapes `main`, an FFI boundary, or a non-reversible entry point (`UncancelledNegativeResidual`).
 
 <a id="rule.negative.adjoint-exactness"></a>
-> **[9.12.1/5]** [`CLEF7019`](diagnostics-catalog.md#CLEF7019) A program SHALL NOT invoke `Neg.adjoint` on a [negative type](#term.negative-type) over lossy floating-point or posit rounding without an explicit exactness or integer-state witness. *(Set 0214)*
+> **[9.13.1/5]** [`CLEF7019`](diagnostics-catalog.md#CLEF7019) A program SHALL NOT invoke `Neg.adjoint` on a [negative type](#term.negative-type) over lossy floating-point or posit rounding without an explicit exactness or integer-state witness. *(Set 0214)*
 > *Diagnostic `CLEF7019` (`diag.CCS8478`):* `Neg.adjoint` is applied over lossy floating-point or posit rounding without an explicit exactness witness (`NumericalReversalUnwitnessed`).
 
 <a id="term.fractional-type"></a>
-### 9.12.2 fractional type
+### 9.13.2 fractional type
 
-**[9.12.2/1]** The optional nominal value-indexed linear type `Frac<'A>` representing a multiplicative debt paired with a value `v : 'A` via `Frac.alloc` and annihilated by `Frac.discharge` when matched against an equal value.
+**[9.13.2/1]** The optional nominal value-indexed linear type `Frac<'A>` representing a multiplicative debt paired with a value `v : 'A` via `Frac.alloc` and annihilated by `Frac.discharge` when matched against an equal value.
 
 <a id="rule.fractional.tiered-discharge"></a>
-> **[9.12.2/2]** [`CLEF7018`](diagnostics-catalog.md#CLEF7018) A program SHALL NOT write a `Frac.discharge` over a [fractional type](#term.fractional-type) whose value-equality obligation is refuted by a solver counterexample (`sat`); statically proved equalities elide to `Ok ()` and undecided cases retain one runtime comparison returning `Result<unit, int>`. *(Set 0214)*
+> **[9.13.2/2]** [`CLEF7018`](diagnostics-catalog.md#CLEF7018) A program SHALL NOT write a `Frac.discharge` over a [fractional type](#term.fractional-type) whose value-equality obligation is refuted by a solver counterexample (`sat`); statically proved equalities elide to `Ok ()` and undecided cases retain one runtime comparison returning `Result<unit, int>`. *(Set 0214)*
 > *Diagnostic `CLEF7018` (`diag.CCS8477`):* A `Frac.discharge` value-equality obligation is proved unsatisfiable by a solver counterexample (`FractionalValueDischargeUnsat`).

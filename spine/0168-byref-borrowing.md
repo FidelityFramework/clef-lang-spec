@@ -76,8 +76,8 @@ let swap (a: byref<int>) (b: byref<int>) = let t = a in a <- b; b <- t
 
 **Left to later sets.**
 
-- Returning a `byref` / `inref` whose lifetime is tied to an input `byref` / `inref` / `View` parameter (ref-returning functions like `View.itemRef`).
-- Borrowing distinct fields of the same mutable struct simultaneously (`swap &p.X &p.Y`).
+- Returning a `byref` / `inref` whose lifetime is tied to an input `byref` / `inref` / `View` parameter (ref-returning functions like `View.itemRef`). *Settled 2026-12-16 by set 235 (allowed with inferred input-intersection lifetime and zero `'a` syntax, plus `View.itemRef`).*
+- Borrowing distinct fields of the same mutable struct simultaneously (`swap &p.X &p.Y`). *Settled 2026-12-16 by set 235 (allowed for distinct fields at non-overlapping storage offsets).*
 
 **Found in the chapters, not resolved.**
 

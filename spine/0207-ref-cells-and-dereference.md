@@ -67,7 +67,7 @@ Where each entry comes from: `native-type-universe.md` §7.1 (lines 967–991); 
 
 **Left to later sets.**
 
-- Precedence of `:=` relative to `<-` and `;` (in `0099-precedence.md`, `:=` sits at assignment precedence alongside `<-`).
+- Precedence of `:=` relative to `<-` and `;` (in `0099-precedence.md`, `:=` sits at assignment precedence alongside `<-`). *Settled 2026-12-16 by set 238 (`gram.ref-assign-expr`, `rule.precedence.ref-assign`, and `gram.assign-expr` in set 196).*
 
 **Found in the chapters, not resolved.**
 

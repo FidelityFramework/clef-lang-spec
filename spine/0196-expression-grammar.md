@@ -9,6 +9,8 @@ status: draft
 
 A draft outside `clef-lang-spec`; nothing here is normative.
 
+**Changed 2026-12-16 with set 238, by decision:** `gram.assign-expr` adds the terminal `':='` beside `'<-'` (`tuple-expr ( ( '<-' | ':=' ) expr )?`), and `type-match-expr` is wired into `gram.full-expr` in set 238. The project owner's words: `"1"`.
+
 **Changed 2026-12-15 with set 198, by decision:** the `for` alternative of `gram.expr` is extended to `'for' pat 'in' expr ( '..' expr ( '..' expr )? )? 'do' loop-preamble? expr` to admit stepped ranges (`for i in a .. s .. b do`). The project owner's words: "1".
 
 **Decided 2026-12-14:** Clef adopts all 18 formal EBNF expression grammar productions (`gram.const-expr`..`gram.expr`) and drops OCaml's `begin expr end` block synonym (sub-expressions are grouped strictly with parentheses `( expr )` and offside indentation). The project owner's words: "1". The alternative considered was keeping `begin expr end` as an `atomic-expr` synonym. `'begin'` is removed from `gram.ident-keyword` in set 16 the same day (leaving 46 word keywords, while `'end'` stays for `signature ... end`). The other calls in this set are proposals in their wording.
@@ -70,8 +72,8 @@ Where each entry comes from: `expressions.md` lines 14 and 1838–1860; `computa
 
 **Left to later sets.**
 
-- Formal module and declaration grammar (`gram.module-elem`, `gram.type-defn`, `gram.signature-elem`).
-- Formal `match 'T with` type-match grammar production (set 150) alongside `gram.expr`.
+- Formal module and declaration grammar (`gram.module-elem`, `gram.type-defn`, `gram.signature-elem`). *Settled 2026-12-15 by set 202 and closed 2026-12-16 by set 238.*
+- Formal `match 'T with` type-match grammar production (set 150) alongside `gram.expr`. *Settled 2026-12-15 by set 210 and wired into `gram.full-expr` 2026-12-16 by set 238.*
 
 **Found in the chapters, not resolved.**
 
@@ -126,7 +128,7 @@ tuple-expr := infix-expr ( ',' infix-expr )*
 :::
 
 :::add{key=gram.assign-expr kind=grammar parent=sec.expressions.evaluation subject=term.expression.assignment}
-assign-expr := tuple-expr ( '<-' expr )?
+assign-expr := tuple-expr ( ( '<-' | ':=' ) expr )?
 :::
 
 :::add{key=gram.pattern-guard kind=grammar parent=sec.expressions.evaluation}

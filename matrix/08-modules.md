@@ -1,6 +1,6 @@
 # Clause 8: Modules — Contract Matrix
 
-> Live compiler contract matrix rendered from `spine/` (84 entries, latest Set 0211) · [Normative Spec](../spec/08-modules.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md)
+> Live compiler contract matrix rendered from `spine/` (91 entries, latest Set 0238) · [Normative Spec](../spec/08-modules.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md)
 
 How declarations are grouped across files, imported, sealed, and given visibility.
 
@@ -22,6 +22,9 @@ sig-elem := val-decl | 'type' ident typar-defns? ( ':' trait-list )? ( '=' type-
 sig-body := 'signature' sig-elem* 'end' | long-ident type-args?
 module-elem := 'open' long-ident | 'let' 'rec'? access? let-binding ( 'and' let-binding )* | 'do' expr | val-decl | type-defn ( 'and' type-defn )* | dimension-defn | measure-defn | 'signature' ident typar-defns? '=' sig-elem* 'end' | sig-body? 'module' access? ident ( ':' ( long-ident type-args? ( ',' trait-list )? | trait-list ) )? '=' module-elem* ( 'and' ident '=' module-elem* )* | 'module' ident '=' long-ident | 'prove' 'rec'? let-binding | 'require' expr | 'invariant' expr
 comp-unit := ( 'module' long-ident ( ':' trait-list )? )? module-elem*
+domain-decl := basis-defn | frame-defn | algebra-defn | axis-defn
+full-sig-elem := sig-elem | domain-decl | 'prove' ident ':' expr
+full-module-elem := module-elem | domain-decl
 ```
 
 ### Vocabulary
@@ -53,6 +56,7 @@ comp-unit := ( 'module' long-ident ( ':' trait-list )? )? module-elem*
 | [[8.1.2/7]](../spec/08-modules.md#rule.module.do.unit-type) | 0163 | `rule.module.do.unit-type` | program | **SHALL NOT** | [`CLEF4018`](../spec/diagnostics-catalog.md#CLEF4018) | A program SHALL NOT write a module-level `do` statement whose expression does not have the unit type. |
 | [[8.1.2/8]](../spec/08-modules.md#rule.module.let.no-left-over-type) | 0163 | `rule.module.let.no-left-over-type` | program | **SHALL NOT** | [`CLEF6009`](../spec/diagnostics-catalog.md#CLEF6009) | A program SHALL NOT leave an unfixed type variable or measure variable on a non-generalizable module-level `let` binding after checking the enclosing module. *(exception to `rule.unification.left-over`)* |
 | [[8.1.3/3]](../spec/08-modules.md#rule.module.open-modules-only) | 0202 | `rule.module.open-modules-only` | implementation | **SHALL** | — | The implementation SHALL accept import declarations targeting modules only (`open M`), with no `open type T` declaration form. |
+| [[8.1.2/9]](../spec/08-modules.md#rule.grammar.surface-closure) | 0238 | `rule.grammar.surface-closure` | implementation | **SHALL** | — | The implementation SHALL admit `full-expr` (including `ref-assign-expr` and `type-match-expr`) in every expression position, `full-module-elem` (including `domain-decl`) in module bodies, and `full-sig-elem` (including domain declarations and `prove` laws) in module signatures. |
 
 ### Diagnostics Index
 
@@ -162,6 +166,8 @@ comp-unit := ( 'module' long-ident ( ':' trait-list )? )? module-elem*
 | [[8.5.3/1]](../spec/08-modules.md#rule.trait.closed-table) | 0211 | `rule.trait.closed-table` | program | **SHALL NOT** | [`CLEF3012`](../spec/diagnostics-catalog.md#CLEF3012) | A program SHALL NOT write a type trait or module trait name outside Clef's closed built-in trait table. |
 | [[8.5.1/4]](../spec/08-modules.md#rule.attribute.must-use) | 0211 | `rule.attribute.must-use` | program | **SHOULD NOT** | [`CLEF6004`](../spec/diagnostics-catalog.md#CLEF6004) | A program SHOULD NOT discard a value returned from a function or type marked `[<MustUse>]` without binding it or explicitly passing it to `ignore`. |
 | [[8.5.2/2]](../spec/08-modules.md#rule.inline-callback.supplied) | 0211 | `rule.inline-callback.supplied` | implementation | **SHALL** | — | The implementation SHALL accept the inline callback parameter form `f: inline 'A -> 'B` and specialize call sites with known callback arguments without requiring `[<InlineIfLambda>]`. |
+| [[8.5.2/3]](../spec/08-modules.md#rule.inline-callback.arrow-chain-binding) | 0238 | `rule.inline-callback.arrow-chain-binding` | implementation | **SHALL** | — | In an `inline-function-type` for an inline callback parameter, the implementation SHALL bind `inline` across the entire right-associative arrow chain so `inline 'A -> 'B -> 'C` is equivalent to `inline ('A -> 'B -> 'C)`. |
+| [[8.5.2/4]](../spec/08-modules.md#rule.inline-callback.parameter-only) | 0238 | `rule.inline-callback.parameter-only` | program | **SHALL NOT** | [`CLEF6014`](../spec/diagnostics-catalog.md#CLEF6014) | A program SHALL NOT write an `inline-function-type` outside a function or member parameter type annotation (including tuple-packaged parameter types). |
 
 ### Diagnostics Index
 
@@ -170,3 +176,4 @@ comp-unit := ( 'module' long-ident ( ':' trait-list )? )? module-elem*
 | **[`CLEF6003`](../spec/diagnostics-catalog.md#CLEF6003)** | 0211 | `diag.CCS0040` | `rule.attribute.removed-hard-cutover`, `rule.incremental.cutoff-attribute-retired` | A program applies a moved or pruned F#/CLR attribute (`RemovedAttribute`), citing the native Clef surface where one exists. |
 | **[`CLEF6004`](../spec/diagnostics-catalog.md#CLEF6004)** | 0211 | `diag.CCS8900` | `rule.attribute.must-use` | A caller discards a return value marked `[<MustUse>]` without binding it or explicitly passing it to `ignore`. |
 | **[`CLEF6005`](../spec/diagnostics-catalog.md#CLEF6005)** | 0211 | `diag.attribute.unknown` | `rule.attribute.closed-user-set` | User code applies an attribute outside the 14 recognized user-usable attributes, or applies one of the 3 `Clef.Core`-reserved prelude markers. |
+| **[`CLEF6014`](../spec/diagnostics-catalog.md#CLEF6014)** | 0238 | `diag.inline-callback.non-parameter-position` | `rule.inline-callback.parameter-only` | An `inline` function type annotation is written in a return type, stored record/union field, or other non-parameter position. |

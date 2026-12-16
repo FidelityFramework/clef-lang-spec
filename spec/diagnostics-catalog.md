@@ -7,21 +7,21 @@ status: normative
 
 # Clef Compiler Diagnostics Catalog
 
-> *Generated automatically from `spine/diagnostics-registry.json` on 2026-12-16. Active: **206** | Retired: **113**.*
+> *Generated automatically from `spine/diagnostics-registry.json` on 2026-12-16. Active: **209** | Retired: **113**.*
 
 ## Band Allocation Summary
 
 | Band | Range | Next Free | Active | Subsystem |
 |---|---|---|---:|---|
 | `program` | `CLEF1001`–`CLEF1999` | `CLEF1004` | 3 | Program Structure, Conformance, Operation Placement & Interactive |
-| `lexical` | `CLEF2001`–`CLEF2999` | `CLEF2012` | 11 | Lexical Structure & Source Documentation |
+| `lexical` | `CLEF2001`–`CLEF2999` | `CLEF2013` | 12 | Lexical Structure & Source Documentation |
 | `types` | `CLEF3001`–`CLEF3999` | `CLEF3069` | 68 | Types, Numerics, Measures, Generics, Geometric Algebra & Axes |
 | `expressions` | `CLEF4001`–`CLEF4999` | `CLEF4063` | 62 | Expressions, Inference, Patterns, Operators, Collections & CEs |
 | `contracts` | `CLEF5001`–`CLEF5999` | `CLEF5007` | 6 | Erasable Contracts & Proof Obligations |
-| `modules` | `CLEF6001`–`CLEF6999` | `CLEF6014` | 13 | Modules, Signatures, Attributes & Entry Points |
-| `representation` | `CLEF7001`–`CLEF7999` | `CLEF7044` | 43 | Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability |
+| `modules` | `CLEF6001`–`CLEF6999` | `CLEF6015` | 14 | Modules, Signatures, Attributes & Entry Points |
+| `representation` | `CLEF7001`–`CLEF7999` | `CLEF7045` | 44 | Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability |
 
-## Active Diagnostics (206)
+## Active Diagnostics (209)
 
 ### Program Structure, Conformance, Operation Placement & Interactive (`program`)
 
@@ -46,6 +46,7 @@ status: normative
 | <a id="CLEF2009"></a>`CLEF2009` | error | `diag.lexical.tab-character` | — | 18 | A source file uses a tab character where whitespace is expected. |
 | <a id="CLEF2010"></a>`CLEF2010` | error | `diag.lexical.compilation-symbol-undeclared` | — | 221 | A compilation symbol tested in `#if` is neither a compiler-supplied built-in (`FIDELITY`, `COMPILED`), listed in `[compilation] known_defines`, nor defined via `[compilation] defines` or a command-line option. |
 | <a id="CLEF2011"></a>`CLEF2011` | error | `diag.lexical.directive-unbalanced` | — | 221 | A `#if` directive has no matching `#endif` in the same file, has more than one `#else`, or a `#else` or `#endif` appears with no enclosing `#if`. |
+| <a id="CLEF2012"></a>`CLEF2012` | error | `diag.directive.invalid-nowarn` | — | 236 | A `#nowarn` directive names an error-severity, unknown, or retired diagnostic code. |
 
 ### Types, Numerics, Measures, Generics, Geometric Algebra & Axes (`types`)
 
@@ -215,6 +216,7 @@ status: normative
 | <a id="CLEF6011"></a>`CLEF6011` | error | `diag.entry-point.mode-conflict` | — | 206 | A program declares `[<EntryPoint>]` in a `library` or `--target jsir` module-export build where no single process entry point exists. |
 | <a id="CLEF6012"></a>`CLEF6012` | error | `diag.CCS8460` | `CCS8460` | 162 | A module implementation does not conform to its module signature, or a client accesses a member not exported by the signature. |
 | <a id="CLEF6013"></a>`CLEF6013` | error | `diag.CCS8461` | `CCS8461` | 162 | A client attempts to inspect or construct the hidden representation of an abstract type exposed through a module signature. |
+| <a id="CLEF6014"></a>`CLEF6014` | error | `diag.inline-callback.non-parameter-position` | — | 238 | An `inline` function type annotation is written in a return type, stored record/union field, or other non-parameter position. |
 
 ### Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability (`representation`)
 
@@ -263,6 +265,7 @@ status: normative
 | <a id="CLEF7041"></a>`CLEF7041` | error | `diag.CCS8376` | `CCS8376` | 229 | A Pat mailbox protocol uses an unbounded `*` repetition or a non-finite multiplicity domain, leaving the decidable `QF_LIA` fragment. |
 | <a id="CLEF7042"></a>`CLEF7042` | error | `diag.CCS8377` | `CCS8377` | 229 | A send or receive violates a declared bounded `!`/`?` Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (`Error RpcAdmissionRefused`) send advanced the protocol state. |
 | <a id="CLEF7043"></a>`CLEF7043` | error | `diag.CCS8378` | `CCS8378` | 229 | A Pat selective-receive tag dispatch table contains a duplicate, overlapping, or out-of-range message tag discriminant. |
+| <a id="CLEF7044"></a>`CLEF7044` | error | `diag.ntu.misaligned-field-access` | — | 232 | A program forms a `byref`, `inref`, or `outref` borrow, or performs an atomic or `volatile` access, on a field of a `struct(layout = Explicit)` record whose statically computed alignment (`gcd` of the enclosing struct alignment and the field byte offset) is less than the field's natural or carrier alignment. |
 
 ## Retired Diagnostics History (113)
 

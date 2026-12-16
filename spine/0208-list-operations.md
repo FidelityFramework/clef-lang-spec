@@ -69,8 +69,8 @@ Where each entry comes from: `list-operations-representation.md` §§1–5 (line
 
 **Left to later sets.**
 
-- `List.tryHead`, `List.tryLast`, `List.tryItem`, `List.zip`, `List.map2`, `List.fold2`, `List.sort`, `List.sortBy` (and equal-length proof obligations for `zip`/`map2`/`fold2`).
-- `Array.*` and `View.*` module operations.
+- `List.tryHead`, `List.tryLast`, `List.tryItem`, `List.zip`, `List.map2`, `List.fold2`, `List.sort`, `List.sortBy` (and equal-length proof obligations for `zip`/`map2`/`fold2`). *Settled 2026-12-16 by set 237.*
+- `Array.*` and `View.*` module operations. *Settled 2026-12-15 by set 216 and 2026-12-16 by set 237.*
 
 **Found in the chapters, not resolved.**
 

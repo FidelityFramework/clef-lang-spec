@@ -78,7 +78,7 @@ Where each entry comes from: the decision; `seq-operations-representation.md` §
 
 **Left to later sets.**
 
-- Materializing a sequence into an array or list (`Seq.toArray`, `Seq.toList`) and `Seq.length`.
+- Materializing a sequence into an array or list (`Seq.toArray`, `Seq.toList`) and `Seq.length`. *`Seq.toArray` and `Seq.toList` settled 2026-12-16 by set 237.*
 - Quantified collection facts (`Seq.forall` / `Seq.exists`) propagated across `Seq.filter` and `Seq.map` in contracts (`erasable-contracts.md` line 58).
 
 **Found in the chapters, not resolved.**

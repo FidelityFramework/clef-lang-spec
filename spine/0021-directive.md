@@ -33,7 +33,7 @@ What the chapter leaves open, noted and not resolved here:
 - **Whitespace inside a condition.** The grammar has none; the examples have. *Settled 2026-12-15 by set 221 (`rule.directive.conditional.eval`).*
 - **What else may be on the line.** The chapter allows whitespace before the `#`, and whitespace and one line comment after a conditional directive. It does not say this for a line directive. The diagnostic below has a name and no code.
 - The chapter's line-directive section says "F# supports the following line directives".
-- `__LINE__`, `__SOURCE_FILE__` and `__SOURCE_DIRECTORY__` are identifiers replaced by values. They are affected by line directives, and they belong to expressions.
+- `__LINE__`, `__SOURCE_FILE__` and `__SOURCE_DIRECTORY__` are identifiers replaced by values. They are affected by line directives, and they belong to expressions. *Settled 2026-12-16 by set 236 (`__LINE__ : int`, `__SOURCE_FILE__ : string`, `__SOURCE_DIRECTORY__ : string`).*
 
 :::add{key=sec.lexical.directives kind=section parent=ch.lexical-structure after=sec.lexical.operators}
 # Directives

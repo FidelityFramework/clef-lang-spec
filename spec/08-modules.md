@@ -8,7 +8,7 @@ status: normative
 <a id="ch.modules"></a>
 # Clause 8: Modules
 
-> Live specification rendered from `spine/` (84 entries, latest Set 0211) · [Compiler Contract Matrix](../matrix/08-modules.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (91 entries, latest Set 0238) · [Compiler Contract Matrix](../matrix/08-modules.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 How declarations are grouped across files, imported, sealed, and given visibility.
 
@@ -27,7 +27,7 @@ Modules, strict file order, `open`, module abbreviations, and module traits.
 
 ### 8.1.1 Syntax
 
-<a id="gram.access"></a><a id="gram.trait-list"></a><a id="gram.attr-list"></a><a id="gram.field-decl"></a><a id="gram.union-case-decl"></a><a id="gram.enum-case-decl"></a><a id="gram.member-defn"></a><a id="gram.type-body"></a><a id="gram.type-defn"></a><a id="gram.val-decl"></a><a id="gram.sig-elem"></a><a id="gram.sig-body"></a><a id="gram.module-elem"></a><a id="gram.comp-unit"></a>
+<a id="gram.access"></a><a id="gram.trait-list"></a><a id="gram.attr-list"></a><a id="gram.field-decl"></a><a id="gram.union-case-decl"></a><a id="gram.enum-case-decl"></a><a id="gram.member-defn"></a><a id="gram.type-body"></a><a id="gram.type-defn"></a><a id="gram.val-decl"></a><a id="gram.sig-elem"></a><a id="gram.sig-body"></a><a id="gram.module-elem"></a><a id="gram.comp-unit"></a><a id="gram.domain-decl"></a><a id="gram.full-sig-elem"></a><a id="gram.full-module-elem"></a>
 ```ebnf
 access := 'public' | 'internal' | 'private'
 trait-list := ( ident | 'struct' ) ( ',' ( ident | 'struct' ) )*
@@ -43,6 +43,9 @@ sig-elem := val-decl | 'type' ident typar-defns? ( ':' trait-list )? ( '=' type-
 sig-body := 'signature' sig-elem* 'end' | long-ident type-args?
 module-elem := 'open' long-ident | 'let' 'rec'? access? let-binding ( 'and' let-binding )* | 'do' expr | val-decl | type-defn ( 'and' type-defn )* | dimension-defn | measure-defn | 'signature' ident typar-defns? '=' sig-elem* 'end' | sig-body? 'module' access? ident ( ':' ( long-ident type-args? ( ',' trait-list )? | trait-list ) )? '=' module-elem* ( 'and' ident '=' module-elem* )* | 'module' ident '=' long-ident | 'prove' 'rec'? let-binding | 'require' expr | 'invariant' expr
 comp-unit := ( 'module' long-ident ( ':' trait-list )? )? module-elem*
+domain-decl := basis-defn | frame-defn | algebra-defn | axis-defn
+full-sig-elem := sig-elem | domain-decl | 'prove' ident ':' expr
+full-module-elem := module-elem | domain-decl
 ```
 
 <a id="term.module"></a>
@@ -73,6 +76,9 @@ comp-unit := ( 'module' long-ident ( ':' trait-list )? )? module-elem*
 <a id="rule.module.let.no-left-over-type"></a>
 > **[8.1.2/8]** [`CLEF6009`](diagnostics-catalog.md#CLEF6009) A program SHALL NOT leave an unfixed [type variable](06-types.md#term.type.static.variable) or [measure variable](06-types.md#term.measure.variable) on a non-generalizable [module-level](01-program-structure.md#term.position.module-level) `let` binding after checking the enclosing [module](#term.module). *(exception to [`rule.unification.left-over`](06-types.md#rule.unification.left-over); Set 0163)*
 > *Diagnostic `CLEF6009` (`diag.module.unresolved-type-variable`):* A non-generalizable module-level `let` binding leaves a type or measure variable unfixed after checking the enclosing module.
+
+<a id="rule.grammar.surface-closure"></a>
+**[8.1.2/9]** The implementation SHALL admit [`full-expr`](07-expressions.md#gram.full-expr) (including [`ref-assign-expr`](07-expressions.md#gram.ref-assign-expr) and [`type-match-expr`](06-types.md#gram.type-match-expr)) in every expression position, [`full-module-elem`](#gram.full-module-elem) (including [`domain-decl`](#gram.domain-decl)) in [module](#term.module) bodies, and [`full-sig-elem`](#gram.full-sig-elem) (including domain declarations and `prove` laws) in [module signatures](#term.module-signature). *(Set 0238)*
 
 <a id="term.module.import"></a>
 ### 8.1.3 import declaration
@@ -270,6 +276,13 @@ The closed user-usable `[<...>]` attribute table, removed-attribute cutover, clo
 
 <a id="rule.inline-callback.supplied"></a>
 **[8.5.2/2]** The implementation SHALL accept the [inline callback parameter](#term.inline-callback-parameter) form `f: inline 'A -> 'B` and specialize call sites with known callback arguments without requiring `[<InlineIfLambda>]`. *(Set 0211)*
+
+<a id="rule.inline-callback.arrow-chain-binding"></a>
+**[8.5.2/3]** In an [`inline-function-type`](06-types.md#gram.inline-function-type) for an [inline callback parameter](#term.inline-callback-parameter), the implementation SHALL bind `inline` across the entire right-associative arrow chain so `inline 'A -> 'B -> 'C` is equivalent to `inline ('A -> 'B -> 'C)`. *(Set 0238)*
+
+<a id="rule.inline-callback.parameter-only"></a>
+> **[8.5.2/4]** [`CLEF6014`](diagnostics-catalog.md#CLEF6014) A program SHALL NOT write an [`inline-function-type`](06-types.md#gram.inline-function-type) outside a function or [member](06-types.md#term.member) parameter type annotation (including tuple-packaged parameter types). *(Set 0238)*
+> *Diagnostic `CLEF6014` (`diag.inline-callback.non-parameter-position`):* An `inline` function type annotation is written in a return type, stored record/union field, or other non-parameter position.
 
 ### 8.5.3 Rules
 

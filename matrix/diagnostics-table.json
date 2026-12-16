@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T01:43:23\u002B08:00",
+  "generated_at": "2026-12-16T21:37:48\u002B08:00",
   "prefix": "CLEF",
   "active": [
     {
@@ -153,6 +153,16 @@
       "section": "sec.lexical.directives",
       "legacy_codes": [],
       "summary": "A \u0060#if\u0060 directive has no matching \u0060#endif\u0060 in the same file, has more than one \u0060#else\u0060, or a \u0060#else\u0060 or \u0060#endif\u0060 appears with no enclosing \u0060#if\u0060."
+    },
+    {
+      "code": "CLEF2012",
+      "key": "diag.directive.invalid-nowarn",
+      "severity": "error",
+      "band": "lexical",
+      "chapter": "ch.lexical-structure",
+      "section": "sec.lexical.directives",
+      "legacy_codes": [],
+      "summary": "A \u0060#nowarn\u0060 directive names an error-severity, unknown, or retired diagnostic code."
     },
     {
       "code": "CLEF3001",
@@ -1787,6 +1797,16 @@
       "summary": "A client attempts to inspect or construct the hidden representation of an abstract type exposed through a module signature."
     },
     {
+      "code": "CLEF6014",
+      "key": "diag.inline-callback.non-parameter-position",
+      "severity": "error",
+      "band": "modules",
+      "chapter": "ch.modules",
+      "section": "sec.modules.attributes",
+      "legacy_codes": [],
+      "summary": "An \u0060inline\u0060 function type annotation is written in a return type, stored record/union field, or other non-parameter position."
+    },
+    {
       "code": "CLEF7001",
       "key": "diag.atomic.unsupported-representation",
       "severity": "error",
@@ -2279,6 +2299,16 @@
         "CCS8378"
       ],
       "summary": "A Pat selective-receive tag dispatch table contains a duplicate, overlapping, or out-of-range message tag discriminant."
+    },
+    {
+      "code": "CLEF7044",
+      "key": "diag.ntu.misaligned-field-access",
+      "severity": "error",
+      "band": "representation",
+      "chapter": "ch.representation",
+      "section": "sec.representation.ntu",
+      "legacy_codes": [],
+      "summary": "A program forms a \u0060byref\u0060, \u0060inref\u0060, or \u0060outref\u0060 borrow, or performs an atomic or \u0060volatile\u0060 access, on a field of a \u0060struct(layout = Explicit)\u0060 record whose statically computed alignment (\u0060gcd\u0060 of the enclosing struct alignment and the field byte offset) is less than the field\u0027s natural or carrier alignment."
     }
   ],
   "retired": [

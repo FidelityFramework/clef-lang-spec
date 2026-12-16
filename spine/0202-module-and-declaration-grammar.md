@@ -66,7 +66,7 @@ Where each entry comes from: `namespaces-and-modules.md` lines 35–65; `namespa
 
 **Left to later sets.**
 
-- Formal EBNF productions for `basis`, `frame`, `algebra`, and `axis` declarations (sets 174 and 178) and `match 'T with` type-match arms (set 150).
+- Formal EBNF productions for `basis`, `frame`, `algebra`, and `axis` declarations (sets 174 and 178) and `match 'T with` type-match arms (set 150). *Settled 2026-12-15 by set 210 and wired into `gram.full-module-elem`, `gram.full-sig-elem`, and `gram.full-expr` 2026-12-16 by set 238.*
 
 **Found in the chapters, not resolved.**
 

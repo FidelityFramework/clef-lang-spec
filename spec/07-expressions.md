@@ -8,7 +8,7 @@ status: normative
 <a id="ch.expressions"></a>
 # Clause 7: Expressions
 
-> Live specification rendered from `spine/` (833 entries, latest Set 0231) · [Compiler Contract Matrix](../matrix/07-expressions.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (841 entries, latest Set 0238) · [Compiler Contract Matrix](../matrix/07-expressions.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 What an expression is, when it is evaluated, and what each form of expression means.
 
@@ -53,7 +53,7 @@ What an expression is, what it gives, and when it is evaluated.
 
 ### 7.1.1 Syntax
 
-<a id="gram.const-expr"></a><a id="gram.interp-string-expr"></a><a id="gram.field-init"></a><a id="gram.record-expr"></a><a id="gram.array-expr"></a><a id="gram.ce-expr"></a><a id="gram.slice-arg"></a><a id="gram.atomic-expr"></a><a id="gram.postfix-expr"></a><a id="gram.app-expr"></a><a id="gram.infix-expr"></a><a id="gram.tuple-expr"></a><a id="gram.assign-expr"></a><a id="gram.pattern-guard"></a><a id="gram.match-rule"></a><a id="gram.let-binding"></a><a id="gram.loop-preamble"></a><a id="gram.expr"></a>
+<a id="gram.const-expr"></a><a id="gram.interp-string-expr"></a><a id="gram.field-init"></a><a id="gram.record-expr"></a><a id="gram.array-expr"></a><a id="gram.ce-expr"></a><a id="gram.slice-arg"></a><a id="gram.atomic-expr"></a><a id="gram.postfix-expr"></a><a id="gram.app-expr"></a><a id="gram.infix-expr"></a><a id="gram.tuple-expr"></a><a id="gram.assign-expr"></a><a id="gram.pattern-guard"></a><a id="gram.match-rule"></a><a id="gram.let-binding"></a><a id="gram.loop-preamble"></a><a id="gram.expr"></a><a id="gram.ref-assign-expr"></a><a id="gram.full-expr"></a>
 ```ebnf
 const-expr := int-literal | float-literal | char | string | verbatim-string | triple-quoted-string | octetchar | octetarray | verbatim-octetarray | 'true' | 'false' | '(' ')'
 interp-string-expr := interp-string-full | interp-string-start expr ( interp-string-mid expr )* interp-string-end
@@ -67,12 +67,14 @@ postfix-expr := atomic-expr ( '.' ident type-args? | '.' '[' slice-arg ']' )*
 app-expr := postfix-expr+ | ( '-' | '+' | 'eager' | 'lazy' | symbolic-op ) app-expr
 infix-expr := app-expr ( ( symbolic-op | '=' | '|' | '&' ) app-expr )*
 tuple-expr := infix-expr ( ',' infix-expr )*
-assign-expr := tuple-expr ( '<-' expr )?
+assign-expr := tuple-expr ( ( '<-' | ':=' ) expr )?
 pattern-guard := 'when' expr
 match-rule := pat pattern-guard? '->' expr
 let-binding := 'mutable'? pat ( ':' type )? '=' expr | ident typar-defns? atomic-pat+ ( ':' type )? '=' expr
 loop-preamble := ( 'invariant' expr | 'decreases' expr )+
 expr := assign-expr | expr ';' expr | 'if' expr 'then' expr ( 'elif' expr 'then' expr )* ( 'else' expr )? | 'check' expr 'then' expr 'else' expr | 'match' expr 'with' '|'? match-rule ( '|' match-rule )* | 'match!' expr 'with' '|'? match-rule ( '|' match-rule )* | 'function' '|'? match-rule ( '|' match-rule )* | 'fun' atomic-pat+ '->' expr | 'let' 'rec'? let-binding ( 'and' let-binding )* 'in' expr | 'use' pat '=' expr 'in' expr | 'while' expr 'do' loop-preamble? expr | 'while!' expr 'do' loop-preamble? expr | 'for' pat 'in' expr ( '..' expr ( '..' expr )? )? 'do' loop-preamble? expr | 'let!' pat '=' expr ( 'and!' pat '=' expr )* 'in' expr | 'use!' pat '=' expr 'in' expr | 'do!' expr | 'return' expr | 'return!' expr | 'yield' expr | 'yield!' expr
+ref-assign-expr := tuple-expr ':=' expr
+full-expr := expr | ref-assign-expr | type-match-expr
 ```
 
 <a id="term.expression"></a>
@@ -1393,6 +1395,9 @@ What an expression written with an operator is, and the arithmetic operations an
 <a id="rule.precedence.shortcut-or"></a>
 **[7.14.12/15]** The implementation SHALL give `||` the lowest [precedence](#term.precedence) of the operators, and read it as left-[associative](#term.associativity). *(Set 0099)*
 
+<a id="rule.precedence.ref-assign"></a>
+**[7.14.12/16]** The implementation SHALL give the ref-cell assignment operator `:=` the same [precedence](#term.precedence) as `<-` (looser than `,` and `||`, tighter than `;`), parsing `r := e1, e2` as `r := (e1, e2)`. *(Set 0238)*
+
 <a id="term.associativity"></a>
 ### 7.14.13 associativity
 
@@ -2302,6 +2307,9 @@ The array, the view of part of one, and the patterns that match them.
 
 **[7.25.1/1]** A [value](#term.value) that a [cons pattern](#term.pattern.cons) separates into a first element and the rest: a list, an [array](#term.array), a [view](#term.view) or a value of the [string type](06-types.md#term.type.static.string).
 
+<a id="rule.collections.additional-ops-supplied"></a>
+**[7.25.1/2]** The implementation SHALL supply in [scope](#term.scope) `Seq.toArray` and `Seq.toList` over [sequences](#term.sequence), `Map.map`, `Map.filter`, `Map.change`, and `Map.count` over [maps](#term.map), `Set.count` over [sets](#term.set), `List.tryHead`, `List.tryLast`, `List.tryItem`, `List.sort`, and `List.sortBy` over lists, and `Array.sortInPlace` over writable [arrays](#term.array) (`CCS8020` on read-only arrays). *(Set 0237)*
+
 <a id="term.array"></a>
 ### 7.25.2 array
 
@@ -2451,6 +2459,9 @@ The array, the view of part of one, and the patterns that match them.
 <a id="rule.array.non-empty-ops.required"></a>
 **[7.25.5/33]** The implementation SHALL enforce the non-empty [array](#term.array) [obligation](03-operation-placement.md#term.obligation) of `Array.head`, `Array.last`, `Array.reduce`, `Array.min`, `Array.max`, `Array.minBy`, and `Array.maxBy` as a [required proof](03-operation-placement.md#term.enforcement.static.required), emitting no runtime exception. *(Set 0216)*
 
+<a id="rule.collections.equal-length-and-set-extremes-required"></a>
+**[7.25.5/34]** The implementation SHALL supply `Set.minElement` and `Set.maxElement` (defined only where `Set.count s > 0`) and `List.zip`, `List.map2`, `List.fold2`, `Array.zip`, `Array.map2`, and `Array.iter2` (defined only where both input collections have equal length) as [partial](#term.partial) operations whose [obligations](03-operation-placement.md#term.obligation) are enforced as [required proofs](03-operation-placement.md#term.enforcement.static.required), emitting no runtime exception. *(Set 0237)*
+
 <a id="sec.expressions.strings"></a>
 ## 7.26 Strings
 
@@ -2467,50 +2478,61 @@ What makes a string from other strings.
 <a id="rule.concatenation.value"></a>
 **[7.26.1/3]** Where the [value](#term.value) of the [concatenation](#term.concatenation) `a + b` is [demanded](#term.demand), the implementation SHALL demand `a`, then `b`, and give the string that has the scalar values of `a`, in their order, followed by the scalar values of `b`, in their order. *(Set 0078)*
 
-### 7.26.2 Rules
+<a id="term.parse-error"></a>
+### 7.26.2 ParseError
+
+**[7.26.2/1]** The closed value-layout (`: struct`) core union `type ParseError : struct = | Empty | InvalidSyntax | Overflow` reporting why text parsing failed.
+
+<a id="rule.numeric.parse-supplied"></a>
+**[7.26.2/2]** The implementation SHALL supply in [scope](#term.scope) total, exception-free numeric parsing operations `Int.parse : string -> Result<int, ParseError>` and `Float.parse : string -> Result<float, ParseError>` over the flat value-layout [ParseError](#term.parse-error) union (`Empty`, `InvalidSyntax`, `Overflow`), keeping `try*` for single-cause `Option`-returning absence operations. *(Set 0237)*
+
+### 7.26.3 Rules
 
 <a id="rule.interpolated-string.type"></a>
-**[7.26.2/1]** The implementation SHALL give an [interpolated string](#term.expression.interpolated-string) the [string type](06-types.md#term.type.static.string). *(Set 0079)*
+**[7.26.3/1]** The implementation SHALL give an [interpolated string](#term.expression.interpolated-string) the [string type](06-types.md#term.type.static.string). *(Set 0079)*
 
 <a id="rule.interpolated-string.hole-type"></a>
-> **[7.26.2/2]** [`CLEF4052`](diagnostics-catalog.md#CLEF4052) A program SHALL NOT write a [hole](#term.expression.interpolated-string.hole) whose [static type](06-types.md#term.type.static) is not the [string type](06-types.md#term.type.static.string), the [character type](06-types.md#term.type.static.character), the [Boolean type](06-types.md#term.type.static.boolean) or a [numeric type](06-types.md#term.type.static.numeric). *(Set 0079)*
+> **[7.26.3/2]** [`CLEF4052`](diagnostics-catalog.md#CLEF4052) A program SHALL NOT write a [hole](#term.expression.interpolated-string.hole) whose [static type](06-types.md#term.type.static) is not the [string type](06-types.md#term.type.static.string), the [character type](06-types.md#term.type.static.character), the [Boolean type](06-types.md#term.type.static.boolean) or a [numeric type](06-types.md#term.type.static.numeric). *(Set 0079)*
 > *Diagnostic `CLEF4052` (`diag.interpolated-string.hole-type`):* A hole of an interpolated string has a type other than `string`, `char`, `bool` or a numeric type.
 
 <a id="rule.interpolated-string.value"></a>
-**[7.26.2/3]** Where the [value](#term.value) of an [interpolated string](#term.expression.interpolated-string) is [demanded](#term.demand), the implementation SHALL demand each of its [holes](#term.expression.interpolated-string.hole) once, in the order written, and give the string that has the scalar values of its literal parts and of the texts of its holes, in the order written. *(Set 0079)*
+**[7.26.3/3]** Where the [value](#term.value) of an [interpolated string](#term.expression.interpolated-string) is [demanded](#term.demand), the implementation SHALL demand each of its [holes](#term.expression.interpolated-string.hole) once, in the order written, and give the string that has the scalar values of its literal parts and of the texts of its holes, in the order written. *(Set 0079)*
 
 <a id="rule.interpolated-string.hole-text"></a>
-**[7.26.2/4]** The implementation SHALL treat as the text of a [hole](#term.expression.interpolated-string.hole): for a string, that string; for a character, the string of that one character; for a Boolean, `true` or `false`; and for an integer, its decimal digits with no leading zero, with `-` before them where it is negative. *(Set 0079)*
+**[7.26.3/4]** The implementation SHALL treat as the text of a [hole](#term.expression.interpolated-string.hole): for a string, that string; for a character, the string of that one character; for a Boolean, `true` or `false`; and for an integer, its decimal digits with no leading zero, with `-` before them where it is negative. *(Set 0079)*
 
 <a id="rule.interpolated-string.real-text"></a>
-**[7.26.2/5]** The implementation SHALL treat as the text of a [hole](#term.expression.interpolated-string.hole) of the [real kind](06-types.md#term.numeric-kind.real) the decimal numeral of the fewest digits that gives the same number where it is read as a number of the type of the hole, with `-` before it where the number is negative, and with nothing written for a [measure](06-types.md#term.measure). *(Set 0079)*
+**[7.26.3/5]** The implementation SHALL treat as the text of a [hole](#term.expression.interpolated-string.hole) of the [real kind](06-types.md#term.numeric-kind.real) the decimal numeral of the fewest digits that gives the same number where it is read as a number of the type of the hole, with `-` before it where the number is negative, and with nothing written for a [measure](06-types.md#term.measure). *(Set 0079)*
 
 <a id="rule.interpolated-string.real-form"></a>
-**[7.26.2/6]** The implementation SHALL write the numeral of a [hole](#term.expression.interpolated-string.hole) of the [real kind](06-types.md#term.numeric-kind.real) with a `.` and at least one digit on each side of it where the number is zero or its size is at least 10^-6 and less than 10^21, and otherwise as its digits, with a `.` after the first where there is more than one, followed by `e` and the power of ten. *(Set 0079)*
+**[7.26.3/6]** The implementation SHALL write the numeral of a [hole](#term.expression.interpolated-string.hole) of the [real kind](06-types.md#term.numeric-kind.real) with a `.` and at least one digit on each side of it where the number is zero or its size is at least 10^-6 and less than 10^21, and otherwise as its digits, with a `.` after the first where there is more than one, followed by `e` and the power of ten. *(Set 0079)*
 
 <a id="rule.interpolated-string.brace"></a>
-**[7.26.2/7]** In a literal part of an [interpolated string](#term.expression.interpolated-string), the implementation SHALL read `{{` as the character `{` and `}}` as the character `}`. *(Set 0079)*
+**[7.26.3/7]** In a literal part of an [interpolated string](#term.expression.interpolated-string), the implementation SHALL read `{{` as the character `{` and `}}` as the character `}`. *(Set 0079)*
 
 <a id="rule.interpolated-string.handler-mode"></a>
-**[7.26.2/8]** Where the expected [static type](06-types.md#term.type.static) of an [interpolated string](#term.expression.interpolated-string) matches the `Run` return type of a unique [module](08-modules.md#term.module) in [scope](#term.scope) carrying the [interpolatedHandler module trait](08-modules.md#term.module-trait.interpolated-handler), the implementation SHALL elaborate the expression directly to `Init`, `AppendLiteral`, type-directed `AppendHole`, and `Run` calls keeping literal segments structurally separate from hole values. *(exception to [`rule.interpolated-string.type`](#rule.interpolated-string.type), [`rule.interpolated-string.hole-type`](#rule.interpolated-string.hole-type), [`rule.interpolated-string.value`](#rule.interpolated-string.value); Set 0182)*
+**[7.26.3/8]** Where the expected [static type](06-types.md#term.type.static) of an [interpolated string](#term.expression.interpolated-string) matches the `Run` return type of a unique [module](08-modules.md#term.module) in [scope](#term.scope) carrying the [interpolatedHandler module trait](08-modules.md#term.module-trait.interpolated-handler), the implementation SHALL elaborate the expression directly to `Init`, `AppendLiteral`, type-directed `AppendHole`, and `Run` calls keeping literal segments structurally separate from hole values. *(exception to [`rule.interpolated-string.type`](#rule.interpolated-string.type), [`rule.interpolated-string.hole-type`](#rule.interpolated-string.hole-type), [`rule.interpolated-string.value`](#rule.interpolated-string.value); Set 0182)*
 
 <a id="rule.interpolated-string.handler-unambiguous"></a>
-> **[7.26.2/9]** [`CLEF4014`](diagnostics-catalog.md#CLEF4014) A program SHALL NOT write an [interpolated string](#term.expression.interpolated-string) at a site where two or more [modules](08-modules.md#term.module) carrying the [interpolatedHandler module trait](08-modules.md#term.module-trait.interpolated-handler) match the expected target type. *(Set 0182)*
+> **[7.26.3/9]** [`CLEF4014`](diagnostics-catalog.md#CLEF4014) A program SHALL NOT write an [interpolated string](#term.expression.interpolated-string) at a site where two or more [modules](08-modules.md#term.module) carrying the [interpolatedHandler module trait](08-modules.md#term.module-trait.interpolated-handler) match the expected target type. *(Set 0182)*
 
 <a id="rule.interpolated-string.real-exponent-bounds"></a>
-**[7.26.2/10]** For a [hole](#term.expression.interpolated-string.hole) of the [real kind](06-types.md#term.numeric-kind.real) formatted by default real-to-text conversion, the implementation SHALL use plain decimal notation where the number is zero or its magnitude lies in the interval `[10^-6, 10^21)`, and lowercase `e` scientific notation outside that interval, identically across native targets and the [JSIR compilation target](01-program-structure.md#term.setting.compilation.target.jsir). *(Set 0195)*
+**[7.26.3/10]** For a [hole](#term.expression.interpolated-string.hole) of the [real kind](06-types.md#term.numeric-kind.real) formatted by default real-to-text conversion, the implementation SHALL use plain decimal notation where the number is zero or its magnitude lies in the interval `[10^-6, 10^21)`, and lowercase `e` scientific notation outside that interval, identically across native targets and the [JSIR compilation target](01-program-structure.md#term.setting.compilation.target.jsir). *(Set 0195)*
 
 <a id="rule.string.operations.supplied"></a>
-**[7.26.2/11]** The implementation SHALL supply in [scope](#term.scope) the `String` module operations `byteLength`, `charLength`, `isEmpty`, `tryItem`, `indexOf`, `slice`, `chars` (yielding a [sequence](#term.sequence) of [characters](06-types.md#term.type.static.character)), `concat`, `split`, `trim`, `startsWith`, `endsWith`, `contains`, `replace`, `map`, `iter`, `exists`, `forall`, `ofChars`, `toChars`, `toBytes`, `tryFromBytes`, and `fromBytes` over [strings](06-types.md#term.type.static.string). *(Set 0219)*
+**[7.26.3/11]** The implementation SHALL supply in [scope](#term.scope) the `String` module operations `byteLength`, `charLength`, `isEmpty`, `tryItem`, `indexOf`, `slice`, `chars` (yielding a [sequence](#term.sequence) of [characters](06-types.md#term.type.static.character)), `concat`, `split`, `trim`, `startsWith`, `endsWith`, `contains`, `replace`, `map`, `iter`, `exists`, `forall`, `ofChars`, `toChars`, `toBytes`, `tryFromBytes`, and `fromBytes` over [strings](06-types.md#term.type.static.string). *(Set 0219)*
 
 <a id="rule.string.length-semantics"></a>
-**[7.26.2/12]** The implementation SHALL make `String.byteLength s` return the exact count of UTF-8 bytes encoding `s` and `String.charLength s` return the exact count of Unicode scalar values in `s` on every [compilation target](01-program-structure.md#term.setting.compilation.target), including [JSIR](01-program-structure.md#term.setting.compilation.target.jsir). *(Set 0219)*
+**[7.26.3/12]** The implementation SHALL make `String.byteLength s` return the exact count of UTF-8 bytes encoding `s` and `String.charLength s` return the exact count of Unicode scalar values in `s` on every [compilation target](01-program-structure.md#term.setting.compilation.target), including [JSIR](01-program-structure.md#term.setting.compilation.target.jsir). *(Set 0219)*
 
 <a id="rule.string.byte-conversions.snapshot"></a>
-**[7.26.2/13]** The implementation SHALL NOT allow a mutation of an [array](#term.array) passed to `String.fromBytes` or `String.tryFromBytes`, or returned by `String.toBytes`, to alter any [string](06-types.md#term.type.static.string) value (each conversion produces an independent snapshot, and `String.tryFromBytes` returns `None` for byte sequences that are not well-formed UTF-8 after static byte-range `[0..255]` evidence is established). *(Set 0219)*
+**[7.26.3/13]** The implementation SHALL NOT allow a mutation of an [array](#term.array) passed to `String.fromBytes` or `String.tryFromBytes`, or returned by `String.toBytes`, to alter any [string](06-types.md#term.type.static.string) value (each conversion produces an independent snapshot, and `String.tryFromBytes` returns `None` for byte sequences that are not well-formed UTF-8 after static byte-range `[0..255]` evidence is established). *(Set 0219)*
 
 <a id="rule.string.from-bytes.required"></a>
-**[7.26.2/14]** The implementation SHALL supply `String.fromBytes` as a [partial](#term.partial) operation whose `[0..255]` byte-range and well-formed UTF-8 [obligations](03-operation-placement.md#term.obligation) are enforced as [required proofs](03-operation-placement.md#term.enforcement.static.required), emitting no runtime exception. *(Set 0219)*
+**[7.26.3/14]** The implementation SHALL supply `String.fromBytes` as a [partial](#term.partial) operation whose `[0..255]` byte-range and well-formed UTF-8 [obligations](03-operation-placement.md#term.obligation) are enforced as [required proofs](03-operation-placement.md#term.enforcement.static.required), emitting no runtime exception. *(Set 0219)*
+
+<a id="rule.string.numeric-format-supplied"></a>
+**[7.26.3/15]** The implementation SHALL supply in [scope](#term.scope) `String.ofInt : int -> string` (base-10 formatting) and `String.ofFloat : float -> string` (using the exact shortest-round-trip decimal and scientific exponent bounds of interpolated real formatting identically on native and [JSIR](01-program-structure.md#term.setting.compilation.target.jsir) targets). *(Set 0237)*
 
 <a id="sec.expressions.boolean"></a>
 ## 7.27 Boolean operations

@@ -76,7 +76,7 @@ type DocEntrySoA : structOfArrays(alignment = CacheLine), noCopy = {
 **Left to later sets.**
 
 - Type-attached `invariant` clauses on records and unions (e.g. `invariant (TextLen.Length = TextOff.Length && View.disjoint TextOff TextLen)`).
-- `alignment = Natural | CacheLine | Page` and single-slab arena fusion (`CCS8534`), with memory regions and representation.
+- `alignment = Natural | CacheLine | Page` and single-slab arena fusion (`CCS8534`), with memory regions and representation. *Settled 2026-12-16 by set 232 (platform-resolved `Natural`, `CacheLine`, and `Page`; no `Packed` modifier) and sets 167/223 (`CCS8534`, single-slab arena fusion).*
 
 **Found in the chapters, not resolved.**
 

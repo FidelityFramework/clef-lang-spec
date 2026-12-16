@@ -1,6 +1,6 @@
 # Clause 6: Types — Contract Matrix
 
-> Live compiler contract matrix rendered from `spine/` (386 entries, latest Set 0226) · [Normative Spec](../spec/06-types.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md)
+> Live compiler contract matrix rendered from `spine/` (387 entries, latest Set 0238) · [Normative Spec](../spec/06-types.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md)
 
 What a type is, which types there are, and when two are the same.
 
@@ -162,7 +162,7 @@ dimension-defn := 'dimension' ident ( '=' measure )?
 | **[`CLEF3057`](../spec/diagnostics-catalog.md#CLEF3057)** | 0129 | `diag.CCS8053` | `rule.measure-conversion.ratio-exists` | A measure conversion is between two measures of one dimension that no ratio is defined between. |
 | **[`CLEF3058`](../spec/diagnostics-catalog.md#CLEF3058)** | 0129 | `diag.CCS8054` | `rule.measure-conversion.integer-whole` | A measure conversion of an integer has a ratio that is not a whole number. |
 | **[`CLEF3060`](../spec/diagnostics-catalog.md#CLEF3060)** | 0131 | `diag.CCS8055` | `rule.measure-definition.scale-not-zero` | The scale of a scaled measure is zero, or divides by zero. |
-| **[`CLEF3064`](../spec/diagnostics-catalog.md#CLEF3064)** | 0170 | `diag.CCS8012` | `rule.width-inference.boundary-coverage`, `rule.real-selection.coverage-required` | A fixed representation boundary or available target representations cannot cover the analyzed range enclosure of a numeric expression. |
+| **[`CLEF3064`](../spec/diagnostics-catalog.md#CLEF3064)** | 0170 | `diag.CCS8012` | `rule.width-inference.boundary-coverage`, `rule.real-selection.coverage-required`, `rule.transfer-fidelity.lossy-requires-contract` | A fixed representation boundary or available target representations cannot cover the analyzed range enclosure of a numeric expression. |
 | **[`CLEF3065`](../spec/diagnostics-catalog.md#CLEF3065)** | 0170 | `diag.integer.range-unbounded` | `rule.width-inference.unbounded-refused` | A reachable integer value has no bounded range enclosure when its concrete representation is committed. |
 | **[`CLEF3066`](../spec/diagnostics-catalog.md#CLEF3066)** | 0171 | `diag.CCS8014` | `rule.real-selection.suboptimal-boundary-witness` | Informational witness reporting that a fixed boundary declaration covers the analyzed range enclosure of a real expression but achieves worse accuracy than another real representation permitted by the compilation target. |
 | **[`CLEF3067`](../spec/diagnostics-catalog.md#CLEF3067)** | 0171 | `diag.real.unobservable-range` | `rule.real-selection.unobservable-refused` | A reachable real value (bare or dimensioned) has no observable bounded range enclosure when its concrete representation is committed. |
@@ -198,8 +198,9 @@ atomic-type := typar | named-type | '(' type ')'
 applied-type := atomic-type long-ident*
 tuple-type := applied-type ( '*' applied-type )+
 product-type := tuple-type | applied-type
-function-type := product-type '->' type
+function-type := 'inline'? product-type '->' type
 type := function-type | product-type
+inline-function-type := 'inline' ( function-type | '(' function-type ')' )
 ```
 
 ### Conformance Matrix

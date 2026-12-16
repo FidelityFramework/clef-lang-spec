@@ -69,7 +69,7 @@ Where each entry comes from: `native-type-universe.md` §5; `memory-regions.md` 
 
 **Left to later sets.**
 
-- Equal-length two-array operations (`Array.map2`, `Array.iter2`, `Array.zip`, requiring `a.Length = b.Length`) and in-place `Array.sortInPlace`.
+- Equal-length two-array operations (`Array.map2`, `Array.iter2`, `Array.zip`, requiring `a.Length = b.Length`) and in-place `Array.sortInPlace`. *Settled 2026-12-16 by set 237.*
 
 **Found in the chapters, not resolved.**
 

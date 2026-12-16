@@ -8,7 +8,7 @@ status: normative
 <a id="ch.lexical-structure"></a>
 # Clause 5: Lexical Structure
 
-> Live specification rendered from `spine/` (170 entries, latest Set 0221) · [Compiler Contract Matrix](../matrix/05-lexical-structure.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (176 entries, latest Set 0236) · [Compiler Contract Matrix](../matrix/05-lexical-structure.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 How source text is cut into the pieces that the grammar is written in.
 
@@ -146,10 +146,15 @@ What source text is cut into.
 
 **[5.1.22/1]** A directive that changes the file name and line number reported for the lines after it. *(kind of [directive](#term.lexical-element.directive))*
 
-### 5.1.23 Rules
+<a id="term.lexical-element.directive.nowarn"></a>
+### 5.1.23 nowarn directive
+
+**[5.1.23/1]** A file-scoped directive `#nowarn` taking one or more diagnostic code arguments (each written as a quoted alphanumeric code `"CLEF2003"`, bare alphanumeric word `CLEF2003`, quoted number `"2003"`, or bare number `2003`) to suppress active [warning](02-conformance.md#term.severity.warning)-severity diagnostics for the remainder of the source file. *(kind of [directive](#term.lexical-element.directive))*
+
+### 5.1.24 Rules
 
 <a id="rule.lexical.source-is-utf8"></a>
-> **[5.1.23/1]** [`CLEF2004`](diagnostics-catalog.md#CLEF2004) A [source](01-program-structure.md#term.file-kind.source) file SHALL be encoded as UTF-8. *(Set 0014)*
+> **[5.1.24/1]** [`CLEF2004`](diagnostics-catalog.md#CLEF2004) A [source](01-program-structure.md#term.file-kind.source) file SHALL be encoded as UTF-8. *(Set 0014)*
 > *Diagnostic `CLEF2004` (`diag.lexical.not-utf8`):* A source file contains bytes that are not valid UTF-8.
 
 <a id="sec.lexical.trivia"></a>
@@ -423,27 +428,42 @@ line-directive := ( '#' | '#line' ) whitespace int ( whitespace ( string | verba
 > **[5.9.2/3]** [`CLEF2010`](diagnostics-catalog.md#CLEF2010) A program SHALL NOT test a [compilation symbol](#term.compilation-symbol) in a `#if` [conditional directive](#term.lexical-element.directive.conditional) that is neither a compiler-supplied built-in (`FIDELITY`, `COMPILED`), declared in [known_defines](01-program-structure.md#term.setting.compilation.known-defines), nor defined via [defines](01-program-structure.md#term.setting.compilation.defines) or a [command-line option](01-program-structure.md#term.command-line-option). *(Set 0221)*
 > *Diagnostic `CLEF2010` (`diag.lexical.compilation-symbol-undeclared`):* A compilation symbol tested in `#if` is neither a compiler-supplied built-in (`FIDELITY`, `COMPILED`), listed in `[compilation] known_defines`, nor defined via `[compilation] defines` or a command-line option.
 
-### 5.9.3 Rules
+<a id="term.source-location-literal"></a>
+### 5.9.3 source-location literal
+
+**[5.9.3/1]** One of the three compile-time identifier replacements `__LINE__` (`int`), `__SOURCE_FILE__` (`string`), and `__SOURCE_DIRECTORY__` (`string`), resolved from the source position and any active [line directive](#term.lexical-element.directive.line).
+
+<a id="rule.source-location.literals"></a>
+**[5.9.3/2]** The implementation SHALL replace the [source-location literals](#term.source-location-literal) `__LINE__`, `__SOURCE_FILE__`, and `__SOURCE_DIRECTORY__` at compile time with pure constant literals of [static types](06-types.md#term.type.static) `int`, `string`, and `string` respectively, reflecting the file identity and 1-based line number adjusted by any preceding [line directive](#term.lexical-element.directive.line). *(Set 0236)*
+
+### 5.9.4 Rules
 
 <a id="rule.directive.conditional.alone-on-line"></a>
-> **[5.9.3/1]** [`CLEF2001`](diagnostics-catalog.md#CLEF2001) A program SHALL NOT put anything on the line of a [conditional directive](#term.lexical-element.directive.conditional) except [whitespace](#term.lexical-element.trivia.whitespace) before it, and whitespace and one line [comment](#term.lexical-element.trivia.comment) after it. *(Set 0021)*
+> **[5.9.4/1]** [`CLEF2001`](diagnostics-catalog.md#CLEF2001) A program SHALL NOT put anything on the line of a [conditional directive](#term.lexical-element.directive.conditional) except [whitespace](#term.lexical-element.trivia.whitespace) before it, and whitespace and one line [comment](#term.lexical-element.trivia.comment) after it. *(Set 0021)*
 > *Diagnostic `CLEF2001` (`diag.lexical.directive-not-alone`):* Something other than whitespace and one line comment is on the line of a conditional directive.
 
 <a id="rule.directive.conditional.keeps-one-branch"></a>
-**[5.9.3/2]** The implementation SHALL keep the text between an [`if-directive`](#gram.if-directive) and its [`else-directive`](#gram.else-directive) or [`endif-directive`](#gram.endif-directive) where the condition is true, and the text between the `else-directive` and the `endif-directive` where it is false; the other text is discarded. *(Set 0021)*
+**[5.9.4/2]** The implementation SHALL keep the text between an [`if-directive`](#gram.if-directive) and its [`else-directive`](#gram.else-directive) or [`endif-directive`](#gram.endif-directive) where the condition is true, and the text between the `else-directive` and the `endif-directive` where it is false; the other text is discarded. *(Set 0021)*
 
 <a id="rule.directive.conditional.discarded-text"></a>
-**[5.9.3/3]** Inside text that a [conditional directive](#term.lexical-element.directive.conditional) discards, the implementation SHALL recognize conditional directives only: a [literal](#term.lexical-element.token.literal) or a [comment](#term.lexical-element.trivia.comment) there hides nothing. *(Set 0021)*
+**[5.9.4/3]** Inside text that a [conditional directive](#term.lexical-element.directive.conditional) discards, the implementation SHALL recognize conditional directives only: a [literal](#term.lexical-element.token.literal) or a [comment](#term.lexical-element.trivia.comment) there hides nothing. *(Set 0021)*
 
 <a id="rule.directive.line.applies-to-next-line"></a>
-**[5.9.3/4]** The implementation SHALL report the line after a [line directive](#term.lexical-element.directive.line) under the line number the directive gives, and under the file name where it gives one. *(Set 0021)*
+**[5.9.4/4]** The implementation SHALL report the line after a [line directive](#term.lexical-element.directive.line) under the line number the directive gives, and under the file name where it gives one. *(Set 0021)*
 
 <a id="rule.directive.conditional.balanced"></a>
-> **[5.9.3/5]** [`CLEF2011`](diagnostics-catalog.md#CLEF2011) A program SHALL NOT contain an unclosed `#if` [conditional directive](#term.lexical-element.directive.conditional), a second `#else` within one `#if`, or a `#else` or `#endif` with no matching enclosing `#if` in the same file. *(Set 0221)*
+> **[5.9.4/5]** [`CLEF2011`](diagnostics-catalog.md#CLEF2011) A program SHALL NOT contain an unclosed `#if` [conditional directive](#term.lexical-element.directive.conditional), a second `#else` within one `#if`, or a `#else` or `#endif` with no matching enclosing `#if` in the same file. *(Set 0221)*
 > *Diagnostic `CLEF2011` (`diag.lexical.directive-unbalanced`):* A `#if` directive has no matching `#endif` in the same file, has more than one `#else`, or a `#else` or `#endif` appears with no enclosing `#if`.
 
 <a id="rule.directive.conditional.eval"></a>
-**[5.9.3/6]** The implementation SHALL evaluate the condition of a `#if` [conditional directive](#term.lexical-element.directive.conditional) ignoring horizontal whitespace around `(`, `)`, `!`, `&&`, and `||`, with `!` binding tighter than `&&` and `&&` tighter than `||`, treating each allowed [compilation symbol](#term.compilation-symbol) as `true` when defined for the compilation and `false` otherwise. *(Set 0221)*
+**[5.9.4/6]** The implementation SHALL evaluate the condition of a `#if` [conditional directive](#term.lexical-element.directive.conditional) ignoring horizontal whitespace around `(`, `)`, `!`, `&&`, and `||`, with `!` binding tighter than `&&` and `&&` tighter than `||`, treating each allowed [compilation symbol](#term.compilation-symbol) as `true` when defined for the compilation and `false` otherwise. *(Set 0221)*
+
+<a id="rule.directive.nowarn.code-forms"></a>
+**[5.9.4/7]** In a [nowarn directive](#term.lexical-element.directive.nowarn), the implementation SHALL accept one or more [diagnostic](02-conformance.md#term.diagnostic) code arguments each written as a string literal (`"CLEF2003"`), bare alphanumeric identifier (`CLEF2003`), quoted integer (`"2003"`), or bare integer literal (`2003`), normalizing bare and quoted numeric arguments to the `CLEF` prefix before validation. *(Set 0236)*
+
+<a id="rule.directive.nowarn.warnings-only"></a>
+> **[5.9.4/8]** [`CLEF2012`](diagnostics-catalog.md#CLEF2012) A program SHALL NOT name an [error](02-conformance.md#term.severity.error)-severity, unknown, or retired [diagnostic](02-conformance.md#term.diagnostic) code in any spelling accepted by a [nowarn directive](#term.lexical-element.directive.nowarn) (only active [warning](02-conformance.md#term.severity.warning)-severity codes are eligible for suppression). *(Set 0236)*
+> *Diagnostic `CLEF2012` (`diag.directive.invalid-nowarn`):* A `#nowarn` directive names an error-severity, unknown, or retired diagnostic code.
 
 <a id="sec.lexical.offside"></a>
 ## 5.10 The offside rule

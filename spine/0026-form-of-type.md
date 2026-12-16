@@ -9,6 +9,8 @@ status: draft
 
 A draft outside `clef-lang-spec`; nothing here is normative.
 
+**Changed 2026-12-16 with set 238, by decision:** `gram.function-type` adds optional leading `'inline'?` (`'inline'? product-type '->' type`) for parameter-only `inline` callback types (sets 211 and 238).
+
 **Changed 2026-12-14 with set 153, by decision:** `| '^' ident` is removed from `gram.typar`. Clef has no separate `^a` sigil because every generic parameter `'a` is resolved at compile time.
 
 **Changed 2026-12-13 with set 125, by decision:** the exponent of a measure may be a fraction. `gram.exponent` is added, and `gram.measure-power` uses it where it used `integer-exponent`. The project owner's words, on whether an exponent is a whole number only: "No, fractions too".
@@ -154,7 +156,7 @@ product-type := tuple-type | applied-type
 :::
 
 :::add{key=gram.function-type kind=grammar parent=sec.types.forms subject=term.type.static.function}
-function-type := product-type '->' type
+function-type := 'inline'? product-type '->' type
 :::
 
 :::add{key=gram.type kind=grammar parent=sec.types.forms subject=term.type.syntactic}
