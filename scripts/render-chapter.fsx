@@ -27,15 +27,108 @@ type ChapterRender = {
 
 let categoryByChapter =
     Map.ofList [
-        "ch.program-structure", "Program Structure"
-        "ch.conformance", "Conformance"
-        "ch.operation-placement", "Architecture"
-        "ch.erasable-contracts", "Verification"
-        "ch.lexical-structure", "Lexical"
-        "ch.types", "Types"
-        "ch.expressions", "Expressions"
-        "ch.modules", "Modules"
+        "ch.program-structure", "Language"
+        "ch.conformance", "Process"
+        "ch.operation-placement", "Compiler"
+        "ch.erasable-contracts", "Semantics"
+        "ch.lexical-structure", "Language"
+        "ch.types", "Semantics"
+        "ch.expressions", "Semantics"
+        "ch.modules", "Language"
         "ch.representation", "Representation"
+    ]
+
+let legacyAliasesByChapter =
+    Map.ofList [
+        "ch.program-structure", [
+            "/spec/draft/program-structure/"
+            "/spec/draft/program-structure-and-execution/"
+            "/spec/draft/interactive-development/"
+            "/spec/draft/backend-lowering-architecture/"
+            "/spec/draft/program-hypergraph/"
+            "/spec/draft/program-semantic-graph/"
+        ]
+        "ch.conformance", [
+            "/spec/draft/conformance/"
+            "/spec/draft/behavior-classification/"
+        ]
+        "ch.operation-placement", [
+            "/spec/draft/obligation-elision-and-bootstrap/"
+        ]
+        "ch.erasable-contracts", [
+            "/spec/draft/erasable-contracts/"
+        ]
+        "ch.lexical-structure", [
+            "/spec/draft/lexical-analysis/"
+            "/spec/draft/lexical-filtering/"
+            "/spec/draft/basic-grammar-elements/"
+            "/spec/draft/source-documentation/"
+        ]
+        "ch.types", [
+            "/spec/draft/types-and-type-constraints/"
+            "/spec/draft/type-definitions/"
+            "/spec/draft/closed-set-type-constraints/"
+            "/spec/draft/units-of-measure/"
+            "/spec/draft/width-inference/"
+            "/spec/draft/numeric-selection/"
+            "/spec/draft/rounding/"
+            "/spec/draft/grade-discipline/"
+            "/spec/draft/native-type-mappings/"
+            "/spec/draft/native-type-universe/"
+            "/spec/draft/type-representation-architecture/"
+            "/spec/draft/inference-procedures/"
+            "/spec/draft/inference-constraint-solving/"
+            "/spec/draft/inference-application-resolution/"
+            "/spec/draft/inference-name-resolution/"
+            "/spec/draft/inference-supplementary/"
+        ]
+        "ch.expressions", [
+            "/spec/draft/expressions/"
+            "/spec/draft/patterns/"
+            "/spec/draft/scope/"
+            "/spec/draft/clef-expr/"
+            "/spec/draft/access-kinds/"
+            "/spec/draft/error-handling/"
+            "/spec/draft/option-operations-representation/"
+            "/spec/draft/list-operations-representation/"
+            "/spec/draft/seq-representation/"
+            "/spec/draft/seq-operations-representation/"
+            "/spec/draft/map-representation/"
+            "/spec/draft/set-representation/"
+            "/spec/draft/discriminated-union-representation/"
+            "/spec/draft/lazy-representation/"
+            "/spec/draft/incremental-computation/"
+            "/spec/draft/observable-computation/"
+            "/spec/draft/reactive-signals/"
+            "/spec/draft/computation-expressions/"
+            "/spec/draft/intrinsics-cryptography-bits/"
+        ]
+        "ch.modules", [
+            "/spec/draft/namespaces-and-modules/"
+            "/spec/draft/namespace-and-module-signatures/"
+            "/spec/draft/special-attributes-and-types/"
+        ]
+        "ch.representation", [
+            "/spec/draft/memory-regions/"
+            "/spec/draft/scheduler-contract/"
+            "/spec/draft/prospero-supervision/"
+            "/spec/draft/dcont-representation/"
+            "/spec/draft/synchronous-rpc-liveness/"
+            "/spec/draft/ffi-boundary/"
+            "/spec/draft/barewire-representation/"
+            "/spec/draft/javascript-boundary/"
+            "/spec/draft/atomic-operations/"
+            "/spec/draft/platform-predicates/"
+            "/spec/draft/platform-bindings/"
+            "/spec/draft/modular-blob-storage/"
+            "/spec/draft/namespace-storage/"
+            "/spec/draft/credential-authority/"
+            "/spec/draft/closure-representation/"
+            "/spec/draft/ntu-types/"
+            "/spec/draft/ntu-dimensional-architecture/"
+            "/spec/draft/fractional-permissions/"
+            "/spec/draft/negative-and-fractional-types/"
+        ]
     ]
 
 let args = parseCliArgs (fsi.CommandLineArgs |> Array.skip 1)
@@ -168,17 +261,31 @@ let renderOneChapter (ch: SpineEntry) : ChapterRender =
     let sbS = StringBuilder()
     let lnS (s: string) = sbS.Append(s).Append('\n') |> ignore
 
+    let yamlEscape (s: string) =
+        Regex.Replace(s.Trim(), @"\s+", " ").Replace("\"", "\\\"")
+
+    let chapterDesc =
+        if String.IsNullOrWhiteSpace chBody then $"Normative Clause {chNum}: {chTitle}."
+        else yamlEscape (Regex.Replace(chBody, @"\[([^\]]+)\]\[[^\]]+\]", "$1"))
+
     lnS "---"
     lnS $"title: \"Clause {chNum}: {chTitle}\""
     lnS $"weight: {chNum * 10}"
     lnS $"category: {category}"
     lnS "status: normative"
+    lnS $"description: \"{chapterDesc}\""
+    match legacyAliasesByChapter.TryFind ch.Key with
+    | Some aliases when not aliases.IsEmpty ->
+        lnS "aliases:"
+        for a in aliases do
+            lnS $"  - {a}"
+    | _ -> ()
     lnS "---"
     lnS ""
     lnS $"<a id=\"{ch.Key}\"></a>"
     lnS $"# Clause {chNum}: {chTitle}"
     lnS ""
-    lnS (sprintf "> Live specification rendered from `spine/` (%d entries, latest Set %04d) · [Compiler Contract Matrix](../matrix/%s) · [Diagnostics Catalog](diagnostics-catalog.md)" chRows.Length maxSeq chFile)
+    lnS (sprintf "> Live specification rendered from `spine/` (%d entries, latest Set %04d) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/%s) · [Diagnostics Catalog](diagnostics-catalog.md)" chRows.Length maxSeq chFile)
     lnS ""
     if not (String.IsNullOrWhiteSpace chBody) then
         lnS (convertLinks chFile chBody)

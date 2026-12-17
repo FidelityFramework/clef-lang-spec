@@ -1,13 +1,14 @@
 ---
 title: "Clef Compiler Diagnostics Catalog"
 weight: 990
-category: Reference
+category: Compiler
 status: normative
+description: "Unified Clef compiler diagnostics catalog (CLEF1001–CLEF7999) with active codes, legacy code history, and permanent retirement tombstones."
 ---
 
 # Clef Compiler Diagnostics Catalog
 
-> *Generated automatically from `spine/diagnostics-registry.json` on 2026-12-16. Active: **209** | Retired: **113**.*
+> *Generated automatically from `spine/diagnostics-registry.json` on 2026-12-17. Active: **209** | Retired: **113**.*
 
 ## Band Allocation Summary
 

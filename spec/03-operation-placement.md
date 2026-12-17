@@ -1,14 +1,17 @@
 ---
 title: "Clause 3: Operation Placement"
 weight: 30
-category: Architecture
+category: Compiler
 status: normative
+description: "When each check is decided, and what it leaves in the artifact."
+aliases:
+  - /spec/draft/obligation-elision-and-bootstrap/
 ---
 
 <a id="ch.operation-placement"></a>
 # Clause 3: Operation Placement
 
-> Live specification rendered from `spine/` (44 entries, latest Set 0033) · [Compiler Contract Matrix](../matrix/03-operation-placement.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (44 entries, latest Set 0033) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/03-operation-placement.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 When each check is decided, and what it leaves in the artifact.
 

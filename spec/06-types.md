@@ -1,14 +1,32 @@
 ---
 title: "Clause 6: Types"
 weight: 60
-category: Types
+category: Semantics
 status: normative
+description: "What a type is, which types there are, and when two are the same."
+aliases:
+  - /spec/draft/types-and-type-constraints/
+  - /spec/draft/type-definitions/
+  - /spec/draft/closed-set-type-constraints/
+  - /spec/draft/units-of-measure/
+  - /spec/draft/width-inference/
+  - /spec/draft/numeric-selection/
+  - /spec/draft/rounding/
+  - /spec/draft/grade-discipline/
+  - /spec/draft/native-type-mappings/
+  - /spec/draft/native-type-universe/
+  - /spec/draft/type-representation-architecture/
+  - /spec/draft/inference-procedures/
+  - /spec/draft/inference-constraint-solving/
+  - /spec/draft/inference-application-resolution/
+  - /spec/draft/inference-name-resolution/
+  - /spec/draft/inference-supplementary/
 ---
 
 <a id="ch.types"></a>
 # Clause 6: Types
 
-> Live specification rendered from `spine/` (387 entries, latest Set 0238) · [Compiler Contract Matrix](../matrix/06-types.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (387 entries, latest Set 0238) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/06-types.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 What a type is, which types there are, and when two are the same.
 

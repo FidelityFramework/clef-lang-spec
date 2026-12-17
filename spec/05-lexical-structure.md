@@ -1,14 +1,20 @@
 ---
 title: "Clause 5: Lexical Structure"
 weight: 50
-category: Lexical
+category: Language
 status: normative
+description: "How source text is cut into the pieces that the grammar is written in."
+aliases:
+  - /spec/draft/lexical-analysis/
+  - /spec/draft/lexical-filtering/
+  - /spec/draft/basic-grammar-elements/
+  - /spec/draft/source-documentation/
 ---
 
 <a id="ch.lexical-structure"></a>
 # Clause 5: Lexical Structure
 
-> Live specification rendered from `spine/` (176 entries, latest Set 0236) · [Compiler Contract Matrix](../matrix/05-lexical-structure.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (176 entries, latest Set 0236) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/05-lexical-structure.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 How source text is cut into the pieces that the grammar is written in.
 

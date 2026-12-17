@@ -1,14 +1,18 @@
 ---
 title: "Clause 2: Conformance"
 weight: 20
-category: Conformance
+category: Process
 status: normative
+description: "What the requirements of this specification bind, and what it means to meet them."
+aliases:
+  - /spec/draft/conformance/
+  - /spec/draft/behavior-classification/
 ---
 
 <a id="ch.conformance"></a>
 # Clause 2: Conformance
 
-> Live specification rendered from `spine/` (39 entries, latest Set 0005) · [Compiler Contract Matrix](../matrix/02-conformance.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (39 entries, latest Set 0005) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/02-conformance.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 What the requirements of this specification bind, and what it means to meet them.
 

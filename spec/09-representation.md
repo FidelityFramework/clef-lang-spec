@@ -3,12 +3,33 @@ title: "Clause 9: Representation and regions"
 weight: 90
 category: Representation
 status: normative
+description: "Memory regions, lifetimes, arenas, borrowing, and physical layout contracts."
+aliases:
+  - /spec/draft/memory-regions/
+  - /spec/draft/scheduler-contract/
+  - /spec/draft/prospero-supervision/
+  - /spec/draft/dcont-representation/
+  - /spec/draft/synchronous-rpc-liveness/
+  - /spec/draft/ffi-boundary/
+  - /spec/draft/barewire-representation/
+  - /spec/draft/javascript-boundary/
+  - /spec/draft/atomic-operations/
+  - /spec/draft/platform-predicates/
+  - /spec/draft/platform-bindings/
+  - /spec/draft/modular-blob-storage/
+  - /spec/draft/namespace-storage/
+  - /spec/draft/credential-authority/
+  - /spec/draft/closure-representation/
+  - /spec/draft/ntu-types/
+  - /spec/draft/ntu-dimensional-architecture/
+  - /spec/draft/fractional-permissions/
+  - /spec/draft/negative-and-fractional-types/
 ---
 
 <a id="ch.representation"></a>
 # Clause 9: Representation and regions
 
-> Live specification rendered from `spine/` (240 entries, latest Set 0235) · [Compiler Contract Matrix](../matrix/09-representation.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (240 entries, latest Set 0235) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/09-representation.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 

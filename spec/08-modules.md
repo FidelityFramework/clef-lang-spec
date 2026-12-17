@@ -1,14 +1,19 @@
 ---
 title: "Clause 8: Modules"
 weight: 80
-category: Modules
+category: Language
 status: normative
+description: "How declarations are grouped across files, imported, sealed, and given visibility."
+aliases:
+  - /spec/draft/namespaces-and-modules/
+  - /spec/draft/namespace-and-module-signatures/
+  - /spec/draft/special-attributes-and-types/
 ---
 
 <a id="ch.modules"></a>
 # Clause 8: Modules
 
-> Live specification rendered from `spine/` (91 entries, latest Set 0238) · [Compiler Contract Matrix](../matrix/08-modules.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (91 entries, latest Set 0238) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/08-modules.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 How declarations are grouped across files, imported, sealed, and given visibility.
 

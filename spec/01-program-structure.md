@@ -1,14 +1,22 @@
 ---
 title: "Clause 1: Program Structure"
 weight: 10
-category: Program Structure
+category: Language
 status: normative
+description: "What a project is made of, and what each of its files supplies."
+aliases:
+  - /spec/draft/program-structure/
+  - /spec/draft/program-structure-and-execution/
+  - /spec/draft/interactive-development/
+  - /spec/draft/backend-lowering-architecture/
+  - /spec/draft/program-hypergraph/
+  - /spec/draft/program-semantic-graph/
 ---
 
 <a id="ch.program-structure"></a>
 # Clause 1: Program Structure
 
-> Live specification rendered from `spine/` (96 entries, latest Set 0221) · [Compiler Contract Matrix](../matrix/01-program-structure.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (96 entries, latest Set 0221) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/01-program-structure.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 What a project is made of, and what each of its files supplies.
 

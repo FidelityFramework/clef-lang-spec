@@ -1,14 +1,35 @@
 ---
 title: "Clause 7: Expressions"
 weight: 70
-category: Expressions
+category: Semantics
 status: normative
+description: "What an expression is, when it is evaluated, and what each form of expression means."
+aliases:
+  - /spec/draft/expressions/
+  - /spec/draft/patterns/
+  - /spec/draft/scope/
+  - /spec/draft/clef-expr/
+  - /spec/draft/access-kinds/
+  - /spec/draft/error-handling/
+  - /spec/draft/option-operations-representation/
+  - /spec/draft/list-operations-representation/
+  - /spec/draft/seq-representation/
+  - /spec/draft/seq-operations-representation/
+  - /spec/draft/map-representation/
+  - /spec/draft/set-representation/
+  - /spec/draft/discriminated-union-representation/
+  - /spec/draft/lazy-representation/
+  - /spec/draft/incremental-computation/
+  - /spec/draft/observable-computation/
+  - /spec/draft/reactive-signals/
+  - /spec/draft/computation-expressions/
+  - /spec/draft/intrinsics-cryptography-bits/
 ---
 
 <a id="ch.expressions"></a>
 # Clause 7: Expressions
 
-> Live specification rendered from `spine/` (841 entries, latest Set 0238) · [Compiler Contract Matrix](../matrix/07-expressions.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (841 entries, latest Set 0238) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/07-expressions.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 What an expression is, when it is evaluated, and what each form of expression means.
 

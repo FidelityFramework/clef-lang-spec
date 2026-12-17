@@ -3,6 +3,13 @@ title: "Specification Change-Set Format, Integrity Formulas, and Rendering"
 weight: 2
 category: Process
 status: normative
+description: "Process-normative specification of Clef's change-set spine format, relational integrity formulas, diagnostic code registry, and dual-view rendering."
+aliases:
+  - /spec/draft/change-process-management/
+  - /spec/draft/front-matter/
+  - /spec/draft/introduction/
+  - /spec/draft/normative-references/
+  - /spec/draft/terms-and-definitions/
 ---
 
 > **Process-normative specification.** This document specifies the authoritative change-set format (`spine/`), the relational integrity formulas verified over every change set (`spine/checks/`), the persistent compiler diagnostic registry (`spine/diagnostics-registry.json`), and the deterministic rendering pipeline into the human-readable specification (`spec/`) and internal compiler contract matrix (`matrix/`).

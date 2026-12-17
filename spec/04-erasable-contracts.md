@@ -1,14 +1,17 @@
 ---
 title: "Clause 4: Erasable Contracts and Proof Obligations"
 weight: 40
-category: Verification
+category: Semantics
 status: normative
+description: "Contract keywords, what they require, and what they leave in the artifact."
+aliases:
+  - /spec/draft/erasable-contracts/
 ---
 
 <a id="ch.erasable-contracts"></a>
 # Clause 4: Erasable Contracts and Proof Obligations
 
-> Live specification rendered from `spine/` (71 entries, latest Set 0159) · [Compiler Contract Matrix](../matrix/04-erasable-contracts.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (71 entries, latest Set 0159) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/04-erasable-contracts.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 Contract keywords, what they require, and what they leave in the artifact.
 
