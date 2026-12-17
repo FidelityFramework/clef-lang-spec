@@ -2854,3 +2854,10 @@ User-defined `builder { ... }` blocks with type-directed dispatch, `let!`/`and!`
 
 <a id="rule.ce.use-bang"></a>
 **[7.31.1/8]** Where `use! x = e1; rest` appears inside a [computation expression](#term.expression.computation), the implementation SHALL elaborate it through the builder's `Bind` and `Using` operations so `x`'s disposal cleanup runs deterministically when the continuation completes, forbidding `x` or any [view](#term.view) or [borrow expression](#term.expression.borrow) derived from `x` from escaping that continuation. *(Set 0224)*
+
+<a id="ch.expressions-references"></a>
+## 7.32 References (Informative)
+
+- Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §4.4 — lazy, incremental, observable, and reactive demand semantics.
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — partial-operation obligation discharge and branch premises.
+- FIPS 180-4 (SHA-1) and RFC 4648 (Base64) for `Cryptography` intrinsics.

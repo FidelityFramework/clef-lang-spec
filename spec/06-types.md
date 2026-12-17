@@ -1209,3 +1209,16 @@ algebra-defn := 'algebra' access? ident '=' basis-defn+
 <a id="rule.frame.reorient-proper"></a>
 > **[6.9.6/6]** [`CLEF3035`](diagnostics-catalog.md#CLEF3035) A program SHALL NOT apply `Frame.reorient` between [frames](#term.sort.frame) whose synthesized signed permutation has determinant `-1` (requiring `Frame.reflect`), and valid reorientations and reflections lower to zero-FLOP component permutations and sign negations. *(Set 0174)*
 > *Diagnostic `CLEF3035` (`diag.CCS8543`):* `Frame.reorient` is applied between frames whose synthesized signed permutation has determinant `-1` (requiring `Frame.reflect`).
+
+<a id="ch.types-references"></a>
+## 6.10 References (Informative)
+
+- Haynes, H. (2026). [*Dimensional Type System and Deterministic Memory Management*](https://arxiv.org/abs/2603.16437) — Abelian-group dimensional algebra, width inference, and range-driven numeric selection.
+- Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — geometric algebra blade-support coeffects and multi-way constraints.
+- Haynes, H. (2026). [*Adaptive Domain Models*](https://arxiv.org/abs/2603.18104) — dimensional domain models and exact posit accumulation.
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414), §2 — principal dimensional inference beneath range and capability analyses.
+- Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) — codata/coeffect transport of settled type representations.
+- Haynes, H. (2026). [*Negative and Fractional Types*](https://arxiv.org/abs/2606.04352) — structural reversal vs. numerical rounding fidelity.
+- Jonnalagadda, A. A., Thotli, R., & Gustafson, J. L. (2026). [*Closing the Gap Between Float and Posit Hardware Efficiency*](https://arxiv.org/abs/2603.01615) — bounded-regime b-posit and fixed 800-bit universal quire.
+- Rein, H., & Tamayo, D. (2017). [*JANUS*](https://arxiv.org/abs/1704.07715) — integer-state reversible integration contrast for numerical rounding.
+- IEEE 754-2019, IEEE 1788-2015, and the Standard for Posit Arithmetic (2022).

@@ -265,3 +265,9 @@ The kinds of code a construct can appear in, told apart by whether the code can 
 - **[4.4/2]** [`CLEF5004`](diagnostics-catalog.md#CLEF5004) (`diag.CCS8481`): A partial operation in a contract is not proved to have operands it gives a value for.
 <a id="diag.CCS8486"></a>
 - **[4.4/3]** [`CLEF5005`](diagnostics-catalog.md#CLEF5005) (`diag.CCS8486`): A recursive function used in a contract has no `decreases` clause.
+
+<a id="ch.erasable-contracts-references"></a>
+## 4.5 References (Informative)
+
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — erasable contract discharge and checked theorem reuse.
+- Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) — preserving contract and coeffect facts across lowering passes.

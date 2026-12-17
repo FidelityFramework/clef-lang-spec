@@ -210,3 +210,30 @@ dotnet fsi --exec scripts/check-spine.fsx
 # 4. Run repository CI (21 hygiene gates + Catalog.json parity + front matter + Rocq verification)
 .\build.ps1 ci
 ```
+
+---
+
+## 8. Normative Standards and Foundational Research
+
+### 8.1 Normative External Standards
+
+Where a clause invokes an external standard, conforming implementations SHALL satisfy the referenced edition:
+
+- **IEEE 754-2019** — *IEEE Standard for Floating-Point Arithmetic* (Clause 6 real representations and rounding).
+- **IEEE 1788-2015** — *IEEE Standard for Interval Arithmetic* (Clause 6 outward-rounded interval enclosures).
+- **Standard for Posit Arithmetic (2022)** — full-gamut posits and `16n`-bit quires (Clause 6).
+- **Jonnalagadda, Thotli & Gustafson (2026)** — [*Closing the Gap Between Float and Posit Hardware Efficiency*](https://arxiv.org/abs/2603.01615) (bounded-regime b-posit and fixed 800-bit universal quire, Clause 6).
+- **FIPS 180-4** & **RFC 4648** — SHA-1 and Base64 encodings (`Cryptography` intrinsics, Clause 7), with **RFC 6455** (WebSocket handshake context).
+- **The Unicode Standard** — character scalar classification, identifiers, and UTF-8 string semantics (Clauses 5 and 7).
+
+### 8.2 Foundational Research Preprints (Informative)
+
+The Clef language and Fidelity compilation architecture draw on the following sequence of research preprints by Houston Haynes (informative lineage; normative requirements are owned strictly by Clauses 1–9):
+
+1. Haynes, H. (2026). [*Dimensional Type System and Deterministic Memory Management*](https://arxiv.org/abs/2603.16437) (DTS+DMM) — dimensional type algebra, range-driven representation selection, and deterministic memory regions.
+2. Haynes, H. (2026). [*The Program Hypergraph: Multi-Way Relational Structure for Geometric Algebra, Spatial Compute, and Physics-Aware Compilation*](https://arxiv.org/abs/2603.17627) (PHG) — multi-source hyperedges over the PSG spine, blade-support constraints, and constraint transport through lowering.
+3. Haynes, H. (2026). [*Adaptive Domain Models*](https://arxiv.org/abs/2603.18104) (ADM) — forward-mode differentiation, dimensional domain models, and exact posit accumulation.
+4. Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) (DBC) — principal dimensional inference, four-tier verification dispatch, and conditional composition of proof evidence across lowering.
+5. Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) (FPS) — Huet zipper and codata/coeffect lowering architecture preserving grade, escape, and representation facts through native compilation.
+6. Haynes, H. (2026). [*Negative and Fractional Types*](https://arxiv.org/abs/2606.04352) (NFT) — compact-closed linear duals (`Neg<'A>`, `Frac<'A>`), value-indexed resource debts, and reversible-computation boundaries.
+7. Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911) — stateful actor services, delimited continuations, lazy/incremental/observable demand, synchronous RPC wait-cycle exclusion, and scheduler contracts.

@@ -828,3 +828,13 @@ Optional compact-closed linear duals (`Neg<'A>` and `Frac<'A>`), strict multipli
 <a id="rule.fractional.tiered-discharge"></a>
 > **[9.13.2/2]** [`CLEF7018`](diagnostics-catalog.md#CLEF7018) A program SHALL NOT write a `Frac.discharge` over a [fractional type](#term.fractional-type) whose value-equality obligation is refuted by a solver counterexample (`sat`); statically proved equalities elide to `Ok ()` and undecided cases retain one runtime comparison returning `Result<unit, int>`. *(Set 0214)*
 > *Diagnostic `CLEF7018` (`diag.CCS8477`):* A `Frac.discharge` value-equality obligation is proved unsatisfiable by a solver counterexample (`FractionalValueDischargeUnsat`).
+
+<a id="ch.representation-references"></a>
+## 9.14 References (Informative)
+
+- Haynes, H. (2026). [*Dimensional Type System and Deterministic Memory Management*](https://arxiv.org/abs/2603.16437) — Native Type Universe (NTU) dimensions and deterministic memory regions.
+- Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — flat closures, continuation frames, and lowering transport.
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414), §6.4 — FFI boundary evidence chains and static MMIO/region proofs.
+- Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) — Huet zipper witnessing and coeffect preservation through lowering.
+- Haynes, H. (2026). [*Negative and Fractional Types*](https://arxiv.org/abs/2606.04352) — compact-closed `Neg<'A>` / `Frac<'A>` linear duals and fractional ownership.
+- Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911) — delimited continuations, Prospero supervision, synchronous RPC wait-cycle exclusion, and scheduler contracts.

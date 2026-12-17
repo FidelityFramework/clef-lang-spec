@@ -186,3 +186,8 @@ How far this specification fixes what a program does.
 
 <a id="rule.behavior.undefined.diagnosed"></a>
 **[2.4.6/3]** The implementation SHALL diagnose a condition, within the meaning this specification gives a program, that would otherwise lead to [undefined](#term.behavior.open.undefined) behavior. *(Set 0005)*
+
+<a id="ch.conformance-references"></a>
+## 2.5 References (Informative)
+
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414), §§5–6 — automatic obligation dispatch and conditional composition of evidence across reasoning modes and lowering.

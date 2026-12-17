@@ -293,3 +293,9 @@ The closed user-usable `[<...>]` attribute table, removed-attribute cutover, clo
 
 <a id="rule.trait.closed-table"></a>
 > **[8.5.3/1]** [`CLEF3012`](diagnostics-catalog.md#CLEF3012) A program SHALL NOT write a [type trait](06-types.md#term.type-trait) or [module trait](#term.module-trait) name outside Clef's closed built-in trait table. *(Set 0211)*
+
+<a id="ch.modules-references"></a>
+## 8.6 References (Informative)
+
+- Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — module boundaries and cross-module constraint transport.
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — signature proof laws and verified interface contracts.

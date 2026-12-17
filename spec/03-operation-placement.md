@@ -204,3 +204,9 @@ Every check and every operation is enforced in exactly one way.
 
 <a id="rule.enforcement.hybrid.backstopped.unknown.guard-retained"></a>
 **[3.4.1/11]** Where a [backstopped](#term.enforcement.hybrid.backstopped) [obligation](#term.obligation) is [unknown](#term.standing.unknown), the implementation SHALL retain its [guard](#term.guard). *(when [unknown](#term.standing.unknown); Set 0013)*
+
+<a id="ch.operation-placement-references"></a>
+## 3.5 References (Informative)
+
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — obligation standing, disposition, and zero-overhead static discharge.
+- Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — participant relations and joint obligation placement.

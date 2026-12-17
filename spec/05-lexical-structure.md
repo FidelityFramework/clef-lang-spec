@@ -534,3 +534,8 @@ inserted-token := '$in' | '$begin' | '$end' | '$sep' | '$app' | '$tyapp'
 ### 5.10.7 inserted token
 
 **[5.10.7/1]** A [token](#term.lexical-element.token) that is added while tokens are read for indentation. It has no text in the source.
+
+<a id="ch.lexical-structure-references"></a>
+## 5.11 References (Informative)
+
+- The Unicode Standard — character classification, scalar values, and UTF-8 lexical structure.

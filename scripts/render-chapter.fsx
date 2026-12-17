@@ -131,6 +131,57 @@ let legacyAliasesByChapter =
         ]
     ]
 
+let referencesByChapter =
+    Map.ofList [
+        "ch.program-structure", [
+            "Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — multi-participant graph structure and lowering transport."
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — compilation targets, verification modes, and proof composition."
+            "Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911) — contextual refinement and differential reuse across native targets."
+        ]
+        "ch.conformance", [
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414), §§5–6 — automatic obligation dispatch and conditional composition of evidence across reasoning modes and lowering."
+        ]
+        "ch.operation-placement", [
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — obligation standing, disposition, and zero-overhead static discharge."
+            "Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — participant relations and joint obligation placement."
+        ]
+        "ch.erasable-contracts", [
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — erasable contract discharge and checked theorem reuse."
+            "Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) — preserving contract and coeffect facts across lowering passes."
+        ]
+        "ch.lexical-structure", [
+            "The Unicode Standard — character classification, scalar values, and UTF-8 lexical structure."
+        ]
+        "ch.types", [
+            "Haynes, H. (2026). [*Dimensional Type System and Deterministic Memory Management*](https://arxiv.org/abs/2603.16437) — Abelian-group dimensional algebra, width inference, and range-driven numeric selection."
+            "Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — geometric algebra blade-support coeffects and multi-way constraints."
+            "Haynes, H. (2026). [*Adaptive Domain Models*](https://arxiv.org/abs/2603.18104) — dimensional domain models and exact posit accumulation."
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414), §2 — principal dimensional inference beneath range and capability analyses."
+            "Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) — codata/coeffect transport of settled type representations."
+            "Haynes, H. (2026). [*Negative and Fractional Types*](https://arxiv.org/abs/2606.04352) — structural reversal vs. numerical rounding fidelity."
+            "Jonnalagadda, A. A., Thotli, R., & Gustafson, J. L. (2026). [*Closing the Gap Between Float and Posit Hardware Efficiency*](https://arxiv.org/abs/2603.01615) — bounded-regime b-posit and fixed 800-bit universal quire."
+            "Rein, H., & Tamayo, D. (2017). [*JANUS*](https://arxiv.org/abs/1704.07715) — integer-state reversible integration contrast for numerical rounding."
+            "IEEE 754-2019, IEEE 1788-2015, and the Standard for Posit Arithmetic (2022)."
+        ]
+        "ch.expressions", [
+            "Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §4.4 — lazy, incremental, observable, and reactive demand semantics."
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — partial-operation obligation discharge and branch premises."
+            "FIPS 180-4 (SHA-1) and RFC 4648 (Base64) for `Cryptography` intrinsics."
+        ]
+        "ch.modules", [
+            "Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — module boundaries and cross-module constraint transport."
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — signature proof laws and verified interface contracts."
+        ]
+        "ch.representation", [
+            "Haynes, H. (2026). [*Dimensional Type System and Deterministic Memory Management*](https://arxiv.org/abs/2603.16437) — Native Type Universe (NTU) dimensions and deterministic memory regions."
+            "Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — flat closures, continuation frames, and lowering transport."
+            "Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414), §6.4 — FFI boundary evidence chains and static MMIO/region proofs."
+            "Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) — Huet zipper witnessing and coeffect preservation through lowering."
+            "Haynes, H. (2026). [*Negative and Fractional Types*](https://arxiv.org/abs/2606.04352) — compact-closed `Neg<'A>` / `Frac<'A>` linear duals and fractional ownership."
+            "Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911) — delimited continuations, Prospero supervision, synchronous RPC wait-cycle exclusion, and scheduler contracts."
+        ]
+    ]
+
 let args = parseCliArgs (fsi.CommandLineArgs |> Array.skip 1)
 let scriptDir = __SOURCE_DIRECTORY__
 let repoRoot = repoRootFromScript scriptDir
@@ -475,6 +526,17 @@ let renderOneChapter (ch: SpineEntry) : ChapterRender =
             lnS $"<a id=\"{d.Key}\"></a>"
             lnS $"- **{anchor}** [`{d.DiagCode}`](diagnostics-catalog.md#{d.DiagCode}) (`{d.Key}`): {convertLinks chFile dBody}")
         lnS ""
+
+    match referencesByChapter.TryFind ch.Key with
+    | Some refs when not refs.IsEmpty ->
+        secNum <- secNum + 1
+        lnS $"<a id=\"{ch.Key}-references\"></a>"
+        lnS $"## {chNum}.{secNum} References (Informative)"
+        lnS ""
+        for r in refs do
+            lnS $"- {r}"
+        lnS ""
+    | _ -> ()
 
     // ------------------------------------------------------------------
     // VIEW 2: MATRIX (Pattern C Compiler Contract Matrix)

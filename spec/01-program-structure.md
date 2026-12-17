@@ -463,3 +463,10 @@ Native `clefx` sessions, `.clefx` scripts, causal delta re-evaluation, and the v
 
 <a id="diag.CCS0039"></a>
 - **[1.6.4/1]** [`CLEF1001`](diagnostics-catalog.md#CLEF1001) (`diag.CCS0039`): A qualified name references a member that does not exist in an in-scope module (anchored on the missing member without cascading onto the module identifier).
+
+<a id="ch.program-structure-references"></a>
+## 1.7 References (Informative)
+
+- Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — multi-participant graph structure and lowering transport.
+- Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — compilation targets, verification modes, and proof composition.
+- Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911) — contextual refinement and differential reuse across native targets.
