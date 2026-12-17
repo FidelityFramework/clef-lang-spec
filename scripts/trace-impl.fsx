@@ -89,8 +89,8 @@ let defaultRoots =
         "Fidelity.PHG", Path.Combine(workspaceRoot, "Fidelity.PHG", "src")
         "Alex", Path.Combine(workspaceRoot, "Alex", "src")
         "Composer", Path.Combine(workspaceRoot, "Composer", "src")
-        "Farscape", Path.Combine(workspaceRoot, "Farscape", "src")
-        "BAREWire", Path.Combine(workspaceRoot, "BAREWire", "src")
+        "Farscape", Path.Combine(workspaceRoot, "Farscape", "clef")
+        "BAREWire", Path.Combine(workspaceRoot, "BAREWire", "clef")
     ]
     |> List.filter (fun (_, p) -> Directory.Exists p)
 
@@ -202,7 +202,7 @@ let retiredByCode = retiredDiags |> List.map (fun r -> r.Code, r) |> Map.ofList
 let diagsBySet = activeDiags |> List.groupBy (fun d -> d.AddedInSet) |> Map.ofList
 
 // 2. Scan compiler & test sources for /// @spec-{rule,diag,test,set}: tags
-let skipDirs = set [ "bin"; "obj"; ".git"; "node_modules"; ".artifacts"; "_vendor" ]
+let skipDirs = set [ "bin"; "obj"; ".git"; "node_modules"; ".artifacts"; "artifacts"; "_vendor"; ".clef" ]
 let sourceExts = set [ ".clef"; ".fs"; ".fsi"; ".v" ]
 
 let rec enumSourceFiles (dir: string) : string seq =
