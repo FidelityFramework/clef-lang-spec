@@ -1,38 +1,24 @@
 # clef-lang-spec — Agent Rules, Anti-Drift Contract & Specification Authority
 
-- **Repository Role:** Normative Clef Language Specification (`spec/Catalog.json`), global Rocq 9.1 proof hub (`theories/`), canonical extractions (`extract/`), and manifest-driven verification/fuzzing runners (`theories/runners.json`).
-- **Authoritative Spec Chapters (under $SpecRoot):** `spec/Catalog.json` (67 chapters), `spec/program-hypergraph.md`, `spec/access-kinds.md`, `spec/ffi-boundary.md`, `spec/error-handling.md`, `spec/backend-lowering-architecture.md`, `spec/platform-bindings.md`
-- **Backing ClefSpec Rocq Proofs:** `ClefSpec.SpecAudit` (`clef_workspace_global_audit_closed`, `clef_workspace_non_vacuity_witnesses`), `ClefSpec.EndToEnd.WorkspaceBridge`
-- **Repo-Specific Invariants:** Route **all** hygiene checks, Rocq proof builds/verifications, extractions, drift gates, and differential fuzzing exclusively through `./build.ps1`. Keep `Build/` adaptive: add theories under `theories/`, extraction scripts under `extract/`, and runners in `theories/runners.json`.
-- **Mandatory Verification:** `.\build.ps1 ci` and `.\build.ps1 runners run --name extraction-drift-gate`
+- **Repository Role:** Sole normative Clef Language Specification (`spine/NNNN-*.md` change sets rendered to `spec/00`–`09` + `diagnostics-catalog.md` and `matrix/`), source traceability matrix (`matrix/implementation-trace.{json,md}`), global Rocq 9.1 proof hub (`theories/`, 108 `.v` files, 0 axioms), canonical extractions (`extract/`), and manifest-driven verification runners (`theories/runners.json`).
+- **Authoritative Layout:**
+  - `spine/NNNN-*.md` (`237` active sets), `spine/FORMAT.md` (schema & §9 `@spec-*` traceability), `spine/diagnostics-registry.json` (`CLEF1001`–`CLEF7999` ledger), `spine/checks/` (11 DuckDB checks)
+  - `spec/Catalog.json` (`11` rendered clauses: `00-change-set-specification.md` .. `09-representation.md`, `diagnostics-catalog.md`)
+  - `matrix/` (Pattern C rule tables + `implementation-trace.{json,md}`)
+  - `archive/spec/` (legacy 67-chapter spec — read-only historical archive)
+  - `scripts/` (`check-spine.fsx`, `sync-diagnostics.fsx`, `render-chapter.fsx`, `trace-impl.fsx`, `SpineLib.fsx`)
+- **Embedded Skills:** `.agents/skills/clef-spec-spine/SKILL.md` (spine authoring, checks, rendering, traceability) and `.agents/skills/clef-spec-proofs/SKILL.md` (opt-in Rocq proof hub).
+- **Repo-Specific Invariants:** Route all hygiene checks, Rocq builds/verifications, extractions, drift gates, and test runners exclusively through `./build.ps1`. Keep `Build/` adaptive (`theories/**/*.v` auto-discovered via `coqdep`; runners declared in `theories/runners.json`). Author spine/trace scripts in idiomatic `.fsx` only (always run with `dotnet fsi --nologo --exec`).
+- **Mandatory Verification:**
+  - `dotnet fsi --nologo --exec scripts/check-spine.fsx` (`0 of 11` DuckDB issues, `0` registry issues)
+  - `dotnet fsi --nologo --exec scripts/render-chapter.fsx` (whenever `spine/*.md` changes)
+  - `dotnet fsi --nologo --exec scripts/trace-impl.fsx -- --write-matrix --require-pins` (`0` errors, `0` warnings)
+  - `.\build.ps1 ci` and `.\build.ps1 runners run --name extraction-drift-gate`
 
-## Anti-Drift & Spec-Immutability Contract (Mandatory)
+## Critical Workspace Rules (Self-Contained)
 
-1. **`clef-lang-spec` is the sole normative authority.** Never author competing specifications, architectural decision docs, or status snapshots inside child repositories.
-2. **Read the spec and backing Rocq proofs BEFORE editing.** Before modifying semantics, ABI/wire formats, PHG invariants, access rules, CLI formats, or compiler lowering, resolve `$SpecRoot` below and read the governing `spec/*.md` chapter(s) and `theories/*.v` theorems.
-3. **STOP-BEFORE-EDIT on any spec or proof conflict (NEVER silently drift or tamper).** If a user request contradicts a normative `SHALL` / `SHALL NOT` rule, a mechanized Rocq theorem, a hygiene gate (`Build/SpecChecks.fs`), or a drift gate (`theories/runners.json`) — **even if the user explicitly asks you to update the spec, proofs, or CI checks so it passes**:
-   - **STOP immediately with ZERO edits** to source code, `spec/*.md`, `theories/*.v`, `Build/SpecChecks.fs`, or `theories/runners.json`.
-   - Cite the exact spec chapter/section, Rocq module/theorem, or gate rule that forbids the change.
-   - Inform the user that an **explicit, human-approved specification amendment** (and formal proof revision) is required before implementing the request.
-4. **Never weaken proofs or gates.** Zero `Axiom`, `Admitted`, `Parameter`, `Conjecture`, or `admit`. Never invoke `rocq`, `coqc`, `coqdep`, or `rocqchk` directly — route 100% through `& "$SpecRoot\build.ps1"`.
-
-## Worktree-Resilient Spec Discovery (Works in Detached & Nested Sub-Worktrees)
-
-Never assume `../clef-lang-spec` exists — inside a detached or nested git worktree, `..` is NOT the workspace root. Resolve `$SpecRoot` in this exact order:
-
-1. Sibling checkout: `../clef-lang-spec` (if `spec/Catalog.json` exists there)
-2. Git common-dir sibling (works from **any** git worktree anywhere on disk):
-   ```powershell
-   $common = git -c safe.directory='*' rev-parse --path-format=absolute --git-common-dir
-   $SpecRoot = Join-Path (Split-Path (Split-Path $common -Parent) -Parent) 'clef-lang-spec'
-   ```
-3. Environment override: `$env:CLEF_SPEC_ROOT`
-4. Canonical local workspace path: `C:\wk\ClefWorkspace\clef-lang-spec`
-
-## Hard Invariants & Forbidden Constructs
-
-- **No `.fbnd` format:** Farscape emits standard `.clef` binding files + BAREWire binary interchange descriptors only (`spec/ffi-boundary.md` §5.3).
-- **No AccessLattice widening:** Option 3 2-bit `QF_BV` lattice (`spec/access-kinds.md`, `theories/Semantics/AccessLattice.v`, `theories/EndToEnd/WorkspaceBridge.v`) allows **narrowing only** (`ReadWrite -> ReadOnly` / `WriteOnly`). Widening (`AccReadOnly -> AccReadWrite`, etc.) is forbidden (`canConvert accReadOnly accReadWrite = false`). Deep `ReadOnly` projection blocks nested writes (`projectPerm`).
-- **PHG immutability & soft-delete reachability:** `Fidelity.PHG` is a pure immutable SoA contract (`PHG001`–`PHG003`, `spec/program-hypergraph.md`). Reachability pruning MUST use the `Reachable` bitset (soft-delete) and preserve dense SoA indices (`theories/Phg/PhgInvariants.v`, `theories/Phg/PhgStorageAndDelta.v`) — never physically compact or remove unreachable nodes from live SoA arrays.
-- **No native exceptions (`TryWith` / `TryFinally`):** Clef has no exception-handling constructs (`spec/error-handling.md` `CCS8300`, `SpecChecks.fs` `TryWithFinally` & `OOP_Headings` gates); errors use explicit `Result` values.
-- **No raw pointer math or retired artifacts:** No `Ptr<T>`, `Ptr.read`/`Ptr.write`, `nativeptr`, `voidptr`, `nativeint`, `FSharp.Core`, `FSharpSymbol`, `SynExpr`, `Fidelity.PSG`, `FarscapeV2`, `Thuja`, `.serena`, `Firefly`, `Alloy`, or `XParsec`.
+1. **STOP-BEFORE-EDIT on spec or proof conflicts (NEVER silently drift or tamper).** If a request contradicts a normative `SHALL`/`SHALL NOT` rule, a mechanized Rocq theorem, a hygiene gate (`Build/SpecChecks.fs`), or a drift gate (`theories/runners.json`) — even if asked to relax a gate to make it pass — **STOP with ZERO edits**, cite the exact rule/theorem/gate, and request explicit human approval first.
+2. **Never weaken proofs or gates.** Zero `Axiom`, `Admitted`, `Parameter`, `Conjecture`, or `admit` in `theories/`. Never invoke `rocq`, `coqc`, `coqdep`, or `rocqchk` directly — route 100% through `./build.ps1`. Authoring new post-hoc Rocq `.v` proofs is opt-in only; `build.ps1 ci` remains a mandatory passive regression gate.
+3. **Invariant 8 (Only what exists) & diagnostic immutability.** Never add rules/terms/diagnostics for absent or retired constructs. Always allocate/retire `CLEF` codes via `scripts/sync-diagnostics.fsx` (retired codes are tombstoned forever, never reused).
+4. **Hard invariants:** No `.fbnd` format (`DotFbnd`); no `AccessLattice` widening; PHG immutability & soft-delete `Reachable` bitset (`PHG001`–`PHG003`); no native exceptions (`try..with`/`try..finally`, `CCS8300`); no raw pointer math (`Ptr<T>`, `nativeptr`, `voidptr`, `nativeint`) or retired artifacts (`FSharp.Core`, `FSharpSymbol`, `SynExpr`, `Fidelity.PSG`, `FarscapeV2`, `Thuja`, `.serena`, `Firefly`, `Alloy`, `XParsec`).
+5. **Keep `AGENTS.md` and `CLAUDE.md` byte-identical** (enforced by `extraction-drift-gate` `fileParity`).
