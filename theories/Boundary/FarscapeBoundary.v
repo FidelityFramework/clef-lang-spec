@@ -166,16 +166,18 @@ Inductive LifetimeScope : Type :=
 | LOwnedReturn (rel_ext_id : nat) (rel_param_ord : nat)
 | LBorrowedFrom (owner_ord : nat) (invalidators : list (nat * nat))
 | LRetainedUntil (owner_ord : nat) (retirements : list (nat * nat))
-| LProcessExit.
+| LProcessExit
+| LOwnedReturnExt (ext_rel_id : nat) (rel_param_ord : nat).
 
 Definition lifetime_tag (l : LifetimeScope) : nat :=
   match l with
-  | LUndeclared        => 0
-  | LDuringCall        => 1
-  | LOwnedReturn _ _   => 2
-  | LBorrowedFrom _ _  => 3
-  | LRetainedUntil _ _ => 4
-  | LProcessExit       => 5
+  | LUndeclared          => 0
+  | LDuringCall          => 1
+  | LOwnedReturn _ _     => 2
+  | LBorrowedFrom _ _    => 3
+  | LRetainedUntil _ _   => 4
+  | LProcessExit         => 5
+  | LOwnedReturnExt _ _  => 6
   end.
 
 Inductive Nullability : Type :=
@@ -242,11 +244,18 @@ Record StructLayoutSpec : Type := mkStructLayoutSpec {
   sl_fields : list StructFieldSpec
 }.
 
+Record BoundaryExternalRelease : Type := mkBoundaryExternalRelease {
+  ber_lib_valid : bool;
+  ber_sym_valid : bool;
+  ber_param_count : nat
+}.
+
 Record BoundaryStore : Type := mkBoundaryStore {
   bs_externs : list BoundaryExtern;
   bs_callbacks : list BoundaryCallbackSig;
   bs_structs : list StructLayoutSpec;
-  bs_hypotheses : nat
+  bs_hypotheses : nat;
+  bs_external_releases : list BoundaryExternalRelease
 }.
 
 Definition carrier_wf (num_cbs num_structs : nat) (c : AbiCarrier) : Prop :=
@@ -363,10 +372,49 @@ Proof.
   destruct (nth_error exts fid) as [ex |]; [apply Nat.ltb_lt; exact H | discriminate].
 Qed.
 
-Definition lifetime_wf (exts : list BoundaryExtern) (params : list BoundaryParam) (l : LifetimeScope) : Prop :=
+Definition external_release_wf (er : BoundaryExternalRelease) : Prop :=
+  ber_lib_valid er = true /\ ber_sym_valid er = true /\ 0 < ber_param_count er.
+
+Definition check_external_release_wf (er : BoundaryExternalRelease) : bool :=
+  ber_lib_valid er && ber_sym_valid er && (0 <? ber_param_count er).
+
+Lemma check_external_release_wf_sound :
+  forall er, check_external_release_wf er = true -> external_release_wf er.
+Proof.
+  intros er H. unfold check_external_release_wf, external_release_wf in *.
+  apply andb_prop in H as [H1 Hpc].
+  apply andb_prop in H1 as [Hl Hs].
+  repeat split; [exact Hl | exact Hs | apply Nat.ltb_lt; exact Hpc].
+Qed.
+
+Definition external_release_target_valid (ers : list BoundaryExternalRelease) (fp : nat * nat) : Prop :=
+  let '(erid, ord) := fp in
+  match nth_error ers erid with
+  | Some er => external_release_wf er /\ ord < ber_param_count er
+  | None => False
+  end.
+
+Definition check_external_release_target (ers : list BoundaryExternalRelease) (fp : nat * nat) : bool :=
+  let '(erid, ord) := fp in
+  match nth_error ers erid with
+  | Some er => check_external_release_wf er && (ord <? ber_param_count er)
+  | None => false
+  end.
+
+Lemma check_external_release_target_sound :
+  forall ers fp, check_external_release_target ers fp = true -> external_release_target_valid ers fp.
+Proof.
+  intros ers [erid ord] H. unfold check_external_release_target, external_release_target_valid in *.
+  destruct (nth_error ers erid) as [er |]; [| discriminate].
+  apply andb_prop in H as [Hwf Hord].
+  split; [apply check_external_release_wf_sound; exact Hwf | apply Nat.ltb_lt; exact Hord].
+Qed.
+
+Definition lifetime_wf (exts : list BoundaryExtern) (ers : list BoundaryExternalRelease) (params : list BoundaryParam) (l : LifetimeScope) : Prop :=
   match l with
   | LUndeclared | LDuringCall | LProcessExit => True
   | LOwnedReturn rel_fid rel_ord => edge_target_valid exts (rel_fid, rel_ord)
+  | LOwnedReturnExt ext_rel_id rel_ord => external_release_target_valid ers (ext_rel_id, rel_ord)
   | LBorrowedFrom owner_ord invs =>
       (match nth_error params owner_ord with
        | Some p => is_handle_carrier (bp_carrier p) = true
@@ -381,10 +429,11 @@ Definition lifetime_wf (exts : list BoundaryExtern) (params : list BoundaryParam
       Forall (edge_target_valid exts) rets
   end.
 
-Definition check_lifetime_wf (exts : list BoundaryExtern) (params : list BoundaryParam) (l : LifetimeScope) : bool :=
+Definition check_lifetime_wf (exts : list BoundaryExtern) (ers : list BoundaryExternalRelease) (params : list BoundaryParam) (l : LifetimeScope) : bool :=
   match l with
   | LUndeclared | LDuringCall | LProcessExit => true
   | LOwnedReturn rel_fid rel_ord => check_edge_target exts (rel_fid, rel_ord)
+  | LOwnedReturnExt ext_rel_id rel_ord => check_external_release_target ers (ext_rel_id, rel_ord)
   | LBorrowedFrom owner_ord invs =>
       (match nth_error params owner_ord with
        | Some p => is_handle_carrier (bp_carrier p)
@@ -400,10 +449,10 @@ Definition check_lifetime_wf (exts : list BoundaryExtern) (params : list Boundar
   end.
 
 Lemma check_lifetime_wf_sound :
-  forall exts ps l, check_lifetime_wf exts ps l = true -> lifetime_wf exts ps l.
+  forall exts ers ps l, check_lifetime_wf exts ers ps l = true -> lifetime_wf exts ers ps l.
 Proof.
-  intros exts ps l H.
-  destruct l as [| | rf ro | oo invs | oo rets |]; simpl in *; try exact I.
+  intros exts ers ps l H.
+  destruct l as [| | rf ro | oo invs | oo rets | | erid ro]; simpl in *; try exact I.
   - apply (check_edge_target_sound exts (rf, ro)). exact H.
   - apply andb_prop in H as [Ho Hinv].
     split; [destruct (nth_error ps oo); [exact Ho | discriminate] |].
@@ -413,6 +462,7 @@ Proof.
     split; [destruct (nth_error ps oo); [exact Ho | discriminate] |].
     rewrite forallb_forall in Hret. rewrite Forall_forall.
     intros fp Hin. apply check_edge_target_sound. apply Hret. exact Hin.
+  - apply (check_external_release_target_sound ers (erid, ro)). exact H.
 Qed.
 
 Fixpoint check_params_wf (ne nc ns nh : nat) (all_ps : list BoundaryParam) (idx : nat) (ps : list BoundaryParam) : bool :=
@@ -460,7 +510,7 @@ Definition extern_wf (st : BoundaryStore) (ex : BoundaryExtern) : Prop :=
   params_wf ne nc ns nh (be_params ex) 0 (be_params ex) /\
   carrier_wf nc ns (be_ret_carrier ex) /\
   extent_wf ne (be_params ex) None (be_ret_extent ex) /\
-  lifetime_wf (bs_externs st) (be_params ex) (be_ret_lifetime ex) /\
+  lifetime_wf (bs_externs st) (bs_external_releases st) (be_params ex) (be_ret_lifetime ex) /\
   nullability_wf nh (be_ret_nullability ex).
 
 Definition check_extern_wf (st : BoundaryStore) (ex : BoundaryExtern) : bool :=
@@ -471,7 +521,7 @@ Definition check_extern_wf (st : BoundaryStore) (ex : BoundaryExtern) : bool :=
   check_params_wf ne nc ns nh (be_params ex) 0 (be_params ex) &&
   check_carrier_wf nc ns (be_ret_carrier ex) &&
   check_extent_wf ne (be_params ex) None (be_ret_extent ex) &&
-  check_lifetime_wf (bs_externs st) (be_params ex) (be_ret_lifetime ex) &&
+  check_lifetime_wf (bs_externs st) (bs_external_releases st) (be_params ex) (be_ret_lifetime ex) &&
   check_nullability_wf nh (be_ret_nullability ex).
 
 Definition callback_wf (nc ns : nat) (cb : BoundaryCallbackSig) : Prop :=
@@ -482,11 +532,13 @@ Definition check_callback_wf (nc ns : nat) (cb : BoundaryCallbackSig) : bool :=
 
 Definition StoreWf (st : BoundaryStore) : Prop :=
   Forall (extern_wf st) (bs_externs st) /\
-  Forall (callback_wf (length (bs_callbacks st)) (length (bs_structs st))) (bs_callbacks st).
+  Forall (callback_wf (length (bs_callbacks st)) (length (bs_structs st))) (bs_callbacks st) /\
+  Forall external_release_wf (bs_external_releases st).
 
 Definition check_store_wf (st : BoundaryStore) : bool :=
   forallb (check_extern_wf st) (bs_externs st) &&
-  forallb (check_callback_wf (length (bs_callbacks st)) (length (bs_structs st))) (bs_callbacks st).
+  forallb (check_callback_wf (length (bs_callbacks st)) (length (bs_structs st))) (bs_callbacks st) &&
+  forallb check_external_release_wf (bs_external_releases st).
 
 (** ** Theorem 2: Boundary Store Well-Formedness Validator Soundness *)
 
@@ -494,15 +546,16 @@ Theorem boundary_store_well_formed :
   forall st, check_store_wf st = true -> StoreWf st.
 Proof.
   intros st H. unfold check_store_wf, StoreWf in *.
-  apply andb_prop in H as [Hex Hcb].
-  split.
+  apply andb_prop in H as [H1 Her].
+  apply andb_prop in H1 as [Hex Hcb].
+  repeat split.
   - rewrite forallb_forall in Hex. rewrite Forall_forall.
     intros ex Hin. specialize (Hex ex Hin).
     unfold check_extern_wf, extern_wf in *.
-    apply andb_prop in Hex as [H1 Hrn].
-    apply andb_prop in H1 as [H2 Hrl].
-    apply andb_prop in H2 as [H3 Hre].
-    apply andb_prop in H3 as [Hps Hrc].
+    apply andb_prop in Hex as [Ha Hrn].
+    apply andb_prop in Ha as [Hb Hrl].
+    apply andb_prop in Hb as [Hc Hre].
+    apply andb_prop in Hc as [Hps Hrc].
     repeat split.
     + apply check_params_wf_sound. exact Hps.
     + apply check_carrier_wf_sound. exact Hrc.
@@ -517,6 +570,8 @@ Proof.
     + rewrite forallb_forall in Hcp. rewrite Forall_forall.
       intros c Hc. apply check_carrier_wf_sound. apply Hcp. exact Hc.
     + apply check_carrier_wf_sound. exact Hcr.
+  - rewrite forallb_forall in Her. rewrite Forall_forall.
+    intros er Hin. apply check_external_release_wf_sound. apply Her. exact Hin.
 Qed.
 
 (** ** 3. Struct Layout Alignment & Non-Overlap Soundness *)
