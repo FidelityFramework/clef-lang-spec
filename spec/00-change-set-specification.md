@@ -237,3 +237,44 @@ The Clef language and Fidelity compilation architecture draw on the following se
 5. Haynes, H. (2026). [*Fixed-Point Scaffolding*](https://arxiv.org/abs/2606.02854) (FPS) — Huet zipper and codata/coeffect lowering architecture preserving grade, escape, and representation facts through native compilation.
 6. Haynes, H. (2026). [*Negative and Fractional Types*](https://arxiv.org/abs/2606.04352) (NFT) — compact-closed linear duals (`Neg<'A>`, `Frac<'A>`), value-indexed resource debts, and reversible-computation boundaries.
 7. Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911) — stateful actor services, delimited continuations, lazy/incremental/observable demand, synchronous RPC wait-cycle exclusion, and scheduler contracts.
+
+---
+
+## 9. Compiler Implementation & Change-Set Impact Traceability
+
+Compiler implementations (`clef`, `Fidelity.PHG`, `Alex`, `Composer`, `Farscape`, `BAREWire`) and conformance test suites link source functions directly to normative spine rules, unified diagnostics, and change-set numbers using Clef's parse-only `/// @tag:` documentation syntax (Clause 5 §5.3):
+
+```clef
+/// @spec-rule: rule.borrow.no-aliasing-write@0168, rule.borrow.disjoint-fields-allowed@0235
+/// @spec-diag: CLEF7002@0168
+let checkAliasingBorrows ...
+```
+
+### 9.1 Traceability Tag Grammar
+
+```ebnf
+spec-trace-line := '///' ws+ ('@spec-rule' | '@spec-diag' | '@spec-test' | '@spec-set') ':' ws* spec-ref (',' ws* spec-ref)*
+spec-ref        := target-id ('@' set-num)?
+target-id       := 'rule.' key-chars | 'CLEF' digit{4} | set-num
+set-num         := digit{4}
+```
+
+- **`@spec-rule: rule.<key>@<NNNN>`** — binds the following function, type, proof, or module declaration as an implementation of `rule.<key>`, reviewed against change set `NNNN`.
+- **`@spec-diag: CLEF<nnnn>@<NNNN>`** — binds the following declaration as an emitter/handler of active diagnostic `CLEF<nnnn>`, reviewed against change set `NNNN`.
+- **`@spec-test: rule.<key>@<NNNN>` / `CLEF<nnnn>@<NNNN>`** — binds the following conformance test declaration as verifying that rule or diagnostic at change set `NNNN`.
+- **`@spec-set: <NNNN>`** — binds the following declaration to all rules and diagnostics introduced in change set `NNNN`.
+- Tags live in parse-only `///` documentation comments, so they never affect type checking, Baker saturation, ProofKernel verdicts, or semantic/proof digests, and are automatically preserved in `clef.doc.v1` `extensions[]`.
+
+### 9.2 Change-Set Impact Propagation & Fail-Closed Checks (`scripts/trace-impl.fsx`)
+
+`scripts/trace-impl.fsx` loads the spine through DuckDB (`SpineLib.fsx`) and computes for every rule and diagnostic its **latest impact set**:
+- For a rule `r`: the maximum of `r.seq` (where `r` was added), any later amendment targeting `r`, and the `seq` of any later `:::relate` (`exception_to`, etc.) targeting `r`.
+- For a diagnostic `CLEFxxxx`: the maximum of its `added_in_set` and the latest impact set of every rule raising `CLEFxxxx`.
+
+`scripts/trace-impl.fsx` enforces six fail-closed checks:
+1. **`T1` (Valid rule keys):** Every `@spec-rule` / `@spec-test` rule key MUST exist as an active `rule` entry in `spine/`.
+2. **`T2` (Active unified diagnostic codes):** Every `@spec-diag` / `@spec-test` diagnostic MUST be an active `CLEF1001`–`CLEF7999` code in `spine/diagnostics-registry.json` (retired/legacy codes fail closed with their `superseded_by` code).
+3. **`T3` (Valid change-set pins):** Every `@NNNN` pin MUST name an existing active change set with `added_in_set <= NNNN <= max_spine_set`.
+4. **`T4` (Stale / Impacted detection):** Any annotation with `pinned_set < latest_impact_set(target)` is reported as **STALE / IMPACTED**, naming the exact file, line, declaration, pinned set, and every later impacting set (failing non-zero under `--fail-on-stale`).
+5. **`T5` (Forward change-set impact query):** `--impact-set NNNN` or `--impact-range A..B` lists every rule/diagnostic touched by those change sets and every annotated compiler function and test across the workspace that must be reviewed.
+6. **`T6` (Machine-readable matrix export):** `--write-matrix` writes `matrix/implementation-trace.json` and `matrix/implementation-trace.md` with per-clause coverage, function-to-rule maps, and stale-pin diagnostics.

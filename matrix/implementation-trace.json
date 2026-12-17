@@ -1,0 +1,262 @@
+{
+  "schema": "clef.implementation-trace.v1",
+  "max_spine_set": 238,
+  "total_rules": 1057,
+  "linked_rules": 13,
+  "tested_rules": 0,
+  "total_active_diagnostics": 209,
+  "linked_diagnostics": 4,
+  "total_annotations": 18,
+  "stale_annotations": 3,
+  "annotations": [
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 48,
+      "symbol": "accCanConvert",
+      "kind": "ImplRule",
+      "target": "rule.access-kind.narrowing-only",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 145,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 49,
+      "symbol": "accCanConvert",
+      "kind": "ImplDiag",
+      "target": "CLEF4031",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 180,
+      "stale": true,
+      "impacts_after_pin": [
+        {
+          "set": 180,
+          "reason": "raised by rule.js-boundary.no-widening (added Set 0180)"
+        }
+      ]
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 61,
+      "symbol": "accProjectPerm",
+      "kind": "ImplRule",
+      "target": "rule.access-kind.transitive-projection",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 145,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 742,
+      "symbol": "checkAccessAndLinearExpr",
+      "kind": "ImplRule",
+      "target": "rule.access-kind.write-permitted",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 145,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 742,
+      "symbol": "checkAccessAndLinearExpr",
+      "kind": "ImplRule",
+      "target": "rule.access-kind.read-permitted",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 145,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 742,
+      "symbol": "checkAccessAndLinearExpr",
+      "kind": "ImplRule",
+      "target": "rule.negative-fractional.strict-linearity",
+      "pinned_set": 214,
+      "added_in_set": 214,
+      "latest_impact_set": 214,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 743,
+      "symbol": "checkAccessAndLinearExpr",
+      "kind": "ImplDiag",
+      "target": "CLEF4030",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 145,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 743,
+      "symbol": "checkAccessAndLinearExpr",
+      "kind": "ImplDiag",
+      "target": "CLEF4031",
+      "pinned_set": 145,
+      "added_in_set": 145,
+      "latest_impact_set": 180,
+      "stale": true,
+      "impacts_after_pin": [
+        {
+          "set": 180,
+          "reason": "raised by rule.js-boundary.no-widening (added Set 0180)"
+        }
+      ]
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 743,
+      "symbol": "checkAccessAndLinearExpr",
+      "kind": "ImplDiag",
+      "target": "CLEF7016",
+      "pinned_set": 214,
+      "added_in_set": 214,
+      "latest_impact_set": 214,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 1227,
+      "symbol": "selectNtuWidth",
+      "kind": "ImplRule",
+      "target": "rule.width-inference.from-range",
+      "pinned_set": 170,
+      "added_in_set": 170,
+      "latest_impact_set": 170,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 1227,
+      "symbol": "selectNtuWidth",
+      "kind": "ImplRule",
+      "target": "rule.width-inference.no-silent-overflow",
+      "pinned_set": 170,
+      "added_in_set": 170,
+      "latest_impact_set": 234,
+      "stale": true,
+      "impacts_after_pin": [
+        {
+          "set": 234,
+          "reason": "exception_to from rule.atomic.fetch-add-sub-modular"
+        }
+      ]
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/SourceDocs.clef",
+      "line": 209,
+      "symbol": "docFindAttachedTargetOff",
+      "kind": "ImplRule",
+      "target": "rule.doc-comment.attachment",
+      "pinned_set": 212,
+      "added_in_set": 212,
+      "latest_impact_set": 212,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/SourceDocs.clef",
+      "line": 307,
+      "symbol": "docScanFileDocs",
+      "kind": "ImplRule",
+      "target": "rule.doc-comment.parse-only-invariance",
+      "pinned_set": 212,
+      "added_in_set": 212,
+      "latest_impact_set": 212,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/SourceDocs.clef",
+      "line": 307,
+      "symbol": "docScanFileDocs",
+      "kind": "ImplRule",
+      "target": "rule.doc-comment.markdown-only",
+      "pinned_set": 212,
+      "added_in_set": 212,
+      "latest_impact_set": 212,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
+      "line": 18,
+      "symbol": "jsir_nested_opt_null_bijection",
+      "kind": "ImplRule",
+      "target": "rule.js-boundary.absence-mapping",
+      "pinned_set": 180,
+      "added_in_set": 180,
+      "latest_impact_set": 180,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
+      "line": 18,
+      "symbol": "jsir_nested_opt_null_bijection",
+      "kind": "ImplRule",
+      "target": "rule.js-boundary.no-interior-null-or-undefined",
+      "pinned_set": 180,
+      "added_in_set": 180,
+      "latest_impact_set": 180,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
+      "line": 25,
+      "symbol": "jsir_interior_skips_erased_and_unreachable",
+      "kind": "ImplRule",
+      "target": "rule.js-boundary.grade-isolation",
+      "pinned_set": 180,
+      "added_in_set": 180,
+      "latest_impact_set": 180,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
+      "line": 26,
+      "symbol": "jsir_interior_skips_erased_and_unreachable",
+      "kind": "ImplDiag",
+      "target": "CLEF7015",
+      "pinned_set": 180,
+      "added_in_set": 180,
+      "latest_impact_set": 180,
+      "stale": false,
+      "impacts_after_pin": []
+    }
+  ]
+}

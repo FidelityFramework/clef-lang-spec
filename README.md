@@ -20,7 +20,7 @@ The specification is maintained as ordered, DuckDB-checked Markdown change sets 
 | **[`spine/`](spine/FORMAT.md)** | Single source of truth: ordered change sets (`0001`–`0238`, `withdrawn/`), persistent diagnostic registry (`diagnostics-registry.json`), 11 DuckDB relational checks (`checks/`), and the formal change-set specification (`FORMAT.md`) |
 | **[`spec/`](spec/Catalog.json)** | Rendered human-readable normative specification (concept-first prose with stable `[Clause.Section.Topic/Para]` anchors, YAML front matter, `Catalog.json`, and anchored [`diagnostics-catalog.md`](spec/diagnostics-catalog.md)) |
 | **[`matrix/`](matrix/README.md)** | Rendered internal compiler & verification view (grammar, vocabulary tables, conformance matrices linked 1-to-1 to `spec/` anchors, bi-directional diagnostics indexes, and [`diagnostics-table.json`](matrix/diagnostics-table.json)) |
-| **`scripts/`** | Clean F# scripts (`.fsx`): shared library (`SpineLib.fsx`), spine checker (`check-spine.fsx`), persistent diagnostic allocator/retirer (`sync-diagnostics.fsx`), and dual-view renderer (`render-chapter.fsx`) |
+| **`scripts/`** | Clean F# scripts (`.fsx`): shared library (`SpineLib.fsx`), spine checker (`check-spine.fsx`), persistent diagnostic allocator/retirer (`sync-diagnostics.fsx`), dual-view renderer (`render-chapter.fsx`), and compiler rule/change-set traceability checker (`trace-impl.fsx`) |
 | **[`theories/`](theories/README.md)** | Mechanized Rocq 9.1 proof suite (zero axioms) and verified extraction runners (`extract/`, `Build/`, `build.ps1`) |
 | **`archive/`** | Historical pre-spine specification prose (`archive/spec/`), legacy RFCs (`archive/rfcs/`), and rationale notes (`archive/rationale/`) |
 

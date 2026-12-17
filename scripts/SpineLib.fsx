@@ -285,3 +285,69 @@ ORDER BY k.seq, k.blk_ord;
                 RaisesCode = getJsonString el "raises_code"
                 ExceptionTo = getJsonString el "exc_to"
             } ]
+
+type SpineRelation = {
+    Seq: int
+    Src: string
+    Kind: string
+    Dst: string
+}
+
+type SpineSetInfo = {
+    Seq: int
+    FileName: string
+    Title: string
+}
+
+let loadSpineRelations (duckDb: string) (spineDir: string) : SpineRelation list =
+    let spineUnix = toUnixPath (Path.GetFullPath spineDir)
+    let sql = $"""
+CREATE TEMP TABLE f AS
+SELECT CAST(regexp_extract(parse_filename(filename), '^(\d+)', 1) AS INTEGER) AS seq, content
+FROM read_text('{spineUnix}/[0-9][0-9][0-9][0-9]-*.md');
+CREATE MACRO blocks(c, g) AS regexp_extract_all(c, '(?sm)^:::(\w+)\{{([^}}]*)\}}[ \t]*\r?\n(.*?)^:::[ \t]*\r?$', g);
+CREATE TEMP TABLE b AS
+SELECT seq,
+       unnest(blocks(content, 1)) AS op,
+       unnest(blocks(content, 2)) AS attrs
+FROM f;
+SELECT seq,
+       regexp_extract(attrs, 'from=([\w.\-]+)', 1) AS src,
+       regexp_extract(attrs, 'kind=(\w+)', 1) AS kind,
+       regexp_extract(attrs, 'to=([\w.\-]+)', 1) AS dst
+FROM b WHERE op = 'relate'
+ORDER BY seq, src, dst;
+"""
+    let code, stdout, stderr = runDuckDbWithFile duckDb "-json" sql
+    if code <> 0 then
+        failwithf "DuckDB relation query failed (exit %d): %s" code stderr
+    let trimmed = stdout.Trim()
+    if String.IsNullOrWhiteSpace trimmed || trimmed = "[]" then []
+    else
+        use doc = JsonDocument.Parse(trimmed)
+        [ for el in doc.RootElement.EnumerateArray() do
+            {
+                Seq = getJsonInt el "seq"
+                Src = getJsonString el "src"
+                Kind = getJsonString el "kind"
+                Dst = getJsonString el "dst"
+            } ]
+
+let loadActiveSets (spineDir: string) : SpineSetInfo list =
+    Directory.GetFiles(spineDir, "*.md")
+    |> Array.choose (fun path ->
+        let name = Path.GetFileName(path)
+        let m = Regex.Match(name, @"^(\d{4})-.*\.md$")
+        if not m.Success then None
+        else
+            let seq = Int32.Parse(m.Groups.[1].Value)
+            let title =
+                File.ReadLines(path)
+                |> Seq.truncate 10
+                |> Seq.tryPick (fun line ->
+                    let tm = Regex.Match(line, @"^title:\s*[""']?(.+?)[""']?\s*$")
+                    if tm.Success then Some (tm.Groups.[1].Value.Trim()) else None)
+                |> Option.defaultValue name
+            Some { Seq = seq; FileName = name; Title = title })
+    |> Array.sortBy (fun s -> s.Seq)
+    |> Array.toList
