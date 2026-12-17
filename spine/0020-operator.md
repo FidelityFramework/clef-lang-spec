@@ -7,7 +7,9 @@ status: draft
 
 ## Summary
 
-A draft outside `clef-lang-spec`; nothing here is normative. Presented 2026-12-12 with the directive set; it adds no term, and its one rule is still a proposal.
+A change set in `clef-lang-spec/spine/` specifying symbolic operator tokens and keyword tie-breaking.
+
+**Decided 2026-12-17:** Confirmed `rule.operator.keyword-wins` — where text matches both `symbolic-op` and a production for a keyword (e.g., `->` is a keyword, `->>` is an operator; `~` is reserved, `~~~` is an operator), the implementation forms the keyword. The project owner's words: "1".
 
 **Changed 2026-12-15 with set 197, by decision:** `'<@@'` and `'@@>'` are removed from `gram.quote-op-left` and `gram.quote-op-right` under Invariant 8 (untyped quotations are not in Clef; set 176 keeps strictly typed `'<@ ... @>'`). The project owner's words: "2".
 

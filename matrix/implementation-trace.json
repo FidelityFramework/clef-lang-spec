@@ -7,7 +7,7 @@
   "total_active_diagnostics": 209,
   "linked_diagnostics": 92,
   "total_annotations": 2307,
-  "stale_annotations": 59,
+  "stale_annotations": 13,
   "annotations": [
     {
       "repo": "clef",
@@ -1251,16 +1251,11 @@
       "symbol": "ceTryImplicitYieldFlat",
       "kind": "ImplDiag",
       "target": "CLEF4014",
-      "pinned_set": 164,
+      "pinned_set": 182,
       "added_in_set": 164,
       "latest_impact_set": 182,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 182,
-          "reason": "raised by rule.interpolated-string.handler-unambiguous (added Set 0182)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -1334,16 +1329,11 @@
       "symbol": "ceElabFlatStmt",
       "kind": "ImplDiag",
       "target": "CLEF4014",
-      "pinned_set": 164,
+      "pinned_set": 182,
       "added_in_set": 164,
       "latest_impact_set": 182,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 182,
-          "reason": "raised by rule.interpolated-string.handler-unambiguous (added Set 0182)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -1443,16 +1433,11 @@
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplDiag",
       "target": "CLEF4014",
-      "pinned_set": 164,
+      "pinned_set": 182,
       "added_in_set": 164,
       "latest_impact_set": 182,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 182,
-          "reason": "raised by rule.interpolated-string.handler-unambiguous (added Set 0182)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -1682,120 +1667,11 @@
       "symbol": "gfCheckIntrinsicCall",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -1804,20 +1680,11 @@
       "symbol": "gfCheckIntrinsicCall",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -1852,16 +1719,11 @@
       "symbol": "gfCheckGeoBinop",
       "kind": "ImplDiag",
       "target": "CLEF3032",
-      "pinned_set": 174,
+      "pinned_set": 204,
       "added_in_set": 174,
       "latest_impact_set": 204,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 204,
-          "reason": "raised by rule.transform.groupoid-composition (added Set 0204)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -1883,120 +1745,11 @@
       "symbol": "gfCheckGeoBinop",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -2005,20 +1758,11 @@
       "symbol": "gfCheckGeoBinop",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -2157,20 +1901,11 @@
       "symbol": "mbCheckFnBoundsAtCalls",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -2244,20 +1979,11 @@
       "symbol": "bakeMeasureConverts",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -2630,20 +2356,11 @@
       "symbol": "naSettleAt",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -2847,16 +2564,11 @@
       "symbol": "buildPhgCore",
       "kind": "ImplDiag",
       "target": "CLEF7003",
-      "pinned_set": 168,
+      "pinned_set": 235,
       "added_in_set": 168,
       "latest_impact_set": 235,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 235,
-          "reason": "raised by rule.borrow.ref-return-no-local (added Set 0235)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -3151,16 +2863,11 @@
       "symbol": "accCanConvert",
       "kind": "ImplDiag",
       "target": "CLEF4031",
-      "pinned_set": 145,
+      "pinned_set": 180,
       "added_in_set": 145,
       "latest_impact_set": 180,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 180,
-          "reason": "raised by rule.js-boundary.no-widening (added Set 0180)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -3356,28 +3063,11 @@
       "symbol": "checkAccessAndLinearExpr",
       "kind": "ImplDiag",
       "target": "CLEF4029",
-      "pinned_set": 145,
+      "pinned_set": 180,
       "added_in_set": 55,
       "latest_impact_set": 180,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 167,
-          "reason": "raised by rule.region.flash-read-only (added Set 0167)"
-        },
-        {
-          "set": 168,
-          "reason": "raised by rule.borrow.mutable-for-write (added Set 0168)"
-        },
-        {
-          "set": 177,
-          "reason": "raised by rule.atomic.requires-read-write (added Set 0177)"
-        },
-        {
-          "set": 180,
-          "reason": "raised by rule.js-boundary.read-only-write-refused (added Set 0180)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -3399,16 +3089,11 @@
       "symbol": "checkAccessAndLinearExpr",
       "kind": "ImplDiag",
       "target": "CLEF4031",
-      "pinned_set": 145,
+      "pinned_set": 180,
       "added_in_set": 145,
       "latest_impact_set": 180,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 180,
-          "reason": "raised by rule.js-boundary.no-widening (added Set 0180)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -3461,16 +3146,11 @@
       "symbol": "selectNtuWidth",
       "kind": "ImplRule",
       "target": "rule.width-inference.no-silent-overflow",
-      "pinned_set": 170,
+      "pinned_set": 234,
       "added_in_set": 170,
       "latest_impact_set": 234,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 234,
-          "reason": "exception_to from rule.atomic.fetch-add-sub-modular"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -3570,24 +3250,11 @@
       "symbol": "rocq_sem_flash_write_rejected",
       "kind": "ImplDiag",
       "target": "CLEF4029",
-      "pinned_set": 167,
+      "pinned_set": 180,
       "added_in_set": 55,
       "latest_impact_set": 180,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 168,
-          "reason": "raised by rule.borrow.mutable-for-write (added Set 0168)"
-        },
-        {
-          "set": 177,
-          "reason": "raised by rule.atomic.requires-read-write (added Set 0177)"
-        },
-        {
-          "set": 180,
-          "reason": "raised by rule.js-boundary.read-only-write-refused (added Set 0180)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -5091,20 +4758,11 @@
       "symbol": "registerFnAndLitDecls",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -6738,120 +6396,11 @@
       "symbol": "checkExpr",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -6860,20 +6409,11 @@
       "symbol": "checkExpr",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -6973,20 +6513,11 @@
       "symbol": "checkExpr",
       "kind": "ImplDiag",
       "target": "CLEF4018",
-      "pinned_set": 31,
+      "pinned_set": 163,
       "added_in_set": 31,
       "latest_impact_set": 163,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 41,
-          "reason": "raised by rule.for.body-is-unit (added Set 0041)"
-        },
-        {
-          "set": 163,
-          "reason": "raised by rule.module.do.unit-type (added Set 0163)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -6995,16 +6526,11 @@
       "symbol": "checkExpr",
       "kind": "ImplDiag",
       "target": "CLEF4024",
-      "pinned_set": 121,
+      "pinned_set": 136,
       "added_in_set": 121,
       "latest_impact_set": 136,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 136,
-          "reason": "raised by rule.recursive.finite-instantiations (added Set 0136)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -7013,44 +6539,11 @@
       "symbol": "checkExpr",
       "kind": "ImplDiag",
       "target": "CLEF4029",
-      "pinned_set": 55,
+      "pinned_set": 180,
       "added_in_set": 55,
       "latest_impact_set": 180,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 61,
-          "reason": "raised by rule.assignment.mutable-only (added Set 0061)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.mutable-only (added Set 0062)"
-        },
-        {
-          "set": 139,
-          "reason": "raised by rule.struct.mutable-field-needs-mutable-owner (added Set 0139)"
-        },
-        {
-          "set": 145,
-          "reason": "raised by rule.access-kind.write-permitted (added Set 0145)"
-        },
-        {
-          "set": 167,
-          "reason": "raised by rule.region.flash-read-only (added Set 0167)"
-        },
-        {
-          "set": 168,
-          "reason": "raised by rule.borrow.mutable-for-write (added Set 0168)"
-        },
-        {
-          "set": 177,
-          "reason": "raised by rule.atomic.requires-read-write (added Set 0177)"
-        },
-        {
-          "set": 180,
-          "reason": "raised by rule.js-boundary.read-only-write-refused (added Set 0180)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -7158,20 +6651,11 @@
       "symbol": "checkExpr",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -7445,120 +6929,11 @@
       "symbol": "checkFileCore",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -7567,20 +6942,11 @@
       "symbol": "checkFileCore",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -7615,20 +6981,11 @@
       "symbol": "checkFileCore",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -8391,16 +7748,11 @@
       "symbol": "mgResolveScaleRatio",
       "kind": "ImplRule",
       "target": "rule.measure-conversion.ratio-exists",
-      "pinned_set": 129,
+      "pinned_set": 130,
       "added_in_set": 129,
       "latest_impact_set": 130,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 130,
-          "reason": "exception_to from rule.measure-conversion.generic"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -8422,20 +7774,11 @@
       "symbol": "mgResolveScaleRatio",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -8444,16 +7787,11 @@
       "symbol": "mgResolveScaleRatio",
       "kind": "ImplDiag",
       "target": "CLEF3057",
-      "pinned_set": 129,
+      "pinned_set": 130,
       "added_in_set": 129,
       "latest_impact_set": 130,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 130,
-          "reason": "via rule.measure-conversion.ratio-exists: exception_to from rule.measure-conversion.generic"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -9125,120 +8463,11 @@
       "symbol": "checkForeignCompat",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -9460,120 +8689,11 @@
       "symbol": "setAccessParamType",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -9647,120 +8767,11 @@
       "symbol": "checkAccessCompat",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -9821,20 +8832,11 @@
       "symbol": "resolveTypeNodeRec",
       "kind": "ImplRule",
       "target": "rule.type.named.same-type",
-      "pinned_set": 26,
+      "pinned_set": 132,
       "added_in_set": 26,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 28,
-          "reason": "exception_to from rule.type-abbreviation.same-as-abbreviated"
-        },
-        {
-          "set": 132,
-          "reason": "exception_to from rule.type.named.same-dimension"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -9986,120 +8988,11 @@
       "symbol": "resolveTypeNodeRec",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -10519,120 +9412,11 @@
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF3049",
-      "pinned_set": 24,
+      "pinned_set": 183,
       "added_in_set": 24,
       "latest_impact_set": 183,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 25,
-          "reason": "raised by rule.boolean.number-is-not-boolean (added Set 0025)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.conditional.condition-is-boolean (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.match.arms-same-type (added Set 0030)"
-        },
-        {
-          "set": 30,
-          "reason": "raised by rule.pattern-guard.is-boolean (added Set 0030)"
-        },
-        {
-          "set": 36,
-          "reason": "raised by rule.application.function-type (added Set 0036)"
-        },
-        {
-          "set": 39,
-          "reason": "raised by rule.prove.boolean-or-unit (added Set 0039)"
-        },
-        {
-          "set": 40,
-          "reason": "raised by rule.assignment.same-type (added Set 0040)"
-        },
-        {
-          "set": 41,
-          "reason": "raised by rule.range.bounds-one-integer-type (added Set 0041)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.annotated.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.constant.type (added Set 0042)"
-        },
-        {
-          "set": 42,
-          "reason": "raised by rule.pattern.tuple.type (added Set 0042)"
-        },
-        {
-          "set": 51,
-          "reason": "raised by rule.record-expression.field-type (added Set 0051)"
-        },
-        {
-          "set": 52,
-          "reason": "raised by rule.anonymous-copy-and-update.source-type (added Set 0052)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.pattern.union-case.type (added Set 0053)"
-        },
-        {
-          "set": 53,
-          "reason": "raised by rule.union-case-expression.argument-type (added Set 0053)"
-        },
-        {
-          "set": 55,
-          "reason": "raised by rule.field-assignment.same-type (added Set 0055)"
-        },
-        {
-          "set": 56,
-          "reason": "raised by rule.record-copy.record-only (added Set 0056)"
-        },
-        {
-          "set": 57,
-          "reason": "raised by rule.enumeration.from-integer-type (added Set 0057)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.array-expression.element-type (added Set 0060)"
-        },
-        {
-          "set": 60,
-          "reason": "raised by rule.pattern.cons.enumerable-only (added Set 0060)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.element-assignment.same-type (added Set 0062)"
-        },
-        {
-          "set": 62,
-          "reason": "raised by rule.index.operand-types (added Set 0062)"
-        },
-        {
-          "set": 67,
-          "reason": "raised by rule.slice.operand-types (added Set 0067)"
-        },
-        {
-          "set": 118,
-          "reason": "raised by rule.annotated-expression.same-type (added Set 0118)"
-        },
-        {
-          "set": 119,
-          "reason": "raised by rule.type-variable.named.not-fixed (added Set 0119)"
-        },
-        {
-          "set": 123,
-          "reason": "raised by rule.inline.operation-applies (added Set 0123)"
-        },
-        {
-          "set": 183,
-          "reason": "raised by rule.range.step-type (added Set 0183)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -10737,16 +9521,11 @@
       "symbol": "evalMeasureSpan",
       "kind": "ImplDiag",
       "target": "CLEF3001",
-      "pinned_set": 26,
+      "pinned_set": 132,
       "added_in_set": 26,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension.variable-sort (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -10859,16 +9638,11 @@
       "symbol": "mcEvalDimSpan",
       "kind": "ImplDiag",
       "target": "CLEF3001",
-      "pinned_set": 26,
+      "pinned_set": 132,
       "added_in_set": 26,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension.variable-sort (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -10994,16 +9768,11 @@
       "symbol": "mcHandleDecl",
       "kind": "ImplDiag",
       "target": "CLEF3001",
-      "pinned_set": 26,
+      "pinned_set": 132,
       "added_in_set": 26,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension.variable-sort (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -11012,20 +9781,11 @@
       "symbol": "mcHandleDecl",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -11112,20 +9872,11 @@
       "symbol": "mcBuildScaleGraph",
       "kind": "ImplDiag",
       "target": "CLEF3050",
-      "pinned_set": 24,
+      "pinned_set": 132,
       "added_in_set": 24,
       "latest_impact_set": 132,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 129,
-          "reason": "raised by rule.measure-conversion.same-dimension (added Set 0129)"
-        },
-        {
-          "set": 132,
-          "reason": "raised by rule.dimension-variable.named.not-fixed (added Set 0132)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -11225,20 +9976,11 @@
       "symbol": "ccValidateCheckReqLetHygiene",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -11273,20 +10015,11 @@
       "symbol": "ccRunPostContractCheckValidationAndAnf",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -11477,20 +10210,11 @@
       "symbol": "checkContractsSlow",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -12903,20 +11627,11 @@
       "symbol": "ccCheckExpr",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",
@@ -13230,20 +11945,11 @@
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplDiag",
       "target": "CLEF5002",
-      "pinned_set": 12,
+      "pinned_set": 159,
       "added_in_set": 12,
       "latest_impact_set": 159,
-      "stale": true,
-      "impacts_after_pin": [
-        {
-          "set": 34,
-          "reason": "raised by rule.check.not-in-contract (added Set 0034)"
-        },
-        {
-          "set": 159,
-          "reason": "raised by rule.invariant.type.irrefutable-and-bool (added Set 0159)"
-        }
-      ]
+      "stale": false,
+      "impacts_after_pin": []
     },
     {
       "repo": "clef",

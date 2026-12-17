@@ -51,7 +51,7 @@ dotnet fsi --nologo --exec scripts/check-spine.fsx
 dotnet fsi --nologo --exec scripts/sync-diagnostics.fsx -- --write-spine --write-catalog
 
 # 3. Render human specification (spec/00..09 + diagnostics-catalog.md, Pattern B + Pattern A anchors) and matrix/ (Pattern C)
-dotnet fsi --nologo --exec scripts/render-chapter.fsx
+dotnet fsi --nologo --exec scripts/render-chapter.fsx -- --all
 
 # 4. Scan compiler/library/test @spec-* pins, propagate :::relate/diagnostic impact, and update matrix/implementation-trace.{json,md}
 dotnet fsi --nologo --exec scripts/trace-impl.fsx -- --write-matrix --require-pins
