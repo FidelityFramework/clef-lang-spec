@@ -1,6 +1,6 @@
 # Clef Implementation & Change-Set Traceability Matrix
 
-> Generated automatically by `scripts/trace-impl.fsx --write-matrix` against spine Set **0240** (304 files scanned).
+> Generated automatically by `scripts/trace-impl.fsx --write-matrix` against spine Set **0240** (305 files scanned).
 
 ## Coverage Summary
 
@@ -8,10 +8,10 @@
 |---|---:|
 | Normative rules in spine | 1069 |
 | Rules linked to compiler implementations | 909 |
-| Rules linked to conformance tests | 231 |
+| Rules linked to conformance tests | 234 |
 | Active `CLEF` diagnostics in registry | 210 |
 | Diagnostics linked to compiler emitters | 170 |
-| Total verified source annotations | 3798 |
+| Total verified source annotations | 3812 |
 | **Stale / impacted annotations (`pin < latest`)** | **0** |
 
 ## Linked Compiler Functions & Tests
@@ -247,7 +247,7 @@
 | `CLEF4027` | `ImplDiag` | 0137 | 0137 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1010` | `checkExpr` |
 | `CLEF4028` | `ImplDiag` | 0147 | 0147 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:968` | `tcZeroNeedsProof` |
 | `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1205` | `checkAccessAndLinearExpr` |
-| `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4657` | `rocq_sem_flash_write_rejected` |
+| `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4724` | `rocq_sem_flash_write_rejected` |
 | `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1016` | `checkExpr` |
 | `CLEF4029` | `TestRef` | 0180 | 0180 | current | `clef/tests/bracket_arrays_and_views/BAV_02a_Neg_LocalRoWrite.clef:1` | `BAV_02a_Neg_LocalRoWrite` |
 | `CLEF4029` | `TestRef` | 0180 | 0180 | current | `clef/tests/bracket_arrays_and_views/BAV_02b_Neg_ImmutRebind.clef:1` | `BAV_02b_Neg_ImmutRebind` |
@@ -514,7 +514,7 @@
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3409` | `phgIndexWrite` |
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:62` | `accProjectPerm` |
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1197` | `rocq_sem_fractional_share_forbids_write_and_dispose` |
-| `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4420` | `runNtuAnalysisCore` |
+| `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4486` | `runNtuAnalysisCore` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef/tests/bracket_arrays_and_views/BAV_02h_Neg_RecFieldThroughRoArr.clef:1` | `BAV_02h_Neg_RecFieldThroughRoArr` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef/tests/bracket_arrays_and_views/BAV_04a_Neg_WriteRoSlice.clef:1` | `BAV_04a_Neg_WriteRoSlice` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef/tests/bracket_arrays_and_views/BAV_06a_Neg_WriteConsTailOfRo.clef:1` | `BAV_06a_Neg_WriteConsTailOfRo` |
@@ -580,7 +580,10 @@
 | `rule.anonymous-record.field-once` | `ImplRule` | 0052 | 0052 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:2444` | `baseN` |
 | `rule.application.function-type` | `ImplRule` | 0036 | 0036 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1011` | `checkExpr` |
 | `rule.application.function-type` | `ImplRule` | 0036 | 0036 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:2779` | `tcTypesTupleCompat` |
+| `rule.application.is-match` | `ImplRule` | 0036 | 0036 | current | `Alex/src/Alex/MlirCguEmitter.clef:491` | `emitTailEdge` |
 | `rule.application.is-match` | `ImplRule` | 0036 | 0036 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
+| `rule.application.is-match` | `ImplRule` | 0036 | 0036 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3617` | `anTailScalar` |
+| `rule.application.is-match` | `TestRef` | 0036 | 0036 | current | `clef/tests/loop_placement/SelfTail.clef:3` | `sumTo` |
 | `rule.application.type-is-result` | `ImplRule` | 0036 | 0036 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1012` | `checkExpr` |
 | `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:5510` | `emitJsirWave2cShims` |
 | `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3491` | `phgArenaDemand` |
@@ -640,7 +643,7 @@
 | `rule.arithmetic.integer-exact` | `TestRef` | 0044 | 0044 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T2_06_NiaMonotonicity.clef:1` | `niaMonotonicity` |
 | `rule.arithmetic.multiplicative-type` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/UnitsAndFloat.clef:443` | `combineNumericDim` |
 | `rule.arithmetic.negation-type` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1013` | `checkExpr` |
-| `rule.arithmetic.not-fused` | `ImplRule` | 0108 | 0108 | current | `Alex/src/Alex/MlirCguEmitter.clef:1032` | `emitFile` |
+| `rule.arithmetic.not-fused` | `ImplRule` | 0108 | 0108 | current | `Alex/src/Alex/MlirCguEmitter.clef:1111` | `emitFile` |
 | `rule.arithmetic.not-fused` | `ImplRule` | 0108 | 0108 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:1075` | `phgSetT4Flag` |
 | `rule.arithmetic.real-rounded` | `ImplRule` | 0107 | 0107 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1684` | `ccFloatEnvelope` |
 | `rule.arithmetic.real-rounded` | `ImplRule` | 0107 | 0107 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef:2413` | `ccEvalFloat` |
@@ -997,7 +1000,7 @@
 | `rule.closed-set.carried-laws.transport` | `ImplRule` | 0166 | 0166 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:1777` | `tcVerifyCarriedLawInst` |
 | `rule.closure.escape-lattice` | `ImplRule` | 0217 | 0217 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:99` | `tcMarkEscapeExpr` |
 | `rule.closure.flat-and-non-null` | `ImplRule` | 0217 | 0217 | current | `Alex/src/Alex/MlirByteWriter.clef:753` | `emitClosureEnv` |
-| `rule.closure.flat-and-non-null` | `ImplRule` | 0217 | 0217 | current | `Alex/src/Alex/MlirCguEmitter.clef:489` | `emitOneFnDef` |
+| `rule.closure.flat-and-non-null` | `ImplRule` | 0217 | 0217 | current | `Alex/src/Alex/MlirCguEmitter.clef:571` | `emitOneFnDef` |
 | `rule.closure.flat-and-non-null` | `ImplRule` | 0217 | 0217 | current | `Alex/src/Alex/MlirRuntimeHelpers.clef:3179` | `emitIndirectDispatchersMode` |
 | `rule.closure.flat-and-non-null` | `ImplRule` | 0217 | 0217 | current | `Alex/src/Alex/MlirWitnesses.clef:895` | `emitExpr` |
 | `rule.closure.flat-and-non-null` | `ImplRule` | 0217 | 0217 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:1511` | `phg_closure_env_slots_disjoint` |
@@ -1080,6 +1083,7 @@
 | `rule.conditional.elif` | `TestRef` | 0030 | 0030 | current | `clef/tests/computation_expressions/CE_21_ControlFlowInMonadicCE.clef:1` | `CE_21_ControlFlowInMonadicCE` |
 | `rule.conditional.is-match` | `ImplRule` | 0030 | 0030 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
 | `rule.conditional.is-match` | `ImplRule` | 0030 | 0030 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:1008` | `emitJsirExpr` |
+| `rule.conditional.is-match` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3639` | `anPlanSelfTail` |
 | `rule.conditional.no-else-is-unit` | `ImplRule` | 0030 | 0030 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
 | `rule.conditional.no-else-is-unit` | `ImplRule` | 0030 | 0030 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:1008` | `emitJsirExpr` |
 | `rule.conditional.no-else-is-unit` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1012` | `checkExpr` |
@@ -1117,7 +1121,7 @@
 | `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/EGraphAndSimp.clef:1944` | `pkIsPureExpr` |
 | `rule.contract.total` | `ImplRule` | 0032 | 0032 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:120` | `ccCheckDefinedness` |
 | `rule.contract.total` | `ImplRule` | 0032 | 0032 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/TypeInvariants.clef:604` | `ccCheckInvStratification` |
-| `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Alex/src/Alex/MlirCguEmitter.clef:1032` | `emitFile` |
+| `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Alex/src/Alex/MlirCguEmitter.clef:1111` | `emitFile` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Composer/src/BackEnd/CIRCT/CirctEmitter.clef:44` | `fpgaIsErasedNodeKind` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Composer/src/BackEnd/CIRCT/CirctEmitter.clef:358` | `emitFpgaFile` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Composer/src/BackEnd/GPU/GpuEmitter.clef:18` | `gpuIsErasedNodeKind` |
@@ -1126,7 +1130,7 @@
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:109` | `phgPublishContract` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2030` | `PhgContractColumns` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:887` | `FnFlag` |
-| `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2610` | `ContractKind` |
+| `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2611` | `ContractKind` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AnfUnfold.clef:1674` | `checkContractsSlow` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:1678` | `ccVerifyEnsuresAt` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef:1058` | `checkContractsIncrementalSharded` |
@@ -1209,7 +1213,7 @@
 | `rule.definition.function-form` | `ImplRule` | 0037 | 0037 | current | `clef/src/Clef.Arena/ClefParser.clef:1713` | `parseRec` |
 | `rule.definition.result-annotation` | `ImplRule` | 0118 | 0118 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:737` | `registerFnAndLitDecls` |
 | `rule.definition.type-is-body-type` | `ImplRule` | 0035 | 0035 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1012` | `checkExpr` |
-| `rule.demand.eager` | `ImplRule` | 0029 | 0029 | current | `Alex/src/Alex/MlirCguEmitter.clef:905` | `emitMainWrapper` |
+| `rule.demand.eager` | `ImplRule` | 0029 | 0029 | current | `Alex/src/Alex/MlirCguEmitter.clef:984` | `emitMainWrapper` |
 | `rule.demand.eager` | `ImplRule` | 0029 | 0029 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:7097` | `emitJsirFile` |
 | `rule.demand.eager` | `ImplRule` | 0029 | 0029 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1012` | `checkExpr` |
 | `rule.demand.eager` | `TestRef` | 0029 | 0029 | current | `clef/tests/call_by_need_globals/CBN_04_EagerStartupOrder.clef:1` | `CBN_04_EagerStartupOrder` |
@@ -1406,6 +1410,7 @@
 | `rule.ensure.obligation` | `TestRef` | 0038 | 0038 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1669` | `guardTransfers` |
 | `rule.ensure.obligation` | `ImplRule` | 0038 | 0038 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:1678` | `ccVerifyEnsuresAt` |
 | `rule.ensure.obligation` | `TestRef` | 0038 | 0038 | current | `clef/tests/bracket_arrays_and_views/BAV_07_ComprehensionsAndAmbientBounds.clef:1` | `BAV_07_ComprehensionsAndAmbientBounds` |
+| `rule.ensure.obligation` | `TestRef` | 0038 | 0038 | current | `clef/tests/loop_placement/SelfTail.clef:24` | `countdown` |
 | `rule.ensure.obligation` | `TestRef` | 0038 | 0038 | current | `clef/tests/module_encapsulation/ME_07_SigUnitValAndEnsure.clef:1` | `ME07SigUnitValAndEnsure` |
 | `rule.ensure.obligation` | `TestRef` | 0038 | 0038 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T2_01_TransitiveDiffChain.clef:1` | `transitiveDiffChain` |
 | `rule.ensure.obligation` | `TestRef` | 0038 | 0038 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T2_02_MultiVarSimplex.clef:1` | `multiVarSimplex` |
@@ -1432,16 +1437,16 @@
 | `rule.ensure.premise` | `TestRef` | 0038 | 0038 | current | `clef/tests/computation_expressions/CE_02_ProofKernelPathSensitiveBounds.clef:1` | `CE_02_ProofKernelPathSensitiveBounds` |
 | `rule.ensure.premise` | `TestRef` | 0038 | 0038 | current | `clef/tests/computation_expressions/CE_08_Pos_TypestateValid.clef:1` | `CE_08_Pos_TypestateValid` |
 | `rule.ensure.premise` | `TestRef` | 0038 | 0038 | current | `clef/tests/module_encapsulation/ME_07_SigUnitValAndEnsure.clef:1` | `ME07SigUnitValAndEnsure` |
-| `rule.entry-point.implicit-or-explicit` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:905` | `emitMainWrapper` |
+| `rule.entry-point.implicit-or-explicit` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:984` | `emitMainWrapper` |
 | `rule.entry-point.jsir-module-export` | `TestRef` | 0206 | 0206 | current | `clef/tests/computation_expressions/CE_12_PromiseCeZeroGlueWorker.clef:1` | `CE_12_PromiseCeZeroGlueWorker` |
 | `rule.entry-point.library-conflict` | `ImplRule` | 0206 | 0206 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:449` | `linkHostCpuObjsWithConfig` |
-| `rule.entry-point.placement-and-type` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:905` | `emitMainWrapper` |
+| `rule.entry-point.placement-and-type` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:984` | `emitMainWrapper` |
 | `rule.entry-point.placement-and-type` | `ImplRule` | 0206 | 0206 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:887` | `FnFlag` |
 | `rule.entry.jsir.module-export` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:4306` | `emitJsirPreambleTail` |
 | `rule.entry.jsir.module-export` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:7097` | `emitJsirFile` |
 | `rule.entry.jsir.module-export` | `ImplRule` | 0007 | 0007 | current | `Composer/src/Core/CompilationOrchestrator.clef:70` | `lowerJsirToJs` |
 | `rule.entry.mcu.reset-vector` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/LlvmLowering.clef:1403` | `lowerToArmMcuObj` |
-| `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Alex/src/Alex/MlirCguEmitter.clef:905` | `emitMainWrapper` |
+| `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Alex/src/Alex/MlirCguEmitter.clef:984` | `emitMainWrapper` |
 | `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:22` | `linkWasmModule` |
 | `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:146` | `lowerAndLinkLinuxElf` |
 | `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:247` | `lowerAndLinkWindowsPe` |
@@ -1486,7 +1491,7 @@
 | `rule.exact-accumulation.no-silent-fallback` | `ImplRule` | 0226 | 0226 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:772` | `wave4cCheckNumericCall` |
 | `rule.exact-accumulation.no-silent-fallback` | `ImplRule` | 0226 | 0226 | current | `clef/src/Clef.Core/Wave4CPrelude.clef:24` | `TargetCap` |
 | `rule.exact-accumulation.no-silent-fallback` | `ImplRule` | 0226 | 0226 | current | `clef/src/Clef.Core/Wave4CPrelude.clef:128` | `ExactAccum` |
-| `rule.exact-accumulation.no-unproved-reassociation` | `ImplRule` | 0226 | 0226 | current | `Alex/src/Alex/MlirCguEmitter.clef:1032` | `emitFile` |
+| `rule.exact-accumulation.no-unproved-reassociation` | `ImplRule` | 0226 | 0226 | current | `Alex/src/Alex/MlirCguEmitter.clef:1111` | `emitFile` |
 | `rule.exact-accumulation.no-unproved-reassociation` | `ImplRule` | 0226 | 0226 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:1075` | `phgSetT4Flag` |
 | `rule.exact-accumulation.no-unproved-reassociation` | `ImplRule` | 0226 | 0226 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/FloatGappa.clef:775` | `ccEvalFloatErrorBound` |
 | `rule.exact-accumulation.no-unproved-reassociation` | `ImplRule` | 0226 | 0226 | current | `clef/src/Clef.Core/Wave4CPrelude.clef:128` | `ExactAccum` |
@@ -1560,7 +1565,7 @@
 | `rule.ffi.handle-opaque` | `ImplRule` | 0172 | 0172 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:266` | `chandleInnerTy` |
 | `rule.ffi.handle-opaque` | `ImplRule` | 0172 | 0172 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:2875` | `checkForeignCompat` |
 | `rule.ffi.null-confined-to-boundary` | `ImplRule` | 0172 | 0172 | current | `Alex/src/Alex/MlirByteWriter.clef:849` | `emitNicheOptTagI64` |
-| `rule.ffi.null-confined-to-boundary` | `ImplRule` | 0172 | 0172 | current | `Alex/src/Alex/MlirCguEmitter.clef:755` | `emitCExportWrapper` |
+| `rule.ffi.null-confined-to-boundary` | `ImplRule` | 0172 | 0172 | current | `Alex/src/Alex/MlirCguEmitter.clef:834` | `emitCExportWrapper` |
 | `rule.ffi.null-confined-to-boundary` | `ImplRule` | 0172 | 0172 | current | `Alex/src/Alex/MlirRuntimeHelpers.clef:11` | `emitAbiType` |
 | `rule.ffi.null-confined-to-boundary` | `ImplRule` | 0172 | 0172 | current | `Alex/src/Alex/MlirRuntimeHelpers.clef:184` | `emitExternWrapper` |
 | `rule.ffi.null-confined-to-boundary` | `ImplRule` | 0172 | 0172 | current | `BAREWire/clef/BindingMetadata.clef:83` | `FunctionDescriptor` |
@@ -1789,7 +1794,7 @@
 | `rule.invariant.type.obligation-update-sequence` | `ImplRule` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/TypeInvariants.clef:298` | `ccDischargeRecordIntroInv` |
 | `rule.invariant.type.premise-eliminate` | `ImplRule` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/TypeInvariants.clef:135` | `ccAssumeTypeInvForNode` |
 | `rule.invariant.type.premise-eliminate` | `ImplRule` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/TypeInvariants.clef:249` | `ccAssumeTypeInvForMatchArm` |
-| `rule.invariant.type.required` | `ImplRule` | 0159 | 0159 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2610` | `ContractKind` |
+| `rule.invariant.type.required` | `ImplRule` | 0159 | 0159 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2611` | `ContractKind` |
 | `rule.invariant.type.required` | `ImplRule` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:29` | `tcVisitTypeParts` |
 | `rule.invariant.type.required` | `ImplRule` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:589` | `tcCheckTypeInvBlock` |
 | `rule.invariant.type.required` | `ImplRule` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:655` | `tcCheckForeignInvBoundaries` |
@@ -2007,10 +2012,12 @@
 | `rule.match.first-arm-selected` | `ImplRule` | 0030 | 0030 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1280` | `phgResolveGuard` |
 | `rule.match.first-arm-selected` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:489` | `ccCheckExpr` |
 | `rule.match.first-arm-selected` | `TestRef` | 0030 | 0030 | current | `clef/tests/computation_expressions/CE_21_ControlFlowInMonadicCE.clef:1` | `CE_21_ControlFlowInMonadicCE` |
+| `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `Alex/src/Alex/MlirCguEmitter.clef:527` | `emitTailResult` |
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
-| `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3719` | `anIsPureSelectExpr` |
+| `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3785` | `anIsPureSelectExpr` |
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2067` | `ccArenaJoin` |
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:489` | `ccCheckExpr` |
+| `rule.match.other-arms-not-evaluated` | `TestRef` | 0030 | 0030 | current | `clef/tests/loop_placement/SelfTail.clef:7` | `swap` |
 | `rule.match.partial-unless-exhaustive` | `ImplRule` | 0043 | 0043 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1013` | `checkExpr` |
 | `rule.match.partial-unless-exhaustive` | `ImplRule` | 0043 | 0043 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:431` | `tcMissingTag` |
 | `rule.match.partial-unless-exhaustive` | `ImplRule` | 0043 | 0043 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:486` | `tcPatCoversEnumCase` |
@@ -2244,7 +2251,7 @@
 | `rule.ntu.alignment-resolution` | `TestRef` | 0232 | 0232 | current | `clef/tests/rfc0008/R2G_0008_01_TypeTraits.clef:1` | `R2G_0008_01_TypeTraits` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirByteWriter.clef:100` | `emitMlirValueType` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirByteWriter.clef:127` | `emitMlirType` |
-| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirCguEmitter.clef:755` | `emitCExportWrapper` |
+| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirCguEmitter.clef:834` | `emitCExportWrapper` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirPatterns.clef:148` | `emitLoadContigElem` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirPatterns.clef:200` | `emitStoreContigElem` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirWitnesses.clef:895` | `emitExpr` |
@@ -2261,7 +2268,7 @@
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgScopeDelta.clef:381` | `decodeFphgIdx4` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1812` | `PhgNodesCoreSoA` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1830` | `PhgNodesAnaSoA` |
-| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2792` | `PhgSelwPacked` |
+| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2793` | `PhgSelwPacked` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3203` | `promoteOctetArrays` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:267` | `dossierEmitLayoutsJsonBounded` |
 | `rule.ntu.width-dimension-boundary-only` | `TestRef` | 0232 | 0232 | current | `BAREWire/clef/BAREWire.Tests.clef:668` | `testPlatformMetadata` |
@@ -2273,8 +2280,8 @@
 | `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Farscape/clef/ExportProjection.clef:73` | `exportParamAbiAttr` |
 | `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Farscape/clef/HeaderIngest.clef:63` | `abiProfileOfTriple` |
 | `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2263` | `phgSelectNtuCarrierBits` |
-| `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2858` | `phgExactBitsUnsigned` |
-| `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2874` | `phgExactBitsRange` |
+| `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2859` | `phgExactBitsUnsigned` |
+| `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2875` | `phgExactBitsRange` |
 | `rule.ntu.width-dimension-boundary-only` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3203` | `promoteOctetArrays` |
 | `rule.numeric.definitions-take-a-measure` | `ImplRule` | 0026 | 0026 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:291` | `resolveTypeNodeRec` |
 | `rule.numeric.kind-mismatch` | `ImplRule` | 0024 | 0024 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1011` | `checkExpr` |
@@ -2442,7 +2449,7 @@
 | `rule.pattern.wildcard.matches` | `ImplRule` | 0042 | 0042 | current | `Alex/src/Alex/MlirPatterns.clef:507` | `emitPatternTest` |
 | `rule.pattern.wildcard.matches` | `ImplRule` | 0042 | 0042 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:660` | `emitJsirPatCond` |
 | `rule.pattern.wildcard.matches` | `ImplRule` | 0042 | 0042 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2428` | `checkPattern` |
-| `rule.phase.design-time-fact-not-recomputed` | `ImplRule` | 0008 | 0008 | current | `Alex/src/Alex/MlirCguEmitter.clef:1032` | `emitFile` |
+| `rule.phase.design-time-fact-not-recomputed` | `ImplRule` | 0008 | 0008 | current | `Alex/src/Alex/MlirCguEmitter.clef:1111` | `emitFile` |
 | `rule.phase.design-time-fact-not-recomputed` | `ImplRule` | 0008 | 0008 | current | `Composer/src/Core/IncrementalCache.clef:614` | `tryServeTier1Cache` |
 | `rule.phase.design-time-fact-not-recomputed` | `ImplRule` | 0008 | 0008 | current | `Composer/src/Core/IncrementalCache.clef:656` | `saveCompileCache` |
 | `rule.phase.design-time-fact-not-recomputed` | `ImplRule` | 0008 | 0008 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgScopeDelta.clef:160` | `encodeFphgIdx4` |
@@ -2455,7 +2462,7 @@
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirByteWriter.clef:698` | `emitStackAllocSlots` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirByteWriter.clef:753` | `emitClosureEnv` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirCguEmitter.clef:303` | `emitConstFlashArrGlobalsMode` |
-| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirCguEmitter.clef:489` | `emitOneFnDef` |
+| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirCguEmitter.clef:571` | `emitOneFnDef` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirLeafInliner.clef:395` | `isPhgStackPlc` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirLeafInliner.clef:411` | `phgStackArrK` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirLeafInliner.clef:427` | `phgStaticArrK` |
@@ -2593,7 +2600,7 @@
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:3504` | `lspHandleClefDossier` |
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:450` | `lspAnalyzeWorkBuf` |
 | `rule.proof-view.single-authority-six-states` | `TestRef` | 0209 | 0209 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T4_10_LspDiagnosticsAndBadges.clef:1` | `MyList` |
-| `rule.proof-view.vacuous-refused` | `ImplRule` | 0209 | 0209 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2626` | `ContractDischarge` |
+| `rule.proof-view.vacuous-refused` | `ImplRule` | 0209 | 0209 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2627` | `ContractDischarge` |
 | `rule.proof-view.vacuous-refused` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:615` | `preOut` |
 | `rule.prospero.control-plane-isolation` | `ImplRule` | 0227 | 0227 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:714` | `tcIsInternalRuntimeCarrierName` |
 | `rule.prospero.control-plane-isolation` | `ImplRule` | 0227 | 0227 | current | `clef/src/Clef.Core/Wave4DPrelude.clef:612` | `ControlPlane` |
@@ -2693,7 +2700,11 @@
 | `rule.real-selection.unobservable-refused` | `ImplRule` | 0171 | 0171 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:266` | `ccCheckRealSelectCommit` |
 | `rule.real-selection.unobservable-refused` | `ImplRule` | 0171 | 0171 | current | `clef/src/Clef.Core/Wave4CPrelude.clef:46` | `RealSelect` |
 | `rule.real.one-zero` | `ImplRule` | 0095 | 0095 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef:2413` | `ccEvalFloat` |
+| `rule.rec.names-in-bodies` | `ImplRule` | 0037 | 0037 | current | `Alex/src/Alex/MlirCguEmitter.clef:491` | `emitTailEdge` |
+| `rule.rec.names-in-bodies` | `ImplRule` | 0037 | 0037 | current | `Alex/src/Alex/MlirCguEmitter.clef:527` | `emitTailResult` |
+| `rule.rec.names-in-bodies` | `ImplRule` | 0037 | 0037 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3639` | `anPlanSelfTail` |
 | `rule.rec.names-in-bodies` | `ImplRule` | 0037 | 0037 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:737` | `registerFnAndLitDecls` |
+| `rule.rec.names-in-bodies` | `TestRef` | 0037 | 0037 | current | `clef/tests/loop_placement/SelfTail.clef:3` | `sumTo` |
 | `rule.rec.where-written` | `ImplRule` | 0037 | 0037 | current | `clef/src/Clef.Arena/ClefParser.clef:4978` | `parseDeclList` |
 | `rule.rec.where-written` | `ImplRule` | 0037 | 0037 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:737` | `registerFnAndLitDecls` |
 | `rule.rec.where-written` | `TestRef` | 0037 | 0037 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T3_01_AdtLenAppend.clef:1` | `IntList` |
@@ -2730,13 +2741,14 @@
 | `rule.region.flash-read-only` | `TestRef` | 0167 | 0167 | current | `BAREWire/clef/BAREWire.Tests.clef:550` | `testBindingMetadata` |
 | `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/Hardware.clef:330` | `validateRegionMap` |
 | `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/HardwareDescriptors.clef:318` | `isExecutable` |
-| `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4656` | `rocq_sem_flash_write_rejected` |
+| `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4723` | `rocq_sem_flash_write_rejected` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformDescription.clef:22` | `SharedBufferPlacement` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformDescription.clef:48` | `bw_shared_buffer_depth_order` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformDescription.clef:358` | `depthAxisValid` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:666` | `phgVarEscapes` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:895` | `phgArrVarEscapes` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
+| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3617` | `anTailScalar` |
 | `rule.region.lifetime-containment` | `TestRef` | 0167 | 0167 | current | `clef/tests/bracket_arrays_and_views/BAV_11_ViewBorrowEscapeAndStackPlacement.clef:3` | `BAV_11_ViewBorrowEscapeAndStackPlacement` |
 | `rule.region.target-reachability` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformTags.clef:13` | `MemoryKind` |
 | `rule.region.target-reachability` | `ImplRule` | 0167 | 0167 | current | `Composer/src/CLI/Main.clef:273` | `checkMcuNoHeap` |
@@ -3113,7 +3125,7 @@
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3100` | `phgArgumentValues` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3409` | `phgIndexWrite` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3526` | `preparePhgAst` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4048` | `anTokEq` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4114` | `anTokEq` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:1754` | `tcExprMentionsName` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:990` | `tcRecordShadow` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AlgebraAndDivisor.clef:116` | `ccFactorAfter` |
@@ -3180,6 +3192,7 @@
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/EGraphAndSimp.clef:1666` | `egDirtyWords` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/SatDpll.clef:282` | `pkCdclLiveRows` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/SatDpll.clef:383` | `pkCdclCodesValid` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Alex/src/Alex/MlirCguEmitter.clef:527` | `emitTailResult` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Alex/src/Alex/MlirPatterns.clef:1613` | `emitScanScalarI64` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:178` | `emitJsirBinding` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Composer/src/CLI/Main.clef:275` | `checkMcuNoHeap` |
@@ -3202,9 +3215,10 @@
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2509` | `guardEvidence` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3182` | `phgSettlePurityRequests` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3225` | `phgCloseReachability` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3690` | `anTryPureConstInt` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4073` | `anIsScanRhs` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4210` | `anStampLoopPlan` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3639` | `anPlanSelfTail` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3756` | `anTryPureConstInt` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4139` | `anIsScanRhs` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4276` | `anStampLoopPlan` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2470` | `ccCondCommitModeShifts` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2480` | `ccRejectExtentConflicts` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2518` | `ccRejectFailedBounds` |
@@ -3282,8 +3296,8 @@
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Arena/VmSoaArena.clef:232` | `vmTableRealloc` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef:3216` | `ceFlattenStmts` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3464` | `typeTouchesForeign` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4225` | `anScanLoopBody` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4420` | `runNtuAnalysisCore` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4291` | `anScanLoopBody` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4486` | `runNtuAnalysisCore` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:932` | `tcLogicalSites` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:152` | `tcInvHeapStep` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:1842` | `tcComputeZeroInhabited` |
@@ -3366,7 +3380,7 @@
 | `rule.scope.fixed-where-written` | `TestRef` | 0046 | 0046 | current | `clef/tests/module_encapsulation/ME_05_LeafInlineAcrossModule.clef:1` | `ME_05_LeafInlineAcrossModule` |
 | `rule.scope.innermost` | `ImplRule` | 0046 | 0046 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:178` | `emitJsirBinding` |
 | `rule.scope.innermost` | `ImplRule` | 0046 | 0046 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:668` | `bindLocalToken` |
-| `rule.scope.innermost` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3690` | `anTryPureConstInt` |
+| `rule.scope.innermost` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3756` | `anTryPureConstInt` |
 | `rule.scope.innermost` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2580` | `tcArenaBindingKey` |
 | `rule.scope.innermost` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1013` | `checkExpr` |
 | `rule.scope.innermost` | `TestRef` | 0046 | 0046 | current | `clef/tests/bracket_arrays_and_views/BAV_02c_Neg_ShadowedRoWrite.clef:1` | `BAV_02c_Neg_ShadowedRoWrite` |
@@ -3531,8 +3545,8 @@
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:63` | `phgAddObligation` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1974` | `PhgObsSoA` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:429` | `ProofOutcome` |
-| `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2603` | `ObligationStatus` |
-| `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2626` | `ContractDischarge` |
+| `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2604` | `ObligationStatus` |
+| `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2627` | `ContractDischarge` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef:1114` | `diagComputeAnalysisStats` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:343` | `dossierEmitJson` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:1515` | `ccTryFindCounterexampleEx` |
@@ -3548,7 +3562,7 @@
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/LiaAndTnum.clef:72` | `pkLiaCheckUnsatPooled` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/RelationalProductPhg.clef:27` | `pkVerifyAbsBound` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/SatDpll.clef:1493` | `pkBitwiseBoolEquiv64` |
-| `rule.standing.pending-during-design` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2603` | `ObligationStatus` |
+| `rule.standing.pending-during-design` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2604` | `ObligationStatus` |
 | `rule.standing.unknown-not-reported-otherwise` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:40` | `dossierAdmissionCode` |
 | `rule.standing.unknown-not-reported-otherwise` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:1515` | `ccTryFindCounterexampleEx` |
 | `rule.standing.unknown-not-reported-otherwise` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:2870` | `ccEvalPred` |
@@ -3564,13 +3578,13 @@
 | `rule.standing.unknown-not-reported-otherwise` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/ProofWitnessChecker.clef:818` | `pkAuditCdclRup` |
 | `rule.standing.unknown-not-reported-otherwise` | `ImplRule` | 0009 | 0009 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/RelationalProductPhg.clef:2587` | `pkVerifyTraceObs` |
 | `rule.standing.unknown-not-reported-otherwise` | `TestRef` | 0009 | 0009 | current | `clef/tests/mode_shift_bounds/MS_07_NegativeNonlinear.clef:5` | `nonlinearRead` |
-| `rule.startup.eager-frontiers-ordered` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:905` | `emitMainWrapper` |
+| `rule.startup.eager-frontiers-ordered` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:984` | `emitMainWrapper` |
 | `rule.startup.eager-frontiers-ordered` | `ImplRule` | 0206 | 0206 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:7097` | `emitJsirFile` |
 | `rule.startup.eager-frontiers-ordered` | `ImplRule` | 0206 | 0206 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:773` | `collectEagerGlobalsSorted` |
 | `rule.startup.eager-frontiers-ordered` | `ImplRule` | 0206 | 0206 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:887` | `FnFlag` |
 | `rule.startup.eager-frontiers-ordered` | `TestRef` | 0206 | 0206 | current | `clef/tests/call_by_need_globals/CBN_04_EagerStartupOrder.clef:1` | `CBN_04_EagerStartupOrder` |
 | `rule.startup.eager-frontiers-ordered` | `TestRef` | 0206 | 0206 | current | `clef/tests/call_by_need_globals/CBN_07_AdversarialEdgeCases.clef:1` | `CBN_07_AdversarialEdgeCases` |
-| `rule.startup.lazy-by-default` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:489` | `emitOneFnDef` |
+| `rule.startup.lazy-by-default` | `ImplRule` | 0206 | 0206 | current | `Alex/src/Alex/MlirCguEmitter.clef:571` | `emitOneFnDef` |
 | `rule.startup.lazy-by-default` | `ImplRule` | 0206 | 0206 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:7097` | `emitJsirFile` |
 | `rule.startup.lazy-by-default` | `ImplRule` | 0206 | 0206 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:745` | `fnNeedsGlobalMemo` |
 | `rule.startup.lazy-by-default` | `TestRef` | 0206 | 0206 | current | `clef/tests/call_by_need_globals/CBN_01_UnusedNeverRuns.clef:1` | `CBN_01_UnusedNeverRuns` |
@@ -3716,7 +3730,7 @@
 | `rule.type.representation-fixed` | `ImplRule` | 0023 | 0023 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:409` | `isUnboxedScalarDuTy` |
 | `rule.type.representation-fixed` | `ImplRule` | 0023 | 0023 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:438` | `isUnboxedResTy` |
 | `rule.type.representation-fixed` | `ImplRule` | 0023 | 0023 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:453` | `isUnboxedOptTy` |
-| `rule.type.representation-fixed` | `ImplRule` | 0023 | 0023 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2900` | `phgDuTagBytes` |
+| `rule.type.representation-fixed` | `ImplRule` | 0023 | 0023 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2901` | `phgDuTagBytes` |
 | `rule.type.syntactic-is-converted` | `ImplRule` | 0023 | 0023 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:290` | `resolveTypeNodeRec` |
 | `rule.type.tuple.same-type` | `ImplRule` | 0026 | 0026 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:2778` | `tcTypesTupleCompat` |
 | `rule.type.tuple.same-type` | `ImplRule` | 0026 | 0026 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:2928` | `internTupTypeEx` |
@@ -3781,7 +3795,7 @@
 | `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Alex/src/Alex/MlirWitnesses.clef:898` | `emitExpr` |
 | `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:1010` | `emitJsirExpr` |
 | `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1520` | `phgScanModuleLiteral` |
-| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4073` | `anIsScanRhs` |
+| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4139` | `anIsScanRhs` |
 | `rule.while.is-conditional` | `TestRef` | 0041 | 0041 | current | `clef/tests/loop_placement/LoopPlacement.clef:16` | `scan` |
 | `rule.while.is-conditional` | `TestRef` | 0041 | 0041 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T4_09_ProductPhgMultiLoop.clef:1` | `sumUnrolledWithTail` |
 | `rule.while.premise-after` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:490` | `ccCheckExpr` |
@@ -3796,15 +3810,15 @@
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:527` | `containerStorageBits` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1830` | `PhgNodesAnaSoA` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2263` | `phgSelectNtuCarrierBits` |
-| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2858` | `phgExactBitsUnsigned` |
-| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2874` | `phgExactBitsRange` |
-| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2890` | `phgNativeCarrierBits` |
+| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2859` | `phgExactBitsUnsigned` |
+| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2875` | `phgExactBitsRange` |
+| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2891` | `phgNativeCarrierBits` |
 | `rule.width-inference.from-range` | `TestRef` | 0170 | 0170 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1095` | `widthClosure` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1771` | `selectNtuWidth` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3163` | `octCloseWidths` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3203` | `promoteOctetArrays` |
 | `rule.width-inference.no-silent-overflow` | `ImplRule` | 0234 | 0234 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2263` | `phgSelectNtuCarrierBits` |
-| `rule.width-inference.no-silent-overflow` | `ImplRule` | 0234 | 0234 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2890` | `phgNativeCarrierBits` |
+| `rule.width-inference.no-silent-overflow` | `ImplRule` | 0234 | 0234 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2891` | `phgNativeCarrierBits` |
 | `rule.width-inference.no-silent-overflow` | `ImplRule` | 0234 | 0234 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1771` | `selectNtuWidth` |
 | `rule.width-inference.no-silent-overflow` | `ImplRule` | 0234 | 0234 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:2204` | `octOperandCount` |
 | `rule.width-inference.no-silent-overflow` | `ImplRule` | 0234 | 0234 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:1620` | `ccIntegerOverflows` |

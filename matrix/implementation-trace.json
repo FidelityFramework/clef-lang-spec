@@ -3,10 +3,10 @@
   "max_spine_set": 240,
   "total_rules": 1069,
   "linked_rules": 909,
-  "tested_rules": 231,
+  "tested_rules": 234,
   "total_active_diagnostics": 210,
   "linked_diagnostics": 170,
-  "total_annotations": 3798,
+  "total_annotations": 3812,
   "stale_annotations": 0,
   "annotations": [
     {
@@ -7851,7 +7851,72 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 3690,
+      "line": 3617,
+      "symbol": "anTailScalar",
+      "kind": "ImplRule",
+      "target": "rule.region.lifetime-containment",
+      "pinned_set": 167,
+      "added_in_set": 167,
+      "latest_impact_set": 167,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 3617,
+      "symbol": "anTailScalar",
+      "kind": "ImplRule",
+      "target": "rule.application.is-match",
+      "pinned_set": 36,
+      "added_in_set": 36,
+      "latest_impact_set": 36,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 3639,
+      "symbol": "anPlanSelfTail",
+      "kind": "ImplRule",
+      "target": "rule.rec.names-in-bodies",
+      "pinned_set": 37,
+      "added_in_set": 37,
+      "latest_impact_set": 37,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 3639,
+      "symbol": "anPlanSelfTail",
+      "kind": "ImplRule",
+      "target": "rule.conditional.is-match",
+      "pinned_set": 30,
+      "added_in_set": 30,
+      "latest_impact_set": 30,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 3639,
+      "symbol": "anPlanSelfTail",
+      "kind": "ImplRule",
+      "target": "rule.saturation.projection",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
+      "line": 3756,
       "symbol": "anTryPureConstInt",
       "kind": "ImplRule",
       "target": "rule.scope.innermost",
@@ -7864,7 +7929,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 3690,
+      "line": 3756,
       "symbol": "anTryPureConstInt",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -7877,7 +7942,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 3719,
+      "line": 3785,
       "symbol": "anIsPureSelectExpr",
       "kind": "ImplRule",
       "target": "rule.match.other-arms-not-evaluated",
@@ -7890,7 +7955,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4048,
+      "line": 4114,
       "symbol": "anTokEq",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -7903,7 +7968,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4073,
+      "line": 4139,
       "symbol": "anIsScanRhs",
       "kind": "ImplRule",
       "target": "rule.while.is-conditional",
@@ -7916,7 +7981,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4073,
+      "line": 4139,
       "symbol": "anIsScanRhs",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -7929,7 +7994,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4210,
+      "line": 4276,
       "symbol": "anStampLoopPlan",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -7942,7 +8007,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4225,
+      "line": 4291,
       "symbol": "anScanLoopBody",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -7955,7 +8020,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4420,
+      "line": 4486,
       "symbol": "runNtuAnalysisCore",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -7968,7 +8033,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4420,
+      "line": 4486,
       "symbol": "runNtuAnalysisCore",
       "kind": "ImplRule",
       "target": "rule.access-kind.transitive-projection",
@@ -7981,7 +8046,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4656,
+      "line": 4723,
       "symbol": "rocq_sem_flash_write_rejected",
       "kind": "ImplRule",
       "target": "rule.region.flash-read-only",
@@ -7994,7 +8059,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef",
-      "line": 4657,
+      "line": 4724,
       "symbol": "rocq_sem_flash_write_rejected",
       "kind": "ImplDiag",
       "target": "CLEF4029",
@@ -34942,6 +35007,58 @@
     },
     {
       "repo": "clef",
+      "file": "clef/tests/loop_placement/SelfTail.clef",
+      "line": 3,
+      "symbol": "sumTo",
+      "kind": "TestRef",
+      "target": "rule.rec.names-in-bodies",
+      "pinned_set": 37,
+      "added_in_set": 37,
+      "latest_impact_set": 37,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/tests/loop_placement/SelfTail.clef",
+      "line": 3,
+      "symbol": "sumTo",
+      "kind": "TestRef",
+      "target": "rule.application.is-match",
+      "pinned_set": 36,
+      "added_in_set": 36,
+      "latest_impact_set": 36,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/tests/loop_placement/SelfTail.clef",
+      "line": 7,
+      "symbol": "swap",
+      "kind": "TestRef",
+      "target": "rule.match.other-arms-not-evaluated",
+      "pinned_set": 30,
+      "added_in_set": 30,
+      "latest_impact_set": 30,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/tests/loop_placement/SelfTail.clef",
+      "line": 24,
+      "symbol": "countdown",
+      "kind": "TestRef",
+      "target": "rule.ensure.obligation",
+      "pinned_set": 38,
+      "added_in_set": 38,
+      "latest_impact_set": 38,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
       "file": "clef/tests/mode_shift_bounds/MS_01_ClosedLexerDischarged.clef",
       "line": 42,
       "symbol": "lexAll",
@@ -40273,7 +40390,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2603,
+      "line": 2604,
       "symbol": "ObligationStatus",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -40286,7 +40403,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2603,
+      "line": 2604,
       "symbol": "ObligationStatus",
       "kind": "ImplRule",
       "target": "rule.standing.pending-during-design",
@@ -40299,7 +40416,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2610,
+      "line": 2611,
       "symbol": "ContractKind",
       "kind": "ImplRule",
       "target": "rule.contracts.erased-clauses-proof-only",
@@ -40312,7 +40429,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2610,
+      "line": 2611,
       "symbol": "ContractKind",
       "kind": "ImplRule",
       "target": "rule.invariant.type.required",
@@ -40325,7 +40442,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2626,
+      "line": 2627,
       "symbol": "ContractDischarge",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -40338,7 +40455,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2626,
+      "line": 2627,
       "symbol": "ContractDischarge",
       "kind": "ImplRule",
       "target": "rule.proof-view.vacuous-refused",
@@ -40351,7 +40468,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2792,
+      "line": 2793,
       "symbol": "PhgSelwPacked",
       "kind": "ImplRule",
       "target": "rule.ntu.coeffects-preserved",
@@ -40364,7 +40481,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2858,
+      "line": 2859,
       "symbol": "phgExactBitsUnsigned",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -40377,7 +40494,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2858,
+      "line": 2859,
       "symbol": "phgExactBitsUnsigned",
       "kind": "ImplRule",
       "target": "rule.ntu.width-dimension-boundary-only",
@@ -40390,7 +40507,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2874,
+      "line": 2875,
       "symbol": "phgExactBitsRange",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -40403,7 +40520,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2874,
+      "line": 2875,
       "symbol": "phgExactBitsRange",
       "kind": "ImplRule",
       "target": "rule.ntu.width-dimension-boundary-only",
@@ -40416,7 +40533,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2890,
+      "line": 2891,
       "symbol": "phgNativeCarrierBits",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -40429,7 +40546,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2890,
+      "line": 2891,
       "symbol": "phgNativeCarrierBits",
       "kind": "ImplRule",
       "target": "rule.width-inference.no-silent-overflow",
@@ -40442,7 +40559,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2900,
+      "line": 2901,
       "symbol": "phgDuTagBytes",
       "kind": "ImplRule",
       "target": "rule.type.representation-fixed",
@@ -40650,7 +40767,72 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 489,
+      "line": 491,
+      "symbol": "emitTailEdge",
+      "kind": "ImplRule",
+      "target": "rule.application.is-match",
+      "pinned_set": 36,
+      "added_in_set": 36,
+      "latest_impact_set": 36,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Alex",
+      "file": "Alex/src/Alex/MlirCguEmitter.clef",
+      "line": 491,
+      "symbol": "emitTailEdge",
+      "kind": "ImplRule",
+      "target": "rule.rec.names-in-bodies",
+      "pinned_set": 37,
+      "added_in_set": 37,
+      "latest_impact_set": 37,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Alex",
+      "file": "Alex/src/Alex/MlirCguEmitter.clef",
+      "line": 527,
+      "symbol": "emitTailResult",
+      "kind": "ImplRule",
+      "target": "rule.saturation.projection",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Alex",
+      "file": "Alex/src/Alex/MlirCguEmitter.clef",
+      "line": 527,
+      "symbol": "emitTailResult",
+      "kind": "ImplRule",
+      "target": "rule.match.other-arms-not-evaluated",
+      "pinned_set": 30,
+      "added_in_set": 30,
+      "latest_impact_set": 30,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Alex",
+      "file": "Alex/src/Alex/MlirCguEmitter.clef",
+      "line": 527,
+      "symbol": "emitTailResult",
+      "kind": "ImplRule",
+      "target": "rule.rec.names-in-bodies",
+      "pinned_set": 37,
+      "added_in_set": 37,
+      "latest_impact_set": 37,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Alex",
+      "file": "Alex/src/Alex/MlirCguEmitter.clef",
+      "line": 571,
       "symbol": "emitOneFnDef",
       "kind": "ImplRule",
       "target": "rule.closure.flat-and-non-null",
@@ -40663,7 +40845,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 489,
+      "line": 571,
       "symbol": "emitOneFnDef",
       "kind": "ImplRule",
       "target": "rule.startup.lazy-by-default",
@@ -40676,7 +40858,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 489,
+      "line": 571,
       "symbol": "emitOneFnDef",
       "kind": "ImplRule",
       "target": "rule.placement.general-four-point-lattice",
@@ -40689,7 +40871,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 755,
+      "line": 834,
       "symbol": "emitCExportWrapper",
       "kind": "ImplRule",
       "target": "rule.ffi.null-confined-to-boundary",
@@ -40702,7 +40884,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 755,
+      "line": 834,
       "symbol": "emitCExportWrapper",
       "kind": "ImplRule",
       "target": "rule.ntu.coeffects-preserved",
@@ -40715,7 +40897,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 905,
+      "line": 984,
       "symbol": "emitMainWrapper",
       "kind": "ImplRule",
       "target": "rule.entry-point.implicit-or-explicit",
@@ -40728,7 +40910,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 905,
+      "line": 984,
       "symbol": "emitMainWrapper",
       "kind": "ImplRule",
       "target": "rule.entry-point.placement-and-type",
@@ -40741,7 +40923,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 905,
+      "line": 984,
       "symbol": "emitMainWrapper",
       "kind": "ImplRule",
       "target": "rule.startup.eager-frontiers-ordered",
@@ -40754,7 +40936,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 905,
+      "line": 984,
       "symbol": "emitMainWrapper",
       "kind": "ImplRule",
       "target": "rule.demand.eager",
@@ -40767,7 +40949,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 905,
+      "line": 984,
       "symbol": "emitMainWrapper",
       "kind": "ImplRule",
       "target": "rule.entry.stated-by-platform-description",
@@ -40780,7 +40962,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 1032,
+      "line": 1111,
       "symbol": "emitFile",
       "kind": "ImplRule",
       "target": "rule.contracts.erased-clauses-proof-only",
@@ -40793,7 +40975,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 1032,
+      "line": 1111,
       "symbol": "emitFile",
       "kind": "ImplRule",
       "target": "rule.exact-accumulation.no-unproved-reassociation",
@@ -40806,7 +40988,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 1032,
+      "line": 1111,
       "symbol": "emitFile",
       "kind": "ImplRule",
       "target": "rule.arithmetic.not-fused",
@@ -40819,7 +41001,7 @@
     {
       "repo": "Alex",
       "file": "Alex/src/Alex/MlirCguEmitter.clef",
-      "line": 1032,
+      "line": 1111,
       "symbol": "emitFile",
       "kind": "ImplRule",
       "target": "rule.phase.design-time-fact-not-recomputed",
