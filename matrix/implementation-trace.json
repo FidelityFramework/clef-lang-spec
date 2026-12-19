@@ -2,11 +2,11 @@
   "schema": "clef.implementation-trace.v1",
   "max_spine_set": 240,
   "total_rules": 1069,
-  "linked_rules": 913,
+  "linked_rules": 914,
   "tested_rules": 250,
   "total_active_diagnostics": 210,
   "linked_diagnostics": 174,
-  "total_annotations": 3909,
+  "total_annotations": 3926,
   "stale_annotations": 0,
   "annotations": [
     {
@@ -4172,7 +4172,46 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2505,
+      "line": 2249,
+      "symbol": "ceEmitOpCallOrInline",
+      "kind": "ImplRule",
+      "target": "rule.scope.fixed-where-written",
+      "pinned_set": 46,
+      "added_in_set": 46,
+      "latest_impact_set": 46,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
+      "line": 2249,
+      "symbol": "ceEmitOpCallOrInline",
+      "kind": "ImplRule",
+      "target": "rule.saturation.dependencies",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
+      "line": 2249,
+      "symbol": "ceEmitOpCallOrInline",
+      "kind": "ImplRule",
+      "target": "rule.ce.type-directed-dispatch",
+      "pinned_set": 164,
+      "added_in_set": 164,
+      "latest_impact_set": 164,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
+      "line": 2513,
       "symbol": "ceCheckAndBangConflict",
       "kind": "ImplRule",
       "target": "rule.ce.and-bang.no-write-conflict",
@@ -4185,7 +4224,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2505,
+      "line": 2513,
       "symbol": "ceCheckAndBangConflict",
       "kind": "ImplRule",
       "target": "rule.fractional.split-and-recombine",
@@ -4198,7 +4237,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2506,
+      "line": 2514,
       "symbol": "ceCheckAndBangConflict",
       "kind": "ImplDiag",
       "target": "CLEF4011",
@@ -4211,7 +4250,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2596,
+      "line": 2604,
       "symbol": "ceCheckAndBangWriteOnlySplit",
       "kind": "ImplRule",
       "target": "rule.fractional.implicit-in-source",
@@ -4224,7 +4263,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2596,
+      "line": 2604,
       "symbol": "ceCheckAndBangWriteOnlySplit",
       "kind": "ImplRule",
       "target": "rule.fractional.split-and-recombine",
@@ -4237,7 +4276,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2596,
+      "line": 2604,
       "symbol": "ceCheckAndBangWriteOnlySplit",
       "kind": "ImplRule",
       "target": "rule.fractional.no-write-only-split",
@@ -4250,7 +4289,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 2597,
+      "line": 2605,
       "symbol": "ceCheckAndBangWriteOnlySplit",
       "kind": "ImplDiag",
       "target": "CLEF7013",
@@ -4263,7 +4302,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3216,
+      "line": 3224,
       "symbol": "ceFlattenStmts",
       "kind": "ImplRule",
       "target": "rule.ce.contracts-passthrough",
@@ -4276,7 +4315,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3216,
+      "line": 3224,
       "symbol": "ceFlattenStmts",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -4289,7 +4328,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3227,
+      "line": 3235,
       "symbol": "ceLoopHeader",
       "kind": "ImplRule",
       "target": "rule.ce.contracts-passthrough",
@@ -4302,7 +4341,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3227,
+      "line": 3235,
       "symbol": "ceLoopHeader",
       "kind": "ImplRule",
       "target": "rule.while-bang.demand-and-bind",
@@ -4315,7 +4354,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3295,
+      "line": 3303,
       "symbol": "ceFindInterpHandlerForTarget",
       "kind": "ImplRule",
       "target": "rule.interpolated-string.handler-mode",
@@ -4328,7 +4367,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3295,
+      "line": 3303,
       "symbol": "ceFindInterpHandlerForTarget",
       "kind": "ImplRule",
       "target": "rule.interpolated-string.handler-unambiguous",
@@ -4341,7 +4380,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3296,
+      "line": 3304,
       "symbol": "ceFindInterpHandlerForTarget",
       "kind": "ImplDiag",
       "target": "CLEF4014",
@@ -4354,7 +4393,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3348,
+      "line": 3356,
       "symbol": "ceTryImplicitYieldFlat",
       "kind": "ImplRule",
       "target": "rule.ce.implicit-yield-opt-in",
@@ -4367,7 +4406,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3348,
+      "line": 3356,
       "symbol": "ceTryImplicitYieldFlat",
       "kind": "ImplRule",
       "target": "rule.ce.no-ambiguity",
@@ -4380,7 +4419,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3349,
+      "line": 3357,
       "symbol": "ceTryImplicitYieldFlat",
       "kind": "ImplDiag",
       "target": "CLEF4014",
@@ -4393,7 +4432,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3409,
+      "line": 3417,
       "symbol": "ceElabFlatStmt",
       "kind": "ImplRule",
       "target": "rule.ce.yield-allowed",
@@ -4406,7 +4445,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3409,
+      "line": 3417,
       "symbol": "ceElabFlatStmt",
       "kind": "ImplRule",
       "target": "rule.ce.type-directed-dispatch",
@@ -4419,7 +4458,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3409,
+      "line": 3417,
       "symbol": "ceElabFlatStmt",
       "kind": "ImplRule",
       "target": "rule.ce.no-ambiguity",
@@ -4432,7 +4471,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3409,
+      "line": 3417,
       "symbol": "ceElabFlatStmt",
       "kind": "ImplRule",
       "target": "rule.ce.contracts-passthrough",
@@ -4445,7 +4484,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3410,
+      "line": 3418,
       "symbol": "ceElabFlatStmt",
       "kind": "ImplDiag",
       "target": "CLEF4012",
@@ -4458,7 +4497,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 3410,
+      "line": 3418,
       "symbol": "ceElabFlatStmt",
       "kind": "ImplDiag",
       "target": "CLEF4014",
@@ -4471,7 +4510,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4246,
+      "line": 4258,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplRule",
       "target": "rule.ce.and-bang.no-write-conflict",
@@ -4484,7 +4523,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4246,
+      "line": 4258,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplRule",
       "target": "rule.ce.type-directed-dispatch",
@@ -4497,7 +4536,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4246,
+      "line": 4258,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplRule",
       "target": "rule.ce.no-ambiguity",
@@ -4510,7 +4549,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4246,
+      "line": 4258,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplRule",
       "target": "rule.ce.contracts-passthrough",
@@ -4523,7 +4562,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4246,
+      "line": 4258,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplRule",
       "target": "rule.ce.use-bang",
@@ -4536,7 +4575,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4247,
+      "line": 4259,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplDiag",
       "target": "CLEF4011",
@@ -4549,7 +4588,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4247,
+      "line": 4259,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplDiag",
       "target": "CLEF4012",
@@ -4562,7 +4601,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4247,
+      "line": 4259,
       "symbol": "ceElabMonadicSeq",
       "kind": "ImplDiag",
       "target": "CLEF4014",
@@ -4575,7 +4614,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4687,
+      "line": 4699,
       "symbol": "condW",
       "kind": "ImplRule",
       "target": "rule.while-bang.demand-and-bind",
@@ -4588,7 +4627,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 4687,
+      "line": 4699,
       "symbol": "condW",
       "kind": "ImplRule",
       "target": "rule.while-bang.preamble",
@@ -4601,7 +4640,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 5075,
+      "line": 5087,
       "symbol": "ceElaborateExpr",
       "kind": "ImplRule",
       "target": "rule.ce.builder-resolved",
@@ -4614,7 +4653,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef",
-      "line": 5076,
+      "line": 5088,
       "symbol": "ceElaborateExpr",
       "kind": "ImplDiag",
       "target": "CLEF4013",
@@ -9983,7 +10022,72 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetAbbrevs.clef",
-      "line": 1320,
+      "line": 1068,
+      "symbol": "csFindInvalidMemberInTypeAst",
+      "kind": "ImplRule",
+      "target": "rule.constraint.closed-set.same-type-decides",
+      "pinned_set": 27,
+      "added_in_set": 27,
+      "latest_impact_set": 27,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetAbbrevs.clef",
+      "line": 1068,
+      "symbol": "csFindInvalidMemberInTypeAst",
+      "kind": "ImplRule",
+      "target": "rule.constraint.closed-set.member-required",
+      "pinned_set": 27,
+      "added_in_set": 27,
+      "latest_impact_set": 27,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetAbbrevs.clef",
+      "line": 1224,
+      "symbol": "csSameMeasureTokens",
+      "kind": "ImplRule",
+      "target": "rule.type-match.overlap-gluing",
+      "pinned_set": 150,
+      "added_in_set": 150,
+      "latest_impact_set": 150,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetAbbrevs.clef",
+      "line": 1224,
+      "symbol": "csSameMeasureTokens",
+      "kind": "ImplRule",
+      "target": "rule.numeric.measure-mismatch",
+      "pinned_set": 24,
+      "added_in_set": 24,
+      "latest_impact_set": 24,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetAbbrevs.clef",
+      "line": 1225,
+      "symbol": "csSameMeasureTokens",
+      "kind": "ImplDiag",
+      "target": "CLEF4005",
+      "pinned_set": 150,
+      "added_in_set": 150,
+      "latest_impact_set": 150,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetAbbrevs.clef",
+      "line": 1330,
       "symbol": "csTyAstOccursOuter",
       "kind": "ImplRule",
       "target": "rule.unification.no-infinite-type",
@@ -18771,7 +18875,59 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2429,
+      "symbol": "tcGroupTuplePayload",
+      "kind": "ImplRule",
+      "target": "rule.pattern.union-case.matches",
+      "pinned_set": 53,
+      "added_in_set": 53,
+      "latest_impact_set": 53,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
+      "line": 2429,
+      "symbol": "tcGroupTuplePayload",
+      "kind": "ImplRule",
+      "target": "rule.union-case.argument-count",
+      "pinned_set": 71,
+      "added_in_set": 53,
+      "latest_impact_set": 71,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
+      "line": 2429,
+      "symbol": "tcGroupTuplePayload",
+      "kind": "ImplRule",
+      "target": "rule.pattern.tuple.matches",
+      "pinned_set": 42,
+      "added_in_set": 42,
+      "latest_impact_set": 42,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
+      "line": 2429,
+      "symbol": "tcGroupTuplePayload",
+      "kind": "ImplRule",
+      "target": "rule.pattern.tuple.type",
+      "pinned_set": 42,
+      "added_in_set": 42,
+      "latest_impact_set": 42,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.name-type",
@@ -18784,7 +18940,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.tuple.type",
@@ -18797,7 +18953,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.constant.type",
@@ -18810,7 +18966,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.record.type",
@@ -18823,7 +18979,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.type",
@@ -18836,7 +18992,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.is-case-pattern",
@@ -18849,7 +19005,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.enumerable-only",
@@ -18862,7 +19018,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2427,
+      "line": 2445,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.signature.abstract-type.opaque",
@@ -18875,7 +19031,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.wildcard.matches",
@@ -18888,7 +19044,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.or.matches",
@@ -18901,7 +19057,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.name-is-case",
@@ -18914,7 +19070,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.enumeration-constant",
@@ -18927,7 +19083,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.enumeration.constant-qualified",
@@ -18940,7 +19096,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.union-case.qualified",
@@ -18953,7 +19109,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.union-case.qualified.case-exists",
@@ -18966,7 +19122,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2428,
+      "line": 2446,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.name-is-literal",
@@ -18979,7 +19135,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2429,
+      "line": 2447,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF3049",
@@ -18992,7 +19148,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2429,
+      "line": 2447,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF4058",
@@ -19005,7 +19161,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2429,
+      "line": 2447,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF6012",
@@ -19018,7 +19174,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2429,
+      "line": 2447,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF6013",
@@ -19031,7 +19187,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2643,
+      "line": 2661,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.matches",
@@ -19044,7 +19200,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2643,
+      "line": 2661,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.may-omit",
@@ -19057,7 +19213,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2643,
+      "line": 2661,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.field-exists",
@@ -19070,7 +19226,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2643,
+      "line": 2661,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.field-once",
@@ -19083,7 +19239,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2644,
+      "line": 2662,
       "symbol": "ciN",
       "kind": "ImplDiag",
       "target": "CLEF4056",
@@ -19096,7 +19252,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2644,
+      "line": 2662,
       "symbol": "ciN",
       "kind": "ImplDiag",
       "target": "CLEF4057",
@@ -19109,7 +19265,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2975,
+      "line": 2995,
       "symbol": "tcCheckOneTypeMeetsMemConstr",
       "kind": "ImplRule",
       "target": "rule.member-constraint.satisfied",
@@ -19122,7 +19278,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3053,
+      "line": 3073,
       "symbol": "tcCheckFnMemConstrs",
       "kind": "ImplRule",
       "target": "rule.member-constraint.required",
@@ -19135,7 +19291,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3053,
+      "line": 3073,
       "symbol": "tcCheckFnMemConstrs",
       "kind": "ImplRule",
       "target": "rule.member-constraint.satisfied",
@@ -19148,7 +19304,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3054,
+      "line": 3074,
       "symbol": "tcCheckFnMemConstrs",
       "kind": "ImplDiag",
       "target": "CLEF3030",
@@ -19161,7 +19317,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3290,
+      "line": 3310,
       "symbol": "tcSettleLazyInvZi",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -19174,7 +19330,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3290,
+      "line": 3310,
       "symbol": "tcSettleLazyInvZi",
       "kind": "ImplRule",
       "target": "rule.invariant.type.obligation-construct",
@@ -35163,6 +35319,45 @@
     },
     {
       "repo": "clef",
+      "file": "clef/tests/computation_expressions/CE_ResolvedBuilderBindings.clef",
+      "line": 14,
+      "symbol": "run",
+      "kind": "TestRef",
+      "target": "rule.ce.type-directed-dispatch",
+      "pinned_set": 164,
+      "added_in_set": 164,
+      "latest_impact_set": 164,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/tests/computation_expressions/CE_ResolvedBuilderBindings.clef",
+      "line": 14,
+      "symbol": "run",
+      "kind": "TestRef",
+      "target": "rule.scope.fixed-where-written",
+      "pinned_set": 46,
+      "added_in_set": 46,
+      "latest_impact_set": 46,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/tests/computation_expressions/CE_ResolvedBuilderBindings.clef",
+      "line": 14,
+      "symbol": "run",
+      "kind": "TestRef",
+      "target": "rule.saturation.identity",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
       "file": "clef/tests/computation_expressions/ce20_multifile/File1_Base.clef",
       "line": 1,
       "symbol": "CE20.Base",
@@ -44446,7 +44641,33 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 479,
+      "line": 481,
+      "symbol": "jsirOverloadedOp",
+      "kind": "ImplRule",
+      "target": "rule.ce.type-directed-dispatch",
+      "pinned_set": 164,
+      "added_in_set": 164,
+      "latest_impact_set": 164,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
+      "line": 481,
+      "symbol": "jsirOverloadedOp",
+      "kind": "ImplRule",
+      "target": "rule.saturation.projection",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
+      "line": 498,
       "symbol": "emitJsirFnNameRaw",
       "kind": "ImplRule",
       "target": "rule.entry-point.jsir-module-export",
@@ -44459,7 +44680,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 575,
+      "line": 597,
       "symbol": "isJsirNestedOptTy",
       "kind": "ImplRule",
       "target": "rule.option.jsir-erasure-sound",
@@ -44472,7 +44693,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 575,
+      "line": 597,
       "symbol": "isJsirNestedOptTy",
       "kind": "ImplRule",
       "target": "rule.js-boundary.absence-mapping",
@@ -44485,7 +44706,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 582,
+      "line": 604,
       "symbol": "wrapJsirOutboundArg",
       "kind": "ImplRule",
       "target": "rule.js-boundary.absence-mapping",
@@ -44498,7 +44719,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 582,
+      "line": 604,
       "symbol": "wrapJsirOutboundArg",
       "kind": "ImplRule",
       "target": "rule.js-boundary.no-interior-null-or-undefined",
@@ -44511,7 +44732,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 582,
+      "line": 604,
       "symbol": "wrapJsirOutboundArg",
       "kind": "ImplRule",
       "target": "rule.js-boundary.narrowing-only",
@@ -44524,7 +44745,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 606,
+      "line": 628,
       "symbol": "wrapJsirInboundRet",
       "kind": "ImplRule",
       "target": "rule.js-boundary.absence-mapping",
@@ -44537,7 +44758,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 606,
+      "line": 628,
       "symbol": "wrapJsirInboundRet",
       "kind": "ImplRule",
       "target": "rule.js-boundary.no-interior-null-or-undefined",
@@ -44550,7 +44771,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 606,
+      "line": 628,
       "symbol": "wrapJsirInboundRet",
       "kind": "ImplRule",
       "target": "rule.option.jsir-erasure-sound",
@@ -44563,7 +44784,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.wildcard.matches",
@@ -44576,7 +44797,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.constant.matches",
@@ -44589,7 +44810,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.tuple.matches",
@@ -44602,7 +44823,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.or.matches",
@@ -44615,7 +44836,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.matches",
@@ -44628,7 +44849,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.enumeration-constant",
@@ -44641,7 +44862,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.array.matches",
@@ -44654,7 +44875,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.on-array",
@@ -44667,7 +44888,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.on-string",
@@ -44680,7 +44901,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.name-is-literal",
@@ -44693,7 +44914,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 664,
+      "line": 686,
       "symbol": "emitJsirPatCond",
       "kind": "ImplRule",
       "target": "rule.pattern.constant.negative",
@@ -44706,7 +44927,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.check.elided-gives-then-branch",
@@ -44719,7 +44940,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.enforcement.hybrid.proved.guard-elided",
@@ -44732,7 +44953,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.conditional.is-match",
@@ -44745,7 +44966,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.conditional.no-else-is-unit",
@@ -44758,7 +44979,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.shortcut.and",
@@ -44771,7 +44992,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.shortcut.or",
@@ -44784,7 +45005,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1012,
+      "line": 1034,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.not.value",
@@ -44797,7 +45018,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.arithmetic.demand",
@@ -44810,7 +45031,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.arithmetic.integer-exact",
@@ -44823,7 +45044,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.division.integer-value",
@@ -44836,7 +45057,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.remainder.integer-value",
@@ -44849,7 +45070,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.remainder.real-value",
@@ -44862,7 +45083,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.comparison.integer-value",
@@ -44875,7 +45096,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1013,
+      "line": 1035,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.bitwise.demand",
@@ -44888,7 +45109,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.assignment.demand",
@@ -44901,7 +45122,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.field-assignment.demand",
@@ -44914,7 +45135,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.field-access.demand",
@@ -44927,7 +45148,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.while.is-conditional",
@@ -44940,7 +45161,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.for.range.demand",
@@ -44953,7 +45174,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.for.sequence",
@@ -44966,7 +45187,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.array-expression.makes",
@@ -44979,7 +45200,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.cons.is-case-expression",
@@ -44992,7 +45213,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.cons.tail-evaluated",
@@ -45005,7 +45226,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.string.treated-as-array",
@@ -45018,7 +45239,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 1014,
+      "line": 1036,
       "symbol": "emitJsirExpr",
       "kind": "ImplRule",
       "target": "rule.concatenation.value",
@@ -45031,7 +45252,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3538,
+      "line": 3560,
       "symbol": "emitJsirRealText",
       "kind": "ImplRule",
       "target": "rule.interpolated-string.real-form",
@@ -45044,7 +45265,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3538,
+      "line": 3560,
       "symbol": "emitJsirRealText",
       "kind": "ImplRule",
       "target": "rule.interpolated-string.real-exponent-bounds",
@@ -45057,7 +45278,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3538,
+      "line": 3560,
       "symbol": "emitJsirRealText",
       "kind": "ImplRule",
       "target": "rule.string.numeric-format-supplied",
@@ -45070,7 +45291,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3646,
+      "line": 3668,
       "symbol": "emitJsirPreamble",
       "kind": "ImplRule",
       "target": "rule.js-boundary.exceptions-intercepted",
@@ -45083,7 +45304,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3646,
+      "line": 3668,
       "symbol": "emitJsirPreamble",
       "kind": "ImplRule",
       "target": "rule.js-boundary.narrowing-only",
@@ -45096,7 +45317,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3646,
+      "line": 3668,
       "symbol": "emitJsirPreamble",
       "kind": "ImplRule",
       "target": "rule.js-boundary.absence-mapping",
@@ -45109,7 +45330,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 3646,
+      "line": 3668,
       "symbol": "emitJsirPreamble",
       "kind": "ImplRule",
       "target": "rule.js-boundary.no-interior-null-or-undefined",
@@ -45122,7 +45343,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 4310,
+      "line": 4332,
       "symbol": "emitJsirPreambleTail",
       "kind": "ImplRule",
       "target": "rule.entry.jsir.module-export",
@@ -45135,7 +45356,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.treated-as-array",
@@ -45148,7 +45369,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.slice-type",
@@ -45161,7 +45382,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.slice-gives-string",
@@ -45174,7 +45395,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.on-string",
@@ -45187,7 +45408,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.operations.supplied",
@@ -45200,7 +45421,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.length-semantics",
@@ -45213,7 +45434,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.byte-conversions.snapshot",
@@ -45226,7 +45447,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.string.numeric-format-supplied",
@@ -45239,7 +45460,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.numeric.parse-supplied",
@@ -45252,7 +45473,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.arena.alloc-aligned",
@@ -45265,7 +45486,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.arena.floor-sentinel",
@@ -45278,7 +45499,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 5514,
+      "line": 5536,
       "symbol": "emitJsirWave2cShims",
       "kind": "ImplRule",
       "target": "rule.arena.try-alloc-supplied",
@@ -45291,7 +45512,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.entry.jsir.module-export",
@@ -45304,7 +45525,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.js-boundary.profile-scoped",
@@ -45317,7 +45538,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.startup.lazy-by-default",
@@ -45330,7 +45551,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.startup.eager-frontiers-ordered",
@@ -45343,7 +45564,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.demand.eager",
@@ -45356,7 +45577,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.width-inference.boundary-coverage",
@@ -45369,7 +45590,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7101,
+      "line": 7123,
       "symbol": "emitJsirFile",
       "kind": "ImplRule",
       "target": "rule.contracts.erased-clauses-proof-only",
@@ -45382,7 +45603,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/JSIR/JsirEmitter.clef",
-      "line": 7102,
+      "line": 7124,
       "symbol": "emitJsirFile",
       "kind": "ImplDiag",
       "target": "CLEF3064",
