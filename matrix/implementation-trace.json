@@ -3,10 +3,10 @@
   "max_spine_set": 240,
   "total_rules": 1069,
   "linked_rules": 913,
-  "tested_rules": 249,
+  "tested_rules": 250,
   "total_active_diagnostics": 210,
-  "linked_diagnostics": 173,
-  "total_annotations": 3902,
+  "linked_diagnostics": 174,
+  "total_annotations": 3908,
   "stale_annotations": 0,
   "annotations": [
     {
@@ -36008,6 +36008,32 @@
     },
     {
       "repo": "clef",
+      "file": "clef/tests/loop_placement/PlatformGuards.clef",
+      "line": 3,
+      "symbol": "pick",
+      "kind": "TestRef",
+      "target": "rule.setting.word-size.agrees-with-platform",
+      "pinned_set": 6,
+      "added_in_set": 6,
+      "latest_impact_set": 6,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/tests/loop_placement/PlatformGuards.clef",
+      "line": 3,
+      "symbol": "pick",
+      "kind": "TestRef",
+      "target": "rule.type-match.static-guard",
+      "pinned_set": 166,
+      "added_in_set": 166,
+      "latest_impact_set": 166,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
       "file": "clef/tests/loop_placement/SelfTail.clef",
       "line": 3,
       "symbol": "sumTo",
@@ -45590,7 +45616,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/LLVM/LlvmLowering.clef",
-      "line": 1403,
+      "line": 1409,
       "symbol": "lowerToArmMcuObj",
       "kind": "ImplRule",
       "target": "rule.entry.mcu.reset-vector",
@@ -45603,7 +45629,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/BackEnd/LLVM/LlvmLowering.clef",
-      "line": 1403,
+      "line": 1409,
       "symbol": "lowerToArmMcuObj",
       "kind": "ImplRule",
       "target": "rule.section.per-target-context",
@@ -45733,7 +45759,59 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 490,
+      "line": 549,
+      "symbol": "validatePlatform",
+      "kind": "ImplRule",
+      "target": "rule.setting.word-size.agrees-with-platform",
+      "pinned_set": 6,
+      "added_in_set": 6,
+      "latest_impact_set": 6,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/CLI/Main.clef",
+      "line": 549,
+      "symbol": "validatePlatform",
+      "kind": "ImplRule",
+      "target": "rule.setting.command-line.disagreement-diagnosed",
+      "pinned_set": 6,
+      "added_in_set": 6,
+      "latest_impact_set": 6,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/CLI/Main.clef",
+      "line": 549,
+      "symbol": "validatePlatform",
+      "kind": "ImplRule",
+      "target": "rule.setting.command-line.override-is-reported",
+      "pinned_set": 6,
+      "added_in_set": 6,
+      "latest_impact_set": 6,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/CLI/Main.clef",
+      "line": 550,
+      "symbol": "validatePlatform",
+      "kind": "ImplDiag",
+      "target": "CLEF1003",
+      "pinned_set": 6,
+      "added_in_set": 6,
+      "latest_impact_set": 6,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "Composer",
+      "file": "Composer/src/CLI/Main.clef",
+      "line": 584,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.only-where-permitted",
@@ -45746,7 +45824,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 490,
+      "line": 584,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.fills-in",
@@ -45759,7 +45837,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 490,
+      "line": 584,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.disagreement-diagnosed",
@@ -45772,7 +45850,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 490,
+      "line": 584,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.override-uses-option",
@@ -45785,7 +45863,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 490,
+      "line": 584,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.override-is-reported",
@@ -45798,7 +45876,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 490,
+      "line": 584,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.word-size.agrees-with-platform",
@@ -45811,7 +45889,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 491,
+      "line": 585,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.setting.target.on-command-line",
@@ -45824,7 +45902,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 491,
+      "line": 585,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.severity.error-is-not-accepted",
@@ -45837,7 +45915,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 491,
+      "line": 585,
       "symbol": "cmdCompile",
       "kind": "ImplRule",
       "target": "rule.memory.no-dynamic-on-heap-free",
@@ -45850,7 +45928,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 492,
+      "line": 586,
       "symbol": "cmdCompile",
       "kind": "ImplDiag",
       "target": "CLEF7020",
@@ -45863,7 +45941,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/CLI/Main.clef",
-      "line": 492,
+      "line": 586,
       "symbol": "cmdCompile",
       "kind": "ImplDiag",
       "target": "CLEF7028",
@@ -45902,7 +45980,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 349,
+      "line": 357,
       "symbol": "appendUniquePath",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -45915,7 +45993,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 753,
+      "line": 761,
       "symbol": "hostParseFidprojManifest",
       "kind": "ImplRule",
       "target": "rule.setting.word-size.agrees-with-platform",
@@ -45928,7 +46006,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 753,
+      "line": 761,
       "symbol": "hostParseFidprojManifest",
       "kind": "ImplRule",
       "target": "rule.module.strict-file-order",
@@ -45941,7 +46019,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 992,
+      "line": 1000,
       "symbol": "hostRuntimeTrustLevel",
       "kind": "ImplRule",
       "target": "rule.runtime.internal-carrier-confinement",
@@ -45954,7 +46032,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 1082,
+      "line": 1081,
       "symbol": "hostReadFidprojCompSettings",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.fills-in",
@@ -45967,7 +46045,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 1082,
+      "line": 1081,
       "symbol": "hostReadFidprojCompSettings",
       "kind": "ImplRule",
       "target": "rule.setting.defines.on-command-line",
