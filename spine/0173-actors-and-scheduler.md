@@ -25,7 +25,7 @@ actors, RPC liveness & Ariel scheduler contract
 │  └─ Unresolved                 dynamic routing or unproved candidate cycle:
 │     ├─ accepted with diagnostic, lowered to supervised timeout execution (synchronous-rpc-liveness.md)  (decided)
 │     └─ refused at compile time until programmer explicitly writes [<SupervisedRpc(timeoutMs = ...)>]    (not chosen)
-└─ delimited continuations       cuts (let! / receive / RPC wait) compile to finite state-machine frames (no dynamic prompt search)
+└─ delimited continuations       a cut (let! / receive / RPC wait) captures a one-shot continuation: invocation, return point, live values, owned resources (flat frame, no dynamic prompt search)
 ```
 
 Where each entry comes from: the decision; `scheduler-contract.md` §§1–10; `synchronous-rpc-liveness.md` ("Scope", "Wait Classification", "Developer Override"); `dcont-representation.md` §§1–2; set 167.
@@ -59,7 +59,7 @@ Where each entry comes from: the decision; `scheduler-contract.md` §§1–10; `
 |---|---|
 | An actor has no intra-actor data races because no two turns of the same actor ever interleave | `rule.scheduler.turn-atomic` |
 | A simulated scheduler substituting scripted time, completion, and arrival sources yields deterministic replay (`scheduler-contract.md` §7) | `term.scheduler` and `scheduler-contract.md` §7 |
-| Suspension points (`let!`, `receive`, synchronous RPC) lower to static delimited-continuation state machines with zero dynamic prompt search | `dcont-representation.md` §2 |
+| A suspension point (`let!`, `receive`, synchronous RPC) captures a one-shot delimited continuation that retains the invocation identity, return point, live values and owned resources, including the actor's exclusive state; resumption restores all of them and consumes the completion right once. Its flat-frame representation needs no dynamic prompt search | `dcont-representation.md` §2; [Coexponential Exploration](https://arxiv.org/abs/2610.12911) §§4.1–4.2 |
 | Each conforming implementation publishes an assumption manifest naming its profile (Freestanding, MicroVM, Container, Hosted, Isolate, Simulated) and authority position (Sovereign, Federated, Replicated) | `scheduler-contract.md` §§7–8 |
 
 **Four calls I made.**

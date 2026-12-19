@@ -233,7 +233,7 @@ Actor turn atomicity, Ariel scheduler conformance invariants, and static wait cl
 <a id="term.delimited-continuation"></a>
 ### 9.2.5 delimited continuation
 
-**[9.2.5/1]** A flat, compiler-settled suspension frame (`DContHandle<'Yield, 'Resume, 'Result>`) carrying a bounded discriminant, static capture offsets, and atomic `cutClaim` ownership that backs `async`, `Actor.receive ()`, and synchronous RPC waits.
+**[9.2.5/1]** A first-class value (`DContHandle<'Yield, 'Resume, 'Result>`) holding the remainder of a computation up to its cut: the invocation identity, return point, live values and owned resources that resumption restores, with a completion right consumed at most once under atomic `cutClaim` ownership. It backs `async`, `Actor.receive ()`, and synchronous RPC waits. Its representation is a flat, compiler-settled frame whose bounded discriminant encodes the return point and whose static capture offsets locate the live values.
 
 <a id="rule.dcont.supplied"></a>
 **[9.2.5/2]** The implementation SHALL supply in [scope](07-expressions.md#term.scope) the [delimited continuation](#term.delimited-continuation) primitives `DCont.create`, `DCont.yieldCut`, `DCont.step`, `DCont.clone`, and `DCont.abort`, saturating to flat frames dispatched via `scf.index_switch` with zero casts. *(Set 0228)*
