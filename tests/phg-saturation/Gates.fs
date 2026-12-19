@@ -30,7 +30,7 @@ let invoke work args =
     child.ExitCode, output.Result, errors.Result
 
 let source body main =
-    $"module Probe\n{body}\n[<EntryPoint>]\nlet main () : int =\n    {main}\n"
+    $"module Probe\n{body}\n[<EntryPoint>]\nlet main (_argv: string array) : int =\n    {main}\n"
 
 type Outcome =
     { Accepted: bool
@@ -1602,7 +1602,7 @@ prove transit (x: int array) (y: int array) (a: int) (b: int) (c: int) =
     (Distribution.of (m x 1), Distribution.of (m y 1))
     |> Distribution.ensureDivergenceAtMost 1
 [<EntryPoint>]
-let main () : int = 0
+let main (_argv: string array) : int = 0
 """
         path |> run |> accepted 7 5
         path.Replace("b <= c", "c <= b") |> run |> rejected 10)
@@ -1620,7 +1620,7 @@ prove checkTrace (a: int array) (p: int) (x: int) (y: int) =
     (Trace.of (test a p x), Trace.of (test a p y))
     |> Trace.ensureSameBranches
 [<EntryPoint>]
-let main () : int = 0"""
+let main (_argv: string array) : int = 0"""
     check "callback has a public capture and array access" (fun () ->
         capture.Replace("if x", "if p") |> run |> accepted 5 1)
     check "callback branches on a captured secret" (fun () ->
@@ -2441,7 +2441,7 @@ prove transit (x: int array) (y: int array) (a: int) (b: int) (c: int) =
     Distribution.compose d e
     |> Distribution.ensureDivergenceAtMost (1 + 2)
 [<EntryPoint>]
-let main () : int = 0
+let main (_argv: string array) : int = 0
 """
     let outcome, doc = compile work program
     accepted 10 0 outcome

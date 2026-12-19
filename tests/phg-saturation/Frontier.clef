@@ -10,7 +10,7 @@ open Clef.Compiler.Service.Verification.ProofKernel.ProofWitnessChecker
 /// @spec-test: rule.saturation.unbounded@0239, rule.saturation.incomplete@0239
 /// @spec-test: rule.saturation.closure@0239, rule.saturation.dependencies@0239
 [<EntryPoint>]
-let main () : int =
+let main (_argv: string array) : int =
     let s = pkCdclStoreCreate ()
     let mutable failures = 0
     // Exercise the last row of the original reservation, then migrate all
