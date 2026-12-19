@@ -11,9 +11,8 @@ status: normative
 
 Clef implements `Set<'T>` as a persistent immutable AVL tree. Set is structurally similar to `Map<'T, unit>` but with an optimized layout that omits the value field.
 
-**Key Insight**: Sets share the same AVL balancing algorithms as Maps, but store only values (no key-value pairs), making them more memory-efficient for membership testing scenarios.
-
-Nodes are flat aggregates placed in an arena; links between nodes are arena-relative `index` values; the empty set is index 0, the copy at offset 0 of every hosting arena of one static sentinel image per element type (§2.2). No representation state is null and no algorithm branches on absence: interior Clef has no null ([Types and Type Constraints](types-and-type-constraints.md)).
+Sets use the same AVL balancing operations as maps. Each node stores a
+single element.
 
 ## 2. Memory Layout
 
@@ -93,6 +92,23 @@ Every obligation the layout generates is quantifier-free, in the discharge regim
 The AVL balance invariant is a schema lemma, proven once per recipe shape (the `add` recipe of §5.1 and the rotation and rebalance recipes of §4; `remove` has the same shape), never a per-program fixpoint. A program that instantiates a recipe inherits the lemma and discharges only the literal obligations above.
 
 ## 3. Operation Classification
+
+The implementation shall provide the following operations for `'T : comparison`.
+
+| Operation | Signature | Result |
+|---|---|---|
+| `Set.count` | `Set<'T> -> int` | The number of distinct elements |
+| `Set.minElement` | `Set<'T> -> 'T` | The least element under the set's ordering |
+| `Set.maxElement` | `Set<'T> -> 'T` | The greatest element under the set's ordering |
+
+Both extrema are partial operations. The implementation shall require proof
+of `Set.count s > 0` at the call site and shall reject a call for which it
+cannot establish this condition at compile time. Failure to prove the
+condition shall not give rise to a run-time exception.
+
+**EXAMPLE**  In `if Set.count s > 0 then Set.minElement s else 0`, the guard
+establishes the condition for the call on the selected branch. An unguarded
+call on a set of unknown cardinality supplies no such proof.
 
 ### 3.1 Primitive Operations (Alex Witnesses Directly)
 

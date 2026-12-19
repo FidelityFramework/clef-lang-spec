@@ -11,21 +11,35 @@ The notion of _type_ is central to the static checking of Clef programs. The wor
 - **Syntactic types**, such as the text `option<_>` that might occur in a program text. Syntactic types are converted to static types during the process of type checking and inference.
 - **Static types**, which result from type checking and inference, either by the translation of syntactic types that appear in the source text, or by the application of constraints that are related to particular language constructs. For example, `option<int>` is the fully processed static type that is inferred for an expression `Some(1+1)`. Static types may contain `type variables` as described later in this section.
 
-> **Clef Note**: Clef resolves all type information at compile time through CCS (Clef Compiler Service). Types are compile-time constructs that guide memory layout, code generation, and type-safe operations. Pattern matching type tests (`:?`, `:?>`) are resolved statically where possible, or generate compile-time errors when the type relationship cannot be determined.
+The implementation shall resolve type parameters statically. A value-level
+runtime type test or downcast is invalid (`CCS8500`). A
+[static type match](closed-set-type-constraints.md) selects an arm using
+the alternatives admitted by a constrained type parameter.
 
 The following describes the syntactic forms of types as they appear in programs:
 
 ```fsgrammar
 type :=
-    ( type )
-    type -> type                   -- function type
-    type * ... * type              -- tuple type
-    typar                          -- variable type
-    long-ident                     -- named type, such as int
-    long-ident <type-args>         -- named type, such as list<int>
-    type long-ident                -- named type, such as int list
-    type [ , ... , ]               -- array type
+    function-type
+    'inline' '(' function-type ')'
+    product-type
     type typar-defns               -- type with constraints
+
+function-type := 'inline'? product-type '->' type
+product-type := tuple-type | applied-type
+tuple-type := applied-type ( '*' applied-type )+
+
+applied-type :=
+    atomic-type
+    applied-type long-ident        -- postfix application, such as int list
+    applied-type [ , ... , ]       -- array type
+
+atomic-type :=
+    typar
+    ( type )
+    long-ident                     -- named type, such as int
+    long-ident <type-args>         -- instantiation, such as list<int>
+    Tensor < type , axis-list >    -- named tensor
 
 type-args := type-arg , ..., type-arg
 
@@ -33,16 +47,13 @@ type-arg :=
     type                           -- type argument
     measure                        -- unit of measure argument
 
-atomic-type :=
-    type : one of
-            typar ( type ) long-ident long-ident <type-args>
-
 typar :=
     _                              -- anonymous variable type
     ' ident                        -- type variable (always statically resolved)
 
 constraint :=
     typars : ( member-sig )        -- member constraint
+    closed-set-constraint          -- closed-set type constraint
     typar : struct                 -- value type constraint
     typar : not struct             -- reference type constraint
     typar : enum< type >           -- enum decomposition constraint
@@ -56,6 +67,7 @@ typar-defn :=
     'measure' typar measure-dim-annot~opt -- sort Measure, optionally bounded by dim('U) = D
     'basis' typar                         -- sort Basis (nominal QF_UF, RFC 0012)
     'frame' typar                         -- sort Frame (nominal QF_UF, RFC 0012)
+    'axis' typar axis-dim-annot~opt       -- sort Axis (see NTU Dimensional Architecture §7.4)
 
 typar-defns := < typar-defn, ..., typar-defn typar-constraints opt >
 
@@ -68,8 +80,20 @@ typars :=
 member-sig := <see Section 10>
 ```
 
+In `function-type`, `product-type` denotes a tuple type or a single type at
+higher precedence than `->`. The arrow associates to the right. A function
+or member parameter annotation may specify an
+[inline callback](special-attributes-and-types.md#inline-callback-parameters).
+In either spelling, `inline` modifies the entire arrow chain and shall
+occur only once on that callback. A program shall use the modifier only
+on a parameter, including a component of a parameter tuple. A result or
+stored field shall not carry the modifier (`CLEF6014`).
+
+In `Tensor<'E, axis-list>`, the first argument denotes the element type and
+the second denotes the [logical axes](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014).
+
 In a type instantiation, the type name and the opening angle bracket must be syntactically adjacent
-with no intervening whitespace, as determined by lexical filtering ([§](lexical-filtering.md#lexical-filtering)). Specifically:
+with no intervening whitespace, as determined by lexical filtering ([§](lexical-filtering.md)). Specifically:
 
 ```fsharp
 array<int>
@@ -97,7 +121,7 @@ static types. For example `int * int` is used to represent the syntactic type th
 source code and the static type that is used during checking and type inference.
 
 The conversion from syntactic types to static types happens in the context of a _name resolution
-environment_ (see [§](inference-name-resolution.md#name-resolution)), a _floating type variable environment_, which is a mapping from names to type
+environment_ (see [§](inference-name-resolution.md)), a _floating type variable environment_, which is a mapping from names to type
 variables, and a _type inference environment_ (see [§](inference-constraint-solving.md#constraint-solving)).
 
 The phrase “fresh type” means a static type that is formed from a _fresh type inference variable_. Type
@@ -139,7 +163,7 @@ _Named types_ have several forms, as listed in the following table.
 
 Named types are converted to static types as follows:
 
-- _Name Resolution for Types_ (see [§](inference-name-resolution.md#name-resolution)) resolves `long-ident` to a type definition with formal generic
+- _Name Resolution for Types_ (see [§](inference-name-resolution.md)) resolves `long-ident` to a type definition with formal generic
   parameters `<typar1, ..., typarn>` and formal constraints `C`. The number of type arguments `n` is
   used during the name resolution process to distinguish between similarly named types that take
   different numbers of type arguments.
@@ -157,7 +181,7 @@ A type of the form `'ident` is a _variable_ type. For example, the following are
 'Key
 ```
 
-During checking, _Name Resolution_ (see [§](inference-name-resolution.md#name-resolution)) is applied to the identifier.
+During checking, _Name Resolution_ (see [§](inference-name-resolution.md)) is applied to the identifier.
 
 - If name resolution succeeds, the result is a variable type that refers to an existing declared type
   parameter.
@@ -470,7 +494,7 @@ form composed of:
 
 ### Characteristics of Type Definitions
 
-Type definitions include native types (such as `string`, `int`, `array`) and types defined in Clef modules (see [§](type-definitions.md#type-definitions)). The following terms are used to describe type definitions:
+Type definitions include native types (such as `string`, `int`, `array`) and types defined in Clef modules (see [§](type-definitions.md)). The following terms are used to describe type definitions:
 
 - Type definitions may be _generic_, with one or more type, dimension, measure, basis, frame, or axis parameters; for example, `Map<'Key, 'Value>`.
 - The generic parameters of type definitions may have associated _formal type constraints_.

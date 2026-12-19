@@ -5,8 +5,6 @@ category: Process
 status: normative
 ---
 
-> **The defining vocabulary on which the normative requirements of this specification rest.** Each term is defined here and specified in full in the chapter cited.
-
 For the purposes of this specification, the following terms and definitions apply. A term in **bold** at its point of definition carries the meaning given here throughout the document; where a later chapter is cited, that chapter is the full normative specification of the term and this entry is its capsule definition.
 
 This clause is normative: a requirement stated elsewhere in terms of these words means exactly what is defined here. Where a term has a broader meaning in general usage, only the meaning given here applies within this specification.
@@ -39,15 +37,27 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 ## Program structure carriage
 
-**Program Hypergraph (PHG)** — the unified intermediate representation carrying a program's structural/semantic spine together with explicit directed hyperedges over ordered participant occurrences, retaining design-time facts (dimensions, ranges, grades, coeffects, escape classes), joint premises, provenance, and conclusions through lowering. Defined in [Program Hypergraph](program-hypergraph.md).
+**source-location literal** — literal of type `int` for `__LINE__` or `string` for `__SOURCE_FILE__` and `__SOURCE_DIRECTORY__`, determined at compile time by the source position and any active line directive. See [Identifier replacements](lexical-analysis.md#identifier-replacements).
 
-**Program Semantic Graph (PSG)** — the single-source ($|I_f| = 1$) structural and semantic spine of the Program Hypergraph: nodes, structural containment, lexical references, attached types, and node-local codata. Not a separate or retired representation; defined as the binary spine in [Program Hypergraph §0–§1](program-hypergraph.md).
+**`#nowarn` directive** — directive suppressing one or more active warning codes for the remainder of the source file. See [Warning suppression](lexical-analysis.md#nowarn).
+
+**Program Hypergraph (PHG)** — immutable, revisioned graph of a program’s resolved entities, values and relationships. A directed hyperedge relates ordered occurrences of one or more participants. Each revision associates facts, premises, obligations and their supporting dependencies with the participants and contexts to which they apply. See [Program Hypergraph](program-hypergraph.md).
+
+**information saturation** — derivation of information on a common graph revision by propagating changes to dependent inferences in rounds. A query reaches closure when all its transitive dependencies are accounted for and no enabled inference on them can add or change information. See [Saturation and Enrichment](program-hypergraph.md#3-saturation-and-enrichment).
+
+**Program Semantic Graph (PSG)** — single-source restriction ($|I_f| = 1$) of the [Program Hypergraph](program-hypergraph.md), comprising nodes, structural containment, lexical references, attached types and node-local codata.
 
 **coeffect** — context a computation requires, carried as codata on the graph beside the value (as distinct from an effect a computation produces). Representation selection, memory residency, and the quire allocation are carried as coeffects.
 
 **codata** — data attached to a graph node and preserved through passes that do not touch it; the carriage mechanism for coeffects and inference results.
 
 ## Types and dimensions
+
+**Native Type Universe (NTU)** — compile-time type system that associates width, range, memory region, access kind, alignment and lifetime with a type without introducing width-named numeric types or raw addresses into source. See [Native Type Universe](native-type-universe.md).
+
+**width dimension** — name declared by a platform for the bit width of a hardware, ABI or atomic-carrier boundary. Examples include `Pointer` and `Register`. See [NTU Dimensional Architecture](ntu-dimensional-architecture.md).
+
+**alignment** — compile-time constraint on the starting address of an object or field. `Natural` denotes the alignment of the settled type. `CacheLine` and `Page` denote the target's cache-line and page boundaries. See [Alignment dimension](ntu-dimensional-architecture.md#24-alignment-dimension).
 
 **dimensional type** — a type carrying a dimension drawn from a finitely generated free abelian group of base dimensions with integer exponents. Defined across [Units of Measure](units-of-measure.md) and [NTU Dimensional Architecture](ntu-dimensional-architecture.md).
 
@@ -63,6 +73,14 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 
 ## Foreign boundaries
 
+**target section** — subgraph assigned to one compilation target, whose declared platform context determines the representations, layouts and memory spaces of that section. See [Platform Bindings](platform-bindings.md).
+
+**transfer fidelity** — directional property of a numeric transfer between target sections, determined at compile time. Fidelity is `1.0` exactly when the destination covers the admitted source range and represents every admitted source value exactly. A transfer that covers the range but loses precision has fidelity below `1.0`. See [NTU Dimensional Architecture](ntu-dimensional-architecture.md).
+
+**platform intrinsic** — system operation implemented directly by the selected target without a foreign binding declaration. See [Platform Bindings](platform-bindings.md).
+
+**resource descriptor** — compile-time quotation of type `Expr<ResourceDescriptor>` associated with a foreign declaration, identifying the qualified release binding for an owned, nullable result. See [Platform Bindings](platform-bindings.md).
+
 **foreign boundary** — an interface at which values enter or leave Clef's type universe. Each boundary confines its own absence sentinels to its boundary conversions and admits values inward only through declared conversions. The C instance is defined in [FFI Boundary Semantics](ffi-boundary.md); the JavaScript instance in [JavaScript Boundary Semantics](javascript-boundary.md).
 
 **narrowing** — the sole elimination of a foreign dynamic value: a generated, schema-directed check converting the value to a declared Clef type, total over its input, returning `Result` with the failed premise identified on failure. Defined in [JavaScript Boundary Semantics §3.2](javascript-boundary.md).
@@ -70,6 +88,8 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 **boundary grade** — the capability coeffect recording contact with the foreign pair (`JsValue`, `JsRef<'T>`), carried in signatures and composed in the lattice family; grade zero is proven freedom from foreign contact. Defined in [JavaScript Boundary Semantics §4](javascript-boundary.md). Unrelated to the algebraic **grade** above.
 
 ## Numeric representation
+
+**`ParseError`** — closed value type representing a failure of numeric conversion from text. Its cases are `Empty`, `InvalidSyntax` and `Overflow`. See [Standard error types](error-handling.md#standard-error-types).
 
 **representation** — the machine form chosen for a real value: a posit, an IEEE-754 float, or a fixed-point number. Selected from the value's range, per target. Defined in [Numeric Selection](numeric-selection.md).
 
@@ -86,6 +106,12 @@ This clause is normative: a requirement stated elsewhere in terms of these words
 **coverage** — the requirement that a representation's dynamic range contain a value's range. A non-covering representation SHALL NOT be selected, and an empty coverage set is a hard error. See [Numeric Selection §2.1](numeric-selection.md).
 
 ## Memory and concurrency
+
+**borrow expression** — expression `&e` that forms an `inref<'T>`, `byref<'T>` or `outref<'T>` reference to the storage of `e` without copying its contents. See [The AddressOf Operator](expressions.md#the-addressof-operator).
+
+**reference cell** — record of type `ref<'T>` containing a single mutable field `contents` of type `'T`. See [Reference cells](expressions.md#reference-cells).
+
+**atomic operation** — indivisible access to a shared storage location, subject to a specified memory ordering. See [Atomic Operations](atomic-operations.md).
 
 **escape class** — the classification (e.g. stack-scoped, closure-capture, return-escape, by-ref-escape) of where an allocation's lifetime reaches, determining its placement. Defined in [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 

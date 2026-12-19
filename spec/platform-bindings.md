@@ -5,73 +5,64 @@ category: Platform
 status: normative
 ---
 
-Platform bindings define the interface between Clef code and platform-specific operations. This chapter specifies the three-layer binding architecture used by CCS (Clef Compiler Service) and Composer.
+Platform bindings specify the interface between Clef programs and platform operations.
 
 ## Overview
 
-Clef uses a **three-layer architecture** for platform operations:
-
 | Layer | Purpose | Examples |
 |-------|---------|----------|
-| **Layer 1: CCS Intrinsics** | Native type universe operations | `Sys.write`, `Sys.exit` |
-| **Layer 2: Binding Libraries** | External library bindings | GTK, CMSIS, OpenGL |
-| **Layer 3: User Code** | Applications and libraries | User programs |
-
-This approach:
-- Avoids BCL dependencies (`System.Runtime.InteropServices`)
-- Enables compile-time platform specialization
-- Provides type-safe syscall interfaces
-- Separates intrinsic operations from external library bindings
+| 1. CCS intrinsics | Compiler-recognized system operations | `Sys.write`, `Sys.read`, `Sys.exit` |
+| 2. Binding libraries | External library and operating system bindings | GTK, CMSIS, OpenGL, file and path operations |
+| 3. User code | Applications and libraries | Calls to intrinsics and binding libraries |
 
 ---
 
 ## Layer 1: CCS Intrinsics
 
-CCS recognizes certain operations as **intrinsic** to the native type universe. These are recognized by module pattern - no declaration in user code is needed.
+A platform intrinsic is a Layer 1 system operation recognized by CCS and
+realized by the selected target backend without an external binding declaration.
 
 ### The Sys Module
 
-The `Sys` module provides direct system call primitives:
+The implementation shall expose these signatures for the Layer 1 `Sys`
+intrinsics. The selected target determines their availability.
 
-```fsharp
+```clef
 module Sys =
-    /// Write bytes to a file descriptor
-    /// fd: file descriptor (0=stdin, 1=stdout, 2=stderr)
-    /// buffer: bounded stack array holding the data
-    /// count: number of bytes to write
-    /// Returns: number of bytes written, or negative on error
-    val write : fd:int -> buffer:array<int, 'n, Stack> -> count:int -> int
-
-    /// Read bytes from a file descriptor
-    /// fd: file descriptor
-    /// buffer: bounded stack array to receive the data (octet-ranged [0, 255])
-    /// maxCount: maximum bytes to read
-    /// Returns: number of bytes read, or negative on error
-    val read : fd:int -> buffer:array<int, 'n, Stack> -> maxCount:int -> int
-
-    /// Exit the process with the specified code
-    /// This function never returns
-    val exit : code:int -> 'T
+    val write : int -> ReadOnlyView<int> -> int -> int
+    val read  : int -> View<int> -> int -> int
+    val exit  : int -> 'T
 ```
 
-The buffer parameter carries the bounded stack array whose bound the compiler knows (with octet element range `[0, 255]`), not a raw pointer. There is no `nativeptr` surface for an intrinsic argument. The interior mechanism that carries the buffer's address to the target pathway is not user-denotable; source code names only the array.
+For `Sys.write fd buf count` and `Sys.read fd buf count`, `fd` is the file
+descriptor and `count` is the maximum number of octets to transfer. The
+implementation shall require buffer elements in `[0, 255]` and establish
+`0 <= count <= buf.Length`. A write reads from `buf`. A read writes into
+`buf`. Each returns the number of octets transferred or a negative error
+result. `Sys.exit code` terminates the process with the given code and does
+not return.
+
+Opening and closing files and path-based operating system services belong
+to Layer 2.
 
 ### Buffer and Register Surfaces
 
-Layer 1 exposes no raw-pointer module. A buffer is a bounded stack array (`array<int, 'n, Stack>` with octet element range `[0, 255]`), whose bound the compiler carries so an intrinsic reads and writes within it without a denotable pointer. A memory-mapped register is the width-typed [`Mmio`](ffi-boundary.md) handle. A pointer returned by a C binding is the opaque [`CHandle<'T>`](ffi-boundary.md), which is non-arithmetic and non-dereferenceable and exists only to be handed back across the boundary. The interior pointer mechanism is the flat closure. None of `nativeptr<'T>`, `voidptr`, `nativeint`-as-pointer, or a `NativePtr.*` operation is denotable in Clef source, at the Layer 1 boundary or anywhere else.
+The implementation shall expose buffers through bounded views, foreign
+handles through opaque [`CHandle<'T>`](ffi-boundary.md) values and
+memory-mapped registers through width-typed [`Mmio`](platform-predicates.md#4-device-access-consumer)
+handles. It shall not expose raw pointer types or pointer arithmetic to
+Clef source. This excludes `nativeptr<'T>`, `voidptr`, `nativeint` as a pointer
+and operations of `NativePtr`. A C handle permits neither arithmetic nor
+dereference.
 
 ### Intrinsic Recognition
 
-CCS recognizes intrinsics by module path pattern during type checking. When code calls `Sys.write`, CCS:
-
-1. Matches the module path `Sys`
-2. Matches the member name `write`
-3. Returns the intrinsic's native type signature
-4. Marks the call as `SemanticKind.Intrinsic` in the [SemanticGraph](program-hypergraph.md)
-
-CCS/Baker settles the intrinsic's demand, platform, storage and ABI obligations
-on the PHG. Alex witnesses the admitted portable form; Composer's backend
-provides its target-specific implementation.
+CCS identifies an intrinsic by module path and member name during type
+checking. It assigns the intrinsic signature and records
+`SemanticKind.Intrinsic` on the [Program Hypergraph](program-hypergraph.md).
+The implementation shall settle the demand, platform, storage and ABI
+obligations before witness emission. The selected backend realizes the
+admitted portable operation.
 
 ---
 
@@ -133,64 +124,65 @@ For bare-metal targets, intrinsics may:
 
 ### JavaScript (JSIR Pathway)
 
-The `Sys` intrinsics have no realization on the JSIR pathway: an isolate has no file descriptors, no syscalls, and no process to exit. A program that reaches a `Sys` intrinsic when compiled for this pathway SHALL be diagnosed with CCS8030 (platform intrinsic not available for target). Console output and every other host service on the managed substrate are host APIs reached through generated bindings ([JavaScript Boundary Semantics §7](javascript-boundary.md)), not Layer 1 intrinsics; termination belongs to the host, not to the program.
+A program compiled for the JSIR target shall not reach a Layer 1 `Sys`
+intrinsic (`CLEF7020`). Host services, including console output, are
+available through generated [JavaScript bindings](javascript-boundary.md).
+The host controls termination.
+
+**EXAMPLE** Even with a valid bounded buffer and count, reaching
+`Sys.write 1 buf n` on JSIR gives `CLEF7020`.
 
 ---
 
 ## Layer 2: Binding Libraries
 
-External library bindings (GTK, CMSIS, OpenGL, etc.) require **rich semantic metadata** that CCS cannot know intrinsically:
-
-- Memory layouts and alignment
-- Ownership semantics (managed, unmanaged, refcounted)
-- Volatile access requirements
-- Callback calling conventions
-- Register mappings (for hardware peripherals)
-- FFI calling conventions
+A Layer 2 binding library supplies the memory layout, alignment,
+ownership, volatility, calling convention, callback and register-mapping
+information applicable to its external declarations.
 
 ### The Quotation Solution
 
-Clef quotations (`<@ ... @>`) are **compile-time inspectable data structures**, an intrinsic form of the language ([Expressions, Quoted Expressions](expressions.md)). Unlike regular code, which compiles to instructions, a quotation is elaborated into the program graph as data the compiler reads during compilation; it has no run-time value and is never evaluated.
-
-This makes quotations the form for carrying binding metadata:
-- Generated by Farscape from C/C++ headers
-- Compiled with the program, as Clef source
-- Read at compile time by CCS, structurally, by type name and field name
-- Never executed at runtime, and never referenced from executed code (CCS8066)
+Binding metadata takes the form of [quotations](expressions.md) (`<@ ... @>`)
+in Clef source files (`.clef`). Farscape generates these declarations from
+C and C++ headers. The implementation shall inspect the quoted data
+structurally at compile time by type and field name. The quotation has
+no run-time value. A program shall not reference it as an executable value
+(`CLEF7022`).
 
 ### Backend Independence
 
-Generated binding source and the middle end SHALL describe boundary semantics
-independently of any backend dialect. Their opaque carriers, absence conversions,
-ABI declarations, resource obligations and source correspondence SHALL NOT embed
-LLVM dialect types, operations or expansion plans. The selected backend alone
-realizes an admitted contract in its target vocabulary. A library using HIP,
-MLIR-AIE or another non-LLVM vocabulary SHALL NOT require an LLVM representation
-in its binding or middle-end contract.
+The implementation shall not embed backend-specific dialect types, operations
+or expansion plans in generated binding source, resource descriptors or
+middle-end boundary contracts. This restriction covers opaque carriers,
+absence conversions, ABI declarations, resource obligations and source
+correspondence. The selected backend alone realizes the admitted contract.
+Bindings for HIP or MLIR-AIE, for example, require no LLVM representation.
 
-MMIO describes access semantics, not a target or backend selection. MCU and
-virtio unikernel pathways MAY realize the same admitted access intent through
-different target vocabularies. The presence of MMIO SHALL NOT select LLVM;
-the selected backend must provide its own realization or refuse the intent.
+An MMIO declaration specifies access semantics. It shall not select LLVM.
+The selected backend shall realize the admitted access or refuse it.
+MCU and virtio unikernel targets can use different target vocabularies for
+the same access.
 
-Alex retains structured, source-bound intent when target realization is needed;
-it SHALL report portable text as explicitly unavailable rather than fabricate
-text, omit an operation or reinterpret a carrier. Target-produced text remains
-a backend artifact. An unavailable code-content commitment SHALL NOT become an
-empty or constant reuse key. Quoted strings, foreign symbol names and comments
-that merely mention a backend are data, not dialect constructs.
+Alex shall retain structured, source-bound intent where target realization
+is needed. If portable text is unavailable, Alex shall report that condition
+without inventing text, omitting an operation or reinterpreting a carrier.
+Target-produced text belongs to the backend. An unavailable code-content
+commitment shall not become an empty or constant reuse key. A backend name
+in a quoted string, foreign symbol or comment is data.
 
 ### Owned Nullable Return Contracts
 
-An owned nullable return MAY be declared by a sibling
-`<name>ResourceDescriptor : Expr<ResourceDescriptor>` beside the extern `<name>`
-in the same module. This resource declaration is separate from its
-`FunctionDescriptor`; `CallerOwns` or `CalleeOwns` alone establishes no resource
-protocol. The resource quotation has no acquisition name or C-symbol field:
-CCS/Baker associates it with the exact sibling declaration and its body.
-Declarations sharing a C symbol, ABI or handle type SHALL remain distinct.
+A resource descriptor is a compile-time quotation declared beside its
+foreign extern in the same module. A binding library may associate an
+owned nullable return with its exact qualified Clef release declaration by
+declaring `<name>ResourceDescriptor : Expr<ResourceDescriptor>` for extern
+`<name>`. The implementation shall associate the quotation with that sibling
+declaration and its body. It shall distinguish declarations even if they
+share a C symbol, ABI or handle type. The resource quotation contains no
+acquisition name or C symbol. A `FunctionDescriptor` with `CallerOwns` or
+`CalleeOwns` alone establishes no resource protocol.
 
-```fsharp
+```clef
 type ResourceRelease = { Binding: string; Parameter: int }
 type ResourceProtocol = OwnedNullableReturn of ResourceRelease
 type ResourceDescriptor = {
@@ -202,54 +194,73 @@ let mallocFirstResourceDescriptor : Expr<ResourceDescriptor> = <@
     { Resource = OwnedNullableReturn
           { Binding = "Storage.freeFirst"; Parameter = 0 }
       Hypothesis =
-          { Identity = "storage-first"; Version = "1"; Source = "pilot declaration" } }
+          { Identity = "storage-first"; Version = "1"; Source = "Storage" } }
 @>
 ```
 
-`Binding` identifies the fully qualified Clef release declaration, not its C
-symbol. `Parameter` is its zero-based native receiving ordinal. This first
-protocol requires a single matching nonnull handle parameter at ordinal zero
-and a release result of either raw `Void` or a signed 32-bit `int` status
-convention, with no other arguments. For unconditionally-retiring releases
-(such as `close`, `fclose`, `dlclose`, `sqlite3_close_v2`, or
-`sqlite3_finalize`), invoking the release SHALL retire the owned handle and
-every affected alias immediately, and any signed 32-bit `int` status SHALL cross
-as an ordinary scalar result without re-admitting the handle. For checked
-fallible close operations that preserve an unclosed handle upon nonzero error
-status (such as `sqlite3_close` returning `SQLITE_BUSY` when unfinalized
-statements remain), the resource protocol SHALL require all dependent child
-resources to be retired beforehand (or explicit failure handling that preserves
-ownership for subsequent retry) rather than silently discarding an unclosed
-handle. Its only permitted foreign operation is that exact release; foreign
-retention and ownership transfer are excluded.
+`Binding` identifies the fully qualified Clef release declaration.
+`Parameter` is its zero-based native receiving ordinal. For
+`OwnedNullableReturn` the release shall take exactly one matching non-null
+handle at ordinal zero. Its native result shall be `Void` or a signed
+32-bit `int` status. The protocol authorizes only the declared release as
+a foreign operation on the acquired handle. It grants no spatial access,
+loading, foreign retention, transfer of ownership or borrowed or static
+classification.
 
-Native null SHALL convert to `None`, creating no owned resource and permitting
-no release. A nonnull result SHALL convert to `Some` of a nonnull opaque
-`CHandle<'T>`. These are explicit boundary conversions at the selected target's
-pointer width, not a reinterpretation of a generic interior `Option`
-([FFI Boundary §2.3](ffi-boundary.md#23-memory-layout)). After a nonnull
-acquisition, source code SHALL explicitly pair the resource with the declared
-release on every admitted exit, including later failure exits. Release SHALL
-retire all affected aliases. The descriptor inserts no cleanup.
+For an extern paired with this descriptor, the implementation shall convert
+a native null return to `None`. No resource is acquired and no release is
+permitted on that path. It shall convert a non-null return to `Some h`,
+where `h` is a non-null opaque `CHandle<'T>`. These boundary conversions
+use the target's pointer width and preserve the interior
+[option representation](ffi-boundary.md#23-memory-layout).
 
-The identified, versioned external hypothesis states the foreign behavior;
-it does not prove the compiler's conversion, cleanup or retirement obligations.
-CCS/Baker SHALL establish those obligations through nanopass elaboration and
-saturation with their actual source participants. Publication and Alex observe
-the settled facts. Missing contracts or unresolved obligations SHALL retain
-their refusal at commitment. Descriptor, hypothesis, target ABI or release
-support changes SHALL invalidate dependent evidence and any code that consumed
-it. This protocol grants no spatial access, loading authority, borrowed/static
-classification or broader resource operations.
+After a non-null acquisition, a program shall not leave any admitted exit
+path, including a later failure path, without explicitly invoking the
+declared release binding. The descriptor shall not insert automatic cleanup.
+The implementation shall retire the handle and every affected alias upon
+release. A program shall not use the handle or any such alias after release.
+Missing release and use after release are diagnosed with `CLEF7021`.
+
+For an unconditionally retiring operation, including `close`, `fclose`,
+`dlclose`, `sqlite3_close_v2` and `sqlite3_finalize`, retirement takes effect
+on invocation. A status result crosses as an ordinary scalar and does not
+restore ownership. For a fallible close that leaves the handle open on
+error, the program shall retire dependent child resources before closing
+or explicitly preserve ownership on failure for a subsequent retry.
+For example, `sqlite3_close` can return `SQLITE_BUSY` when statements remain
+unfinalized.
+
+The identified, versioned external hypothesis states the foreign behaviour.
+The implementation shall establish conversion, release and retirement
+obligations for the actual declarations and uses through elaboration and
+saturation. It shall refuse commitment with missing contracts or unresolved
+obligations. A change to the descriptor, hypothesis, target ABI or release
+support shall invalidate dependent evidence and code.
+
+**EXAMPLE** In module `Storage`, `mallocFirstResourceDescriptor` identifies
+`Storage.freeFirst` as the release for `Storage.mallocFirst`. Here `useBuf`
+is a local operation with no foreign calls or escaping aliases, and the
+release returns `unit`.
+
+```clef
+match Storage.mallocFirst () with
+| None -> ()
+| Some h ->
+    useBuf h
+    Storage.freeFirst h
+```
+
+Omitting `Storage.freeFirst h` or invoking it twice gives `CLEF7021`.
+The first invocation retires `h`.
 
 ### How Quotation Binding Works
 
 #### Step 1: Farscape Generates Binding Library
 
-Farscape parses C/C++ headers and generates F# binding libraries:
+Farscape generates a Clef binding library from the foreign declarations.
 
-```fsharp
-// Generated by Farscape from gtk.h
+```clef
+// Binding declarations for gtk.h
 module Gtk.Bindings
 
 open BAREWire.Descriptors
@@ -266,7 +277,7 @@ let gtkWindowDescriptor: Expr<TypeDescriptor> = <@
 @>
 
 /// Function descriptor - quotation carries calling convention
-let gtkWindowNewDescriptor: Expr<FunctionDescriptor> = <@
+let windowNewDescriptor: Expr<FunctionDescriptor> = <@
     { CName = "gtk_window_new"
       Parameters = [
           { Name = "type"; Type = I32; PassBy = Value }
@@ -276,48 +287,25 @@ let gtkWindowNewDescriptor: Expr<FunctionDescriptor> = <@
       OwnershipTransfer = CallerOwns }
 @>
 
-/// The callable function: the sibling declaration the descriptor describes
-let windowNew (windowType: int) : CHandle<GtkWindow> =
-    failwith "Binding placeholder"
+[<FidelityExtern("gtk", "gtk_window_new")>]
+val windowNew : int -> CHandle<GtkWindow>
 ```
 
 #### Step 2: CCS Inspects Quotations at Compile Time
 
-When CCS encounters a call to a binding function, it:
+The implementation associates the generated function descriptor with its
+exact sibling declaration by graph identity. It reads the quotation
+structurally and records the boundary metadata on the call node.
 
-1. **Recognizes the binding pattern** by module structure
-2. **Associates the descriptor quotation** with the exact sibling declaration it describes, by graph identity, as for resource descriptors above. Farscape emits descriptor bindings with the `*Descriptor` suffix.
-3. **Inspects quotation structure** to extract metadata
-4. **Attaches metadata to SemanticGraph nodes**
-
-```
-User code: let window = Gtk.windowNew 0
-                ↓
-CCS: "This calls Gtk.Bindings.windowNew"
-                ↓
-CCS: "Resolve the sibling descriptor declaration"
-                ↓
-CCS: Inspects <@ { CName = "gtk_window_new"; ... } @>
-                ↓
-SemanticGraph node gets:
-  - FFI.CName = "gtk_window_new"
-  - FFI.CallingConvention = CDecl
-  - FFI.OwnershipTransfer = CallerOwns
-  - MemoryRegion = Unmanaged
-```
+**EXAMPLE** For `Gtk.Bindings.windowNew 0`, the associated descriptor
+identifies the C symbol `gtk_window_new`, the `CDecl` calling convention,
+`CallerOwns` and the `Unmanaged` memory region.
 
 #### Step 3: Alex Uses Metadata for Code Generation
 
-The metadata flows from SemanticGraph to Alex:
-
-```
-SemanticGraph node (with FFI metadata)
-                ↓
-Alex reads: "FFI call to gtk_window_new, CDecl, returns owned pointer"
-                ↓
-Alex emits the portable call node; a target pathway emits the target-specific call
-with the correct ABI and ownership tracking (LLVM being one such pathway)
-```
+The witness consumes the admitted call and its settled metadata. The
+target backend realizes the call with the specified ABI and ownership
+obligations.
 
 ### Active Patterns for Recognition
 
@@ -351,12 +339,12 @@ reconstructing a binding contract during emission.
 
 ### Quotation Structure Requirements
 
-Binding quotations must follow specific structure for CCS inspection:
+Binding quotations have the following structures.
 
-```fsharp
+```clef
 /// Type descriptor quotation
 type TypeDescriptor = {
-    TypeName: string          // F# type name
+    TypeName: string          // Clef type name
     CName: string             // C/C++ type name
     Layout: LayoutInfo        // Size, alignment
     Ownership: OwnershipKind  // Managed | Unmanaged | RefCounted
@@ -622,54 +610,49 @@ site; `Some` gains no extent or retention premise from absence-only evidence.
 
 ### Why Quotations, Not Attributes?
 
-| Approach | Limitation |
-|----------|------------|
-| **Attributes** | Limited to simple values (strings, numbers) |
-| **Interfaces** | Require runtime dispatch |
-| **Reflection** | Requires runtime, BCL dependency |
-| **Quotations** | Full F# expressions, compile-time inspectable, BCL-free |
-
-Quotations can express:
-- Nested structures (layouts containing fields)
-- References to other types (pointer to TypeDescriptor)
-- Complex expressions (computed offsets, conditional layouts)
-- All without runtime overhead
+A quotation can contain nested layouts, references to type descriptors
+and expressions for computed offsets or conditional layouts. Its contents
+are available for structural inspection without run-time dispatch or
+reflection.
 
 ---
 
 ## Layer 3: User Code
 
-User code uses intrinsics and binding libraries. It does NOT declare platform bindings.
+Layer 3 calls intrinsics and binding libraries. It contains no platform
+binding declarations.
 
 ### Correct Usage Pattern
 
-```fsharp
-// Console module - uses CCS intrinsics directly
+**EXAMPLE** The count for a string is its UTF-8 byte count. The string
+snapshot and line feed are passed as read-only views.
+
+```clef
 module Console
 
-let inline write (s: string) : unit =
-    // s.Bytes is the string's bounded backing array; no raw pointer is named
-    Sys.write 1 s.Bytes s.Length |> ignore
+let write (s: string) : unit =
+    let bytes = String.toBytes s
+    if bytes.Length > 0 then
+        let buf = View.asReadOnly bytes.[0..bytes.Length - 1]
+        Sys.write 1 buf buf.Length |> ignore
 
-let inline writeln (s: string) : unit =
+let writeln (s: string) : unit =
     write s
-    let nl : array<int, 1, Stack> = [| 0x0A |]
-    Sys.write 1 nl 1 |> ignore
+    let nl = [0x0A]
+    Sys.write 1 (View.asReadOnly nl.[0..0]) 1 |> ignore
 ```
 
 ### Invalid Binding Stubs
 
-Platform bindings SHALL NOT use BCL stubs:
+A platform binding shall not use a BCL stub.
 
-```fsharp
-// WRONG - Do not declare platform bindings with BCL stubs
+**EXAMPLE** The following definition supplies no binding contract.
+
+```clef
 module BadBindings =
     let writeBytes fd buffer count : int =
-        Unchecked.defaultof<int>  // BCL dependency!
- 
+        Unchecked.defaultof<int>
 ```
-
-This pattern creates BCL dependencies and does not provide a platform binding contract.
 
 ---
 
@@ -687,13 +670,14 @@ Standard file descriptors on Unix-like systems:
 
 ## Intrinsic Constraints
 
-CCS intrinsics have restrictions:
-
-1. **No closures**: Intrinsics cannot capture environment
-2. **Primitive or sanctioned-handle types only**: Arguments and returns must be primitive types, a bounded stack array, the `Mmio` register handle, or a `CHandle<'T>`; there is no raw-pointer argument type
-3. **No exceptions**: Errors returned via return values
-4. **No dynamic allocation**: Intrinsics do not allocate on a heap. A buffer they operate on is a scope-bounded stack array or program-lifetime static storage, per the [lifetime lattice](closure-representation.md); an intrinsic never introduces a genuinely-dynamic allocation, so it remains usable on a no-heap freestanding target
-5. **No currying**: Intrinsics must be called with all arguments
+1. An intrinsic shall not capture an environment.
+2. Its arguments and results shall be primitive values, bounded views,
+   width-typed `Mmio` handles or opaque `CHandle<'T>` values.
+3. An intrinsic shall report errors through results without raising exceptions.
+4. An intrinsic shall not allocate on the heap. Its buffer storage shall
+   remain live throughout the operation under the
+   [lifetime rules](closure-representation.md).
+5. A program shall supply all arguments at the call site.
 
 ---
 
@@ -715,24 +699,42 @@ Every asynchronous external operation an actor arms (I/O, DMA, timer, host promi
 
 | Code | Message |
 |------|---------|
-| CCS8030 | Platform intrinsic not available for target |
+| `CLEF7020` | Platform intrinsic unavailable for the selected target |
+| `CLEF7021` | Owned foreign resource left unreleased on an admitted exit path or used after release |
 | CCS8031 | Invalid intrinsic signature |
-| CCS8032 | Intrinsic requires primitive types |
+| CCS8032 | Intrinsic argument or result outside the permitted types |
 | CCS8033 | Intrinsic called with partial application |
 
 ---
 
 ## Platform Descriptor
 
-The **Platform Descriptor** is a quotation-based structure that defines
-platform-specific characteristics. CCS/Baker reads it from `Fidelity.Platform`
-and settles the required platform facts, widths, representations and boundary
-contracts on the PHG. Alex observes that publication; Composer's backend
-realizes the admitted form for the selected target.
+The platform descriptor records target characteristics. At saturation
+CCS shall inspect the quoted record structurally by type and field name
+without evaluating it. CCS shall derive the section's width dimensions,
+available representations and boundary constraints from the selected
+`Fidelity.Platform` declarations. The [NTU alignment qualifiers](ntu-dimensional-architecture.md#24-alignment-dimension)
+use the target's type layouts, cache-line size and page size. These facts
+are settled on the Program Hypergraph before witness emission.
 
-The descriptor is a quotation and stays one: the record inside it is typed, while the facts it is assembled from (vendor documents, board packs, project files) are stringly typed or not typed at all, and the quotation is what carries the type over them. The compiler never evaluates the quotation. At saturation it reads the typed record structurally, by type name and field name, into the platform context: the width dimensions by their declared names and the representations the target offers. When `.fidproj` declares `word_size`, that value establishes the platform word-width boundary for hypergraph range and bitwidth proofs and SHALL agree with the platform description (`CCS8205` on conflict); any proof that cannot satisfy the declared `word_size` boundary is rejected explicitly rather than defaulted. Every width or representation a program needs is answered from the platform context and never defaulted. A boundary representation declared by name or through a width dimension resolves to the offered representation of its family at the dimension's declared width, whatever the descriptor names it. A site the declaration does not answer is `CCS8203` (undeclared dimension) or `CCS8204` (unoffered representation). A defect of the declaration itself is reported at the declaration, never at a program site: `CCS8206` (an element the compiler cannot read), `CCS8207` (a tag outside its vocabulary, a width of no bits, a name declared twice, a Register width disagreeing with the word size), `CCS8208` (a second description of one form among the binding's sources). See [Error Handling](error-handling.md).
+Where `.fidproj` declares `word_size`, that value shall agree with the
+platform description (`CCS8205`). It constrains the platform word-width
+boundary. It does not set the width of an interior value. The implementation
+shall reject a failure to establish the declared word-width constraint and
+shall not substitute a default width or representation.
 
-> *Informative.* The [Building Bulletproof eBPF Programs](https://clef-lang.com/blog/building-bulletproof-ebpf-programs/) design orientation applies this descriptor discipline to the Linux kernel's programmable surface, where hooks, helpers, and verifier budgets fill the same record vocabulary.
+The boundary representation is the offered representation of the required
+family at the declared width. A reference to a missing width dimension
+(`CCS8203`) or unavailable representation (`CCS8204`) is diagnosed at its
+use. A defect in the description is diagnosed at its declaration.
+
+| Code | Defect in the description |
+|---|---|
+| `CCS8206` | An element cannot be read structurally. |
+| `CCS8207` | An unknown tag, zero bit width, duplicate name or `Register` width inconsistent with the word size. |
+| `CCS8208` | More than one description of the same form in the sources of a binding. |
+
+See [Error Handling](error-handling.md).
 
 ### Structure
 
@@ -786,24 +788,19 @@ type FreestandingStartup =
 
 The startup shape is per-target. `_start` plus a numbered exit syscall is the hosted-ELF freestanding convention; a bare-metal target has neither.
 
-When the project selects a freestanding hosted-ELF platform description, the compiler:
+For a freestanding hosted-ELF target, the `_start` wrapper creates an empty
+string array, calls the Clef `main` and passes its result to `Sys.exit`.
+The linker entry point is `_start` (`-Wl,-e,_start`).
 
-1. Generates a `_start` wrapper function
-2. `_start` creates an empty string array, calls the F# `main`, and calls `Sys.exit`
-3. Links with `-Wl,-e,_start` to set the entry point
-
-For a bare-metal M33 target the compiler instead:
-
-1. Emits the reset handler as the reset-vector entry (no `_start` symbol, no linker entry flag)
-2. The reset handler calls the F# `main` with no `argv` (arguments do not exist)
-3. Return from `main` is a halt (a `wfi`/spin), not an exit syscall
+The bare-metal M33 reset vector selects a reset handler. It calls `main`
+without arguments and halts when `main` returns. This startup has no
+`_start` symbol or linker entry flag.
 
 ### Console Mode
 
-For console builds (with libc), no special entry point handling is needed:
-- libc provides `_start` which initializes the runtime and calls `main`
-- The F# `main` function is emitted with C-compatible signature
-- The F# type `array<string> -> int` maps to the platform C ABI
+For a console build, libc provides `_start`, initializes the runtime and
+calls `main`. The Clef entry point `array<string> -> int` uses the platform
+C ABI.
 
 ### Linux x86-64 Example (hosted ELF)
 
@@ -873,14 +870,14 @@ The managed-substrate capability requirements in [Platform Predicates §6](platf
 
 ### Compile-Time Resolution
 
-The platform descriptor is inspected at compile time:
+CCS reads the selected `Fidelity.Platform` descriptor at compile time.
+For freestanding hosted ELF, the generated `_start` wrapper uses
+`Sys.emptyStringArray` and `Sys.exit`. Bare-metal M33 uses the reset
+handler described under [Freestanding Startup](#freestanding-startup).
 
-1. **CCS** reads the platform descriptor from `Fidelity.Platform`
-2. For freestanding mode, **Intrinsic Elaboration** generates the `_start` wrapper
-3. The wrapper uses `Sys.emptyStringArray` and `Sys.exit` intrinsics
-4. Alex emits portable dialects (`func`, `scf`, `arith`, `memref`, `index`), committing to no target; a target pathway lowers them and supplies the entry glue. On the hosted x86-64 pathway that glue is an `_start` symbol the linker points at via `-Wl,-e,_start`; the bare-metal M33 pathway has no linker entry flag and no `_start` (control arrives at the reset vector).
-
-The F# code author writes idiomatic F# (`main: string[] -> int`); the compiler handles entry point generation based on the platform and output mode
+Alex emits portable dialects (`func`, `scf`, `arith`, `memref` and `index`).
+The target backend realizes the entry point specified by the selected
+platform and output mode.
 
 ---
 

@@ -26,14 +26,14 @@ The `FIDELITY` compilation symbol is defined for input that CCS has processed.
 CCS processes source files through the following pipeline:
 
 1. **Decoding**. Each file is decoded into a stream of UTF-8 Unicode characters.
-2. **Tokenization**. The character stream is broken into a token stream by the lexical analysis described in [§](lexical-analysis.md#lexical-analysis).
-3. **Lexical Filtering**. The token stream is filtered by the offside-rule state machine described in [§](lexical-filtering.md#lexical-filtering). Indentation determines structure.
+2. **Tokenization**. The character stream is broken into a token stream by the lexical analysis described in [§](lexical-analysis.md).
+3. **Lexical Filtering**. The token stream is filtered by the offside-rule state machine described in [§](lexical-filtering.md). Indentation determines structure.
 4. **Parsing**. The augmented token stream is parsed according to the grammar specification in this document.
 5. **Project Ordering**. Source files are compiled in strict project `sources` order as declared in `.fidproj`, and declarations within each file are checked top-to-bottom. Mutually recursive functions, types, and sibling modules use `let rec ... and ...`, `type ... and ...`, and `module ... and ...` ([Namespaces and Modules](namespaces-and-modules.md)).
 
    > **NORMATIVE**: Source files SHALL be compiled in strict project `sources` order and declarations within each file SHALL be checked top-to-bottom.
 
-6. **Importing**. Library dependencies are resolved from source packages or pre-compiled native libraries and added to the initial name resolution environment ([§](inference-name-resolution.md#name-resolution)).
+6. **Importing**. Library dependencies are resolved from source packages or pre-compiled native libraries and added to the initial name resolution environment ([§](inference-name-resolution.md)).
 
    > **Clef Note**: Clef does not use CLI assemblies. Type providers are not available in native compilation.
 7. **Checking**. The ordered source files are type-checked in sequence. Checking involves Name Resolution, Constraint Solving ([§](inference-constraint-solving.md#generalization)), and Generalization, as well as the application of other rules described in this specification. After processing of all source files is complete, all type-inference variables have been either generalized or resolved.

@@ -1,6 +1,6 @@
 ---
 title: "Change Process and Specification Management"
-weight: 2
+weight: 720
 category: Process
 status: normative
 ---

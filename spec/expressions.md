@@ -5,10 +5,36 @@ category: Language
 status: normative
 ---
 
-The expression forms and related elements are as follows:
+The implementation shall admit a `full-expr` in every expression position.
+The grammar uses `expr` for this complete set of alternatives, including
+within a parenthesized expression and in the body of a function.
 
 ```fsgrammar
-expr :=
+expr := full-expr
+
+full-expr :=
+    assign-expr
+    type-match-expr                     -- static type match
+    let function-defn in expr           -- function definition expression
+    let value-defn in expr              -- value definition expression
+    use ident = expr in expr            -- deterministic disposal expression
+    fun argument-pats -> expr           -- function expression
+    function rules                      -- matching function expression
+    expr ; expr                         -- sequential execution expression
+    match expr with rules               -- value match
+    if expr then expr elif-branches? else-branch? -- conditional expression
+    while expr do expr                  -- while loop
+    for pat in expr-or-range-expr do expr -- for loop (range or sequence)
+
+assign-expr :=
+    tuple-expr
+    tuple-expr '<-' expr                -- assignment to mutable storage
+    ref-assign-expr                     -- assignment to a reference cell
+
+ref-assign-expr := tuple-expr ':=' expr
+tuple-expr := infix-expr ( ',' infix-expr )*
+
+infix-expr :=
     const                               -- a constant value
     ( expr )                            -- block expression
     begin expr end                      -- block expression
@@ -21,8 +47,6 @@ expr :=
     prefix-op expr                      -- prefix application expression
     expr .[ expr ]                      -- indexed lookup expression
     expr .[ slice-ranges ]              -- slice expression
-    expr <- expr                        -- assignment expression
-    expr , ... , expr                   -- tuple expression
     { field-initializers }              -- record expression
     { expr with field-initializers }    -- record copy-and-update expression
     { expr }                            -- record copy expression (shallow copy of mutable fields without forcing immutable ones)
@@ -34,22 +58,21 @@ expr :=
     lazy expr                           -- delayed expression
     eager expr                          -- explicit shallow-demand expression
     expr : type                         -- type annotation
-    let function-defn in expr           -- function definition expression
-    let value-defn in expr              -- value definition expression
-    use ident = expr in expr            -- deterministic disposal expression
-    fun argument-pats -> expr           -- function expression
-    function rules                      -- matching function expression
-    expr ; expr                         -- sequential execution expression
-    match expr with rules               -- match expression
-    if expr then expr elif-branches? else-branch? -- conditional expression
-    while expr do expr                  -- while loop
-    for pat in expr-or-range-expr do expr -- for loop (range or sequence)
     <@ expr @>                          -- quoted expression
     <@@ expr @@>                        -- quoted expression
 ```
 
-Expressions are defined in terms of patterns and other entities that are discussed later in this
-specification. The following constructs are also used:
+The [type-match production](closed-set-type-constraints.md#22-static-type-match-grammar-match-t-with)
+specifies the scrutinee, patterns and guards of `match 'T with`. The implementation
+shall check the match statically and select the arm during specialization.
+It shall apply the same coverage and specificity rules to the product of
+the parameters in `match 'T, 'U with` and `match ('T, 'U) with`.
+
+The [precedence and associativity rules](basic-grammar-elements.md#precedence-of-symbolic-operators-and-patternexpression-constructs)
+govern the operands of `infix-expr`. Only operators that bind more tightly
+than the comma occur as `infix-op` at this level. Both `<-` and `:=` take
+a `tuple-expr` on the left and associate to the right. A semicolon ends
+an unparenthesized assignment.
 
 ```fsgrammar
 exprs := expr ',' ... ',' expr
@@ -135,7 +158,7 @@ slice-range :=
 ## Some Checking and Inference Terminology
 
 The rules applied to check individual expressions are described in the following subsections. Where
-necessary, these sections reference specific inference procedures such as _Name Resolution_ ([§](inference-name-resolution.md#name-resolution))
+necessary, these sections reference specific inference procedures such as _Name Resolution_ ([§](inference-name-resolution.md))
 and _Constraint Solving_ ([§](inference-constraint-solving.md#constraint-solving)).
 
 All expressions are assigned a static type through type checking and inference. During type checking,
@@ -176,7 +199,7 @@ form. This specification uses the following elaborated forms:
 - For-loops: `for var in expr1 .. expr2 do expr`
 - While-loops: `while expr do expr`
 - Sequencing: `expr; expr`
-- The constructs required for the elaboration of pattern matching ([§](patterns.md#patterns)):
+- The constructs required for the elaboration of pattern matching ([§](patterns.md)):
   - Switches on integers and other scalar types
   - Switches on union cases
 
@@ -254,7 +277,10 @@ That implementation limit does not introduce another source integer kind.
 
 ### Interpolated String Expressions and Pure-NTU `interpolatedHandler` Modules
 
-An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-quoted `$"""..."""`) elaborates in one of two Pure-NTU modes based on the expected type at the expression site, with **zero CLR `obj` boxing, zero RTTI, and zero runtime format-string parsing**:
+The expected type determines the elaboration of an interpolated string, including
+a triple-quoted interpolated string. The implementation shall resolve formatting
+at compile time without boxing, runtime type inspection or runtime parsing of a
+format string.
 
 1. **Plain `string` Mode (Default):**
    When the expected type is `string` or unconstrained, each hole `e_i` is type-checked in left-to-right evaluation order and formatted via static compile-time NTU dispatch:
@@ -267,7 +293,8 @@ An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-q
    All non-empty literal chunks and formatted holes concatenate left-to-right via `String.concat2`. All ProofKernel contracts and bounds obligations inside hole expressions (e.g., `$"val={arr.[i]}"`) are preserved and verified statically.
 
 2. **Structured Handler Mode (`module M : interpolatedHandler`):**
-   A module declared with the `interpolatedHandler` module trait (`module Handler : interpolatedHandler =`, replacing the former `[<InterpolatedHandler>]` attribute per [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)) defines a Pure-NTU structured template builder exposing:
+   A module with the `interpolatedHandler` trait shall provide the following operations.
+
    - `Init (literalCount: int) (holeCount: int) -> 'Builder`
    - `AppendLiteral (b: 'Builder) (lit: string) -> unit`
    - `AppendHole (b: 'Builder) (value: <T>) -> unit` (overloaded per NTU type using the 5-level specificity lattice of [User-Defined Computation Expressions §4.2](computation-expressions.md), supporting distinct hole types such as `string`, `int`, and `string array`)
@@ -284,7 +311,36 @@ An interpolated string expression `$"lit_0{e_0}lit_1{e_1}...lit_k"` (or triple-q
    Handler.Run __h
    ```
 
-   This guarantees literal segments and interpolated values remain structurally separate (preventing shell/SQL/HTML injection without runtime escaping heuristics), allocates zero closures, and preserves full ProofKernel contract checking on `Init`, `AppendLiteral`, `AppendHole`, and `Run`. If two or more `interpolatedHandler` modules produce the same `'Target` type, elaboration **SHALL** fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
+   The implementation shall keep literal segments separate from hole values,
+   allocate no closures for this translation and check the contracts of all four
+   operations. If more than one handler has the required result type, the
+   implementation shall report `CCS8493`.
+
+#### Numeric text conversion
+
+The implementation shall provide the following functions in scope.
+
+```clef
+val String.ofInt   : int -> string
+val String.ofFloat : float -> string
+val Int.parse      : string -> Result<int, ParseError>
+val Float.parse    : string -> Result<float, ParseError>
+```
+
+`String.ofInt` shall produce base-10 text. `String.ofFloat` shall produce the
+shortest decimal representation that rounds back to the input value. For zero
+and for `10^-6 ≤ |x| < 10^21` the representation shall use ordinary decimal
+notation. For other nonzero magnitudes it shall use scientific notation with
+a lower-case `e`. The same rules apply to unqualified numeric interpolation
+on native and JavaScript targets.
+
+`Int.parse` and `Float.parse` are total. On success they shall return `Ok` with
+the parsed value. On failure they shall return `Error` with the applicable
+[`ParseError` case](error-handling.md#standard-error-types). Neither operation
+raises an exception.
+
+**EXAMPLE**  `String.ofFloat 0.000001` gives `"0.000001"` and `String.ofFloat 0.0000001`
+gives `"1e-7"`. `Int.parse "42"` gives `Ok 42` and `Int.parse ""` gives `Error Empty`.
 
 ### Tuple Expressions
 
@@ -309,9 +365,40 @@ An expression of the form `[ expr1 ; ... ; exprn ]` (or newline-separated elemen
 - **Canonical indexing:** `arr.[i]` and `arr.[i] <- v` are the sole canonical indexed access forms; dotless `arr[i]` is rejected so `f [ x ]` is unambiguous.
 - **Deprecated `[| ... |]` delimiter:** Legacy `[| ... |]` is deprecated and emits **`CCS8520 [DeprecatedArrayPipeSyntax]`** (warning during transition) ahead of grammar removal.
 
+#### Operations on arrays
+
+```clef
+val Array.sortInPlace : 'T array -> unit
+val Array.zip         : 'T array -> 'U array -> ('T * 'U) array
+val Array.map2        : ('T -> 'U -> 'V) -> 'T array -> 'U array -> 'V array
+val Array.iter2       : ('T -> 'U -> unit) -> 'T array -> 'U array -> unit
+```
+
+The implementation shall provide `Array.sortInPlace` for `ReadWrite` arrays
+whose element type satisfies `'T : comparison`. The operation shall sort
+the elements in ascending order in the same array. An attempt to sort a
+`ReadOnly` array in place shall be rejected with `CLEF4029`.
+
+The implementation shall provide `Array.zip`, `Array.map2` and `Array.iter2`
+as partial operations on two arrays of equal length. `Array.zip` shall pair
+elements at corresponding indices. For inputs `a` and `b`, the element at
+index `i` of `Array.map2 f a b` shall be `f a.[i] b.[i]`. `Array.iter2 f a b`
+shall apply `f` to the two elements at each index.
+
+For each of these three operations, the implementation shall require
+proof of length equality and shall reject an unproved call at compile
+time. A length mismatch does not raise a run-time exception.
+
+**EXAMPLE**  In `if a.Length = b.Length then Array.map2 (+) a b else []` the
+branch condition establishes the length requirement at the call. Without
+information about the lengths, `Array.zip a b` fails the same requirement.
+
 ### List Construction Expressions (`Empty`, `::`, `List.of`)
 
 Singly-linked persistent cons lists (`list<'T>`) are constructed explicitly via the tag-0 sentinel `Empty`, right-associative infix cons `head :: tail` (`'T -> list<'T> -> list<'T>`), or explicit conversion `List.of [ e1; ...; en ]`. In expression position, `::` constructs `list<'T>` exclusively (never `array<'T>` or `View<'T>`).
+
+The [list operations](list-operations-representation.md#3-operation-classification)
+include optional lookup, sorting and operations on pairs of equal-length lists.
 
 ### Record Expressions
 
@@ -354,7 +441,7 @@ which must resolve to a field `F` i in a unique record type `R` as follows:
 - If `field-labeli` is a single identifier `fld` and the initial type is known to be a record type
     `R<_, ..., _>` that has field `Fi` with name `fld`, then the field label resolves to `Fi`.
 - If `field-labeli` is not a single identifier or if the initial type is a variable type, then the field label
-    is resolved by performing _Field Label Resolution_ (see [§](inference-name-resolution.md#name-resolution)) on `field-labeli`. This procedure
+    is resolved by performing _Field Label Resolution_ (see [§](inference-name-resolution.md)) on `field-labeli`. This procedure
     results in a set of fields `FSeti`. Each element of this set has a corresponding record type, thus
     resulting in a set of record types `RSeti`. The intersection of all `RSeti` must be non-empty; if
     more than one admissible record type remains, the latest record definition in scope is selected as `R`,
@@ -516,7 +603,10 @@ or correctness requirements retain their required diagnostics.
 
 ### Computation Expressions
 
-> **Normative Clef Specification**: For Clef's Pure-NTU user-defined computation expression mechanism — including module/parameterized/record/signature-sealed builders, `[<CeOp>]` / `[<CustomOperation>]` named overload sets, 5-level type-directed specificity resolution (including closed-set type parameters, [Closed-Set Type Constraints and Static Type Matching §7.1](closed-set-type-constraints.md)), `ceExtends(...)` / `ceExtension(...)` module-trait extensibility, `ceFlatYield`, hygienic beta-inlining and `Source`+`Bind` deforestation, ProofKernel contract passthrough, fractional-permission `and!`, dual-target `ceAsync` / `ceSeq` lowering, and `CCS8300` / `CCS8490`–`CCS8493` diagnostics — see [User-Defined Computation Expressions](computation-expressions.md).
+[Computation Expressions](computation-expressions.md) specifies builder selection,
+overload resolution, extension lookup and the preservation of contracts and
+permissions. The [closed-set rules](closed-set-type-constraints.md) apply when
+a candidate has a constrained type parameter.
 
 The following expression forms are all _computation expressions_ :
 
@@ -1392,7 +1482,7 @@ prefix position, a tilde character `~` is added to the name of the operator duri
 translation process.
 
 The parenthesized operator name is then treated as an identifier and the standard rules for
-unqualified name resolution ([§](inference-name-resolution.md#name-resolution)) in expressions are applied. The expression may resolve to a
+unqualified name resolution ([§](inference-name-resolution.md)) in expressions are applied. The expression may resolve to a
 specific definition of a user-defined or intrinsic operator. For example:
 
 ```fsharp
@@ -1411,12 +1501,13 @@ resolves to the built-in infix operator `(+)`.
 Some intrinsic operators receive special treatment in this specification. In
 particular:
 
+- The reference-cell operators [`!` and `:=`](#reference-cells)
 - The `&expr` address-of operator ([§](expressions.md#the-addressof-operator))
 - The `expr && expr` and `expr || expr` shortcut control flow operators ([§](expressions.md#shortcut-operator-expressions))
 - The intrinsic arithmetic, bitwise, and comparison operators, such as `+`, `-`, `*`, `/`, `%`, `**`, `<<<`, `>>>`, `&&&`, `|||`, and `^^^`.
 
 If the operator does not resolve to a user-defined or library-defined operator, the name resolution
-rules ([§](inference-name-resolution.md#name-resolution)) ensure that the operator resolves to an expression that implicitly uses a static member
+rules ([§](inference-name-resolution.md)) ensure that the operator resolves to an expression that implicitly uses a static member
 invocation expression (§ ?) that involves the types of the operands. This means that the effective
 behavior of an operator that is not defined in the F# library is to require a static member that has the
 same name as the operator, on the type of one of the operands of the operator. In the following
@@ -1440,29 +1531,26 @@ r <-- "Message One"
 
 ### The AddressOf Operator
 
-Under default definitions, an expression of the following form is a _byref-address-of expression:_
+A borrow expression `&e` denotes a reference to the storage of `e`. It does
+not copy the stored value. The expected passing type determines whether the
+borrow is an `inref<'T>`, `byref<'T>` or `outref<'T>`.
 
-```fsgrammar
-& expr
-```
+A caller shall supply `&e` or an existing reference of the required passing
+type for a reference parameter. The storage may be a local variable, an
+argument, a field, an array element or a mutable global. Its access kind
+shall admit the requested operations. These restrictions apply to the
+prefix address-of intrinsic `(~&)`.
 
-Such an expression takes the address of a mutable local variable, byref-valued argument, field, array
-element, or static mutable global variable.
+The implementation shall apply the [aliasing and access rules](access-kinds.md#access-and-passing-types)
+to the storage denoted by each path. It shall infer the lifetime of a
+returned reference from the [contributing inputs](memory-regions.md#lifetime-constraints).
+A program shall not store a borrowed reference in a tuple, heap object or
+escaping closure. A function parameter or result of reference type does
+not itself store a reference in a closure.
 
-For `&expr`, the initial type of the overall expression must be of the form `byref<ty>`, and the
-expression `expr` is checked with initial type `ty`.
-
-The overall expression is elaborated recursively by taking the address of the elaborated form of `expr`,
-written `AddressOf(expr, DefinitelyMutates)`, defined in [§](expressions.md#taking-the-address-of-an-elaborated-expression).
-
-In general, use of this operator is recommended only:
-
-- To pass addresses where `byref` parameters are expected.
-- To pass a `byref` parameter on to a subsequent function.
-
-Direct uses of `byref` types require careful attention to memory safety. In particular, `byref` types may NOT be used within named types such as tuples or function types.
-
-> Note: The rules in this section apply to the unary prefix address-of intrinsic `(~&)`. Other uses of this operator are not permitted.
+**EXAMPLE**  For a mutable record `p` whose fields `X` and `Y` occupy disjoint
+storage, `swap &p.X &p.Y` borrows two distinct locations. `swap &p.X &p.X`
+attempts two writable borrows of the same location.
 
 ### Lookup Expressions
 
@@ -1523,7 +1611,7 @@ indicated:
 `idx` → `idx`
 
 Because this is a shallow syntactic translation, the `GetSlice` and `SetSlice` name may be resolved by
-any of the relevant _Name Resolution_ ([§](inference-name-resolution.md#name-resolution)) techniques, including defining the method as a type
+any of the relevant _Name Resolution_ ([§](inference-name-resolution.md)) techniques, including defining the method as a type
 extension for an existing type.
 
 For example, if a matrix type defines the appropriate `GetSlice` member:
@@ -1572,7 +1660,36 @@ Then it went: grrrr
 
 ### Assignment Expressions
 
-An expression of the following form is an _assignment expression_ :
+The operators `<-` and `:=` have equal precedence. Both bind less tightly
+than `,` and `||` and more tightly than `;`.
+
+**EXAMPLE**  `r := e1, e2` assigns the pair `(e1, e2)` to `r`. In
+`(r := e1), e2` the assignment is the first component of the pair.
+
+#### Reference cells
+
+The implementation shall provide the following type and operations in scope.
+
+```clef
+type ref<'T> = { mutable contents: 'T }
+val ref  : 'T -> ref<'T>
+val (!)  : ref<'T> -> 'T
+val (:=) : ref<'T> -> 'T -> unit
+```
+
+Demand for `ref e` shall demand `e` to initialize the cell. The implementation
+shall place the cell on the stack, in a memory region or in mutable storage
+of program lifetime. A heap-free target shall not allocate the cell on a heap.
+
+`!r` reads `r.contents`. The operator `!` is reserved. Longer operator names
+beginning with `!`, except `!=`, are available for user definitions.
+
+`r := v` has the effect and result of `r.contents <- v`. A program shall
+not assign through a read-only reference to the cell (`CLEF4029`).
+
+#### Assignment to a storage location
+
+Assignment to a storage location has the following form.
 
 ```fsharp
 expr1 <- expr2
@@ -1686,7 +1803,7 @@ The `;` token is optional when both of the following are true:
 - The expression `expr2` occurs on a subsequent line that starts in the same column as `expr1`.
 
 - The current pre-parse context that results from the syntax analysis of the program text is a
-    `SeqBlock` ([§](lexical-filtering.md#lexical-filtering)).
+    `SeqBlock` ([§](lexical-filtering.md)).
 
 When the semicolon is optional, parsing inserts a `$sep` token automatically and applies an additional
 syntax rule for lightweight syntax ([§](lexical-filtering.md#basic-lightweight-syntax-rules-by-example)). In practice, this means that code can omit the `;` token
@@ -1763,7 +1880,7 @@ A _pattern-matching expression_ has the following form:
 match expr with rules
 ```
 
-Pattern matching is used to evaluate the given expression and select a rule ([§](patterns.md#patterns)). For example:
+Pattern matching is used to evaluate the given expression and select a rule ([§](patterns.md)). For example:
 
 ```fsharp
 match (3, 2) with
@@ -2004,7 +2121,7 @@ In this case, the following rules apply:
     ```
 
     where `tmp` is a fresh identifier and `identi`, `typarsi`, and `expri` all result from the compilation of
-    the pattern `pat` ([§](patterns.md#patterns)) against the input `tmp`.
+    the pattern `pat` ([§](patterns.md)) against the input `tmp`.
 
 Value definitions in expressions may be marked as `mutable`. For example:
 
@@ -2330,7 +2447,10 @@ operation is used internally within this specification to indicate the elaborate
 expressions, assignment expressions, and method and property calls on objects of variable and value
 types.
 
-The `AddressOf` operation is computed as follows:
+The following rules specify the internal `AddressOf` operation used during
+elaboration. A temporary introduced by this operation does not extend the
+lifetime of an explicit [borrow](#the-addressof-operator) and shall not be
+returned as a reference.
 
 - If `expr` has form `path` where `path` is a reference to a value with type `byref<ty>`, the elaborated
     form is `&path`.

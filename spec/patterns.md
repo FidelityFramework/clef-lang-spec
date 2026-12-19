@@ -413,6 +413,8 @@ let rec sumList (xs: list<int>) : int =
 
 The empty bracket pattern `[]` does **not** match `list<'T>` (it matches contiguous buffers exclusively).
 
+<a id="array-and-view-patterns"></a>
+
 ## Array and View Patterns (`[]`, `[ p1; ...; pn ]`, and Zero-Copy `head :: tail`)
 
 Contiguous buffers (`array<'T>`, `View<'T>`, and `ReadOnlyView<'T>`) support both fixed-length bracket patterns and zero-copy `head :: tail` view destructuring:

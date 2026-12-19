@@ -1,6 +1,6 @@
 ---
 title: "Introduction"
-weight: 10
+weight: 2
 category: Process
 status: informative
 ---
@@ -419,7 +419,7 @@ Unicode character classes are referred to by their abbreviation; for example, `\
 | \r        | return    | ASCII/UTF-8/UTF-32 code 13        |
 | \t        | tab       | ASCII/UTF-8/UTF-32 code 09        |
 
-> **Clef Note**: The specification uses UTF-8 and UTF-32, not UTF-16. See [Native Type Mappings](native-type-mappings.md#string) for string encoding details.
+> **Clef Note**: The specification uses UTF-8 and UTF-32, not UTF-16. See [Native Type Mappings](native-type-mappings.md#strings) for string encoding details.
 
 Strings of characters that are clearly not a regular expression are written verbatim. Therefore, the following string
 

@@ -13,7 +13,7 @@ nested `module` definitions. Types and modules may contain member, function, and
 definitions, which contain expressions.
 
 Declaration elements are processed in the context of an _environment_. The definition of the
-elements of an environment is found in [§](inference-name-resolution.md#name-resolution).
+elements of an environment is found in [§](inference-name-resolution.md).
 
 > **NORMATIVE**: Source files compile in strict project `sources` order, and declarations within each
 > file are checked top-to-bottom. Recursive functions and mutually recursive definitions use
@@ -32,7 +32,7 @@ module-defns :=
     module-defn ( 'and' module-defn )*
 
 module-defn :=
-    attributes~opt module access~opt ident module-header~opt = module-defn-body
+    attributes~opt inline-signature~opt module access~opt ident module-header~opt = module-defn-body
 
 module-traits :=
     ':' trait-list                          -- trait-list: see Type Definitions
@@ -42,18 +42,37 @@ module-header :=
     ':' trait-list                          -- traits only
 
 sig-ref :=
-    long-ident ( '<' type ( ',' type )* '>' )~opt
+    long-ident ( '<' type-args '>' )~opt
 
 module-defn-body :=
     begin module-elems~opt end
 
+full-module-elem :=
+    module-elem
+    domain-decl
+
+domain-decl :=
+    basis-defn
+    frame-defn
+    algebra-defn
+    axis-defn
+
+algebra-defn :=
+    'algebra' access~opt ident '=' basis-defn+
+
 module-elem :=
     module-function-or-value-defn           -- function, value, or bodyless foreign-extern val declarations
     type-defns                              -- type definitions (`type ... and ...`)
+    dimension-defn
+    measure-defn
+    signature-decl                          -- named signature
     module-defns                            -- nested module definitions (`module ... and ...`)
     module-abbrev                           -- module abbreviations
     import-decl                             -- import declarations
     compiler-directive-decl                 -- compiler directives
+    'prove' 'rec'~opt function-or-value-defn
+    'require' expr
+    'invariant' expr
 
 module-function-or-value-defn :=
     attributes~opt let binding-mod~opt function-defn
@@ -71,14 +90,38 @@ import-decl := open long-ident
 
 module-abbrev := module ident = long-ident
 
-compiler-directive-decl := # ident string ... string
+compiler-directive-decl :=
+    nowarn-directive
+    # ident string ... string
 
-module-elems := module-elem ... module-elem
+module-elems := full-module-elem ... full-module-elem
 
 access :=
     private
     internal
     public
+```
+
+The implementation shall accept a `full-module-elem` in a top-level or nested
+module body. The same `domain-decl` forms are permitted in
+[module signatures](namespace-and-module-signatures.md). A dimensioned algebra
+contains one or more basis declarations.
+
+[Grade Discipline](grade-discipline.md#81-declarations) defines `basis-defn` and
+`frame-defn`. [NTU Dimensional Architecture](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)
+defines `axis-defn`. [Units of Measure](units-of-measure.md#measure-definitions)
+defines `dimension-defn` and `measure-defn`.
+[Lexical Analysis](lexical-analysis.md#nowarn) specifies `nowarn-directive`.
+
+**EXAMPLE**  The module declares a basis, a frame, an axis and a dimensioned algebra.
+
+```clef
+module Coordinates =
+    basis North, East, Up : Length (+)
+    frame NED = (North, East, -Up)
+    axis gx = basis North
+    algebra Plane =
+        basis e1, e2 : 1 (+)
 ```
 
 ## Top-Level and Open Multi-File Modules

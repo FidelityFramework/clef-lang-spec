@@ -1,6 +1,6 @@
 ---
 title: "Delimited Continuation Representation"
-weight: 350
+weight: 335
 category: Representation
 status: normative
 ---

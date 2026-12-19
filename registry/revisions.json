@@ -1204,21 +1204,21 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "abf073430639f055"
+      "hash": "01ba3bd593056c92"
     },
     "rule.abs.supplied": {
       "added": 89,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5409636d5975a360"
+      "hash": "ee7d99d84cba9115"
     },
     "rule.abs.type": {
       "added": 89,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3cb44c2591445cc0"
+      "hash": "9a3ad538b6f80c49"
     },
     "rule.abs.value": {
       "added": 89,
@@ -1232,7 +1232,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0a17794c2338ed85"
+      "hash": "cc231e9b09453963"
     },
     "rule.access-kind.narrowing-only": {
       "added": 145,
@@ -1246,7 +1246,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b4dd98f294a93cd2"
+      "hash": "db97d129605bac6c"
     },
     "rule.access-kind.read-permitted": {
       "added": 145,
@@ -1281,7 +1281,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "5eeb26bae3823529"
+      "hash": "e740c50395db496c"
     },
     "rule.accessibility.no-leak": {
       "added": 161,
@@ -1351,28 +1351,28 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "20d49da0f110d0c0"
+      "hash": "5103e0b8ecf63129"
     },
     "rule.actor.duration-positive": {
       "added": 240,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "94721d7713ae0f77"
+      "hash": "038c3c04eded86fb"
     },
     "rule.actor.dynamic-spawn": {
       "added": 229,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3f6cf69f207e2c79"
+      "hash": "0f83a323a479418e"
     },
     "rule.actor.run-system-boundary": {
       "added": 231,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "684a98e7fcfe3e24"
+      "hash": "010672feeaa75e72"
     },
     "rule.algebra.blade-dimension": {
       "added": 174,
@@ -1386,7 +1386,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4f250b80809fb7c6"
+      "hash": "39db6f5fc1d8d77c"
     },
     "rule.annotated-expression.is-its-expression": {
       "added": 118,
@@ -1456,28 +1456,28 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "a470ca49350b3ed6"
+      "hash": "084ae0521102488a"
     },
     "rule.application.incomplete": {
       "added": 36,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2e9b32cc5e8a65e4"
+      "hash": "d9c9c47f439cba79"
     },
     "rule.application.is-match": {
       "added": 36,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "40d02c79f0b32e30"
+      "hash": "268ac3f0a676f68e"
     },
     "rule.application.type-is-result": {
       "added": 36,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3db9de188d2896df"
+      "hash": "b133c2c3537c977a"
     },
     "rule.arena.alloc-aligned": {
       "added": 223,
@@ -1498,7 +1498,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "ea37d57390a532ef"
+      "hash": "b2585f4732d203f0"
     },
     "rule.arena.backing-alignment": {
       "added": 167,
@@ -1540,7 +1540,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b62b7123c3c2ed3e"
+      "hash": "e3d7edfb4ce5e6ce"
     },
     "rule.argument.read-dimension": {
       "added": 132,
@@ -1566,7 +1566,7 @@
           "reason": "exception_to from rule.concatenation.type"
         }
       ],
-      "hash": "20f5448c301c8383"
+      "hash": "5869e2d55188c327"
     },
     "rule.arithmetic.default-integer": {
       "added": 111,
@@ -1574,11 +1574,15 @@
       "diagnostic": false,
       "impacts": [
         {
+          "revision": 114,
+          "reason": "measure inferred independently"
+        },
+        {
           "revision": 123,
           "reason": "exception_to from rule.inline.operand-generic"
         }
       ],
-      "hash": "dbc2e90cc196802b"
+      "hash": "52889d7e2e05340d"
     },
     "rule.arithmetic.demand": {
       "added": 44,
@@ -1592,14 +1596,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "679bc1c5b620fa4f"
+      "hash": "cfcbfd5b2038bb2b"
     },
     "rule.arithmetic.multiplicative-type": {
       "added": 44,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5f41de2262ec4288"
+      "hash": "ab88b41b8aff316f"
     },
     "rule.arithmetic.negation-type": {
       "added": 44,
@@ -1613,7 +1617,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4fab40b229d22068"
+      "hash": "ad62429c73a4563c"
     },
     "rule.arithmetic.real-rounded": {
       "added": 47,
@@ -1625,7 +1629,7 @@
           "reason": "exception_to from rule.real-constant.value"
         }
       ],
-      "hash": "6f57e68c0c3a730c"
+      "hash": "295f58dbc444b8c2"
     },
     "rule.array-comprehension.is-array-expression": {
       "added": 69,
@@ -1653,7 +1657,7 @@
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e4169082d50c1094"
+      "hash": "ed2f91b429e44032"
     },
     "rule.array-comprehension.yield-is-array-expression": {
       "added": 91,
@@ -1702,7 +1706,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e9d624484de65436"
+      "hash": "86f5b39e62911835"
     },
     "rule.array.operations.supplied": {
       "added": 216,
@@ -1723,7 +1727,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "16c0794ca3dbaf95"
+      "hash": "837459351901c569"
     },
     "rule.assignment.demand": {
       "added": 40,
@@ -1758,7 +1762,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1eeb14c116cad000"
+      "hash": "dbc54e1b64562d5a"
     },
     "rule.atomic.load-accepts-inref": {
       "added": 234,
@@ -1786,14 +1790,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fdbe5bb5ae8ea04c"
+      "hash": "23cb2eefabe6307b"
     },
     "rule.atomic.supplied": {
       "added": 177,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2a66ce87368ceb40"
+      "hash": "fe5d8a2611fb8239"
     },
     "rule.atomic.target-hardware-supported": {
       "added": 177,
@@ -1814,7 +1818,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "46d52bb91ef05f4f"
+      "hash": "b8dfdb723045d7d3"
     },
     "rule.attribute.removed-hard-cutover": {
       "added": 211,
@@ -1903,7 +1907,7 @@
     "rule.behavior.unspecified.not-relied-on": {
       "added": 5,
       "party": "program",
-      "diagnostic": true,
+      "diagnostic": false,
       "impacts": [],
       "hash": "dd025501cca35de9"
     },
@@ -1919,14 +1923,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "532771c39fd9e61f"
+      "hash": "fb0783971d9426b5"
     },
     "rule.bits.ctz.type": {
       "added": 140,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "cdf00a12ef7617f4"
+      "hash": "6bc8d49df9b78283"
     },
     "rule.bits.ctz.value": {
       "added": 140,
@@ -1940,7 +1944,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8172fd833658e2be"
+      "hash": "028664f732a0a413"
     },
     "rule.bits.popcount.partial": {
       "added": 140,
@@ -1954,14 +1958,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f623ac957ba85ee5"
+      "hash": "ea142f8d06f35880"
     },
     "rule.bits.popcount.type": {
       "added": 140,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1c2bf44b2b387522"
+      "hash": "ba490fefb2919690"
     },
     "rule.bits.popcount.value": {
       "added": 140,
@@ -1975,14 +1979,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "bb5536db27ff96fe"
+      "hash": "dde69901cc86ec2d"
     },
     "rule.bits.select.value": {
       "added": 140,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "00de3184035480d3"
+      "hash": "d86b8c838627147e"
     },
     "rule.bitwise.and-value": {
       "added": 50,
@@ -2064,112 +2068,112 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "c677e27b9f455dd9"
+      "hash": "10a9f23a2ccdd6a1"
     },
     "rule.borrow.disjoint-fields-allowed": {
       "added": 235,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "6a3bc9c3ff48d894"
+      "hash": "e73d74ae3718dc32"
     },
     "rule.borrow.explicit-amp": {
       "added": 168,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e68e225e6d1566fd"
+      "hash": "c245eee15a51acd9"
     },
     "rule.borrow.mutable-for-write": {
       "added": 168,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "7022fea030dd7d85"
+      "hash": "58cde283ba7c3a4b"
     },
     "rule.borrow.no-aliasing-write": {
       "added": 168,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "1ca70823765634e1"
+      "hash": "b4571087621b5422"
     },
     "rule.borrow.no-escape": {
       "added": 168,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "e1cdfe605d34e2d4"
+      "hash": "ecbaff519faa463a"
     },
     "rule.borrow.ref-return-no-local": {
       "added": 235,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "5143293ff750393f"
+      "hash": "85536da458d0a226"
     },
     "rule.borrow.ref-return-tied-to-input": {
       "added": 235,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "06f80fce76a5b001"
+      "hash": "3eaf2e3f6db16ca4"
     },
     "rule.ce.and-bang.no-write-conflict": {
       "added": 164,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "1abff7d343b978e1"
+      "hash": "fb70fb672e314da0"
     },
     "rule.ce.builder-resolved": {
       "added": 164,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "1559df95a9096c01"
+      "hash": "10cfb51b60a547b5"
     },
     "rule.ce.contracts-passthrough": {
       "added": 164,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "528b50bc42f92a51"
+      "hash": "e1b0a17373452984"
     },
     "rule.ce.implicit-yield-opt-in": {
       "added": 164,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f310ff6c43d90f35"
+      "hash": "6a22be0a352f7490"
     },
     "rule.ce.no-ambiguity": {
       "added": 164,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "9a81a4185b6f3c02"
+      "hash": "eb3a1e347d949afe"
     },
     "rule.ce.type-directed-dispatch": {
       "added": 164,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "04ec3a17a94a9694"
+      "hash": "01913a8f687f4a18"
     },
     "rule.ce.use-bang": {
       "added": 224,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f4c70d203587833c"
+      "hash": "15d28802e31b7f12"
     },
     "rule.ce.yield-allowed": {
       "added": 164,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "079b4ffddcafd8b6"
+      "hash": "61d1644ba564b9b8"
     },
     "rule.character.from-integer": {
       "added": 81,
@@ -2190,77 +2194,77 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "76e1e1f7d40639a3"
+      "hash": "db9e6d50bc054ad7"
     },
     "rule.character.no-surrogate": {
       "added": 25,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4eda42bbca2cd359"
+      "hash": "a03c8dbd29953dbc"
     },
     "rule.character.to-integer": {
       "added": 81,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5b25694010aba687"
+      "hash": "247e6a694099b175"
     },
     "rule.check.backstopped": {
       "added": 34,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0a8a5177e18da826"
+      "hash": "bc0025a83455be6b"
     },
     "rule.check.elided-gives-then-branch": {
       "added": 34,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ff7d8b09b414b1c6"
+      "hash": "20aa90b2a95ab0d3"
     },
     "rule.check.is-conditional": {
       "added": 34,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2e4d2304ebe8a3a0"
+      "hash": "65030cec5232e723"
     },
     "rule.check.not-in-contract": {
       "added": 34,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "c0e8c9ae29274588"
+      "hash": "207bc0ca1bcea7b4"
     },
     "rule.check.obligation": {
       "added": 34,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "71c02ac5bdedbae2"
+      "hash": "bc8e68417a47b22a"
     },
     "rule.clamp.partial": {
       "added": 82,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "17d050a4a3f5e859"
+      "hash": "a2f68e3b035cb4f9"
     },
     "rule.clamp.required": {
       "added": 82,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fb8b937e20cf659b"
+      "hash": "a27b80242b78c6e0"
     },
     "rule.clamp.value": {
       "added": 82,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f145c43f49ef7252"
+      "hash": "45439e99e5fb0794"
     },
     "rule.closed-set.carried-laws.discharged": {
       "added": 166,
@@ -2309,7 +2313,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "126f14675db52750"
+      "hash": "e5a44ce6ff3dfb13"
     },
     "rule.collections.equal-length-and-set-extremes-required": {
       "added": 237,
@@ -2323,7 +2327,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "84e8e30a287bf1bb"
+      "hash": "f4d86c0d866ba527"
     },
     "rule.comment.no-literal-inside": {
       "added": 18,
@@ -2337,84 +2341,84 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "825403913bbca66d"
+      "hash": "6ef2a3b371f70f23"
     },
     "rule.comment.shebang": {
       "added": 18,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "93f679291e75f039"
+      "hash": "49495d9dd3543d02"
     },
     "rule.compare.ordered-type": {
       "added": 94,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "e9b5430f1a3dc468"
+      "hash": "9d0d86e8054792b5"
     },
     "rule.compare.supplied": {
       "added": 94,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d213933ff3f969cb"
+      "hash": "2b46ec6c11d1ebb2"
     },
     "rule.compare.type": {
       "added": 94,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "431119e6f954fa37"
+      "hash": "0f7022657a1f4ea4"
     },
     "rule.compare.value": {
       "added": 94,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fb6498c9cc1233e8"
+      "hash": "df007f9cc598be8f"
     },
     "rule.comparison-traits.valid-combinations": {
       "added": 152,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "f4b534ba45797654"
+      "hash": "8cac983e61d7b95c"
     },
     "rule.comparison-union.cases-always-qualified": {
       "added": 184,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "09f3091769750798"
+      "hash": "1bdbb818cf367ae9"
     },
     "rule.comparison-union.supplied": {
       "added": 94,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d33cfa5b4314232e"
+      "hash": "5a342b046cf9c1cb"
     },
     "rule.comparison.element-refused": {
       "added": 66,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "abd72493558c3e42"
+      "hash": "900ce7596b6c1b57"
     },
     "rule.comparison.field-refused": {
       "added": 54,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "53f1e173749471df"
+      "hash": "365809fb66a1c8a9"
     },
     "rule.comparison.function-refused": {
       "added": 48,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "47cb61501c34af7f"
+      "hash": "6b2806b197a4320d"
     },
     "rule.comparison.incremental-refused": {
       "added": 149,
@@ -2428,7 +2432,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "559f42cece290a1a"
+      "hash": "06d053ce08cb6bca"
     },
     "rule.comparison.lazy-refused": {
       "added": 97,
@@ -2449,7 +2453,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3175e51f6c392f66"
+      "hash": "3e020230961f8d93"
     },
     "rule.comparison.sequence-refused": {
       "added": 93,
@@ -2462,7 +2466,12 @@
       "added": 44,
       "party": "implementation",
       "diagnostic": false,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 48,
+          "reason": "common static type of operands"
+        }
+      ],
       "hash": "f8fa82f68116c958"
     },
     "rule.compilation-symbol.builtins": {
@@ -2477,21 +2486,21 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "4fb4a809bf80d0f3"
+      "hash": "65a9c5048b8fedd5"
     },
     "rule.composition.supplied": {
       "added": 109,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "da21d260e6350a28"
+      "hash": "2fe82d1bafd67c4b"
     },
     "rule.concatenation.type": {
       "added": 78,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3469d79775680668"
+      "hash": "84139199779a5c06"
     },
     "rule.concatenation.value": {
       "added": 78,
@@ -2533,21 +2542,21 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "958e86d9373293c2"
+      "hash": "dfa4ad151aea1f54"
     },
     "rule.cons.is-case-expression": {
       "added": 59,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4bb6766bbb41d921"
+      "hash": "0fa78945fa066ac4"
     },
     "rule.cons.tail-evaluated": {
       "added": 65,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d23ebc17b0099f28"
+      "hash": "a9dc2808bd2bf3ae"
     },
     "rule.constant-expression.names-literal-definition": {
       "added": 88,
@@ -2568,7 +2577,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "e80ba18a172a3971"
+      "hash": "ffb99ae20782fca4"
     },
     "rule.constraint.closed-set.same-type-decides": {
       "added": 27,
@@ -2617,35 +2626,35 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ba9c090ed9d194ae"
+      "hash": "4b47d2682e83433e"
     },
     "rule.contract.partial-proved": {
       "added": 32,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "aa44666f2d30af15"
+      "hash": "da76048ef1e8cdba"
     },
     "rule.contract.pure": {
       "added": 31,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "af5946074f0c66fb"
+      "hash": "ff41e87cd3286415"
     },
     "rule.contract.total": {
       "added": 32,
       "party": "program",
-      "diagnostic": true,
+      "diagnostic": false,
       "impacts": [],
-      "hash": "dc0df86734375b3d"
+      "hash": "68d5d0924431d894"
     },
     "rule.contracts.erased-clauses-proof-only": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "07ffe2f6261e567e"
+      "hash": "b6434e094243795c"
     },
     "rule.contracts.position-permitted": {
       "added": 12,
@@ -2659,28 +2668,28 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4a1321778c093730"
+      "hash": "51c0b0db5b4a2e69"
     },
     "rule.conversion.float-value": {
       "added": 49,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8b81fe3a87cbf508"
+      "hash": "6dd437368fc0d9c0"
     },
     "rule.conversion.floor-value": {
       "added": 49,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5f38454b5db0c45a"
+      "hash": "0cc4f57c8df61b16"
     },
     "rule.conversion.round-value": {
       "added": 49,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "84a689b86027a85b"
+      "hash": "5375ff99644796c7"
     },
     "rule.conversion.supplied": {
       "added": 49,
@@ -2694,21 +2703,21 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a52ff97d90c46065"
+      "hash": "5059ccf76c131349"
     },
     "rule.conversion.to-real-type": {
       "added": 49,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "96b27c9efbc93b2c"
+      "hash": "8d2406a840386751"
     },
     "rule.conversion.truncate-value": {
       "added": 49,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8e5670ff6eae8473"
+      "hash": "acb6cb4272703f82"
     },
     "rule.copy-and-update.is-record-expression": {
       "added": 51,
@@ -2743,42 +2752,42 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "a31f6f22a1f5c501"
+      "hash": "1914e87eac029194"
     },
     "rule.custom-comparison.semantics": {
       "added": 152,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2df84a98c04bf320"
+      "hash": "dbab5258df6d7b47"
     },
     "rule.custom-comparison.supplies-equality": {
       "added": 152,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "9b60002e32c90a6c"
+      "hash": "347a93e7304a3f94"
     },
     "rule.custom-equality.defines-eq": {
       "added": 152,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "de1296646c2c3c12"
+      "hash": "09552ba1c7d459a5"
     },
     "rule.custom-equality.member-required": {
       "added": 152,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "17a7bd40507f167b"
+      "hash": "1c2779cf79fbbc76"
     },
     "rule.custom-equality.semantics": {
       "added": 152,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b804bf32be8fcebd"
+      "hash": "2e12208b54717791"
     },
     "rule.dcont.supplied": {
       "added": 228,
@@ -2820,42 +2829,42 @@
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e34aca1b6d20719d"
+      "hash": "cd55ccb6fea166b5"
     },
     "rule.decreases.in-loop-preamble": {
       "added": 41,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7c05ba990325be5f"
+      "hash": "7c5dac6e206f6ff9"
     },
     "rule.decreases.loop.not-negative": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d97365c58eba79c0"
+      "hash": "7e05733b266592ce"
     },
     "rule.decreases.loop.smaller": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "72822551e99da04f"
+      "hash": "c982a2c194ab0110"
     },
     "rule.decreases.not-negative": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3f6536cd42993c17"
+      "hash": "f875c0c16be362fd"
     },
     "rule.decreases.smaller": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8c62902a3a92b00f"
+      "hash": "2aff11b2c9ed0e40"
     },
     "rule.definition.demand": {
       "added": 35,
@@ -2913,14 +2922,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1d9cd25c4e050d67"
+      "hash": "205100ee106f557c"
     },
     "rule.demand.early-evaluation": {
       "added": 29,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "68dbbcdce02a439c"
+      "hash": "a3a7835c7b7bd41f"
     },
     "rule.demand.element-evaluated-once": {
       "added": 45,
@@ -2971,7 +2980,7 @@
           "reason": "exception_to from rule.cons.tail-evaluated"
         }
       ],
-      "hash": "e6157efb58f8aff0"
+      "hash": "416b5b86139e4be1"
     },
     "rule.demand.not-evaluated-for-being-bound": {
       "added": 29,
@@ -3011,7 +3020,7 @@
           "reason": "exception_to from rule.use.demand-and-dispose"
         }
       ],
-      "hash": "f65fdc5b4c8bd084"
+      "hash": "8f21e936249c90ee"
     },
     "rule.dimension-definition.abbreviation-is-same": {
       "added": 128,
@@ -3039,7 +3048,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "416d05eb041b4b45"
+      "hash": "f59bba9214f2c61c"
     },
     "rule.dimension-variable.named.one-variable": {
       "added": 132,
@@ -3116,7 +3125,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "6d9a56abd745ddb9"
+      "hash": "769a740c45b831d4"
     },
     "rule.directive.line.applies-to-next-line": {
       "added": 21,
@@ -3151,7 +3160,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8ae8dae5d75f3a04"
+      "hash": "e3b142b41168c191"
     },
     "rule.division.required": {
       "added": 44,
@@ -3207,7 +3216,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "12175c68659a5a83"
+      "hash": "3e8af81339fcc77c"
     },
     "rule.dot.supplied": {
       "added": 156,
@@ -3221,14 +3230,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0eb2bdd02560f78e"
+      "hash": "7270c0cce2068775"
     },
     "rule.dot.value": {
       "added": 156,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8f9219d71b3c79fc"
+      "hash": "5f14b417ac4ff880"
     },
     "rule.durability.capability-required": {
       "added": 215,
@@ -3242,21 +3251,21 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2e32ff74e07085d0"
+      "hash": "f8d9c8627e650f3e"
     },
     "rule.effect.evaluated-where-made-element": {
       "added": 64,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a01487b4d4813414"
+      "hash": "604656b8befd72d3"
     },
     "rule.effect.evaluated-where-passed": {
       "added": 64,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a4cfd0ecab362bcc"
+      "hash": "3e4dbbcf233b3f74"
     },
     "rule.effect.only-by-evaluation": {
       "added": 31,
@@ -3298,7 +3307,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3c4a84c5759371a7"
+      "hash": "cc966f6f1ff5bc35"
     },
     "rule.elementary.exponential-value": {
       "added": 104,
@@ -3339,8 +3348,13 @@
       "added": 104,
       "party": "implementation",
       "diagnostic": false,
-      "impacts": [],
-      "hash": "a0c34ac4af07f0b2"
+      "impacts": [
+        {
+          "revision": 106,
+          "reason": "original group of thirteen functions"
+        }
+      ],
+      "hash": "d14a832559f0a0d7"
     },
     "rule.elementary.tan.constant-pole-refused": {
       "added": 185,
@@ -3354,7 +3368,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "67c1741244eee51d"
+      "hash": "ec009f3826a3f0e5"
     },
     "rule.elementary.trigonometric-value": {
       "added": 104,
@@ -3375,105 +3389,105 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a8b0cf754b113193"
+      "hash": "f9f5ab408167d663"
     },
     "rule.enforcement.hybrid.backstopped.falsifiable.guard-retained": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5b21544a340bc1cf"
+      "hash": "2fd16ffd5f48c8f7"
     },
     "rule.enforcement.hybrid.backstopped.unknown.accepted": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ee96dfecfe1f3eb2"
+      "hash": "7f2c255c43d85d3e"
     },
     "rule.enforcement.hybrid.backstopped.unknown.guard-retained": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e1eb1818e193586b"
+      "hash": "1abff87b88f3235a"
     },
     "rule.enforcement.hybrid.proved.accepted": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "007dc4def8f875e7"
+      "hash": "efa3fbc8c4edd634"
     },
     "rule.enforcement.hybrid.proved.guard-elided": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5d02b3a1c89c6e51"
+      "hash": "054fb4221dbaf85a"
     },
     "rule.enforcement.hybrid.refuted.rejected": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e037993185627fa0"
+      "hash": "e0e525898e568739"
     },
     "rule.enforcement.static.falsifiable.rejected": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7a25239939298b71"
+      "hash": "e39ff86a335d94ef"
     },
     "rule.enforcement.static.proved.accepted": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b12c98e7192bbee5"
+      "hash": "d1719d2052946707"
     },
     "rule.enforcement.static.refuted.rejected": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8db3f43e7d4115d3"
+      "hash": "c3a8f21de8247549"
     },
     "rule.enforcement.static.unknown.rejected": {
       "added": 13,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8fe51423ba9eda33"
+      "hash": "86b29346f20dab4f"
     },
     "rule.ensure.in-function-preamble": {
       "added": 38,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "129a5606e0b8b213"
+      "hash": "195527d125dc980a"
     },
     "rule.ensure.last-in-lemma": {
       "added": 39,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4223e53cbea05590"
+      "hash": "583facaa6f3a1154"
     },
     "rule.ensure.obligation": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "afca69caca3f5179"
+      "hash": "151abf8a99df4998"
     },
     "rule.ensure.premise": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "921870df7479f658"
+      "hash": "d9a296416cee7b45"
     },
     "rule.entry-point.implicit-or-explicit": {
       "added": 206,
@@ -3487,49 +3501,49 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "868e1a19dbed7458"
+      "hash": "951e8dc1a6da1eff"
     },
     "rule.entry-point.library-conflict": {
       "added": 206,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "95504aff86b73cbe"
+      "hash": "b3d398a641e48001"
     },
     "rule.entry-point.placement-and-type": {
       "added": 206,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "91c41c6c11f07200"
+      "hash": "58979ffc95793c8b"
     },
     "rule.entry.jsir.module-export": {
       "added": 7,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0e189efc19906a57"
+      "hash": "25a83d2d9783515b"
     },
     "rule.entry.mcu.reset-vector": {
       "added": 7,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "193591a76d594a87"
+      "hash": "b935ee45273e550f"
     },
     "rule.entry.stated-by-platform-description": {
       "added": 7,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "25c6a26610a806b7"
+      "hash": "0b9982cdf838d35d"
     },
     "rule.enumeration.bitwise": {
       "added": 76,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3d83a165bb817d30"
+      "hash": "bec467f323bcc9f2"
     },
     "rule.enumeration.computed-when-read": {
       "added": 77,
@@ -3543,7 +3557,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "3c6fb3f43b09adbb"
+      "hash": "3c2d951ea0da1adb"
     },
     "rule.enumeration.constant-names-differ": {
       "added": 57,
@@ -3562,20 +3576,29 @@
           "reason": "exception_to from rule.enumeration.earlier-constant-is-integer"
         }
       ],
-      "hash": "a9df1bf561a7f181"
+      "hash": "747d9d61c1460508"
     },
     "rule.enumeration.constant-type": {
       "added": 57,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7992a79527e0a84b"
+      "hash": "9a8d3cb152b4fd66"
     },
     "rule.enumeration.constant-value": {
       "added": 57,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 77,
+          "reason": "computed and omitted constant values"
+        },
+        {
+          "revision": 88,
+          "reason": "references to literal definitions"
+        }
+      ],
       "hash": "14a0aa8eed3a909a"
     },
     "rule.enumeration.constant-without-value": {
@@ -3597,27 +3620,32 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1b8b44adc87375cc"
+      "hash": "b5afc359ad02a8c0"
     },
     "rule.enumeration.from-integer": {
       "added": 57,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c1e74fe99538c492"
+      "hash": "5b2746d8648f52b2"
     },
     "rule.enumeration.from-integer-type": {
       "added": 57,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "93365b3ee7ba8fda"
+      "hash": "696ced68b34af445"
     },
     "rule.enumeration.header.form": {
       "added": 77,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 88,
+          "reason": "references to literal definitions"
+        }
+      ],
       "hash": "141228ca14fcd51b"
     },
     "rule.enumeration.header.gives-integer": {
@@ -3639,70 +3667,70 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "05279730af765938"
+      "hash": "e6dea9a593795936"
     },
     "rule.enumeration.to-integer": {
       "added": 72,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "55c76092683e6d88"
+      "hash": "404f3a3c497d4c3f"
     },
     "rule.equality.anonymous-record": {
       "added": 54,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "373c21c95be3e7d1"
+      "hash": "f8c57737461703ab"
     },
     "rule.equality.array": {
       "added": 66,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "cab282a6a56142f4"
+      "hash": "0227b1db21549a14"
     },
     "rule.equality.enumeration": {
       "added": 57,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7837c69128369d60"
+      "hash": "e463f6469faf99fa"
     },
     "rule.equality.record": {
       "added": 54,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c51cd1bec1606f53"
+      "hash": "dfffb8556c80ae35"
     },
     "rule.equality.same-value": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "556b85bb5e2bc821"
+      "hash": "726bbf0c6c922ae1"
     },
     "rule.equality.tuple": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f17cf634f4640037"
+      "hash": "a2bf4374a447ba4d"
     },
     "rule.equality.union": {
       "added": 54,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "689d6467577b67f7"
+      "hash": "15360ca434ca7c62"
     },
     "rule.exact-accumulation.adequacy-and-single-rounding": {
       "added": 226,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "dabab0e4383b0986"
+      "hash": "e04ff79365a01db2"
     },
     "rule.exact-accumulation.no-silent-fallback": {
       "added": 226,
@@ -3758,7 +3786,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "177e84240e9c032d"
+      "hash": "ae1521c45fd9b48d"
     },
     "rule.ffi.fn-ptr-requires-function": {
       "added": 172,
@@ -3814,7 +3842,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "8c9510b963647e1b"
+      "hash": "ee8d4d89c7aa23c7"
     },
     "rule.field-access.some-record": {
       "added": 116,
@@ -3889,13 +3917,18 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5179fa444c79a518"
+      "hash": "3566e05ee21ce3b3"
     },
     "rule.for.body-is-unit": {
       "added": 41,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 103,
+          "reason": "mandatory loop body result and dropped-value diagnostic"
+        }
+      ],
       "hash": "98dd0e56a96e2cca"
     },
     "rule.for.enumerable.is-match": {
@@ -3903,7 +3936,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fead6c15f57d3c58"
+      "hash": "0a31cc81edc87457"
     },
     "rule.for.range.demand": {
       "added": 41,
@@ -3924,14 +3957,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "08ea9ecc311be904"
+      "hash": "c067b4cce1e66c00"
     },
     "rule.for.sequence": {
       "added": 90,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "04e3d58245b859af"
+      "hash": "5c2ebbfc8022b845"
     },
     "rule.for.stepped-range.demand": {
       "added": 198,
@@ -3952,7 +3985,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "aedaf05750997d44"
+      "hash": "41b9b639fded70d4"
     },
     "rule.for.type-is-unit": {
       "added": 41,
@@ -3994,7 +4027,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7e4f9c2e5379d8e8"
+      "hash": "25e25ba75001ca01"
     },
     "rule.fractional.tiered-discharge": {
       "added": 214,
@@ -4022,14 +4055,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "152f93fc501a8848"
+      "hash": "3e8ced4d9537f84f"
     },
     "rule.function.body-not-evaluated": {
       "added": 36,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ff9a065a8cd073ba"
+      "hash": "1c3e3be0b2731683"
     },
     "rule.function.pattern-irrefutable": {
       "added": 42,
@@ -4043,14 +4076,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "04ae53803c2fa116"
+      "hash": "de4bac83a13c8114"
     },
     "rule.generalization.dimension": {
       "added": 132,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "bf676f3a442d487d"
+      "hash": "bd751bbe3ba13b10"
     },
     "rule.generalization.function-definition": {
       "added": 110,
@@ -4069,14 +4102,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "53f2c2023c309d12"
+      "hash": "4ee95463cbf4bc2d"
     },
     "rule.generalization.pure-value": {
       "added": 112,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e65abdace4e4b406"
+      "hash": "25e20b79f6908174"
     },
     "rule.generic-parameter.dimension-sort": {
       "added": 132,
@@ -4090,7 +4123,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8a432fe87f3ed599"
+      "hash": "74c2763286d57387"
     },
     "rule.generic-parameter.list.complete": {
       "added": 120,
@@ -4132,7 +4165,7 @@
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "10a7f7a169d6910a"
+      "hash": "4cab6f8654a6bc1e"
     },
     "rule.generic-parameter.list.value-must-be-pure": {
       "added": 135,
@@ -4169,14 +4202,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e1303091de12281b"
+      "hash": "57f3675b4960ae9e"
     },
     "rule.guard.retained-not-reported-proved": {
       "added": 10,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "801e490d7cd54a02"
+      "hash": "0d19e1f04b281511"
     },
     "rule.half-turn.partial": {
       "added": 106,
@@ -4266,7 +4299,12 @@
       "added": 62,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 68,
+          "reason": "string indexing"
+        }
+      ],
       "hash": "ee0b0252654a19ec"
     },
     "rule.index.required": {
@@ -4288,14 +4326,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fa46af44404fd838"
+      "hash": "39e0edeb5d5fae31"
     },
     "rule.inline-callback.parameter-only": {
       "added": 238,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "77b92f62a34cf7f4"
+      "hash": "bcea732bfc82390f"
     },
     "rule.inline-callback.supplied": {
       "added": 211,
@@ -4309,14 +4347,14 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "2239f7c3bfb750db"
+      "hash": "312532de58d69b5d"
     },
     "rule.inline.operand-generic": {
       "added": 123,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ca282d74d88ba92a"
+      "hash": "fecf4a8617191e36"
     },
     "rule.inline.operation-applies": {
       "added": 123,
@@ -4351,7 +4389,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2bb319e491f0f549"
+      "hash": "e7fb58cc373c8e34"
     },
     "rule.interpolated-string.balanced-holes": {
       "added": 182,
@@ -4372,7 +4410,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "537818dc1b5e3d03"
+      "hash": "bf1731a4bd732bf5"
     },
     "rule.interpolated-string.handler-unambiguous": {
       "added": 182,
@@ -4411,7 +4449,12 @@
       "added": 79,
       "party": "implementation",
       "diagnostic": false,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 195,
+          "reason": "lower decimal threshold"
+        }
+      ],
       "hash": "a278cd17c3fca351"
     },
     "rule.interpolated-string.real-text": {
@@ -4450,119 +4493,119 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "860cd44892590cb6"
+      "hash": "a4006d221af8a938"
     },
     "rule.invariant.for.range.obligation-step": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "039c9c4f3285196a"
+      "hash": "78f376e103801abd"
     },
     "rule.invariant.for.range.premise-after": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "36f6b5020f32dc05"
+      "hash": "97cceabd84b5ee70"
     },
     "rule.invariant.for.range.premise-body": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0101483384bef510"
+      "hash": "f1885d6c4ea48ea7"
     },
     "rule.invariant.in-loop-preamble": {
       "added": 12,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "9fbb35b233f6122f"
+      "hash": "39f5a8330cbfe51f"
     },
     "rule.invariant.in-type-declaration": {
       "added": 12,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ace28d62e6917fb1"
+      "hash": "d7618775d23ddc25"
     },
     "rule.invariant.type.form": {
       "added": 159,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d5c9a775d0fe4e0f"
+      "hash": "3dc3b7bec605cd5c"
     },
     "rule.invariant.type.irrefutable-and-bool": {
       "added": 159,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "5e767e0e03ff6156"
+      "hash": "8c82a39904b573c5"
     },
     "rule.invariant.type.nominal-only": {
       "added": 159,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "c062226479209a86"
+      "hash": "046db5341a56a6cc"
     },
     "rule.invariant.type.obligation-construct": {
       "added": 159,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "247adc28d7d8f79e"
+      "hash": "478e3ed0b629423e"
     },
     "rule.invariant.type.obligation-update-sequence": {
       "added": 159,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "97c1121d097ad317"
+      "hash": "c8e96485d2335fb9"
     },
     "rule.invariant.type.premise-eliminate": {
       "added": 159,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "bcdd7cf2e48edd76"
+      "hash": "2031804f7cfc6f43"
     },
     "rule.invariant.type.required": {
       "added": 159,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2e416400b0f00c78"
+      "hash": "6b1f0163e40c6048"
     },
     "rule.invariant.while.obligation-entry": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "739f36e188ce12cc"
+      "hash": "afff348cc82918a5"
     },
     "rule.invariant.while.obligation-step": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "887674e90fe78ac3"
+      "hash": "6eed39672c4b1e89"
     },
     "rule.invariant.while.premise": {
       "added": 41,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "cf830b21b59f8b0c"
+      "hash": "f694bc2f14313ce9"
     },
     "rule.inverse-half-turn.atan2pi-type": {
       "added": 143,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d082082f61e8b872"
+      "hash": "07e60d36976b3c46"
     },
     "rule.inverse-half-turn.partial": {
       "added": 143,
@@ -4604,7 +4647,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "002e260091bd665f"
+      "hash": "e6201ba1e782e473"
     },
     "rule.js-boundary.grade-isolation": {
       "added": 180,
@@ -4681,14 +4724,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3c018890d472bec4"
+      "hash": "5e6f5ef738787505"
     },
     "rule.keyword.word-is-not-identifier": {
       "added": 16,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "61fefb1acf47300e"
+      "hash": "68641a81bb199ed1"
     },
     "rule.lazy-expression.deferred": {
       "added": 96,
@@ -4723,7 +4766,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "cd1f679b68f7ab51"
+      "hash": "9053f20029575452"
     },
     "rule.lemma.at-module-level": {
       "added": 39,
@@ -4744,7 +4787,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3841fe628c6f19ff"
+      "hash": "24295296bd0c5dc0"
     },
     "rule.lemma.only-in-prove": {
       "added": 39,
@@ -4774,7 +4817,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "65c0bab114136b95"
+      "hash": "a206793fe4a5c480"
     },
     "rule.lexical.trivia-is-discarded": {
       "added": 14,
@@ -4788,49 +4831,49 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0d24cd642ee178b1"
+      "hash": "58c54ec703edf43e"
     },
     "rule.list.non-empty-ops.partial": {
       "added": 208,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d95e24e390166696"
+      "hash": "639f3f37d41f6414"
     },
     "rule.list.non-empty-ops.required": {
       "added": 208,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fd2e087b657f149a"
+      "hash": "d3b5ea4b6c7c6b98"
     },
     "rule.list.operations.deferred-operands": {
       "added": 208,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "18ff9620afe11130"
+      "hash": "1e7f7c9cfbc6afc2"
     },
     "rule.list.operations.supplied": {
       "added": 208,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ecf4ed728d1ed577"
+      "hash": "2315756493d1bc2b"
     },
     "rule.list.supplied": {
       "added": 59,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "582af6133e2f24ec"
+      "hash": "501202939b74c1c0"
     },
     "rule.list.tail.partial": {
       "added": 208,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "807cde73b815f6dd"
+      "hash": "a768fd5e4a7e176c"
     },
     "rule.literal-definition.computed-when-read": {
       "added": 87,
@@ -4868,27 +4911,32 @@
           "reason": "exception_to from rule.real-constant.value"
         }
       ],
-      "hash": "897898eb97ac55f0"
+      "hash": "5e569afb20105ab7"
     },
     "rule.literal.numeric.integer-before-range": {
       "added": 17,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1dedbd9f41bc816f"
+      "hash": "13a1d7b4e8077785"
     },
     "rule.literal.numeric.no-suffix": {
       "added": 17,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "adad749315ba1807"
+      "hash": "8d469edb74b63d91"
     },
     "rule.literal.octet.at-most-127": {
       "added": 19,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 85,
+          "reason": "octet values expressed by trigraphs"
+        }
+      ],
       "hash": "7ce480fa9b671235"
     },
     "rule.literal.octet.character-type": {
@@ -4896,42 +4944,42 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ae44a76d8f32c07f"
+      "hash": "9d0eddeb5497b52f"
     },
     "rule.literal.octet.string-type": {
       "added": 84,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "49560c35bce32ba5"
+      "hash": "51f0fcd96d091065"
     },
     "rule.literal.octet.trigraph-at-most-255": {
       "added": 85,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "13c9a180b0ab77ac"
+      "hash": "7e0c5de388d5a173"
     },
     "rule.literal.octet.trigraph-value": {
       "added": 85,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d95a0ef127fe315d"
+      "hash": "ca0810a80362d1dd"
     },
     "rule.literal.string.line-continuation": {
       "added": 19,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "41dd445efbd4c994"
+      "hash": "cf35a00e93599880"
     },
     "rule.literal.text-type": {
       "added": 25,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4ea31f08386f0eb1"
+      "hash": "063561a3fd099423"
     },
     "rule.loop.offside-ends": {
       "added": 41,
@@ -4945,7 +4993,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "681f8c36ad4dfa22"
+      "hash": "7f254d7c33438ffe"
     },
     "rule.map.find.partial": {
       "added": 205,
@@ -4959,7 +5007,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0a6b068e11c56787"
+      "hash": "14f4b1176e97d385"
     },
     "rule.map.supplied": {
       "added": 205,
@@ -5006,14 +5054,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "df983e49868cb138"
+      "hash": "11c697ee6b6e4519"
     },
     "rule.match.required": {
       "added": 43,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "caa54c341d2eca83"
+      "hash": "44aea3deea7e548d"
     },
     "rule.match.type-is-arm-type": {
       "added": 30,
@@ -5027,7 +5075,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "dbade9afd39a863b"
+      "hash": "86ff88de16a479e6"
     },
     "rule.mbs.handle-whole-atomic": {
       "added": 215,
@@ -5048,7 +5096,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "934aeb2c1a35a0b3"
+      "hash": "637a05ee4d45d6a9"
     },
     "rule.measure-conversion.at-most-one-unbound": {
       "added": 133,
@@ -5069,14 +5117,14 @@
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "29d27870f4754aa2"
+      "hash": "54d2c62e7897b6f9"
     },
     "rule.measure-conversion.integer-whole": {
       "added": 129,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "76b6cb18a882ebec"
+      "hash": "3dbfc5401cc9529a"
     },
     "rule.measure-conversion.ratio-exists": {
       "added": 129,
@@ -5095,7 +5143,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "29dd99d08675b471"
+      "hash": "ff75aa4c0fb80994"
     },
     "rule.measure-conversion.same-dimension": {
       "added": 129,
@@ -5151,7 +5199,7 @@
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "87007c447adbea4d"
+      "hash": "9f37fb1b511a1ff1"
     },
     "rule.measure-definition.circle-writes-dimension": {
       "added": 131,
@@ -5274,7 +5322,12 @@
       "added": 129,
       "party": "implementation",
       "diagnostic": false,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 131,
+          "reason": "termination of substitution in a circle"
+        }
+      ],
       "hash": "0f2bec2f211fca69"
     },
     "rule.measure.same": {
@@ -5345,7 +5398,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "6469c0b10c49572a"
+      "hash": "dd824d51be5ec12c"
     },
     "rule.member.static.call": {
       "added": 146,
@@ -5359,14 +5412,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "26bdcaedd4265e4f"
+      "hash": "00ee4ed38108c0d5"
     },
     "rule.memory.hosted-dynamic-owner-drop": {
       "added": 222,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "dcc40b82d8612a05"
+      "hash": "c338750422478bd7"
     },
     "rule.memory.hosted-dynamic-ownership-recombined": {
       "added": 222,
@@ -5380,35 +5433,35 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "735260c7b157439e"
+      "hash": "19a00e2b6ee311be"
     },
     "rule.min-max.ordered-type": {
       "added": 82,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "802f3ee3ecc747d7"
+      "hash": "fa783cabd268c2c8"
     },
     "rule.min-max.supplied": {
       "added": 82,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "51d2407b71ebbd5b"
+      "hash": "5edc4d3563b0bde3"
     },
     "rule.min-max.type": {
       "added": 82,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d0589fd6ce988a72"
+      "hash": "9fd459a4beccaa8c"
     },
     "rule.min.value": {
       "added": 82,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4d1dee65a00058fd"
+      "hash": "6f7a5842ddf5854e"
     },
     "rule.minus.argument-operand": {
       "added": 102,
@@ -5450,7 +5503,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "90fe557552efe3d5"
+      "hash": "9b77a3b95ef87a59"
     },
     "rule.module.and-mutual": {
       "added": 160,
@@ -5464,14 +5517,14 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "8f35f91fa10bbcc1"
+      "hash": "25e109447cacab27"
     },
     "rule.module.do.unit-type": {
       "added": 163,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "92ea9e4e0d65897e"
+      "hash": "1911e716cad9c9ba"
     },
     "rule.module.let.generalization": {
       "added": 163,
@@ -5485,7 +5538,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "11027dd832e2eb7f"
+      "hash": "653040356818f86f"
     },
     "rule.module.no-duplicate-declaration": {
       "added": 160,
@@ -5527,7 +5580,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d0abe687ac9b5cf1"
+      "hash": "7a95da1f2573d37c"
     },
     "rule.mutable-array-expression.type": {
       "added": 61,
@@ -5541,7 +5594,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3b381044141875fd"
+      "hash": "03e9fba31f2097ca"
     },
     "rule.mutable-array.not-copied": {
       "added": 61,
@@ -5555,7 +5608,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7776582eb63e90e9"
+      "hash": "58a7107094231ef3"
     },
     "rule.mutable-field.not-copied": {
       "added": 55,
@@ -5574,21 +5627,21 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3bdad95eb1fda0db"
+      "hash": "88c449773f46144b"
     },
     "rule.mutable-storage.reads-same-value": {
       "added": 40,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3f43a3dad33ba6d7"
+      "hash": "8e80fa455119492e"
     },
     "rule.mutable-variable.initial-value": {
       "added": 40,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f3b06b2cb38b0736"
+      "hash": "905202941a5e0d39"
     },
     "rule.named-tensor.explicit-broadcast": {
       "added": 178,
@@ -5672,14 +5725,14 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "6dea53b52b5b0a51"
+      "hash": "10884f93faf0f82e"
     },
     "rule.no-copy.explicit-copy-allowed": {
       "added": 142,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "89983d1a28920342"
+      "hash": "490ae6dac9ce2f25"
     },
     "rule.no-copy.no-implicit-copy": {
       "added": 142,
@@ -5705,28 +5758,28 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "a08f94b1133df596"
+      "hash": "dcc0bc5f8b632531"
     },
     "rule.not.in-constant-expression": {
       "added": 80,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7f28630037aaa824"
+      "hash": "183779d3b68a7e79"
     },
     "rule.not.supplied": {
       "added": 80,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d450edcdda138cf5"
+      "hash": "3d8a1fd992953d30"
     },
     "rule.not.value": {
       "added": 80,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7d417ecc1d321270"
+      "hash": "efa6fe28a9206dfe"
     },
     "rule.nss.ledger-and-segments": {
       "added": 215,
@@ -5782,7 +5835,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2a1b0f863421deda"
+      "hash": "5ec4c17d1f953417"
     },
     "rule.numeric.measure-mismatch": {
       "added": 24,
@@ -5817,7 +5870,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c359a083e7a5a0e1"
+      "hash": "79f18a0b970cdf4e"
     },
     "rule.numeric.width-not-in-type": {
       "added": 24,
@@ -5887,7 +5940,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "66b671e9a43decab"
+      "hash": "69cecfd9b07e0c3c"
     },
     "rule.offside.left-of-limit-closes": {
       "added": 22,
@@ -5915,21 +5968,21 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e3e37464c6d3dc41"
+      "hash": "9ce88bbf209ad57b"
     },
     "rule.offside.sequence-block.end": {
       "added": 22,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "62ce2729f8f0597d"
+      "hash": "6fb35d774deb6738"
     },
     "rule.offside.sequence-block.separator": {
       "added": 22,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b6015ed2c43da403"
+      "hash": "a59034389c18c740"
     },
     "rule.operator-definition.first-character": {
       "added": 100,
@@ -6019,7 +6072,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ab6ea17a2946c2c8"
+      "hash": "c352ec75fa669f13"
     },
     "rule.operator.name-in-parentheses": {
       "added": 100,
@@ -6033,126 +6086,126 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ba90b962ee1196e3"
+      "hash": "e472aa57f5cbeaa6"
     },
     "rule.option.get.partial": {
       "added": 187,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "9384eaf0eb9e8068"
+      "hash": "e5f2b7fd6f4a58c5"
     },
     "rule.option.get.required": {
       "added": 187,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a36e65d2dbcec41f"
+      "hash": "3b9bb79df6a20d20"
     },
     "rule.option.jsir-erasure-sound": {
       "added": 187,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5ca5217935dd8069"
+      "hash": "61143618c93248ae"
     },
     "rule.option.operations.deferred-operands": {
       "added": 187,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "02f92044ce50d41c"
+      "hash": "1218936611b6ca6e"
     },
     "rule.option.operations.supplied": {
       "added": 187,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "501b22d53cc6935b"
+      "hash": "fb2b63f0902cfc9b"
     },
     "rule.option.supplied": {
       "added": 58,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b4a162badd117331"
+      "hash": "6f94d9fac5f1a222"
     },
     "rule.ordering.anonymous-record": {
       "added": 54,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "9a096a98f4309ef7"
+      "hash": "5184786313bdcc1a"
     },
     "rule.ordering.array": {
       "added": 66,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "42852d264d98bb3f"
+      "hash": "55f320212947d26c"
     },
     "rule.ordering.boolean": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "30f9dd8416274903"
+      "hash": "a98c2665995273b1"
     },
     "rule.ordering.character": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2a3124632fb225be"
+      "hash": "87b37ab19d706992"
     },
     "rule.ordering.enumeration": {
       "added": 57,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e3abc6a8ea1856cc"
+      "hash": "eb3651b71fc3b4b2"
     },
     "rule.ordering.record": {
       "added": 54,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "cf561959225253d0"
+      "hash": "f3073b8f5ed363bf"
     },
     "rule.ordering.refused-through-elements": {
       "added": 75,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "5fa71092104836ca"
+      "hash": "6f199593d1214147"
     },
     "rule.ordering.string": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "9bcd191958ed60e5"
+      "hash": "07e3e0af73f66007"
     },
     "rule.ordering.tuple": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7f52842b24298a6e"
+      "hash": "b1477e84ed3fcf1a"
     },
     "rule.ordering.union": {
       "added": 54,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "07f0131bb5e9232b"
+      "hash": "80b91ffcba86709a"
     },
     "rule.ordering.unit": {
       "added": 48,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "77175dc9d3e89704"
+      "hash": "5bd8cf3f9eb3d1e1"
     },
     "rule.parity.exact-torsion": {
       "added": 174,
@@ -6166,14 +6219,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7f1d6847250b9c14"
+      "hash": "e071055bebaaf1c8"
     },
     "rule.party.violation-is-diagnosed": {
       "added": 2,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d8e4933bf110b977"
+      "hash": "2a66a386584c71a4"
     },
     "rule.pat-protocol.control-plane-failure-only": {
       "added": 229,
@@ -6283,7 +6336,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c47624149d6461e8"
+      "hash": "f942fa32ac936d11"
     },
     "rule.pattern.cons.on-array": {
       "added": 60,
@@ -6295,14 +6348,14 @@
           "reason": "exception_to from rule.pattern.cons.on-string"
         }
       ],
-      "hash": "a16b5819be951e37"
+      "hash": "6cec4e62f089fae5"
     },
     "rule.pattern.cons.on-string": {
       "added": 68,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "abbbed105027ae39"
+      "hash": "6b54240498ac2323"
     },
     "rule.pattern.constant.matches": {
       "added": 42,
@@ -6330,7 +6383,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "932f50a36ae50fd9"
+      "hash": "bad7807d627e435c"
     },
     "rule.pattern.name-is-case": {
       "added": 53,
@@ -6346,14 +6399,14 @@
           "reason": "exception_to from rule.pattern.name-is-literal"
         }
       ],
-      "hash": "2cec423ea6a161ab"
+      "hash": "cd91d0e2aae650d4"
     },
     "rule.pattern.name-is-literal": {
       "added": 87,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c6d81dc7506b66ed"
+      "hash": "8668310dcb468525"
     },
     "rule.pattern.name-once": {
       "added": 42,
@@ -6416,42 +6469,42 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "f7d58a1dfdfa8f3b"
+      "hash": "33a92e2520e78160"
     },
     "rule.pattern.union-case.by-field-name.field-once": {
       "added": 71,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "3f56f57a76253250"
+      "hash": "d50ea420964bdf88"
     },
     "rule.pattern.union-case.by-field-name.matches": {
       "added": 71,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7e1a399874b2dfea"
+      "hash": "7e745c22ae5f3d61"
     },
     "rule.pattern.union-case.by-field-name.may-omit": {
       "added": 71,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4cc172f05863833c"
+      "hash": "f16c83b573800818"
     },
     "rule.pattern.union-case.matches": {
       "added": 53,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fdb65fe3884aa2d4"
+      "hash": "c860e1841953ad91"
     },
     "rule.pattern.union-case.type": {
       "added": 53,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "89560770c4ec77df"
+      "hash": "29eee53214264f27"
     },
     "rule.pattern.variable.binds": {
       "added": 42,
@@ -6470,7 +6523,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0e18da8a1f573aea"
+      "hash": "44feb058026a6d37"
     },
     "rule.pattern.wildcard.matches": {
       "added": 42,
@@ -6484,7 +6537,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2c3dd56c59e81c21"
+      "hash": "5dd0fec949c499b9"
     },
     "rule.phase.diagnosed-at-compile-time": {
       "added": 8,
@@ -6503,7 +6556,7 @@
           "reason": "exception_to from rule.real-constant.value"
         }
       ],
-      "hash": "eb82e1e2919bafd3"
+      "hash": "cd438fd8880222bb"
     },
     "rule.pi.supplied": {
       "added": 105,
@@ -6517,28 +6570,28 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a83353e8b7057b09"
+      "hash": "4e285259a6658d0a"
     },
     "rule.pipe.not-definable": {
       "added": 101,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "8eaf4c85425c84b9"
+      "hash": "210fe379cc8a7d2a"
     },
     "rule.pipe.pair": {
       "added": 101,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5539e429ed739ce2"
+      "hash": "2297f9c35f225bb3"
     },
     "rule.placement.general-four-point-lattice": {
       "added": 225,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "89712c4a60c815da"
+      "hash": "b5875f418e858206"
     },
     "rule.placement.implicit-scoped-arena": {
       "added": 225,
@@ -6587,7 +6640,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "1f49160761ee5bef"
+      "hash": "eb34a79f9555a5bb"
     },
     "rule.platform-predicate.established-when-used": {
       "added": 176,
@@ -6601,14 +6654,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "69bdbcc2a27a27b2"
+      "hash": "6f7accf7e6094905"
     },
     "rule.power.integer-exponent-value": {
       "added": 98,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "33abeeb3c8ffd433"
+      "hash": "4847f7783170537c"
     },
     "rule.power.measure": {
       "added": 98,
@@ -6648,7 +6701,7 @@
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c6bb0328066b7cd9"
+      "hash": "a0a7b844bc934015"
     },
     "rule.power.partial": {
       "added": 98,
@@ -6662,7 +6715,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "fa9c9cb01ea6d1d9"
+      "hash": "6eefb895d8814405"
     },
     "rule.power.required": {
       "added": 98,
@@ -6683,7 +6736,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "51eec38f11468e14"
+      "hash": "0e4aa2bc165e8362"
     },
     "rule.precedence.additive": {
       "added": 99,
@@ -6794,43 +6847,48 @@
       "added": 158,
       "party": "program",
       "diagnostic": false,
-      "impacts": [],
-      "hash": "d46bb8eb672e874d"
+      "impacts": [
+        {
+          "revision": 207,
+          "reason": "reservation of the bare dereference operator"
+        }
+      ],
+      "hash": "146b155fedb480ef"
     },
     "rule.prefix-operator.is-application": {
       "added": 158,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b214ed072f676477"
+      "hash": "00e0d3ba3ccf4de4"
     },
     "rule.prefix-operator.precedence": {
       "added": 158,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3246a3be85de9c55"
+      "hash": "d857faf8bb283262"
     },
     "rule.premise.arm.earlier-not-selected": {
       "added": 33,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "29bb99189b31df90"
+      "hash": "532c6d5ff468f41a"
     },
     "rule.premise.arm.guard-true": {
       "added": 33,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "46da72381fe8ee21"
+      "hash": "ac0ee78394e2143d"
     },
     "rule.premise.arm.pattern-matched": {
       "added": 33,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4d736167b63d2d74"
+      "hash": "19d01ef4b4ad77a3"
     },
     "rule.premise.definition": {
       "added": 35,
@@ -6872,7 +6930,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8ffe75e2e53ffe96"
+      "hash": "f88093e1db07bd04"
     },
     "rule.proof-view.single-authority-six-states": {
       "added": 209,
@@ -6900,14 +6958,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "5bd2a2ab9b156eea"
+      "hash": "c186ce4674152467"
     },
     "rule.prospero.foreign-handle-confinement": {
       "added": 227,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "18b496b9ab0866da"
+      "hash": "2225755e1011845c"
     },
     "rule.prospero.gen-wrap-bounded": {
       "added": 227,
@@ -6970,49 +7028,49 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "d99988abc350c2c4"
+      "hash": "39b43de1f1f8d098"
     },
     "rule.prove-let.not-in-executable": {
       "added": 11,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "d233eaefb462cd78"
+      "hash": "0219e59f4da07fd8"
     },
     "rule.prove.boolean-or-unit": {
       "added": 39,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "2e0ed8299835884b"
+      "hash": "c861176ae75cc72b"
     },
     "rule.prove.in-expression-position": {
       "added": 39,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b3aa91ac1d67e47f"
+      "hash": "2a63c9154f9dde85"
     },
     "rule.prove.obligation": {
       "added": 39,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e2dbdbbfdbe77e8b"
+      "hash": "e55abf742451ec02"
     },
     "rule.prove.premise": {
       "added": 39,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "50654399fc852f6c"
+      "hash": "914ccad1f5a889ad"
     },
     "rule.prove.type-is-unit": {
       "added": 39,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2832db0201d6d1c4"
+      "hash": "d05f06fe19d1c0c0"
     },
     "rule.quotation.compile-time-only": {
       "added": 176,
@@ -7047,14 +7105,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "cf09cb9f840da2b5"
+      "hash": "0b9ff5e309fa5095"
     },
     "rule.reactive-signals.desugar-surface": {
       "added": 188,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "391c02609769deae"
+      "hash": "2ef8c0b17e3c4d97"
     },
     "rule.reactive-signals.read-tracking-and-closures": {
       "added": 188,
@@ -7103,35 +7161,35 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "20e23261dd1d6f0b"
+      "hash": "94c9280a4b0a4aca"
     },
     "rule.read.evaluated-where-bound": {
       "added": 63,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a953f1c2b794783e"
+      "hash": "6d0b0ed72041298d"
     },
     "rule.read.evaluated-where-made-element": {
       "added": 63,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "18e39c4f57dcb52c"
+      "hash": "08c459ebc5c83b9b"
     },
     "rule.read.evaluated-where-passed": {
       "added": 63,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2dc858c57cfe04e2"
+      "hash": "4ee7e539315a6da4"
     },
     "rule.real-constant.literal-definition": {
       "added": 107,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "83b7395c346003d7"
+      "hash": "497db799c7e60350"
     },
     "rule.real-constant.must-have-value": {
       "added": 134,
@@ -7145,7 +7203,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1506e4ae093dd334"
+      "hash": "9ab6ad6493a1fdec"
     },
     "rule.real-selection.coverage-required": {
       "added": 171,
@@ -7173,14 +7231,14 @@
       "party": "implementation",
       "diagnostic": true,
       "impacts": [],
-      "hash": "0b576d744bee16fe"
+      "hash": "5cbc9d32b95b651a"
     },
     "rule.real-selection.unobservable-refused": {
       "added": 171,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "5866da74de7a9291"
+      "hash": "bca928cc7dcd1a32"
     },
     "rule.real.one-zero": {
       "added": 95,
@@ -7194,7 +7252,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2fd4ba4ce8c763f6"
+      "hash": "f0f7770a7990f37a"
     },
     "rule.rec.where-written": {
       "added": 37,
@@ -7272,6 +7330,10 @@
       "diagnostic": false,
       "impacts": [
         {
+          "revision": 116,
+          "reason": "selection of the last matching record definition"
+        },
+        {
           "revision": 138,
           "reason": "exception_to from rule.require-qualified-access.record-not-inferred"
         }
@@ -7297,7 +7359,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "c661b91e403ad02d"
+      "hash": "c990fd9363a1b5d6"
     },
     "rule.recursive.finite-instantiations": {
       "added": 136,
@@ -7318,14 +7380,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ddf1c8197a8673fb"
+      "hash": "2096706a01005e20"
     },
     "rule.ref-cell.assign": {
       "added": 207,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "245d83e3dfe9102b"
+      "hash": "0e501fe95b4331f1"
     },
     "rule.ref-cell.deref": {
       "added": 207,
@@ -7374,112 +7436,112 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4e932346bcebfc96"
+      "hash": "23332598498c0bb6"
     },
     "rule.remainder.real-value": {
       "added": 86,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c4a708322f0cb224"
+      "hash": "e408a4037149eb81"
     },
     "rule.require-let.not-in-executable": {
       "added": 11,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "5c3342107bc76368"
+      "hash": "cc57a808b919ea97"
     },
     "rule.require-qualified-access.case-alone-in-pattern": {
       "added": 74,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "570b218c7dbc79d3"
+      "hash": "2c3534c783c66ef6"
     },
     "rule.require-qualified-access.case-not-in-scope": {
       "added": 74,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "6b8f402005150e2f"
+      "hash": "ff89ff39ad54facb"
     },
     "rule.require-qualified-access.record-not-inferred": {
       "added": 138,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "82af18fa16e513b0"
+      "hash": "de59ca70f42528da"
     },
     "rule.require.at-module-level": {
       "added": 12,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c1a807c66b3f847b"
+      "hash": "40465c41ee25e1e6"
     },
     "rule.require.in-function-preamble": {
       "added": 12,
       "party": "program",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f00a7166d47bf096"
+      "hash": "aa1414247c4438e2"
     },
     "rule.require.obligation": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c2d0e683b8f59e73"
+      "hash": "a34dee1131fb3a69"
     },
     "rule.require.predicate-is-function": {
       "added": 39,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d2dc0b5e9303e384"
+      "hash": "85db633f34933957"
     },
     "rule.require.predicate-not-in-executable": {
       "added": 39,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "15ad0ce893f78bc4"
+      "hash": "31f0e36c524ffa93"
     },
     "rule.require.premise": {
       "added": 38,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e43ca80d25b0fb6c"
+      "hash": "f30b0144d6a89dd1"
     },
     "rule.result.operations.deferred-operands": {
       "added": 181,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "10eed02dde4b62f3"
+      "hash": "8ad81846c284a607"
     },
     "rule.result.operations.payload-preservation": {
       "added": 181,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "55a1e4a40199422d"
+      "hash": "b5cb01d3cd048b64"
     },
     "rule.result.operations.supplied": {
       "added": 181,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "73d85e0e404578b0"
+      "hash": "1a314e129c033719"
     },
     "rule.result.supplied": {
       "added": 58,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "22e111fa4f3e71d2"
+      "hash": "ea53a5d769af3b62"
     },
     "rule.rounding.power-of-two-convert-exact": {
       "added": 171,
@@ -7500,28 +7562,28 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "bdd778ce68fc110c"
+      "hash": "d19e79b62cc794f4"
     },
     "rule.rpc.dependent-reply-contracts": {
       "added": 228,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "97d49164a42e43ee"
+      "hash": "308c563e10d59f47"
     },
     "rule.rpc.exact-once-resolution": {
       "added": 228,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "a089f189a86f5f96"
+      "hash": "86b99845e24d1709"
     },
     "rule.rpc.operations-supplied": {
       "added": 228,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "ee3cca553a582454"
+      "hash": "97d13e60dd6e3872"
     },
     "rule.rpc.reply-token-consumed": {
       "added": 228,
@@ -7549,7 +7611,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "00de31ec8c9041e4"
+      "hash": "843e76e1268a6902"
     },
     "rule.saturation.authority": {
       "added": 239,
@@ -7563,14 +7625,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "077af7369bd48dcc"
+      "hash": "1f77a8b104913d5f"
     },
     "rule.saturation.delta": {
       "added": 239,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "65f386ec9918f5c7"
+      "hash": "b46a9ca1a181bcf9"
     },
     "rule.saturation.dependencies": {
       "added": 239,
@@ -7584,28 +7646,28 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "471714273094aee6"
+      "hash": "5674ee54527df059"
     },
     "rule.saturation.evidence": {
       "added": 239,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3c29e03dca1a49ab"
+      "hash": "4950b2ca437605b7"
     },
     "rule.saturation.identity": {
       "added": 239,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f41d0f520b5a2c9c"
+      "hash": "40545c94230536c5"
     },
     "rule.saturation.incomplete": {
       "added": 239,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "53b615cadeb582df"
+      "hash": "2917f55ab4130ebc"
     },
     "rule.saturation.projection": {
       "added": 239,
@@ -7619,42 +7681,42 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4dd1940f544b825a"
+      "hash": "147822734b940b5c"
     },
     "rule.saturation.unbounded": {
       "added": 239,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2b245dbcf058358c"
+      "hash": "84cfafcb730dcdde"
     },
     "rule.scheduler.control-plane-immunity": {
       "added": 173,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "e3ae6e62f1082aba"
+      "hash": "5f75267a2fee15f5"
     },
     "rule.scheduler.deterministic-replay-capture": {
       "added": 231,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "05705876289fcdd1"
+      "hash": "edad08e993f1071b"
     },
     "rule.scheduler.fairness": {
       "added": 173,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "94e76f794be37d9c"
+      "hash": "ae48c103a1c094a1"
     },
     "rule.scheduler.no-cross-domain-dispatch": {
       "added": 173,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2010b0db32045a79"
+      "hash": "579c63c7f86d6765"
     },
     "rule.scheduler.not-user-addressable": {
       "added": 173,
@@ -7703,14 +7765,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "582f4fcf941d6135"
+      "hash": "e7548f1553bc9c4c"
     },
     "rule.seq.consumers.supplied": {
       "added": 157,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "016f81d9c694a018"
+      "hash": "91e9e78c87b72030"
     },
     "rule.seq.producers.deferred": {
       "added": 157,
@@ -7724,14 +7786,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "4109b36e93ce87c9"
+      "hash": "a6cb80508c4d8be3"
     },
     "rule.seq.take.at-most": {
       "added": 157,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f67a6d4d45b365c8"
+      "hash": "d82518864bba851f"
     },
     "rule.sequence-expression.deferred": {
       "added": 90,
@@ -7773,7 +7835,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1dbc1b6845033a0f"
+      "hash": "a1872074d55dcb04"
     },
     "rule.sequence.iteration.on-demand": {
       "added": 90,
@@ -7793,7 +7855,12 @@
       "added": 31,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 103,
+          "reason": "mandatory unit result and dropped-value diagnostic"
+        }
+      ],
       "hash": "f893729a124717ce"
     },
     "rule.sequential.type-is-second": {
@@ -7836,14 +7903,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "07d59759a91cb648"
+      "hash": "a2dee96d03b4dc1d"
     },
     "rule.setting.command-line.override-uses-option": {
       "added": 6,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "0d80b2e920d43158"
+      "hash": "dcdf6e6095f646f6"
     },
     "rule.setting.defines.on-command-line": {
       "added": 221,
@@ -7913,14 +7980,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b27a62819f35ebf0"
+      "hash": "adc87369a3cacdee"
     },
     "rule.shortcut.or": {
       "added": 30,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "89a8f9d358aba127"
+      "hash": "211f9c8d013b5048"
     },
     "rule.signal.dimension-match": {
       "added": 178,
@@ -7988,13 +8055,18 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "bfc1ab6dd5ce7eb2"
+      "hash": "488bc4201f958126"
     },
     "rule.slice.operand-types": {
       "added": 67,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 68,
+          "reason": "string slicing"
+        }
+      ],
       "hash": "c01f1c00ed48cfd4"
     },
     "rule.slice.required": {
@@ -8035,7 +8107,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "dae6a0699b70d4e6"
+      "hash": "95327af35bf67b3c"
     },
     "rule.sqrt.supplied": {
       "added": 83,
@@ -8048,7 +8120,12 @@
       "added": 83,
       "party": "implementation",
       "diagnostic": false,
-      "impacts": [],
+      "impacts": [
+        {
+          "revision": 125,
+          "reason": "halving measure exponents"
+        }
+      ],
       "hash": "67da4084b75a818d"
     },
     "rule.sqrt.value": {
@@ -8056,14 +8133,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "3e49fb26a87b3fec"
+      "hash": "a9fdce4a6763d4c7"
     },
     "rule.sqrt.zero-included": {
       "added": 185,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "700305f87db21d6c"
+      "hash": "92f7bb9124d5419e"
     },
     "rule.standing.exactly-one": {
       "added": 9,
@@ -8084,7 +8161,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "6de59a08be5865ed"
+      "hash": "d2fd204f99c2b2d1"
     },
     "rule.startup.eager-frontiers-ordered": {
       "added": 206,
@@ -8119,14 +8196,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "08154c7bfe16dc0b"
+      "hash": "ae8591c7f5ece222"
     },
     "rule.string.numeric-format-supplied": {
       "added": 237,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1f3f14422043d310"
+      "hash": "9409d079bfd7b8c0"
     },
     "rule.string.operations.supplied": {
       "added": 219,
@@ -8140,14 +8217,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f691ac4f86fabfb4"
+      "hash": "4f055849cfca087f"
     },
     "rule.string.slice-type": {
       "added": 68,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b289b53671a3883a"
+      "hash": "2cae92a6c09f4fca"
     },
     "rule.string.treated-as-array": {
       "added": 68,
@@ -8161,7 +8238,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "b65470a0964116c8"
+      "hash": "660ebb98af470273"
     },
     "rule.struct-of-arrays.columnar-record": {
       "added": 154,
@@ -8175,7 +8252,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "65c61481e127d709"
+      "hash": "adf0b2235031677e"
     },
     "rule.struct.mutable-field-needs-mutable-owner": {
       "added": 139,
@@ -8273,7 +8350,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "7de7f9eaab9ebef8"
+      "hash": "8546159d45f9e23b"
     },
     "rule.type-abbreviation.not-cyclic": {
       "added": 28,
@@ -8287,7 +8364,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "55222160ef71d0f6"
+      "hash": "5473ff25483328b8"
     },
     "rule.type-abbreviation.uses-every-parameter": {
       "added": 28,
@@ -8385,7 +8462,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "8f5297eefe9f4541"
+      "hash": "597144069ff59be2"
     },
     "rule.type-match.constrained-scrutinee": {
       "added": 150,
@@ -8476,7 +8553,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "a219d8862952cabe"
+      "hash": "224d6e4d5e4a3b9f"
     },
     "rule.type-variable.named.one-variable": {
       "added": 119,
@@ -8528,14 +8605,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "c56d87a37d40a760"
+      "hash": "d0d34bc75049aeb6"
     },
     "rule.type.named.definition-exists": {
       "added": 26,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "4aa42c94437e0370"
+      "hash": "054ff75cf85a2307"
     },
     "rule.type.named.postfix-is-argument": {
       "added": 26,
@@ -8549,7 +8626,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "2aec3aebce56b9e2"
+      "hash": "9620deb125cf883b"
     },
     "rule.type.named.same-type": {
       "added": 26,
@@ -8572,14 +8649,14 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "279b741dc91c7bd4"
+      "hash": "7b428a12b44064cf"
     },
     "rule.type.representation-fixed": {
       "added": 23,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "764073e4429f46f1"
+      "hash": "dcc823bfa7b10548"
     },
     "rule.type.syntactic-is-converted": {
       "added": 23,
@@ -8664,21 +8741,21 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "7b474bfeb4f95088"
+      "hash": "7abbcb641e97340c"
     },
     "rule.union-case-expression.type": {
       "added": 53,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "999ba6419ee9826a"
+      "hash": "f2b76da0c01f5dbc"
     },
     "rule.union-case.alone-is-function": {
       "added": 70,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "9c66ae409b4dcf2c"
+      "hash": "448f37eff03b7496"
     },
     "rule.union-case.argument-count": {
       "added": 53,
@@ -8694,21 +8771,21 @@
           "reason": "exception_to from rule.pattern.union-case.by-field-name.may-omit"
         }
       ],
-      "hash": "06b17d24ab7f1ec1"
+      "hash": "7053ce854243774f"
     },
     "rule.union-case.qualified": {
       "added": 73,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "1d2000a7ffbadcc7"
+      "hash": "20a90dfaa085b4ed"
     },
     "rule.union-case.qualified.case-exists": {
       "added": 73,
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "76193bd72949838b"
+      "hash": "bf288790b7f3c6cb"
     },
     "rule.union.case-name-uppercase": {
       "added": 53,
@@ -8734,21 +8811,21 @@
           "reason": "exception_to from rule.require-qualified-access.case-not-in-scope"
         }
       ],
-      "hash": "3f41515e2fdaea4a"
+      "hash": "e5f5d2d6276657f8"
     },
     "rule.unit.no-representation": {
       "added": 25,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "31b77dd5f6898c7a"
+      "hash": "9c5222fa43cd44bf"
     },
     "rule.use.demand-and-dispose": {
       "added": 144,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "548124f00cbb16b8"
+      "hash": "53738596cc3b9dab"
     },
     "rule.use.derived-borrow-no-escape": {
       "added": 224,
@@ -8797,7 +8874,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "f3553fac96f3eb9f"
+      "hash": "63a1987af734147e"
     },
     "rule.view.disjoint.supplied": {
       "added": 154,
@@ -8825,14 +8902,14 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "88cd0b0d788776d5"
+      "hash": "a78e129743cf286d"
     },
     "rule.view.soa5-predicates-supplied": {
       "added": 231,
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "d0feafb6f26cda21"
+      "hash": "e4689a50ae3c6711"
     },
     "rule.view.supplied": {
       "added": 60,
@@ -8860,7 +8937,7 @@
       "party": "implementation",
       "diagnostic": false,
       "impacts": [],
-      "hash": "f6163f307be35cef"
+      "hash": "a25de2dd1b172ca7"
     },
     "rule.warnings-as-errors.on-command-line": {
       "added": 6,
@@ -8916,7 +8993,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "6ab4a640c7d37261"
+      "hash": "8b1823231eb48a00"
     },
     "rule.width-inference.from-range": {
       "added": 170,
@@ -8942,7 +9019,7 @@
       "party": "program",
       "diagnostic": true,
       "impacts": [],
-      "hash": "36b6f026feeb70b5"
+      "hash": "aa59645dca23c06b"
     },
     "rule.yield.arrow": {
       "added": 92,

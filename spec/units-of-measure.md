@@ -171,7 +171,7 @@ Measure equality is exact identity in $\mathcal{M}$: scale equations are **never
 
 The geometric-algebra `parity` generator ([Grade Discipline §2](grade-discipline.md#2-parity)) obeys $\text{parity}^2 \equiv 1$ and therefore generates $\mathbb{Z}_2$ torsion. Because mixing torsion with integer-exponent root extraction breaks uniqueness (`'p^2 = 1` admits both `'p = 1` and `'p = parity`), torsion is segregated:
 
-- Torsion generators SHALL belong to a dedicated torsion sub-sort of `Measure`. They are compiler-supplied by algebra declarations ([Algebra Declarations](algebra-declarations.md)) and SHALL NOT be user-declared via `dimension` or `measure`.
+- Torsion generators shall belong to a dedicated torsion sub-sort of `Measure`. They are compiler-supplied by algebra declarations ([Algebra Declarations](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) and shall not be user-declared via `dimension` or `measure`.
 - A torsion generator SHALL NOT participate in the scale graph and SHALL NOT be the argument of a non-unit integer power (`'p^k` with $|k| \neq 1$) or of root extraction (`sqrt`).
 - Unification over torsion generators operates strictly over linear mod-2 equations, which remain inside the `QF_LIA` family ([Constraint Solving](inference-constraint-solving.md#constraint-solving)).
 

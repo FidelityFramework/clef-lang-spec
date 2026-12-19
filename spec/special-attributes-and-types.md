@@ -1,6 +1,6 @@
 ---
 title: "Special Attributes and Types"
-weight: 170
+weight: 175
 category: Language
 status: normative
 ---
@@ -91,7 +91,7 @@ The following **18** F#/CLR/OOP carryover attributes have no meaning in Clef and
 | `CompilationRepresentation` | CLR static-class / module-suffix IL artifact; Clef compiles natively without module-class collisions. |
 | `Conditional` | Superseded by lexical `#if` / `#else` / `#endif` conditional compilation ([Lexical Analysis](lexical-analysis.md)). |
 | `DefaultAugmentation` | CLR union helper-member generation switch; Clef emits no CLR augmentation members. |
-| `CompilerMessage` | Superseded by `/// @deprecated:` (`CCS8902`) and `/// @experimental:` (`CCS8901`). |
+| `CompilerMessage` | Superseded by `/// @deprecated:` (`CLEF2003`) and `/// @experimental:` (`CLEF2002`). |
 | `RequiresExplicitTypeArguments` | Unused inference-tuning knob; unimplemented in CCS. |
 | `GeneralizableValue` | CLR value-restriction workaround; unimplemented in CCS. |
 | `NoDynamicInvocation` | Redundant: Clef has no dynamic invocation by construction. |
@@ -131,23 +131,51 @@ Memory layout for native compilation is controlled by type traits and field modi
 
 | Keyword / Form | Description |
 | --- | --- |
-| `inline` | The `inline` keyword on function definitions enables body expansion at call sites. See below for escape analysis semantics. |
-| `f: inline 'A -> 'B` | In parameter type position, indicates that a lambda argument is inlined at call sites. See [Inline Callback Parameters](#inline-callback-parameters). |
+| `inline` | On a function definition, enables body expansion at call sites. See [Inline Functions and Escape Analysis](#inline-functions-and-escape-analysis). |
+| `f: inline 'A -> 'B` | On a function or member parameter, requests specialization for the supplied callback. See [Inline Callback Parameters](#inline-callback-parameters). |
 
 #### Inline Callback Parameters
 
 ```fsgrammar
-param-type :=
-    'inline' type
-  | type
+inline-function-type :=
+    'inline' function-type
+    'inline' '(' function-type ')'
 ```
 
-`inline` in parameter type position replaces the former `[<InlineIfLambda>]` attribute, mirroring `struct (int * int)`. It binds across the entire arrow chain: `f: inline 'A -> 'B -> 'C` is equivalent to `f: inline ('A -> 'B -> 'C)`. Explicit parentheses `inline ('A -> 'B)` remain valid when nesting an inline function type inside tuples or composite types.
+The implementation shall accept an `inline-function-type` in a function or member
+parameter annotation, including an annotation on a parameter grouped with others in
+a tuple. It shall specialize the call site when the supplied callback is known.
+The annotation replaces `[<InlineIfLambda>]`. The production `function-type` is
+defined in [Types and Type Constraints](types-and-type-constraints.md).
+In both alternatives above, the leading `inline` supplies the modifier
+for the entire function type. The nested `function-type` shall omit its
+optional `inline`.
+
+The implementation shall bind `inline` to the entire right-associative function type.
+Thus `inline 'A -> 'B -> 'C` and `inline ('A -> 'B -> 'C)` denote the same annotation.
+
+A program shall not use an `inline-function-type` in any other position, including
+a return type, a stored record field or a union case field (`CLEF6014`).
+
+**EXAMPLE 1**  The callback `f` takes two curried arguments.
 
 ```clef
 let inline zipMapColumns<'A, 'B, 'C>
     (a: ReadOnlyView<'A>) (b: ReadOnlyView<'B>) (dst: View<'C>)
     (f: inline 'A -> 'B -> 'C) : unit = ...
+```
+
+**EXAMPLE 2**  Both components of the tuple parameter carry callback annotations.
+
+```clef
+let pair ((f: inline 'A -> 'B), (g: inline 'B -> 'C)) x = g (f x)
+```
+
+**EXAMPLE 3**  Each of the following declarations produces `CLEF6014`.
+
+```clef
+type Bad = { Cb: inline int -> int }
+let bad () : inline int -> int = fun x -> x
 ```
 
 #### Inline Functions and Escape Analysis

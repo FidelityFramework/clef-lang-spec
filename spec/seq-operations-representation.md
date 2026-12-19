@@ -41,6 +41,8 @@ not license object widening or a substitute physical carrier.
 | `Seq.exists` | `<'T>` | `('T -> bool) -> seq<'T> -> bool` | Demanded short-circuit consumer |
 | `Seq.forall` | `<'T>` | `('T -> bool) -> seq<'T> -> bool` | Demanded short-circuit consumer |
 | `Seq.tryHead` | `<'T>` | `seq<'T> -> option<'T>` | Demanded selection consumer |
+| `Seq.toArray` | `<'T>` | `seq<'T> -> 'T array` | Demanded consumer |
+| `Seq.toList` | `<'T>` | `seq<'T> -> list<'T>` | Demanded consumer |
 | `Seq.tryPick` | `<'T,'U>` | `('T -> option<'U>) -> seq<'T> -> option<'U>` | Demanded selection consumer |
 
 `fold` state and input element types are independent. For example, a folder may
@@ -234,6 +236,13 @@ dimensions. These consumers return the native `option` algebra described in
 [Option Operations](option-operations-representation.md). Payload admission and
 placement follow the retained type and proof facts; the source contract does
 not prescribe a runtime wrapper or a fixed allocation residence.
+
+### 5.5 Conversion to an array or a list
+
+The implementation shall provide `Seq.toArray` and `Seq.toList`. For a finite
+sequence, each operation shall enumerate the input to completion and return
+the elements in enumeration order, including repeated occurrences. An empty
+sequence shall yield an empty collection of the requested type.
 
 ## 6. Callable Values and Captured Environments
 

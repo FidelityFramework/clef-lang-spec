@@ -5,11 +5,12 @@ category: Language
 status: normative
 ---
 
-> **Companion Specs**: [algebra-declarations.md](algebra-declarations.md), [annotation-disciplines.md](annotation-disciplines.md), [units-of-measure.md](units-of-measure.md), [ntu-dimensional-architecture.md](ntu-dimensional-architecture.md), [width-inference.md](width-inference.md)
+The rules for parity and blade support use [units of measure](units-of-measure.md),
+[NTU dimensions](ntu-dimensional-architecture.md) and [width inference](width-inference.md).
 
 This chapter specifies the grade structure of geometric algebra as two annotation disciplines of different algebraic character, together with their inference, their interaction, and their erasure behaviour.
 
-The discipline is optional. A compilation unit that declares no algebra (see [Algebra Declarations](algebra-declarations.md)) is unaffected by this chapter in every respect.
+The discipline is optional. A compilation unit that declares no algebra (see [Algebra Declarations](#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) is unaffected by this chapter in every respect.
 
 > **Research context (informative):** [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §3.3, develops geometric-product sparsity from sound support inference. Excluded components can be omitted from arithmetic and storage; an admitted component may still vanish by coefficient cancellation. This chapter specifies the parity and support disciplines on which that specialization depends.
 
@@ -27,7 +28,7 @@ Two quantities remain available as annotations.
 
 **Blade support** is a subset of the $2^n$ basis blades, total on every multivector, and a sound over-approximation. It composes as a bounded join semilattice under symmetric difference of the blade index sets. It is a coeffect and is specified in §3. Grade support, a subset of $\{0..n\}$, is its popcount image and is retained as a derived view.
 
-A third quantity, the signature, is a property of the declared algebra and not of any value. It is specified in [Algebra Declarations](algebra-declarations.md).
+A third quantity, the signature, is a property of the declared algebra and not of any value. It is specified in [Algebra Declarations](#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
 
 ## 2. Parity
 
@@ -83,7 +84,7 @@ Index the basis blades of an algebra of dimension $n$ by subsets of $\{1..n\}$: 
 
 $$e_A e_B = \pm\, e_{A \oplus B}$$
 
-where $\oplus$ is symmetric difference. The sign is fixed by a transposition count together with the squares of the generators in $A \cap B$, and the product is zero where a degenerate generator lies in $A \cap B$. Signs are tabulated at algebra declaration. See [Algebra Declarations](algebra-declarations.md).
+where $\oplus$ is symmetric difference. The sign is fixed by a transposition count together with the squares of the generators in $A \cap B$, and the product is zero where a degenerate generator lies in $A \cap B$. Signs are tabulated at algebra declaration. See [Algebra Declarations](#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
 
 Where the algebra's generators are declared by `basis` items carrying a physical dimension, each blade $e_A$ additionally carries a derived dimension; see §8.2.
 

@@ -1,6 +1,6 @@
 ---
 title: "Access Kinds"
-weight: 465
+weight: 461
 category: Representation
 status: normative
 ---
@@ -11,11 +11,11 @@ Access kinds define the compile-time read/write permission coeffect on [memory r
 
 Clef has **no user-denotable raw pointer type and no `Ptr.*` pointer-arithmetic module**. Pointers exist strictly below the portable MLIR witness boundary inside target backends ([Backend Lowering Architecture](backend-lowering-architecture.md)).
 
-Inside Clef, access discipline follows **hypergraph-inferred permissions with explicit conversions at binding and forwarding boundaries**:
+The implementation shall infer interior access permissions on the Program Hypergraph and represent permission conversions at binding and forwarding boundaries.
 
-1. **Ordinary source syntax in interior code.** Authors write ordinary Clef types and expressions — a non-volatile read-only scalar in `Flash`, `Stack`, or `Sram` is simply `int`, and writing a writable cell or buffer slot uses `v <- 5` or `buf.[i] <- 5` rather than manually selecting a write verb or wrapping every value in an access-kind container.
+1. **Interior expressions.** Non-volatile read-only scalars in `Flash`, `Stack` and `Sram` retain their ordinary value types, such as `int`. Assignments to writable cells and buffer slots use `v <- 5` and `buf.[i] <- 5`, respectively.
 2. **Hypergraph coeffect lattice (`QF_BV`).** CCS tracks both **permitted** and **used** access masks on every PHG node (outside Hindley-Milner generalization, following the same coeffect discipline as [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect) and [Grade Discipline §3.6 & §4.1](grade-discipline.md#36-support-is-a-coeffect-not-a-type-parameter)), and surfaces the settled permissions live in editor tooling (Lattice / LSP).
-3. **Explicit permission conversions for binding and forwarding.** Narrowing a capability when binding to a stricter permission or forwarding a restricted capability across a function or module boundary uses an explicit conversion node in the hypergraph, keeping permission handoffs auditable in both source and graph.
+3. **Binding and forwarding.** Narrowing a capability or forwarding a restricted capability across a function or module boundary requires an explicit conversion node.
 4. **Explicit external boundary contracts.** Opaque boundaries where the compiler cannot inspect foreign code or silicon — **Farscape / BAREWire** FFI descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `BorrowedResultViewDescriptor`, `CHandle<'T>`) and **`DeviceRegion` / `DeviceRegister` / `DeviceGrant`** (`Mmio`) hardware declarations — carry explicit access contracts.
 
 Access kinds prevent:
@@ -48,9 +48,9 @@ For every storage-backed node in the Program Hypergraph:
 - **`permitted`** flows forward from the storage root (`Flash` constant → `01`, mutable `Stack`/`Sram`/`Arena` cell → `11`, `DeviceGrant` / FFI buffer contract → declared mask, or an explicit narrowing conversion).
 - **`used`** flows backward by bitwise OR (`⊔`) across all actual operations on that node: a load contributes `01`, a store (`<-`) contributes `10`, and pure forwarding contributes `00`.
 - At elaboration, CCS verifies the 2-bit containment check **`used ⊆ permitted`** (`(used &&& ~~~permitted) = 0`):
-  - `used` contains `Write` (`10`) where `permitted` lacks `Write` → **`CCS8020`**.
-  - `used` contains `Read` (`01`) where `permitted` lacks `Read` → **`CCS8021`**.
-  - A binding or forwarding handoff attempts to widen or switch incompatible permissions → **`CCS8022`**.
+  - `used` contains `Write` (`10`) where `permitted` lacks `Write` → **`CLEF4029`**.
+  - `used` contains `Read` (`01`) where `permitted` lacks `Read` → **`CLEF4030`**.
+  - A binding or forwarding handoff attempts to widen or switch incompatible permissions → **`CLEF4031`**.
 
 ### Transitive Read-Only Propagation and Aliasing
 
@@ -60,7 +60,9 @@ Every projection edge in the hypergraph (record field access, array/view indexin
 child.permitted = parent.permitted &&& child.intrinsicPermitted
 ```
 
-If a `ReadOnly` container holds a record containing a `mutable` field or an `array<'T>`, writes through that projection (`c.mutableField <- 5`, `c.items.[i] <- 5`) still violate `used ⊆ permitted` and are rejected with `CCS8020`. Similarly, CCS tracks record-field write sites across indexed stores, `Array.blit`, local field aliases, and mutating callees: initializing a mutated record field with a `ReadOnly` array or buffer violates permission non-widening and **SHALL** be rejected with **`CCS8022`**, and mutating a `ReadOnly` function return value (across `Block`, `If`, or `Match` return paths) **SHALL** be rejected with **`CCS8020`**. Where a `ReadOnly` view borrows from writable backing storage (`Stack`, `Sram`, `Arena`, or shared FFI buffer), the hypergraph additionally enforces aliasing exclusion so no conflicting mutable alias can write during the active read-only interval ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
+For a `ReadOnly` container, writes through nested projections such as `c.mutableField <- 5` and `c.items.[i] <- 5` violate `used ⊆ permitted` (`CLEF4029`). The implementation shall track record-field writes through indexed stores, `Array.blit`, local field aliases and mutating callees. It shall reject initialization of a mutated record field with a `ReadOnly` array or buffer (`CLEF4031`) and mutation of a `ReadOnly` function result on any `Block`, `If` or `Match` return path (`CLEF4029`).
+
+While a `ReadOnly` view borrows from writable backing storage (`Stack`, `Sram`, `Arena` or a shared FFI buffer), a program shall not write through a conflicting mutable alias ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
 
 ## Interior Usage Semantics
 
@@ -76,18 +78,18 @@ let scratchBuf = mutable [ 0; 0; 0; 0 ]
 
 let readEntry (i: int) : int =
     lookupTable.[i]        // OK: used = Read (01) <= ReadOnly (01)
-    // lookupTable.[i] <- 0 // ERROR CCS8020: used = Write (10) not in ReadOnly (01)
+    // lookupTable.[i] <- 0 // ERROR CLEF4029: used = Write (10) not in ReadOnly (01)
 ```
 
 ### WriteOnly
 
-`WriteOnly` targets permit store operations (`v <- 5`, `buf.[i] <- 5`, or `Mmio.write*`) only. CCS infers `used = Write (10)` and emits no load instructions. Any read (`let x = v`, `v <- v + 1`) contributes `Read (01)` and is rejected with `CCS8021`.
+`WriteOnly` targets permit store operations (`v <- 5`, `buf.[i] <- 5`, or `Mmio.write*`) only. CCS infers `used = Write (10)` and emits no load instructions. Any read (`let x = v`, `v <- v + 1`) contributes `Read (01)` and is rejected with `CLEF4030`.
 
 ```fsharp
 // Writing uses ordinary assignment; CCS checks used = Write (10) <= WriteOnly (10)
 let writePulse (output: outref<int>) =
     output <- 5             // OK: store only (no load emitted)
-    // output <- output + 1 // ERROR CCS8021: RHS reads a WriteOnly location
+    // output <- output + 1 // ERROR CLEF4030: RHS reads a WriteOnly location
 ```
 
 ### ReadWrite
@@ -102,14 +104,12 @@ Within a function body, CCS infers `used` automatically without source annotatio
 |--------------------|------------------|-----------------------------|
 | `ReadWrite` (`11`) | `ReadOnly` (`01`) | Yes (drops `Write` capability) |
 | `ReadWrite` (`11`) | `WriteOnly` (`10`) | Yes (drops `Read` capability) |
-| `ReadOnly` (`01`) | `ReadWrite` (`11`) | No (`CCS8022`) |
-| `WriteOnly` (`10`) | `ReadWrite` (`11`) | No (`CCS8022`) |
-| `ReadOnly` (`01`) | `WriteOnly` (`10`) | No (`CCS8022`) |
-| `WriteOnly` (`10`) | `ReadOnly` (`01`) | No (`CCS8022`) |
+| `ReadOnly` (`01`) | `ReadWrite` (`11`) | No (`CLEF4031`) |
+| `WriteOnly` (`10`) | `ReadWrite` (`11`) | No (`CLEF4031`) |
+| `ReadOnly` (`01`) | `WriteOnly` (`10`) | No (`CLEF4031`) |
+| `WriteOnly` (`10`) | `ReadOnly` (`01`) | No (`CLEF4031`) |
 
-Explicit conversion nodes serve two roles:
-1. **Auditability at boundaries:** Handoffs that narrow `ReadWrite` to `ReadOnly` or forward a `WriteOnly` capability appear as explicit graph nodes rather than silent implicit coercions ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)).
-2. **Zero spurious loads on `WriteOnly` forwarding:** Forwarding a `WriteOnly` location through an explicit forwarding binding preserves `used = Neither (00)` at the handoff site, so no value load is emitted until an actual read site (which is diagnosed as `CCS8021`).
+The implementation shall represent narrowing and forwarding explicitly in the graph ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)). Forwarding a `WriteOnly` location shall preserve `used = Neither (00)` at the forwarding site and shall not emit a load. An actual read violates the permission (`CLEF4030`).
 
 ```fsharp
 // Explicit narrowing at binding / forwarding boundary
@@ -120,7 +120,7 @@ let summarize (buf: View<int>) =
 
 ## Access and Passing Types
 
-Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), access and passing discipline at parameter and handle boundaries is expressed by **nominal types**, never by attributes. Each type carries a fixed `permitted` access kind; the lattice rules above apply to them unchanged:
+At parameter and handle boundaries, each nominal passing type specifies a fixed `permitted` access kind. The access lattice applies to these types.
 
 | Type | `permitted` | Replaces | Use |
 |------|-------------|----------|-----|
@@ -133,9 +133,19 @@ Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), access and 
 | `JsRef<'T>` | `ReadWrite` (`11`) | — | JavaScript host handle ([JavaScript Boundary](javascript-boundary.md)) |
 | `ReadOnlyJsRef<'T>` | `ReadOnly` (`01`) | `[<ReadOnly>]` on a `JsRef<'T>` parameter | Read-only JavaScript host handle |
 
-Declaration-level `[<ReadOnly>]` on a `val` or `let` is **omitted** rather than replaced: bindings are immutable and read-only by default, and a function that exposes read-only storage returns `ReadOnlyView<'T>` or `ReadOnlyJsRef<'T>`. Applying `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef(...)>]`, `[<In>]`, `[<Out>]`, or `[<NoCopy>]` is rejected with `CCS0040 [RemovedAttribute]`.
+Bindings are immutable and read-only by default. A function can expose a read-only view or JavaScript handle as `ReadOnlyView<'T>` or `ReadOnlyJsRef<'T>`, respectively. The implementation shall reject `[<ReadOnly>]`, `[<WriteOnly>]`, `[<ByRef(...)>]`, `[<In>]`, `[<Out>]` and `[<NoCopy>]` (`CLEF6003`).
 
-**Non-widening and explicit narrowing/borrowing are preserved.** The conversions in [Explicit Permission Conversions](#explicit-permission-conversions-for-binding-and-forwarding) apply to these types exactly: `byref<'T>` narrows explicitly to `inref<'T>` or `outref<'T>`, `View<'T>` explicitly to `ReadOnlyView<'T>` or `WriteOnlyView<'T>` (`View.asReadOnly`, `View.asWriteOnly`), and `JsRef<'T>` explicitly to `ReadOnlyJsRef<'T>` — there is zero implicit coercion between passing types. Likewise, forming a reference for any `byref<'T>`, `outref<'T>`, or `inref<'T>` parameter SHALL write an explicit prefix borrow `&e` at the call site (borrowing immutable storage as `byref`/`outref` is `CCS8020`; overlapping borrows where at least one permits writing are excluded; borrowed references cannot escape their storage scope or be captured in closures). The reverse widenings (`inref<'T> -> byref<'T>`, `ReadOnlyView<'T> -> View<'T>`, `ReadOnlyJsRef<'T> -> JsRef<'T>`) are rejected with `CCS8022` (`canConvert accReadOnly accReadWrite = false`). Writing through `inref<'T>`, `ReadOnlyView<'T>`, or `ReadOnlyJsRef<'T>` is `CCS8020`; reading through `outref<'T>` or `WriteOnlyView<'T>` is `CCS8021`. Deep `ReadOnly` projection through these types blocks nested writes (`projectPerm`).
+The implementation shall apply the [explicit permission conversions](#explicit-permission-conversions-for-binding-and-forwarding) to passing types. It shall not coerce one passing type to another implicitly. A program may narrow `byref<'T>` to `inref<'T>` or `outref<'T>`, `View<'T>` to `ReadOnlyView<'T>` or `WriteOnlyView<'T>` (`View.asReadOnly`, `View.asWriteOnly`), and `JsRef<'T>` to `ReadOnlyJsRef<'T>`. The implementation shall reject reverse conversions (`CLEF4031`), writes through read-only references, views or their projections (`CLEF4029`) and reads through write-only references or views (`CLEF4030`).
+
+A borrow expression `&e` forms a reference to the storage of `e` without copying its value. For each `byref<'T>`, `inref<'T>` or `outref<'T>` parameter, the implementation shall require an explicit `&e` at the call site or an existing reference of the same passing type. A program shall not form a `byref<'T>` or `outref<'T>` unless `e` names mutable storage whose access kind permits writing (`CLEF4029`).
+
+A program shall not hold overlapping borrows simultaneously if either one permits writing (`CLEF7002`). The implementation shall treat simultaneous borrows of provably distinct fields at non-overlapping storage offsets of the same mutable record or struct as disjoint. A field and its enclosing record overlap, as do two fields whose explicit storage intervals intersect. The [alignment restrictions on explicitly placed fields](type-definitions.md#field-modifiers) apply even to disjoint borrows (`CLEF7044`).
+
+A program shall not let a borrowed reference outlive its storage, capture it in a function value or store it in a record, union, tuple or array (`CLEF7003`). The [lifetime constraints](memory-regions.md#lifetime-constraints) govern references returned from a function.
+
+The implementation shall supply `View.itemRef : View<'T> -> int -> byref<'T>` under the same required bounds proof as indexing. For `View.itemRef v i` the obligation is `0 <= i < v.Length`. The reference denotes the element in place, including an element whose type has the `noCopy` trait.
+
+**EXAMPLE 1**
 
 ```clef
 let fill (dst: WriteOnlyView<int>) (v: int) =
@@ -149,6 +159,37 @@ let zipMapColumns<'A, 'B, 'C>
     (a: ReadOnlyView<'A>) (b: ReadOnlyView<'B>) (dst: View<'C>)
     (f: inline 'A -> 'B -> 'C) : unit = ...
 ```
+
+**EXAMPLE 2**
+
+```clef
+type Pair : struct = { mutable First: int; mutable Second: int }
+
+let inc (r: byref<int>) = r <- r + 1
+let swap (a: byref<int>) (b: byref<int>) =
+    let t = a in a <- b; b <- t
+
+let firstRef (p: byref<Pair>) : byref<int> = &p.First
+
+let update () =
+    let mutable p = { First = 1; Second = 2 }
+    swap &p.First &p.Second
+    let r = firstRef &p
+    r <- 9
+```
+
+The swap exchanges the fields. The final assignment sets `p.First` to `9`. With `let mutable n = 0`, `inc &n` sets `n` to `1`. The calls `swap &n &n` and `swap &p.First &p.First` each overlap two writable borrows (`CLEF7002`). With `let n = 0`, `inc &n` attempts a writable borrow of immutable storage (`CLEF4029`).
+
+**EXAMPLE 3**
+
+```clef
+type Big : struct, noCopy = { A: int; B: int }
+let sum (v: inref<Big>) = v.A + v.B
+let big : Big = { A = 1; B = 2 }
+let total = sum &big
+```
+
+The value of `total` is `3`. The call `sum big` is rejected because it omits the borrow. Two simultaneous `inref` borrows of `big` can share its storage.
 
 ## View Disjointness (`View.disjoint`) and Two-Tier Inferred `StructOfArrays`
 
@@ -169,7 +210,7 @@ Hardware register access combines static `DeviceRegion`, `DeviceRegister`, `Devi
 
 - Reads may be side-effecting (clearing status flags or popping FIFOs) and SHALL NOT be deduplicated, hoisted, or elided as pure `int` values.
 - Writes SHALL emit the exact `TransactionBits` declared on `DeviceRegister` (never shrunk to a narrower width even if the written literal fits in fewer bits); CCS checks range coverage of the written value against that declared transaction width.
-- Both the register's hardware `AccessKind` (`ReadOnly`, `WriteOnly`, `ReadWrite`) and the workload's `DeviceGrant` permission SHALL admit every `Mmio.read*` or `Mmio.write*` operation before lowering (`CCS8020`/`CCS8021`/`CCS8210`).
+- Both the register's hardware `AccessKind` (`ReadOnly`, `WriteOnly`, `ReadWrite`) and the workload's `DeviceGrant` permission shall admit every `Mmio.read*` or `Mmio.write*` operation before lowering (`CLEF4029`/`CLEF4030`/`CLEF7024`).
 
 Raw numeric addresses and pointer casts are never used to construct register handles.
 
@@ -200,15 +241,16 @@ access-passing-type :=
 
 | Code | Message |
 |------|---------|
-| CCS8020 | Cannot write to `ReadOnly` storage, view, projection, sentinel, or register |
-| CCS8021 | Cannot read from `WriteOnly` storage, location, or register |
-| CCS8022 | Access kind mismatch (widening or incompatible permission at binding/forwarding boundary) |
+| CLEF4029 | Write through storage lacking write permission, or formation of a writable reference to immutable or read-only storage |
+| CLEF4030 | Read through storage, a reference or a view lacking read permission |
+| CLEF4031 | Widening or incompatible conversion of an access kind |
+| CLEF7002 | Simultaneous overlapping borrows where at least one permits writing |
+| CLEF7003 | Borrowed reference escapes its storage or is captured or stored in an aggregate |
 
 ## Mechanized Verification
 
-The normative laws of this chapter are mechanized with zero axioms in the workspace proof suite and verified via `./build.ps1 proofs verify`:
+The implementation shall establish `used ⊆ permitted` for loads, stores and forwarding on the Program Hypergraph. Projection and explicit narrowing shall preserve that inclusion. A zero-copy subview shall remain within the bounds of its backing view and retain the applicable access restrictions.
 
-- [AccessLattice.v](../theories/Semantics/AccessLattice.v) (`ClefSpec.Semantics.AccessLattice`): bounded 2-bit `QF_BV` lattice laws, deep `ReadOnly` transitive projection (`projectPerm_blocks_nested_mutable_write`), Option 3 explicit conversion safety (`convert_preserves_safety`), and operational `Load`/`Store`/`Forward` soundness (`hypergraph_access_sound`).
-- [BareWireCodec.v](../theories/Boundary/BareWireCodec.v) (`ClefSpec.Boundary.BareWireCodec`): zero-copy `MemView` sub-slice bounds safety composed with `projectPerm` (`view_subslice_bounds_and_perm_safe`).
-- [WorkspaceBridge.v](../theories/EndToEnd/WorkspaceBridge.v) (`ClefSpec.EndToEnd.WorkspaceBridge`): cross-layer composition linking `FarscapeBoundary.AccessKind` wire round-trips (`boundary_wire_narrow_and_ops_safe`), PHG staged discharge & SMT guard elision (`phg_staged_access_discharge_elides_guard`), and fail-closed binary emission rejection on illegal conversions or access violations (`access_violation_triggers_fail_closed_gate`).
-- [Fractional Permissions and Execution Lanes](fractional-permissions.md) ([FractionalPermissions.v](../theories/Semantics/FractionalPermissions.v)): orthogonal `QF_LRA` Boyland fractional share splitting and structured join restoration for `use`/`use!` + `and!` without weakening `canConvert accReadOnly accReadWrite = false`.
+At a BAREWire boundary the encoded and decoded access permissions shall agree. A guard may be elided only when its obligation is discharged. An illegal permission conversion or access violation shall prevent binary emission.
+
+The splitting and restoration of fractional shares in `use`, `use!` and `and!` ([Fractional Permissions and Execution Lanes](fractional-permissions.md)) shall preserve the access restrictions. Recombination of shares does not widen `ReadOnly` to `ReadWrite`.

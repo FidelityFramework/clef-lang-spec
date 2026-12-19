@@ -1,6 +1,6 @@
 # Contributing to the Clef Language Specification
 
-The files in `spec/` are the specification. Change the language by editing them directly, on a branch from `main`, and run the check before proposing the change:
+The files in `spec/` are the specification. Edit them directly and run the check before proposing a change.
 
 ```sh
 dotnet fsi --nologo --exec scripts/check-spec.fsx
@@ -17,11 +17,11 @@ Write in lowercase, following ISO/IEC Directives, Part 2, clause 7:
 | *may* | permission |
 | *can*, *cannot* | possibility or capability |
 
-Do not write *must*. Notes, examples and rationale are informative and do not state requirements.
+Do not write *must*. Use **NOTE** for derived facts and **EXAMPLE** for illustrations. Neither contains requirements, recommendations or permissions. Number each kind independently within its subclause only when it occurs more than once.
 
 ## Structure
 
-- **Clause 3** holds every defined term. A term entry gives the term, an anchor `term.<name>`, and a definition that can replace the term in a sentence. A definition states no requirement; requirements on a term go in the clause that specifies it.
+- **Clause 3** holds every defined term. Each numbered entry gives the term, an anchor `term.<name>`, and a definition that can replace the term in a sentence. A definition states no requirement; requirements on a term go in the clause that specifies it.
 - **Clauses 4 to 12** hold the requirements. Each requirement is one paragraph, preceded by its anchor:
 
   ```
@@ -30,8 +30,10 @@ Do not write *must*. Notes, examples and rationale are informative and do not st
   ```
 
   A requirement on a program names the diagnostic an implementation reports when the program does not meet it, or states "No diagnostic is required" with the reason.
-- **Grammar** is written in `ebnf` blocks under a *Syntax* subclause. Each production `name := ...` has the anchor `gram.<name>`, and every nonterminal it uses has a production.
-- **Annex A** lists every active diagnostic code, in code order, with the anchors `CLEFnnnn` and `diag.<name>` and links to the requirements that raise it.
+- **Grammar** is written in `ebnf` blocks in Annex C, referenced from the corresponding syntax subclause. Each production `name := ...` has the anchor `gram.<name>`, and every nonterminal it uses has a production.
+- **Annex A** lists every active diagnostic code in code order with the anchors `CLEFnnnn` and `diag.<name>`, its description and its severity. “Required by” identifies explicit diagnostic assignments. “Cited in” identifies additional references in rule paragraphs.
+
+The checker reports differences between the catalogue severity and the severity specified by Clause 4 for a violation. Both values and their governing rules are shown together in Annex A while a difference remains unresolved.
 
 Anchors are permanent: implementations cite them. Renumbering a subclause does not change an anchor. Removing a requirement removes its anchor; do not reuse it for a different requirement.
 
@@ -55,7 +57,7 @@ Assign a new code with:
 dotnet fsi --nologo --exec scripts/check-spec.fsx -- --new-diagnostic <band> diag.<name>
 ```
 
-The bands are listed at the start of Annex A. Then add the diagnostic's entry to Annex A and name its code in the requirement that raises it. A retired code is never assigned again.
+The bands are listed at the start of Annex A. Set the severity, summary and raising rules in the registry. Add the same information to Annex A and link the code from each rule that raises it. A retired code is never assigned again.
 
 ## Viewing the result
 

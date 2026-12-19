@@ -7,13 +7,15 @@ status: normative
 
 ## Overview
 
-This document specifies the native type universe for Clef. The design follows ML/OCaml foundations with direct value-oriented native representations.
+The Native Type Universe (NTU) associates compile-time coeffects with Clef
+types. The [dimensional model](ntu-dimensional-architecture.md) determines
+the representation, storage and alignment for each target section.
 
 ### Core Principles
 
-1. **Direct Native Semantics**: Use Clef's built-in type names (`string`, `option`, `int`, `array`), resolved natively by CCS
-2. **Absolute Null-Freedom**: Absence is always explicit via stack-allocated `option<'T>` (`Some`/`None`) — no null values anywhere
-3. **Null-Freedom Cascades Through APIs**: Operations that might not yield a value return `option<'T>` or `Result<'T, 'E>` rather than sentinel values (`-1`, null) or exceptions
+1. CCS resolves built-in names such as `string`, `option`, `int` and `array` to native types.
+2. Clef values are non-null. The cases of `option<'T>` are `Some` and `None`.
+3. APIs express absence and failure through `option<'T>` or `Result<'T, 'E>`. A [foreign boundary](platform-bindings.md#owned-nullable-return-contracts) can map a native null to `None`.
 
 ---
 
@@ -31,9 +33,9 @@ Everything else is derived from these primitives.
 
 ### 1.2 Memory Guarantees
 
-- **No implicit boxing**: Value types remain on stack unless explicitly requested
-- **Deterministic layout**: Memory representation is predictable and specified
-- **No null**: All types are non-nullable by construction
+- Value types have no implicit boxing. Their placement follows the applicable lifetime and region.
+- The settled representation determines layout.
+- Clef types are non-nullable.
 
 ### 1.3 Type Equivalences
 
@@ -41,7 +43,7 @@ Everything else is derived from these primitives.
 |-------------|----------------------------------|-------|
 | `option<'T>` | Inline tagged union (`None = 0`, `Some = 1`) | Stack-allocated, non-null |
 | `string` | UTF-8 `memref<?xi8>` | The buffer is the value; the byte length is the memref dimension |
-| `int` | Bare integer kind; width from the range | Platform word at the ABI; exact on fabric |
+| `int` | Integer kind with width selected from the range | A declared boundary width applies only at the boundary |
 
 ---
 
@@ -107,7 +109,7 @@ There is one integer kind, `int`, with a dimension (`int<m>`, [Units of Measure]
 
 | Kind | Clef | Width | MLIR type |
 |------|------|-------|-----------|
-| integer | `int`, `int<dim>` | the smallest declared integer representation covering the analysed range; exactly the range's width on fabric; the platform's declared `Register` or `Pointer` width at a boundary its ABI governs | `i<w>` from the node; `index` where the value is an address held by a handle |
+| integer | `int`, `int<dim>` | Smallest declared integer representation covering the analysed range, with the exact required width on fabric. A declared width dimension applies only at a hardware, ABI or atomic-carrier boundary. | `i<w>` from the node, or `index` for an address held by a handle |
 
 **Representation rules**:
 
@@ -119,13 +121,21 @@ There is one integer kind, `int`, with a dimension (`int<m>`, [Units of Measure]
    |--------|-----------------|--------------|
    | OCaml (64-bit) | 63 bits | 1 bit for GC |
    | F# (.NET) | 32 bits | None (boxed separately) |
-   | **Clef** | **the width its range requires; the platform's declared word at an ABI boundary** | **None** |
+   | **Clef** | **Width selected from the range, with the ABI's declared width at the boundary** | **None** |
 
 3. **An address is not an integer.** `nativeint`-as-pointer is not denotable ([FFI Boundary §1](ffi-boundary.md)); addresses exist only inside opaque handles (`Mmio`, `CHandle<'T>`) and `memref`-backed views (`View<'T>`, `ReadOnlyView<'T>`), which realize as `index` or backend pointers strictly below the portable witness boundary. An integer of the platform's pointer width (a size, an offset handed across a C ABI) is `int` at a boundary whose declared representation is the description's `Pointer` width.
 
-4. **Overflow does not occur on analysed ranges.** Arithmetic's result has an analysed range and a representation selected to cover it. An intended reduction or saturation is written as arithmetic, `x % 2^n` or `clamp lo hi x`, with the range that arithmetic gives it ([Width Inference §7](width-inference.md)). A range a boundary's declared representation does not cover SHALL produce the hard coverage error CCS8012 at design time ([Numeric Selection §5](numeric-selection.md#5-boundaries-and-reverse-selection)). Warning policy SHALL NOT authorize failed coverage.
+4. **Range coverage.** The representation selected for an arithmetic result
+   covers its analysed range. Explicit arithmetic can reduce or saturate the
+   result, as in `x % 2^n` or `clamp lo hi x` ([Width Inference §7](width-inference.md)).
+   The implementation shall reject a range that a boundary representation
+   cannot cover (`CLEF3064`). Warning policy shall not authorize failed
+   coverage. [Cross-section transfers](ntu-dimensional-architecture.md#33-barewire-as-reconciliation-layer)
+   also have directional fidelity requirements.
 
-**Alignment**: the alignment of an integer is that of the representation selected for it, declared by the platform description; arrays of narrow-range integers pack accordingly, per element range ([Numeric Selection §5](numeric-selection.md), per-coefficient selection).
+The integer's natural alignment is that of its selected representation.
+The target platform description declares this alignment. Arrays use the
+representation selected for the element range ([Numeric Selection §5](numeric-selection.md)).
 
 > **JSIR pathway** (JavaScript Substrate profile): the host number model is IEEE-754 binary64 with exact integers to 2⁵³. Integer realization on this pathway, including the wide-integer mechanism for widths above 53 bits, is specified in [Width Inference §8](width-inference.md).
 
@@ -139,7 +149,10 @@ There is one real kind, `float`, with a dimension (`float<m>`). Its representati
 
 **Representation rules**:
 
-1. **`float` carries no representation claim.** Every reachable real value — whether bare `float` or dimensioned `float<m>` — SHALL have a bounded, observable range enclosure at representation commitment; an unobservable range is diagnosed uniformly (`CCS8011`) with no silent IEEE `f64` fallback ([Numeric Selection §6](numeric-selection.md)).
+1. **Range commitment.** Every reachable real value, whether `float` or
+   `float<m>`, shall have a bounded, observable range enclosure at representation
+   commitment. The implementation shall reject an unobservable range
+   (`CLEF3067`) without substituting `f64` ([Numeric Selection §6](numeric-selection.md)).
 
 2. **Finite real semantics (no infinity, no NaN, one unsigned zero):** Clef's real kind `float` has no infinity, no NaN, and a single zero with no sign; division by zero is a partial operation with a required proof obligation (`divisor <> 0`) rather than producing infinity or NaN ([Numeric Selection §10](numeric-selection.md)).
 
@@ -277,9 +290,9 @@ Record: Person (64-bit platform)
 | Property | Value |
 |----------|-------|
 | **Nominal typing** | `Person` ≠ `{ Name: string; Age: int }` (different types) |
-| **Field order** | Declaration order determines memory layout |
+| **Field order** | Declaration order for sequential layout. Explicit layouts use the declared byte offsets. |
 | **Allocation** | Chosen by lifetime class: stack when scope-bounded; arena when region-bounded; static when program-lifetime (the platform's declared program-lifetime space, cited by name from the platform description: rodata/data on an ELF target, flash/SRAM on an MCU, constant memory on a GPU, initialised BRAM on an FPGA); heap only where one exists and the lifetime is genuinely dynamic. Escaping the defining scope does not by itself imply heap or arena; a program-lifetime escape goes to static storage. See [Closure Representation §3.3](closure-representation.md#33-escape-analysis). |
-| **Alignment** | Natural alignment per field, struct alignment = max field alignment |
+| **Alignment** | Natural alignment by default. The default record alignment is the greatest field alignment. See [alignment qualifiers](ntu-dimensional-architecture.md#24-alignment-dimension) and [explicit field offsets](type-definitions.md#field-modifiers). |
 | **MLIR** | `memref<Exi8>` — record layout settled at saturation, fields at literal offsets (`name` a `memref<?xi8>` view, `age` an `index`) |
 
 **Callable fields.** A function field or `FnPtr<'F>` field holds a
@@ -297,7 +310,7 @@ projection described by [FFI Boundary §3.6](ffi-boundary.md#36-interior-records
 |--------|-------|----------|
 | **Header** | 8-byte block header | **None** |
 | **Field access** | Offset from header | Direct offset |
-| **Field order** | Declaration order | Declaration order |
+| **Field order** | Declaration order | Declaration order for sequential layout |
 
 **Mutable Fields**:
 
@@ -337,20 +350,22 @@ type OptimizedActor = {
 
 **False Sharing Prevention**:
 
-Independently written fields can benefit from separate cache lines when the
-actual sharing and target topology justify it. For each `[<CacheLineAligned>]`
-field, the implementation SHALL align the field to the selected target's
-declared cache-line boundary. A false-sharing separation claim SHALL additionally
-establish object extent, adjacent allocation separation, alias behavior and
-ownership for the relevant accesses.
+The implementation shall apply `struct(alignment = CacheLine)` using the
+target's declared cache-line size. A claim of separation between independently
+written fields shall additionally establish object extent, separation of
+adjacent allocations, alias behaviour and ownership for the relevant accesses.
 
-```fsharp
+**EXAMPLE** Each counter occupies a separate cache-line-aligned record.
+The enclosing record contains two such records by value.
+
+```clef
+type CounterSlot : struct(alignment = CacheLine) = {
+    mutable Value: int
+}
+
 type ThreadCounters : struct = {
-    [<CacheLineAligned>]  // Align to the target's declared cache-line boundary
-    mutable Counter1: int
-    
-    [<CacheLineAligned>]  // Separate cache line
-    mutable Counter2: int
+    mutable Counter1: CounterSlot
+    mutable Counter2: CounterSlot
 }
 ```
 
@@ -1014,21 +1029,24 @@ c.Value <- c.Value + 1
 | **Layout** | Same as immutable field |
 | **Mutability** | Compile-time property |
 
-**Cache Line Isolation**: For concurrent access, isolate frequently-written mutable fields using `[<CacheLinePadded>]` to prevent false sharing.
+Cache-line isolation for independently written fields depends on the
+layout and separation conditions in [§3.2](#32-records-named-products).
 
 ---
 
 ## Part 8: Memory Region Types (UMX Integration)
 
-> **Core Fidelity Principle**: Memory region types are **intrinsic to Clef** — as fundamental as `option<'T>`. They carry semantic meaning through the entire compilation pipeline, guiding every memory layout decision. **Fidelity makes ALL memory layout decisions — MLIR/LLVM never determine layout.**
->
-> **Erasure at Last Lowering**: These types ARE erased — at the **last possible lowering stage**, after Fidelity has made all memory layout decisions. By the time code reaches a target backend, the type information that guided every transformation has done its job and compiled away to nothing. This is the core principle of Fidelity: preserving full type fidelity through compilation so the Clef compiler controls memory layout.
->
-> **CCS Enforcement**: See the CCS specification for region constraint enforcement and diagnostic codes.
+Memory regions are intrinsic to Clef. They constrain storage placement,
+layout, access and lifetime. The implementation shall preserve the settled
+region and access facts through witness emission as specified in
+[NTU Types §3.3](ntu-types.md#33-width-is-never-erased-by-the-checker).
+Releasing source type information does not remove the obligation to preserve
+the effects of those facts in the target representation.
 
 ### 8.1 Memory Regions
 
-Memory region types define where memory lives and how it behaves. They guide Fidelity's code generation decisions throughout the pipeline:
+The following regions identify storage classes and their access semantics.
+The available regions depend on the [platform description](platform-bindings.md#platform-descriptor).
 
 | Region | Use Case | Volatile | Cacheable | Code Generation Effect |
 |--------|----------|----------|-----------|------------------------|
@@ -1048,18 +1066,11 @@ type Flash      // Read-only storage
  
 ```
 
-**Why This Matters - The "Fidelity" in Fidelity Framework**:
-
-CCS/Baker settles memory layout and its proof premises on the PHG. Memory region types:
-
-1. **Carry semantic meaning** through the entire compilation pipeline
-2. **Carry settled access contracts to Alex** — Composer's backend realizes `Peripheral` access as the target's volatile operations
-3. **Determine allocation strategy** - `Stack` vs `Arena` vs explicit
-4. **Enable compile-time safety** - region mismatches are type errors
-5. **Preserve their required consequences through lowering** — every consumed fact retains its proof correspondence
-
-Alex passively witnesses the settled storage and access forms. Composer's
-backend realizes those forms without reconstructing source layout or ownership.
+CCS settles layout and its proof premises on the Program Hypergraph.
+A region mismatch is a type error. Allocation follows the selected region.
+The witness consumes the settled storage and access facts, including the
+volatile semantics of `Peripheral` accesses. Target lowering preserves the
+correspondence between each operation and those facts.
 
 ### 8.2 Access Kinds
 
@@ -1134,8 +1145,11 @@ Arena<'lifetime>
 | `Arena.remaining` | `Arena<'lifetime> -> int` |
 | `Arena.reset` | `Arena<'lifetime> byref -> unit` |
 
-**Usage Pattern**:
-```fsharp
+**EXAMPLE** The stack buffer has sufficient capacity and satisfies the
+[alignment requirement](ntu-dimensional-architecture.md#24-alignment-dimension)
+of the allocated view.
+
+```clef
 // Arena backed by a bounded stack array
 let arenaMem : array<int> = Array.zeroCreate 4096
 let mutable arena = Arena.fromArray arenaMem
@@ -1162,6 +1176,8 @@ Coeffects record the context required by a computation. Their carriage and
 preservation are specified in [Program Hypergraph](program-hypergraph.md).
 Resource ownership and cleanup follow the [Memory Regions](memory-regions.md)
 and [Closure Representation](closure-representation.md) contracts.
+An [owned nullable foreign return](platform-bindings.md#owned-nullable-return-contracts)
+has an explicit release obligation on each exit after acquisition.
 
 ---
 

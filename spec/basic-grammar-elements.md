@@ -18,6 +18,7 @@ ident-or-op :=
     | (*)
 op-name :=
     | symbolic-op
+    | ':='
     | range-op-name
     | active-pattern-op-name
 range-op-name :=
@@ -48,7 +49,11 @@ Because an `ident-or-op` acts as an identifier, such names can be used in expres
 List.map ((+) 1) [ 1; 2; 3 ]
 ```
 
-A program SHALL NOT redefine any built-in language operator (such as `+`, `-`, `*`, `/`, `|>`, `<|`, `||>`, `<||`, `>>`, `<<`, `::`, `=`, `<<<`, `>>>`, `&&&`, `^^^`, `|||`, `~~~`); attempting to bind a built-in operator as a `let` definition is refused at compile time. Programs MAY define custom symbolic operators that do not collide with built-in operators. To define a custom operator that begins with `*`, whitespace must follow the opening parenthesis; otherwise `(*` is interpreted as the start of a comment:
+A program shall not redefine a built-in language operator in a `let` binding (`CLEF4034`).
+The built-in operators include `+`, `-`, `*`, `/`, `|>`, `<|`, `||>`, `<||`, `>>`, `<<`,
+`::`, `=`, `<<<`, `>>>`, `&&&`, `^^^`, `|||`, `~~~`, `!` and `:=`.
+A program may define other symbolic operators subject to the rules for
+[prefix and infix operators](#categorization-of-symbolic-operators).
 
 ```clef
 let ( *+* ) x y = (x + y)
@@ -157,7 +162,7 @@ long-ident-or-op :=
 ## Constants
 
 The constants in the following table may be used in patterns and expressions. The individual lexical
-formats for the different constants are defined in [§](lexical-analysis.md#lexical-analysis)
+formats for the different constants are defined in [§](lexical-analysis.md)
 
 ```fsgrammar
 const :=
@@ -192,8 +197,8 @@ attribute :=
     long-ident ( '(' attribute-args ')' )~opt   -- retained attribute names only
 
 param-type :=
-    'inline' type                               -- inlined callback parameter (`f: inline 'A -> 'B`)
-    type
+    inline-function-type
+    type                          -- without a leading inline modifier
 ```
 
 Language semantics that were formerly attributes use native grammar elements defined in their
@@ -205,13 +210,14 @@ governing chapters:
 | Module traits | `module M : Sig<int>, ceBuilder, gradeZero =` | [Namespaces and Modules](namespaces-and-modules.md#module-traits) |
 | Field modifiers | `mutable volatile F : int with offset(0)` | [Type Definitions](type-definitions.md#field-modifiers) |
 | Binding modifiers | `let literal N = 64`, `let gradeZero f x = ...`, `val gradeZero ...` | [Namespaces and Modules](namespaces-and-modules.md) |
-| Inline parameter types | `(f: inline 'A -> 'B -> 'C)` | this section |
+| Inline parameter types | `(f: inline 'A -> 'B -> 'C)` | [Inline Callback Parameters](special-attributes-and-types.md#inline-callback-parameters) |
 | Access and passing types | `inref<'T>`, `outref<'T>`, `byref<'T>`, `ReadOnlyView<'T>`, `WriteOnlyView<'T>`, `ReadOnlyJsRef<'T>` | [Access Kinds](access-kinds.md#access-and-passing-types) |
 | Documentation tags | `/// @deprecated: ...`, `/// @group: ...`, `/// @unlisted` | [Source Documentation](source-documentation.md) |
 
-In `param-type`, `inline` binds across the entire arrow chain: `f: inline 'A -> 'B -> 'C` is
-equivalent to `f: inline ('A -> 'B -> 'C)`. Explicit parentheses remain valid when nesting an inline
-function type inside a tuple or composite type.
+The `inline-function-type` alternative is confined to function and member parameter
+annotations, including annotations on individual parameters grouped in a tuple.
+[Inline Callback Parameters](special-attributes-and-types.md#inline-callback-parameters)
+defines the production and the binding of `inline`.
 
 The `@` character in a documentation tag (`/// @deprecated:`) occurs only inside comment trivia and
 never lexes as the `op_Append` operator; attribute, trait, and modifier syntax introduces no new use of
@@ -231,19 +237,29 @@ infix-or-prefix-op :=
 prefix-op :=
     infix-or-prefix-op
     ~~ ~~~ ...  (two or more repetitions of ~; ~~~ is built-in bitwise NOT)
-    !OP         (except !=)
+    !           (ref cell dereference)
+    !OP         (multi-character prefix operator, except !=)
 infix-op :=
     infix-or-prefix-op
     -OP +OP |OP <OP >OP =OP &OP ^OP *OP /OP %OP @OP !=OP
                 (or any of these preceded by one or more '.' or '?')
-    :=
+    <- :=
     ::
     $
     or
     ?
 ```
 
-The operators `+`, `-`, `+.`, `-.`, `%`, `%%`, `&`, `&&`, `?+`, `?-` can be used as both prefix and infix operators. User-defined prefix unary operators have spellings starting with `!` (other than `!=`) or consisting of two or more `~` characters (other than built-in `~~~`), binding tighter than binary operators and adjacent application. When a built-in operator is supplied on a user-defined record or union type, it is defined as a `static member` on that type (redefining a built-in operator as a top-level `let` binding is refused; `static member (=)` is permitted only on types carrying `customEquality`):
+The operators `+`, `-`, `+.`, `-.`, `%`, `%%`, `&`, `&&`, `?+` and `?-` can be used as
+both prefix and infix operators. The implementation shall reserve the single `!`
+for ref cell dereference. A user-defined prefix operator may start with `!` followed
+by one or more operator characters, except for `!=`, or consist of two or more
+`~` characters, except for the built-in `~~~`. For example, `!!` and `!?` are
+user-definable. Prefix operators bind more tightly than binary operators.
+
+An implementation of a built-in operator on a user-defined record or union type
+shall be a `static member` of that type. A program shall define `static member (=)`
+only on a type with the `customEquality` trait.
 
 ```clef
 type Mod7 : struct = { N: int }
@@ -257,8 +273,8 @@ The `::` operator constructs a `list<'T>` cons node in expression position (and 
 
 ### Precedence of Symbolic Operators and Pattern/Expression Constructs
 
-Rules of precedence control the order of evaluation for ambiguous expression and pattern
-constructs. Higher precedence items are evaluated before lower precedence items.
+Precedence determines the grouping of operands in an expression or pattern.
+An operator of higher precedence binds more tightly to an intervening operand.
 
 The following table shows the order of precedence, from highest to lowest, and indicates whether
 the operator or expression is associated with the token to its left or right. The `OP` marker represents
@@ -286,7 +302,7 @@ table. Bitwise operators (`<<<`/`>>>`, `&&&`, `^^^`, `|||`) occupy four dedicate
 | `&` `&&` | Left |  |
 | `or` `\|\|` | Left |  |
 | `,` | Not associative |  |
-| `:=` | Right |  |
+| `<-` `:=` | Right | Assignment to mutable storage or a ref cell |
 | `->` | Right |  |
 | `if` | Not associative |  |
 | `function`, `fun`, `match` | Not associative |  |
@@ -296,55 +312,16 @@ table. Bitwise operators (`<<<`/`>>>`, `&&&`, `^^^`, `|||`) occupy four dedicate
 | `when` | Right |  |
 | `as` | Right |  |
 
-If ambiguous grammar rules (such as the rules from §6) involve tokens in the table, a construct that
-appears earlier in the table has higher precedence than a construct that appears later in the table.
+The implementation shall give `:=` and `<-` the same precedence. Both bind
+less tightly than `,` and `||`, and more tightly than `;`. The implementation
+shall ignore leading `.` characters when determining infix operator precedence.
 
-The associativity indicates whether the operator or construct applies to the item to the left or the
-right of the operator.
+**EXAMPLE 1**  For `r: ref<int * int>`, `r := 1, 2` groups as `r := (1, 2)`.
+For `r: ref<int>`, the same expression has a type mismatch. The expression
+`(r := 1), 2` assigns `1` and yields the pair `((), 2)`.
 
-For example, consider the following token stream:
-
-```fsharp
-a + b * c
-```
-
-In this expression, the `expr infix-op expr` rule for `b * c` takes precedence over the
-`expr infix-op expr` rule for `a + b`, because the `*` operator has higher precedence than the `+` operator. Thus, this
-expression can be pictured as follows:
-
-```fsharp
-   a + b * c
-// _________
-//     _____
- 
-```
-
-rather than
-
-```fsharp
-   a + b * c
-// _________
-// _____
- 
-```
-
-Likewise, given the tokens
-
-```fsharp
-a * b * c
-```
-
-the left associativity of `*` means we can picture the resolution of the ambiguity as:
-
-```fsharp
-   a * b * c
-// _____
- 
-```
-
-In the preceding table, leading `.` characters are ignored when determining precedence for infix
-operators. For example, `.*` has the same precedence as `*.` This rule ensures that operators such as
-`.*`, which is frequently used for pointwise-operation on matrices, have the expected precedence.
+**EXAMPLE 2**  `a + b * c` groups as `a + (b * c)`. Left associativity groups
+`a * b * c` as `(a * b) * c`. The operators `.*` and `*.` have equal precedence.
 
 The table entries marked as “High-precedence application” and “High-precedence type application”
 are the result of the augmentation of the lexical token stream, as described in [§](lexical-filtering.md#inserted-tokens) and [§](lexical-filtering.md#lexical-analysis-of-type-applications).

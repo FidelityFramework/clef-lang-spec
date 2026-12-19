@@ -23,7 +23,7 @@ Implementations cite a requirement by its anchor and the revision they conform t
 dotnet fsi --nologo --exec scripts/check-spec.fsx
 ```
 
-The check reports duplicate anchors, links that do not resolve, verbal forms written in capitals, terms defined outside Clause 3, requirements without a verbal form, grammar productions that use an undefined nonterminal, disagreement between Annex A and `registry/diagnostics.json`, and requirement text that changed without a recorded revision. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The check reports duplicate anchors, links that do not resolve, verbal forms written in capitals, provisions in notes or examples, terms defined outside Clause 3, requirements without a verbal form, grammar productions that use an undefined nonterminal, disagreement between Annex A and `registry/diagnostics.json`, and requirement text that changed without a recorded revision. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Lineage
 

@@ -25,9 +25,10 @@ typar-defn :=
     'measure' typar measure-dim-annot~opt -- sort Measure (see Units of Measure)
     'basis' typar                         -- sort Basis (see Grade Discipline §8)
     'frame' typar                         -- sort Frame (see Grade Discipline §8)
+    'axis' typar axis-dim-annot~opt       -- sort Axis (see NTU Dimensional Architecture §7.4)
 
 type-traits :=
-    ':' trait-list                -- RFC 0008 type traits (see Type Traits)
+    ':' trait-list                -- see Type Traits
 
 trait-list :=
     trait-item ( ',' trait-item )*
@@ -272,25 +273,47 @@ In Clef, every named type definition has an explicit syntactic kind:
 - `| Name = const` defines an enumeration type.
 - `type Name = existing-type` defines a type abbreviation.
 
-The `struct` trait may appear on record definitions and union definitions. It may not be applied to type abbreviations or enumeration types.
+A program shall not apply the `struct` trait to a type other than a record
+or union (`CLEF3014`). This excludes type abbreviations and enumerations.
 
 ## Type Traits
 
-Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), type-level representation and equality properties are written as a comma-delimited `camelCase` trait list after `:` in the type header (`type T : trait1, trait2(...) =`). Trait names are drawn from a **closed** compiler table, are contextual after `:` in a type header, and **SHALL NOT** become reserved identifiers (`let flags = 2` and a record field named `offset` remain valid). An unrecognized trait name or trait argument name **SHALL** be rejected with `CCS0041 [UnknownTrait]`. Applying the former bracketed attribute form (`[<Struct>]`, `[<StructLayout(...)>]`, `[<NoEquality>]`, and so on) **SHALL** be rejected with `CCS0040 [RemovedAttribute]` ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)).
+A type header expresses representation and equality properties in a
+comma-separated trait list after `:`, as in `type T : trait1, trait2(...) =`.
+Trait names are contextual. The implementation shall not reserve them as
+identifiers. It shall reject an unrecognized trait or trait argument name
+(`CLEF3012`) and a removed bracketed attribute such as `[<Struct>]`,
+`[<StructLayout(...)>]` or `[<NoEquality>]` (`CLEF6003`). See
+[Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics).
 
 Generic type parameters and `when` constraints precede the trait list: `type Map<'K, 'V when 'K : comparison> : struct = { ... }`. Abstract types inside `signature ... end` may carry compatible traits without `=` (for example `type Handle : noEquality`; see [Namespace and Module Signatures](namespace-and-module-signatures.md)).
 
 | Trait | Applies To | Meaning |
 | --- | --- | --- |
-| `struct` | Records, unions | Value-layout representation with deterministic stack or arena layout (replaces `[<Struct>]`). |
-| `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1)` | Same as `struct` | Pure single-struct representation metadata (replaces `[<StructLayout(...)>]`); see [Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits). Invalid argument names or values, invalid `pack`, or unbounded `BitPacked` fields retain the existing diagnostics `CCS8531`, `CCS8532`, `CCS8533`, and `CCS8535`. |
-| `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit columnar layout of two or more immutable `View` or `array` fields (implies `struct`, replaces `[<StructOfArrays>]`); see [Access Kinds](access-kinds.md). |
+| `struct` | Records, unions | Inline value layout. |
+| `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1)` | Same as `struct` | Single-struct layout. See [Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits) for argument, packing and field-bound diagnostics `CCS8531`, `CCS8532`, `CCS8533` and `CCS8535`. |
+| `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit columnar layout with the value layout of `struct`. See [Access Kinds](access-kinds.md). |
 | `noCopy` | Struct types | Values cannot be copied by value; callers pass an explicit `&x` borrow (`inref<'T>`) (replaces `[<NoCopy>]`). |
 | `noEquality` | Any type | No structural equality or ordering is generated; implies `noComparison` ([Equality Traits](#equality-traits)). |
 | `noComparison` | Any type | No structural comparison is generated ([Comparison Traits](#comparison-traits)). |
 | `customEquality` | Structural types | The type supplies its own `static member (=)` equality witness. |
 | `customComparison` | Structural types | The type supplies its own `static member CompareTo` comparison witness returning `Comparison`. |
 | `requireQualifiedAccess` | Records, unions, enumerations | Union cases and enum constants must be qualified with the type name; on a record, bare field names alone never select the record (once the record type is known from an annotation, typed value, or one qualified field `Point.X`, remaining fields may be written bare). |
+
+A program shall not declare `structOfArrays` unless the type is a record
+with at least two fields, all immutable and each of view or array type
+(`CLEF3018`). Each field holds a column. The implementation shall hold the
+record in place as for `struct` and resolve the alignment of either trait
+as specified in [NTU Dimensional Architecture §2.4](ntu-dimensional-architecture.md#24-alignment-dimension).
+
+The implementation shall supply `View.disjoint` as an erased predicate.
+It holds when the two views have no overlapping storage. A program shall not
+call it in executable code (`CLEF5001`).
+
+**EXAMPLE**  `InterpEntryPacked` stores three integer fields in a bit-packed
+record. `DocEntrySoA` has two equally long columns. Its invariant checks
+disjointness using read-only views. `AccessBits` gives explicit values to
+the cases of an enumeration.
 
 ```clef
 type InterpEntryPacked : struct(layout = BitPacked) = {
@@ -315,17 +338,47 @@ type Token : noEquality, noComparison, requireQualifiedAccess =
 
 ### Field Modifiers
 
-Record and struct fields carry two kinds of modifiers in place of the former `[<VolatileField>]` / `[<Volatile>]` and `[<FieldOffset(...)>]` attributes:
+The `volatile` modifier in `mutable volatile Field : Type` specifies
+volatile accesses to a mutable field. The implementation shall treat
+`volatile` as contextual after `mutable` and shall not reserve it in other
+positions.
 
-1. **Prefix `volatile`:** `mutable volatile Field : Type` marks a mutable field whose accesses use volatile memory semantics (memory-mapped I/O and peripheral access). `volatile` is contextual after `mutable` and **SHALL NOT** become a reserved identifier.
-2. **Trailing `with` field modifiers:** `Field : Type with offset(n)` inside `{ ... }` specifies the byte offset of the field from the start of a `struct(layout = Explicit)` type.
+The trailing modifier `with offset(n)` gives the byte offset from the start
+of a `struct(layout = Explicit)` record. The offset is a non-negative integer
+constant. Under the offside rule the next aligned field starts a new
+`record-field`. A type extension begins after the closing `}`. A record
+literal names every field explicitly. There is no `defaultValue` modifier.
 
-Every record literal names every field explicitly; there is no `defaultValue` field modifier. `with` inside `{ ... }` is LL(1)-unambiguous because a type-extension `with member ...` only occurs after the closing `}`. Field modifiers terminate at the end of the field's line under the offside rule; the next aligned field begins a new `record-field`.
+For a field at byte offset `n` in a `struct(layout = Explicit)` record,
+let `A` be the alignment of the enclosing record in bytes. The statically
+established field alignment is `gcd(A, n)`. The field is misaligned when
+this value is less than the field's natural alignment or the alignment
+required by its carrier.
+
+For a misaligned field, the implementation shall use unaligned accesses for
+ordinary value reads and writes. A program shall not form a `byref`, `inref`
+or `outref` borrow of a misaligned field or perform an atomic or `volatile`
+access to it (`CLEF7044`).
+
+**EXAMPLE 1** The record and field representations below have four-byte
+alignment. Both offsets preserve the required alignment.
 
 ```clef
 type UartRegs : struct(layout = Explicit) = {
     mutable volatile Status : int with offset(0)
     Control                 : int with offset(4)
+}
+```
+
+**EXAMPLE 2** In the following wire header, the tag occupies one byte.
+The payload has a natural alignment of four bytes. At offset 1 its
+established alignment is one byte. Reading `header.Payload` by value uses
+an unaligned load. The borrow `&header.Payload` is rejected with `CLEF7044`.
+
+```clef
+type WireHdr : struct(layout = Explicit) = {
+    Tag     : int with offset(0)
+    Payload : int with offset(1)
 }
 ```
 
@@ -440,7 +493,7 @@ current name resolution environment unless the record type carries the `requireQ
 trait.
 
 Record field labels in the _FieldLabels_ table play a special role in _Name Resolution for Members_
-([§](inference-name-resolution.md#name-resolution)): an expression’s type may be inferred from a record label. For example:
+([§](inference-name-resolution.md)): an expression’s type may be inferred from a record label. For example:
 
 ```fsharp
 type R = { dx : int; dy: int }
@@ -580,7 +633,16 @@ type Complex : struct = {
 }
 ```
 
-A `struct` record may declare mutable fields and instance or static members. A `struct` record with mutable fields stays flat in place and is copied by value on binding or passing; assigning a mutable field (`x.Real <- r`) requires the `struct` value itself to reside in mutable storage (`let mutable`, `byref`, or a mutable container element), and is rejected with `CCS8020` otherwise:
+A `struct` record can declare mutable fields and instance or static members.
+When such a record is bound to a name, passed by value, captured by a
+function or made an element of a value, the implementation shall allocate
+distinct mutable storage for each mutable field, initialized to that field's
+value at the time of the copy. This rule concerns copies permitted by the
+type's traits. A program shall not assign `e.f <- v` to a mutable field of
+a `struct` record unless `e` names mutable storage (`CLEF4029`).
+
+**EXAMPLE 1** A mutable binding, a writable `byref` or a mutable container
+element provides storage for a `MutableComplex` whose fields can be updated.
 
 ```clef
 type MutableComplex : struct = {
@@ -592,9 +654,11 @@ with
     member x.I = x.Imaginary
 ```
 
-A struct type must be valid according to the native compilation rules for structs; in particular, recursively
-constructed structs are not permitted. For example, the following type definition is not permitted,
-because the size of `BadStruct` would be infinite:
+A program shall not define a `struct` whose fields or union cases contain
+the same type by value, directly or through tuples or other `struct` types
+(`CLEF3013`).
+
+**EXAMPLE 2** The field `Rest` of `BadStruct` creates a direct cycle by value.
 
 ```clef
 type BadStruct : struct = {
@@ -603,17 +667,20 @@ type BadStruct : struct = {
 }
 ```
 
-[Record Type Definitions](#record-type-definitions) use the `struct` trait to change their representation from a reference type to an inline value type:
+**EXAMPLE 3** The [record definition](#record-type-definitions) of `Vector3`
+specifies inline value layout.
 
 ```clef
 type Vector3 : struct = { X: float; Y: float; Z: float }
 ```
 
-Struct layout, alignment, and per-field placement are declared with `struct(...)` trait arguments and [Field Modifiers](#field-modifiers):
+**EXAMPLE 4** `PacketHeader` specifies sequential layout with `pack = 1`.
+The tag has the octet range `[0, 255]`. For explicit placement of individual
+fields see [Field Modifiers](#field-modifiers).
 
 ```clef
 type PacketHeader : struct(layout = Sequential, pack = 1) = {
-    Tag    : byte
+    Tag    : int
     Length : int
 }
 ```

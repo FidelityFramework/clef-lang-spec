@@ -208,7 +208,7 @@ A value definition `pat = rhs-expr` with optional pattern type `type` is process
     ```
 
 6. Otherwise, the resulting elaborated definitions are the following, where `tmp` is a fresh identifier
-    and each `expri` results from the compilation of the pattern `pat` ([§](patterns.md#patterns)) against input `tmp`.
+    and each `expri` results from the compilation of the pattern `pat` ([§](patterns.md)) against input `tmp`.
 
     ```fsgrammar
     tmp<typars1 ... typarsn> = expr
@@ -504,6 +504,12 @@ environment or present in ungeneralizable definitions.
 5. Repeat steps 2 through 4.
 
 In Clef, a value definition with no explicit parameters is generalizable wherever its defining expression is **pure** (reads no mutable storage and allocates no escaping mutable storage) — for example `let empty = Empty`, pure `ReadOnly` array literals, or pure calls/constructors. Mutable bindings (`let mutable`), mutable arrays (`mutable [ ... ]`), records with mutable fields, and effectful expressions are not generalizable.
+
+For a pure value with no escaping mutable storage, the implementation
+shall generalize each eligible free parameter, including a parameter with
+a [closed-set constraint](closed-set-type-constraints.md) and a phantom
+parameter absent from the value representation. The exclusions for variables
+shared with the lexical environment also apply to these parameters.
 
 Where a definition writes an explicit generic parameter list (`let f<'T> ...`), that list is **complete** in both parameters and constraints: the definition SHALL NOT generalize additional inferred generic parameters or add inferred constraints beyond those explicitly listed. For example:
 

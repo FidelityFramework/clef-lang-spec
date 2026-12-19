@@ -5,11 +5,11 @@ category: Representation
 status: normative
 ---
 
-Memory region types define where memory lives and how it behaves. They are intrinsic to Clef and guide code generation throughout the compilation pipeline.
+A memory region determines the placement, access properties and lifetime of storage.
 
 ## Overview
 
-Clef extends the type system and Program Hypergraph with memory region coeffects. Every allocated buffer, view, and device grant carries region semantics that determine:
+The implementation shall record a region coeffect on the [Program Hypergraph](program-hypergraph.md) for every allocated buffer, view and device grant. The region determines the following properties.
 
 - Allocation strategy
 - Access patterns (volatile, cached)
@@ -28,9 +28,9 @@ The following memory regions are defined:
 | `Sram` | General-purpose RAM; static storage for mutable program-lifetime values | No | Yes |
 | `Flash` | Read-only program memory; static storage for immutable program-lifetime values | No | Yes |
 
-`Sram` and `Flash` are also the *static storage* of the [lifetime lattice](closure-representation.md): a value whose lifetime is the whole program (constructed once, held to program end, never freed) is placed in `Sram` when mutable or `Flash` when immutable, as a program-lifetime global rather than a heap allocation. A fixed-address `Peripheral` register is already a program-lifetime global of this kind; a program-lifetime closure, list, or record is the same, and lives in the same static storage. This is what lets a target without a heap still hold a value that outlives its constructing scope.
+`Sram` and `Flash` provide the static storage of the [lifetime lattice](closure-representation.md). The implementation shall place a mutable program-lifetime value in `Sram` and an immutable program-lifetime value in `Flash`. A program-lifetime closure, list or record occupies static storage, including on a target without a heap. A fixed-address `Peripheral` register also has program lifetime.
 
-The lattice extends one rung past the process on targets that claim the Freestanding Substrate profile: [Modular Blob Storage](modular-blob-storage.md) persists values that outlive a program run, and [Namespace Storage](namespace-storage.md) layers names and history above it. Both are placed through the regions of this chapter — sealed records in non-volatile storage, working sets in bounded RAM — and both carry their durability as a coeffect committed at target binding.
+On targets that implement the Freestanding Substrate profile, [Modular Blob Storage](modular-blob-storage.md) persists values across program runs. [Namespace Storage](namespace-storage.md) assigns names and retains history for those values. Sealed records occupy non-volatile storage and working sets occupy bounded RAM. The implementation shall commit the durability coeffect at target binding.
 
 ### Stack
 
@@ -62,7 +62,6 @@ Arena is a CCS (Clef Compiler Service) intrinsic type with compiler-provided ope
 // Layout: NTUCompound(3) = { Base: index, Capacity: index, Position: index }
 //   Base and Capacity are the arena's buffer as a memref<?xi8> view (base index into the declared
 //   space, extent); Position is the bump cursor. No field is an address.
- 
 ```
 
 In this section, `'lifetime` denotes the arena's inferred lifetime identity in
@@ -100,7 +99,7 @@ Arena.reset &arena  // Position back to the arena's floor (0, or the sentinel sl
 | `remaining` | `Arena<'lifetime> -> int` | Query remaining capacity |
 | `reset` | `byref<Arena<'lifetime>> -> unit` | Reset position to the arena's floor (see Floor below) |
 
-**Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` via single-pass bitwise OR over aligned allocations (`CCS8534` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
+**Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` via single-pass bitwise OR over aligned allocations (`CLEF7026` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
 
 Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`, or inferred through escape analysis; see [Inline Functions and Escape Analysis](special-attributes-and-types.md#inline-functions-and-escape-analysis).
 
@@ -111,9 +110,11 @@ Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`, o
 - Lifetime bounded by the admitted backing region and allocation/use obligations
 - Backing memory comes from the stack, from static storage (`Sram`/`Flash`), or, where the target has one, from the heap. A target without a heap backs arenas with stack or static storage only.
 
-The `{ Base, Capacity, Position }` layout states the allocation discipline as checkable facts: every allocation advances `Position` by the requested (aligned) size, and `Position` never exceeds `Capacity`. An implementation's allocation emission is subject to the [preservation and diagnostic obligations](conformance.md) over exactly these facts.
+Each allocation shall advance `Position` by the aligned size. The implementation shall establish that `Position` never exceeds `Capacity` and preserve both properties through emission under [Conformance](conformance.md).
 
-**Floor.** An arena that hosts nodes of a collection type ([List Operations §5.2](list-operations-representation.md), [Map Representation §2.2](map-representation.md), [Set Representation §2.2](set-representation.md)) carries the sentinel of that type at offset 0, copied from the type's program-lifetime sentinel image when the arena is created. The arena's **floor** is the size of that slot, taken as the largest sentinel slot among the node types the arena hosts; every sentinel image is all-zero (tag `Empty` is case 0, `height` is 0, links are 0, payload slots are zero), so one slot at offset 0 serves every hosted type. `Position` begins at the floor, `alloc` never returns an index below it, and `reset` returns `Position` to the floor, never to 0. These are literal facts of the arena's saturated layout, and they are what the collection chapters' VC-RO obligations rest on: every store into a node lies at or above the floor by construction, and no runtime index value need be reasoned about. An arena that hosts no such type has floor 0.
+**Floor.** An arena that hosts nodes of a collection type ([List Operations §5.2](list-operations-representation.md), [Map Representation §2.2](map-representation.md), [Set Representation §2.2](set-representation.md)) shall reserve offset 0 for the sentinel. On creation the arena copies the program-lifetime sentinel image. Each image is all-zero, including the `Empty` tag, height, links and payload slots. The arena's **floor** is the size of the largest sentinel slot among the node types it hosts, or zero if it hosts none.
+
+`Position` shall start at the floor. `Arena.alloc` shall not return an index below the floor. `Arena.reset` shall restore `Position` to the floor and invalidate the views and borrowed references to the reclaimed allocations. These layout properties establish the collection store lower bound for `VC-RO`.
 
 ### Peripheral
 
@@ -125,7 +126,7 @@ let current = Mmio.read32 gpioModer
 Mmio.write32 gpioModer (current ||| 1)
 ```
 
-Wire- or register-image structs whose fields must use volatile access declare them with the `mutable volatile` field modifier and explicit placement via `struct(layout = Explicit)` plus `with offset(n)` ([Type Definitions, Field Modifiers](type-definitions.md#field-modifiers)); the former `[<VolatileField>]`, `[<StructLayout(...)>]`, and `[<FieldOffset(...)>]` attributes are removed. Such structs describe layout only; hardware access still goes through `Mmio` handles.
+The `mutable volatile` modifier specifies volatile field access. Wire and register images use `struct(layout = Explicit)` with `with offset(n)` for explicit placement ([Type Definitions, Field Modifiers](type-definitions.md#field-modifiers)). The attributes `[<VolatileField>]`, `[<StructLayout(...)>]` and `[<FieldOffset(...)>]` are unavailable. The implementation shall enforce the field alignment restrictions on borrows, atomic operations and volatile access (`CLEF7044`). A layout declaration does not authorize a hardware access. A program shall use `Mmio` handles for that access.
 
 **Properties**:
 - Volatile loads and stores
@@ -150,7 +151,7 @@ let lookupTable : array<int> = [ 0; 1; 4; 9; 16; 25 ]  // Program-lifetime immut
 ```
 
 **Properties**:
-- Read-only access enforced (`CCS8020` on any write)
+- Read-only access enforced (`CLEF4029` on any write)
 - Link-time placement in `.rodata` / `Flash`
 - Cacheable
 
@@ -168,7 +169,7 @@ Storage regions and [access kinds](access-kinds.md) are tracked as compile-time 
 
 ## Compile-Time Enforcement
 
-Region and access mismatches are compile-time errors: a view or storage handle cannot escape its backing region's lifetime, a `ReadOnly` region or view rejects writes (`CCS8020`), and a cross-space transfer requires an explicit copy or admitted boundary contract.
+The implementation shall diagnose a view or storage handle that escapes the lifetime of its backing region, a write to a `ReadOnly` region or view (`CLEF4029`), or a cross-space transfer without an explicit copy or admitted boundary contract. These violations are compile-time errors.
 
 ## Code Generation Effects
 
@@ -182,11 +183,24 @@ Region and access mismatches are compile-time errors: a view or storage handle c
 
 ## Lifetime Constraints
 
-Lifetime verification in Clef is coeffect discipline carried on the Program Hypergraph, with no ownership or borrowing annotations in the source language. Every value is classified against the four-point lifetime lattice by escape analysis ([Closure Representation §3.3](closure-representation.md)), placement follows the classification, a classification with no home on the selected target is diagnosed at compile time, and the classification is subject to the preservation and introduction obligations of [Conformance §6](conformance.md).
+The implementation shall classify each value by escape analysis under the four-point lifetime lattice ([Closure Representation §3.3](closure-representation.md)), record that coeffect on the Program Hypergraph and select storage consistent with the classification. If the target supplies no such storage, the implementation shall issue a compile-time diagnostic. The preservation and introduction obligations of [Conformance §6](conformance.md) apply to the classification.
 
-A region SHALL outlive every value placed in it, and every use of a value SHALL fall within its region's extent. These **lifetime orderings** are discharged as proof obligations carried on the PHG with the escape coeffect ([Program Hypergraph §7.1](program-hypergraph.md)).
+A region shall outlive every value placed in it. Each use of a value shall fall within the extent of its backing region. The implementation shall discharge these lifetime orderings as proof obligations on the [Program Hypergraph §7.1](program-hypergraph.md#71-standard-coeffect-analyses).
 
-> **Research context (informative):** [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§3.1 and 4.4, applies these lifetime obligations to retained captures and live replacement. Active and candidate versions can coexist; reclamation requires evidence that every permitted use of the retired storage has ended, in addition to establishing the candidate's layout and capacity.
+A program shall not return a `byref<'T>`, `inref<'T>` or `outref<'T>` unless every return path derives the reference solely from input `byref`, `inref` or view storage that outlives the call. A reference to a local variable or temporary fails this condition (`CLEF7003`).
+
+For a returned `byref<'T>` or `inref<'T>`, the implementation shall infer the lifetime as the intersection of the extents of all input parameters that can contribute to the result. Clef has no source lifetime annotations. The implementation shall preserve [access permissions](access-kinds.md#access-and-passing-types) without widening them (`CLEF4029`, `CLEF4031`). The same lifetime and access restrictions apply to `View.itemRef`.
+
+**EXAMPLE**
+
+```clef
+let choose (a: byref<int>) (b: byref<int>) c : byref<int> =
+    if c then a else b
+```
+
+The reference returned by `choose` is usable only while both contributing inputs remain live. In `let bad () : byref<int> = let mutable n = 0 in &n` the local storage expires on return (`CLEF7003`). In `let badCapture () = let mutable n = 0 in let r = &n in fun () -> r` the closure captures a borrow (`CLEF7003`). For a record `Pair` with mutable field `First`, `let badWrite (p: inref<Pair>) : byref<int> = &p.First` attempts a writable borrow through read-only storage (`CLEF4029`).
+
+**NOTE** During live replacement, active and candidate versions can coexist. Layout and capacity evidence for the candidate alone does not establish that every permitted use of retired storage has ended ([*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§3.1 and 4.4).
 
 ## Target Reachability
 
@@ -209,8 +223,4 @@ region-type :=
 
 ## Mechanized Verification
 
-Region nesting, escape-to-placement monotonicity, and zero-copy view bounds safety are mechanized with zero axioms under `theories/` and verified via `./build.ps1 proofs verify`:
-
-- [PhgInvariants.v](../theories/Phg/PhgInvariants.v) (`ClefSpec.Phg.PhgInvariants`): well-nested region intervals (`region_interval_well_nested`) and closure capture layout soundness (`closure_capture_layout_sound`).
-- [SaturationInvariants.v](../theories/Phg/SaturationInvariants.v) (`ClefSpec.Phg.SaturationInvariants`): S5 escape-to-placement monotonicity guaranteeing frame-escaping values are never placed in ephemeral stack/register storage (`escape_placement_sound`).
-- [BareWireCodec.v](../theories/Boundary/BareWireCodec.v) (`ClefSpec.Boundary.BareWireCodec`): zero-copy `MemView` sub-slice bounds preservation within its backing region (`view_subslice_bounds_and_perm_safe`).
+The implementation shall establish proper nesting of region intervals and the validity of closure capture layouts. Placement shall preserve the lifetime ordering. A value escaping its frame shall not occupy transient stack or register storage of that frame. Each zero-copy subview shall remain within the bounds and lifetime of its backing region.

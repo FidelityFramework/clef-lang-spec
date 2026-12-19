@@ -5,15 +5,11 @@ category: Semantics
 status: normative
 ---
 
-> **Normative specification for value-range analysis, minimal-width derivation, and representation selection in Clef compilation.**
-
 ## 1. Overview
 
 Clef infers numeric representation from the value's range, traced through the program's dataflow. For an integer, this determines the required bit width. For a real, the range and target declarations determine the posit, IEEE float, or fixed-point representation ([Numeric Selection](numeric-selection.md)).
 
-The compiler tracks explicit arithmetic loss and derives signedness from the range (§3). Where required facts remain unresolved at representation commitment, it emits a located diagnostic (§6).
-
-> **Lineage.** F\*'s refinement-typed machine integers informed the separation between value ranges and representations. Clef infers ranges over the [Program Hypergraph](program-hypergraph.md), including the relationships established by branch guards. Clash's hardware-width inference provides a further precedent for sizing hardware from program constraints.
+The compiler tracks explicit arithmetic loss on the [Program Hypergraph](program-hypergraph.md) and derives signedness from the range (§3). Where required facts remain unresolved at representation commitment, it emits a located diagnostic (§6).
 
 ## 2. Value-Range Analysis
 
@@ -108,7 +104,7 @@ At the boundary that commits a reachable integer value to a concrete representat
 
 ## 7. Intended Loss Is Arithmetic
 
-There is no explicit conversion in Clef, because there is nothing to convert between: a value is `int` or `float` at a dimension, its range is analysed, and its width or representation is selected from what the platform declares (§3, §4; [NTU Types](ntu-types.md)). No width-named type exists, no literal suffix names a width, and no operator changes a representation. Where a program intends to lose information it says so in arithmetic, and the result is a value with a known range like any other:
+A numeric value has type `int` or `float` at a dimension. The implementation shall select its width or representation from the representations declared by the platform (§§3 and 4, [NTU Types](ntu-types.md)). No width-named numeric type, width-bearing literal suffix or explicit conversion between representations is provided. The following arithmetic operations express intended loss.
 
 | Intent | Written as | Range |
 |---|---|---|
@@ -117,13 +113,15 @@ There is no explicit conversion in Clef, because there is nothing to convert bet
 | real to integer | `floor`, `ceiling`, `round`, `truncate` | the integer image of the range |
 | integer to real | `float x` | `[a, b]`, exact where the selected real representation holds it |
 
-Because the range of each of these is known, the width follows from it as it does everywhere, and no discipline is ever named at a site: the compiler never selects wrap or saturate, and never inserts a narrowing. A platform's declared boundary semantics for a representation (wrap on a two's-complement unit, saturate on a saturating block, exact on fabric: [Platform Bindings](platform-bindings.md)) are read only to realise `%` and `clamp` cheaply where the hardware does them natively, never to give a program its meaning.
+The implementation shall derive the result range of each operation and select a representation covering that range. It shall not introduce wrapping, saturation or narrowing on the basis of a target's native arithmetic alone. A declared platform operation ([Platform Bindings](platform-bindings.md)) may implement a source operation such as `%` or `clamp` when their semantics agree.
 
-Where a value meets a **boundary**, a representation a declaration fixed rather than the range (a wire-schema field, an MMIO register, a C ABI parameter, an endpoint contract, an exported entry point at the platform's word), the obligation is coverage: the analysed range is contained in the boundary's declared range, else CCS8012, a hard error, whose remedies are to bound the value or to change the declaration ([Numeric Selection §5](numeric-selection.md)). Overflow is therefore never undefined behaviour and never a runtime discipline: on analysed ranges it does not occur, and at a boundary it is a design-time finding.
+At a fixed representation boundary the implementation shall establish that the declared range covers the analysed range. Such boundaries include wire-schema fields, MMIO registers, C ABI parameters, endpoint contracts and exported entry points at the platform word size. If the declared range is insufficient, the implementation shall report an error at design time (`CLEF3064`, [Numeric Selection §5](numeric-selection.md)).
 
 ### 7.1 Encoding, intermediate capacity, and modular arithmetic
 
-Two's-complement encoding defines how signed integers are represented. An `n`-bit modular addition produces a result modulo `2^n`; interpreting that bit pattern as signed does not make it the exact integer sum. Defined wrapping behavior SHALL NOT be treated as evidence that ordinary arithmetic cannot overflow.
+Two's-complement encoding defines the representation of signed integers. An `n`-bit modular addition produces a result modulo `2^n`. A wrapping machine operation shall not serve as evidence of non-overflow for ordinary arithmetic.
+
+The integer updates performed by [`Atomic.fetchAdd` and `Atomic.fetchSub`](atomic-operations.md#the-atomic-module) are an exception to the non-overflow requirement in §10, item 7. The implementation shall use modular two's-complement arithmetic at the settled width `w` of the hardware atomic cell. The stored result is the sum or difference modulo `2^w`. The returned value is the prior cell value. This exception does not extend to arithmetic that computes the operands, including an ordinary addition followed by `Atomic.store`.
 
 Capacity SHALL cover the intermediates of the selected realization, not only its final result. For operands each in `[0, 255]`, an exact sum requires `[0, 510]`, hence nine unsigned bits. A subsequent reduction modulo 256 has range `[0, 255]`; that final bound alone SHALL NOT justify evaluating an earlier exact sum in eight bits. A narrower modular realization MAY be used when its equivalence to the complete source expression is established, including signed-remainder semantics where relevant.
 
@@ -148,7 +146,7 @@ In the reference Clef JSIR backend (`--target jsir`), signed 64-bit `int` values
 
 For a `type R : struct(layout = BitPacked)` record `R`, each field's finite bounds `[a_i, b_i]` SHALL be derived strictly from `decl(R)` alone (`bool`, single-field invariant `struct`, nested `BitPacked`, and `R`'s own `invariant` — enumerations are open via `enum<E>` unless bounded by an `invariant` — never global call-site ranges; unbounded fields fail closed with `CCS8531`). Each field is stored MSB-first as biased unsigned `u_i = f_i - a_i` in `w_i = ceil(log2(b_i - a_i + 1))` bits (`0` bits for singletons) with canonical zero upper padding `[W, C - 1]`, yielding 1-op `eq` / `ult` equality and lexicographic ordering. Target carriers settle to:
 - **FPGA (CIRCT):** exact `i<W>` wires (`comb.extract` / `comb.concat`, `seq.firmem<N x W>`).
-- **CPU / MCU / WASM / GPU / AIE:** `C = nextPow2Byte(W) ∈ {8, 16, 32, 64}` (`{32, 64}` on WGSL), requiring `W <= platform.Register` (else `CCS8532`). Whole-carrier `Atomic<T>` is admitted when `W <= platform.Register` on CAS-capable targets.
+- **CPU / MCU / WASM / GPU / AIE:** `C = nextPow2Byte(W) ∈ {8, 16, 32, 64}` (`{32, 64}` on WGSL), requiring `W <= platform.Register` (else `CCS8532`). Whole-carrier `Atomic<T>` is admitted when `W <= platform.Register` on CAS-capable targets subject to the [hardware representation and alignment requirements](atomic-operations.md#type-constraints).
 - **JavaScript (JSIR):** `W <= 31` realizes as unboxed SMI + `Uint8/16/32Array` (zero `>>> 0`); `W = 32` uses `Uint32Array` + `>>> 0` on pack/update; `32 < W <= 64` uses `BigUint64Array` + `BigInt` bitwise operations (never applying 32-bit JS bitwise operators to `(32, 53]` numbers).
 
 Width inference is the *spatial* dimension of hardware lowering. It is necessary but not sufficient: a design may meet its width budget yet still violate timing through combinational depth, which a companion *pipeline* (temporal) inference addresses. The two are distinct analyses; this chapter specifies only the spatial one.
@@ -172,8 +170,8 @@ For example, LLVM `nsw` and `nuw` are assertions whose violation produces poison
 3. **Representation selection**: For real-valued quantities, representation (IEEE-754 / posit / fixed-point) SHALL be selected per target as a function of the analyzed and dimensional range.
 4. **Coeffect carriage**: The inferred width/representation SHALL be recorded as a coeffect on the PHG and preserved through lowering without recomputation.
 5. **No silent default**: An integer range still unobservable at representation commitment SHALL be reported as an error tracing missing provenance (§6); the compiler SHALL NOT assume a default width.
-6. **No conversion, no width-named type**: There SHALL be no width-named numeric type, no width-bearing literal suffix and no conversion between representations; an intended loss SHALL be written as arithmetic (§7) whose range is analysed like any other value's.
-7. **No undefined overflow**: Arithmetic on analysed ranges SHALL NOT overflow, its result's representation being selected to cover its range; a value whose range a boundary's declared representation does not cover SHALL be diagnosed (CCS8012, a hard error) and SHALL NOT be silently truncated, wrapped or saturated.
+6. **No conversion, no width-named type**. The language provides no width-named numeric type, width-bearing literal suffix or conversion between representations. A program shall express intended loss through arithmetic (§7), including the explicit modular operations of §7.1.
+7. **No undefined overflow**. Except for the modular atomic updates of §7.1, the implementation shall select a representation covering the analysed range of every integer value and intermediate result. It shall not silently truncate, wrap or saturate a result. Insufficient coverage at a fixed boundary is an error (`CLEF3064`).
 8. **JavaScript realization**: On the JSIR pathway, integer realization SHALL follow the JavaScript row of §8; the wide-integer mechanism SHALL be documented; a range exceeding the documented realization's exact envelope SHALL be diagnosed, not silently realized in binary64; the declared arithmetic boundary semantics SHALL be preserved observably.
 9. **Guard validity**: Integer-affine range constraints SHALL preserve their value identities, guard polarity, and derivation provenance; facts depending on mutable storage SHALL be re-established or invalidated when those dependencies may change (§2.1).
 10. **Demand boundaries**: Deferred computation SHALL preserve dimensional identity and pending obligations; immutable capture facts SHALL remain available, and a mutable capture SHALL NOT be treated as a frozen value (§2.2).

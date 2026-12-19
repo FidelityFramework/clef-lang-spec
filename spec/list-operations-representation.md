@@ -11,7 +11,9 @@ status: normative
 
 Clef implements list operations (`List.map`, `List.filter`, `List.fold`, `List.rev`, etc.) as **Baker-decomposed algorithms** that expand to primitive list operations at compile time. Lists retain persistent structure; sequences retain separately resumable enumeration state. Both obey [lazy-by-default demand and sharing](expressions.md#default-demand-and-sharing). A recursive decomposition does not authorize forcing unused arguments, payloads or tails. Complete traversal is required only where the operation's demanded result requires it; a strict storage realization must preserve those observations or establish a valid strictness proof.
 
-**Key Insight**: List HOFs are decomposed by Baker into compositions of primitive operations (`cons`, `head`, `tail`, `isEmpty`, `empty`). The decomposition happens at compile time, producing [a PHG](program-hypergraph.md) that Alex witnesses directly.
+Baker decomposes higher-order operations into `cons`, `head`, `tail`, `isEmpty`
+and `empty` at compile time. Alex witnesses the resulting operations in the
+[program hypergraph](program-hypergraph.md).
 
 ## 2. Relationship to Prior Chapters
 
@@ -35,6 +37,31 @@ match xs with                - head: memref.load of the head slot
 ```
 
 ## 3. Operation Classification
+
+The implementation shall provide the following list operations.
+
+| Operation | Signature | Result |
+|---|---|---|
+| `List.tryHead` | `'T list -> 'T option` | `Some` of the first element, or `None` for an empty list |
+| `List.tryLast` | `'T list -> 'T option` | `Some` of the last element, or `None` for an empty list |
+| `List.tryItem` | `int -> 'T list -> 'T option` | `Some` of the element at the given index, or `None` if the index identifies no element |
+| `List.sort` | `'T list -> 'T list` | The elements in ascending order |
+| `List.sortBy` | `('T -> 'K) -> 'T list -> 'T list` | The elements in ascending order of their projected keys |
+| `List.zip` | `'T list -> 'U list -> ('T * 'U) list` | Pairs of elements at corresponding positions |
+| `List.map2` | `('T -> 'U -> 'V) -> 'T list -> 'U list -> 'V list` | The results of applying the mapping function to elements at corresponding positions |
+| `List.fold2` | `('S -> 'T -> 'U -> 'S) -> 'S -> 'T list -> 'U list -> 'S` | The state obtained by applying the folder to the initial state and successive pairs of corresponding elements |
+
+For `List.sort` the element type shall satisfy `'T : comparison`. For
+`List.sortBy` the key type shall satisfy `'K : comparison`.
+
+`List.zip`, `List.map2` and `List.fold2` are partial operations. For each call,
+the implementation shall require proof at compile time that the two lists
+have equal length. It shall reject the call if the proof fails. It shall
+neither truncate the longer list nor defer the check to a run-time exception.
+
+**EXAMPLE**  `List.zip (List.of [1; 2]) (List.of [3; 4])` pairs `1` with `3`
+and `2` with `4`. Replacing the second list with `List.of [3]` violates the
+length requirement.
 
 ### 3.1 Primitive Operations (Alex Witnesses Directly)
 

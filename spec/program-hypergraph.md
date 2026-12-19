@@ -5,21 +5,17 @@ category: Representation
 status: normative
 ---
 
-The **Program Hypergraph (PHG)** is the unified intermediate representation produced by CCS (Clef Compiler Service) and Baker. It carries semantic structure, resolved types, coeffects, and multi-way relational constraints from type checking and saturation through to code generation, preserving the meaning of Clef programs in a form suitable for native compilation.
+The **Program Hypergraph (PHG)** is an immutable, revisioned graph of a program's resolved entities, values and relationships. A relationship can have several participants. Each revision associates semantic information, premises, obligations and their supporting dependencies with the relevant participants and contexts. The Clef Compiler Service (CCS) and Baker use this representation for type checking, saturation and code generation.
 
-## 0. Architectural Heritage and the PSG Spine
+## 0. The Program Semantic Graph
 
-The PHG generalizes the binary **Program Semantic Graph (PSG)** with explicit directed hyperedges of arbitrary source arity. A relation retains the participants of a joint requirement: buffers sharing a capacity budget, the ordered operands of a geometric operation, or mesh elements sharing a boundary. A binary graph can encode the same relation using a relation node and role-labelled links; ordered hyperedges make that identity direct and available to the analyses that need it. Pairwise equality of locations already establishes a common location; checking whether all buffers fit there additionally requires their joint resource constraint.
+The **Program Semantic Graph (PSG)** is the single-source specialization ($|I_f| = 1$) of the PHG. The PSG comprises semantic nodes, structural containment, lexical definition-use references, resolved types and node-local codata. Directed hyperedges with $|I_f| \ge 1$ represent multi-participant relations, saturation provenance, joint constraints and causal dependencies over the same nodes.
 
-> **Why the PSG terminology and arXiv paper are not vestigial.** Readers encountering [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) or earlier references to the **Program Semantic Graph (PSG)** may misinterpret the binary PSG as a retired predecessor replaced by a separate graph format. It is not. The PSG is the **structural and semantic spine** of the PHG — specifically, the single-source specialization ($|I_f| = 1$) consisting of semantic nodes, structural containment, lexical def-use references, resolved types, and node-local codata. The hypergraph does not discard that spine; it extends it directly with directed multi-source hyperedges ($|I_f| \ge 1$) that express multi-participant relations, saturation provenance, joint constraints, and causal dependency cones over the same node universe. Every valid binary PSG is a valid PHG under the $|I_f| = 1$ embedding, and every discipline of the spine applies unchanged to binary hyperedges.
+**EXAMPLE** Co-located buffers have a common location. Their joint capacity constraint relates the sizes of all the buffers to the available space. Other multi-participant relations include the ordered operands of a geometric operation and the mesh elements sharing a boundary.
 
 ### 0.1 Nanopass Heritage
 
-The PHG draws on the **nanopass** tradition established in Standard ML and Scheme compiler research. Where traditional compilers make large, monolithic transformations between representations, nanopass architecture decomposes compilation into many small, single-purpose passes, each doing one thing well.
-
-This heritage distinguishes Clef from legacy managed-runtime compiler architectures built around CLR reflection and runtime metadata. The PHG preserves semantic information directly through to native code generation, carrying design-time facts about types, widths, dimensions, memory regions, and execution contracts that a managed runtime would otherwise defer to runtime checks.
-
-**Key insight**: Traversal and execution structure are themselves semantic facts. What executes during module initialization, what constitutes a pure definition, and what serves as an entry point flow through the pipeline as first-class semantic data on the graph.
+A nanopass performs a single transformation. Across nanopasses the PHG shall preserve the design-time facts about types, widths, dimensions, memory regions and execution contracts required for code generation. The graph shall identify module initialization, pure definitions and entry points, including the traversal and execution structure on which they depend.
 
 ### 0.2 Construction from the CCS Native Frontend
 
@@ -30,22 +26,22 @@ CCS constructs the PHG directly from its own native parser, type checker, and Ba
 | Native Parser | Dense postorder structural skeleton, lexical scope boundaries, source ranges, canonical declaration addresses |
 | Type Inference & Baker Nanopasses | Resolved NTU types, units of measure, width/range coeffects, SRTP witnesses, lifetime/escape classes, `ClefExpr` projections, synthetic elaborations, and directed hyperedges |
 
-All semantic facts — including SRTP resolution, range intervals, proof obligations, and reachability — are attached directly to the graph and settled prior to witnessing. A local fact may remain a node coeffect; when its justification depends on several participants, the PHG retains that incidence, the premises, and the applicable rule as a joint hyperedge. Elaboration can construct operational nodes as well as analysis relations — these are different roles within one graph (an obligation hyperedge is not an executable instruction). The lattice used by an analysis orders its information, not the graph's topology.
+The implementation shall attach resolved types, SRTP witnesses, ranges, proof obligations and reachability to the graph and settle the facts required for each witness before publication. A local fact can be a node coeffect. When justification depends on several participants, the PHG shall record their incidence, premises and applicable rule as a joint hyperedge. Elaboration can also create operational nodes. An obligation hyperedge carries an analysis relation and has no executable effect. Each analysis lattice orders the information of its domain.
 
 ---
 
-## 1. Structure and the Binary Spine
+## 1. Structure and the Binary Embedding
 
 A directed hyperedge is a triple $f = (I_f, t_f, \lambda_f)$: an ordered sequence of source occurrences $I_f = (v_1,\ldots,v_k)$, a single target node $t_f \in V$, and a hyperedge annotation $\lambda_f$. The same node may occupy more than one input position. The PHG is the tuple $(V, F, \alpha, \beta)$ where $V$ is the node set with its vertex annotation function $\alpha$ (kind, type, dimension, coeffect, layout, and lifetime annotations), $F$ is the hyperedge set, and $\beta$ assigns each hyperedge its relational annotation. Write $S_f$ for the set of nodes occurring in $I_f$ when only dependency membership is needed.
 
 1. A binary PSG edge (structural containment or lexical reference) SHALL be represented as the degenerate hyperedge with $|I_f| = 1$.
-2. Every valid binary semantic graph (PSG spine) SHALL be a valid PHG under that embedding, and every spine discipline of this specification (type attachment, reachability, saturation, coeffect carriage, enrichment) SHALL apply without modification when restricted to binary hyperedges.
+2. Every valid PSG shall be a valid PHG under that embedding. The rules for type attachment, reachability, saturation, coeffect carriage and enrichment shall apply unchanged to binary hyperedges.
 3. A hyperedge's source occurrences and their roles SHALL be enumerated at elaboration before a constraint over that relation is discharged. This establishes a finite static incidence, not a bound on the number of runtime instances or on data reachable through a participant.
 4. A relation SHALL preserve source order and multiplicity unless its declared interpretation justifies a permutation or identifies repeated occurrences. Dependency scheduling MAY use $S_f$ without replacing the operational input sequence $I_f$.
 
 Finite incidence permits obligations about those participants to be generated explicitly. It does not by itself make their propositions quantifier-free, decidable, or cheap to check. Each admitted rule SHALL specify the meaning of its obligations and the inference or verification procedure that establishes them. The procedures and their composition remain subject to the owning domain contracts ([Grade Discipline §4.1](grade-discipline.md)).
 
-[*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§2 and 5, develops the research distinction behind this requirement: principal measure inference, local arithmetic checks and reusable relational or system laws have different admitted domains and proof premises. Recording their participants together supports composition without supplying a universal decision procedure.
+Principal measure inference, local arithmetic checks and reusable relational or system laws have distinct admitted domains and proof premises ([*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§2 and 5).
 
 ### 1.1 Logical Node Model and Physical Realization
 
@@ -63,7 +59,7 @@ This specification defines the **normative logical contract** of those fields, n
 
 ### 1.2 Semantic Node Taxonomy
 
-Each syntax node in the PHG spine belongs to one of the following semantic categories:
+Each syntax node in the structural part of the PHG belongs to one of the following semantic categories.
 
 | Category | Kinds |
 |----------|-------|
@@ -114,19 +110,43 @@ A kind-specific field SHALL be interpreted only by the analyses and pathways tha
 
 ## 3. Saturation and Enrichment
 
-Saturation applies admitted elaboration and analysis rules until the facts required by a demanded compilation boundary are established. Each analysis has its own information domain and transfer rules. Lifecycle labels such as Fresh, Elaborated, and Saturated summarize progress; they do not supply the domain's convergence proof or a complexity bound.
+**Information saturation** derives information on the PHG in rounds. Each round propagates changes to their consumers. A query reaches closure when all its transitive dependencies have been accounted for and no enabled inference over those dependencies can add or change information. Rounds may overlap without a global barrier. The lifecycle labels `Fresh`, `Elaborated` and `Saturated` describe progress. They establish neither convergence nor a bound on the number of rounds.
 
-1. An inference rule SHALL identify the premises required for each conclusion. It MAY derive a sound partial result while other facts remain pending, but SHALL NOT assume an unavailable premise or omit a participant required by that conclusion. Changed premises SHALL cause dependent conclusions to be reconsidered or invalidated.
-2. Recursive analysis components SHALL use a worklist or an equivalent procedure with a sound convergence policy for their domains. Requiring every participant to be globally saturated before any rule can run SHALL NOT substitute for handling an inference cycle.
-3. For a fixed finite collection of finite-height annotation domains, monotone inflationary rules with fair scheduling reach a fixed point after finitely many successful updates. An analysis with an infinite ascending chain SHALL provide a separate termination argument or sound acceleration policy, such as widening followed by an admitted narrowing procedure. Structural elaboration that generates further nodes or rules also requires its own termination argument. No $O(|V|+|F|)$ iteration bound follows from lifecycle labels alone.
-4. A known contradiction SHALL be diagnosed under [Conformance §5](conformance.md). An unsupported, cancelled, timed-out, or otherwise unresolved required obligation SHALL remain pending during partial analysis and SHALL prevent the commitment that relies on it. Quiescence of an incomplete graph is not witness readiness.
-5. A multi-way constraint SHALL NOT be replaced by weaker pairwise projections. A decomposition is permitted when its declared rule establishes the required preservation or sound implication and retains the original relation's provenance.
+The implementation shall use information saturation on a common PHG revision as the sole source of semantic conclusions for semantic analysis and the ProofKernel. It shall record the justification and dependencies of each conclusion.
 
-Constraint propagation may carry requirements from uses toward definitions as well as facts toward uses. This analysis-time direction does not reverse runtime effects or solve an arbitrary recursively defined value. Any admitted runtime cycle, delayed computation, or dynamic matching operation requires its own operational contract and realization.
+The PHG shall represent enclosing structure, scope, resolved binders, definitions and uses, control paths, aliases, storage versions, effects, call targets and obligations. Dependencies shall be discoverable in both directions. They shall conservatively cover every possible target and write through indirect calls, callbacks and loop iterations.
+
+For inference and reuse the implementation shall check the identity of resolved typed values and propositions in their binding, path, premise, effect and storage context. It shall preserve distinct obligation sites. Spelling, syntax position, allocation identity, traversal order and unchecked hash equality are insufficient evidence of identity.
+
+The implementation shall assign corresponding obligations the same standing under capture-free renaming, transparent immutable aliases, reversal of equivalent comparisons and permutation of independent, total, pure premises or conjuncts. It shall preserve evaluation dependencies, short-circuit guards, numeric representation, overflow behavior and observable effects.
+
+**EXAMPLE 1** The premises `require (0 <= x)` and `require (x <= y)` support `0 <= y` in either order. Following `let g = pos`, the call `g 0` carries the precondition of `pos`.
+
+**EXAMPLE 2** A clause `ensure fun r -> r = x` preceding a local binding of `x` retains the original binder. If a callback writes a captured cell, its entry value alone does not justify a read after the call.
+
+The following rules govern inference and closure.
+
+1. Each inference shall identify the premises of its conclusion. It may derive a sound partial result while other facts remain pending. It shall not assume an unavailable premise, omit a required participant or use a provisional conclusion as its own evidence.
+2. The implementation shall seed each inference once per distinct semantic input and merge new information idempotently. It shall fairly reschedule only inferences affected by a changed input or dependency, including a newly discovered participant. It shall not rescan the program or reconstruct settled information for each query, round or consumer.
+3. The implementation shall propagate changes through mutually dependent analyses and proofs to closure before publishing a settled result. It shall use sound joins at control-flow merges and a justified fixed point or induction for cycles. Every fair schedule and partition of completed work shall produce the same conclusions.
+4. Recursive components shall use a worklist or equivalent procedure with a sound convergence policy. A rule in a cycle shall not depend on prior global saturation of every participant. For a fixed finite collection of finite-height domains, monotone inflationary rules under fair scheduling reach a fixed point after finitely many successful updates. An analysis admitting infinite ascending chains shall supply a termination argument or sound acceleration policy, such as widening followed by admitted narrowing. Structural elaboration that generates nodes or rules shall have its own termination argument. No $O(|V|+|F|)$ iteration bound follows from lifecycle labels.
+5. A multi-way constraint shall not be replaced by weaker pairwise projections. A decomposition may be used when its rule establishes the required preservation or sound implication and retains the original relation's provenance.
+
+Constraint propagation can carry requirements from uses to definitions as well as facts from definitions to uses. Runtime cycles, delayed computation and dynamic matching remain subject to their operational contracts.
+
+The implementation shall not impose discretionary limits on analysis, propagation or proof search unless explicitly configured for that invocation through an environment variable or equivalent control. This applies to limits on rounds, depth, steps, candidates, instantiations, conflicts, table capacity, memory and elapsed time.
+
+The implementation shall diagnose a known contradiction under [Conformance §5](conformance.md). An unresolved obligation can remain pending during partial analysis. If an explicit limit, cancellation, physical exhaustion or inability to establish closure prevents determination, the implementation shall withhold the dependent results from reuse as settled and identify the cause. At commitment it shall give each affected obligation the standing `unknown` and apply the prescribed enforcement. If reporting is impossible, it shall abort without publishing a result.
+
+For conformance the implementation shall expose checkable evidence of the common PHG revision used by analysis, proof and projections, the changed inputs and inferences of each round, work remaining, effective resource controls and reasons for stopping. The evidence shall suffice to detect repeated evaluation of unchanged inputs and premature commitment.
+
+**NOTE** An unknown static obligation at commitment results in rejection. Information fixed at design time is reused at build time.
 
 ### 3.1 The Saturation Principle and Layer Separation
 
-**NORMATIVE:** CCS/Baker SHALL saturate the PHG with all semantic structure required for compilation, including synthetic constructs not directly expressed in source code, so that code generation performs no structure synthesis during emission.
+CCS/Baker shall settle the semantic structure required for compilation, including synthetic constructs, on the PHG before emission. Code generation shall not synthesize semantic structure.
+
+Diagnostics, analysis reports, proof views, erasure decisions and lowering shall be projections of the same committed PHG results. Each projection shall account for every applicable obligation at its site. A consumer shall not independently infer reachability, effects, values or obligation standings.
 
 | Layer | Responsibility | NOT Responsible For |
 |-------|----------------|---------------------|
@@ -134,17 +154,17 @@ Constraint propagation may carry requirements from uses toward definitions as we
 | **Alex** | Passive Huet Element/Pattern/Witness composition; create typed emission operands from settled facts | Analysis, inference, semantic structure building, or repair |
 | **Composer backend** | Target-specific lowering with required facts and proof correspondence preserved | Replacement source semantics |
 
-PHG construction and saturation proceed through clean nanopass phases:
+The following phases identify the contributions to PHG construction and saturation. The dependency and closure rules of §3 govern their interaction.
 
 ```
-Phase 1: Structural Spine       Native Parse Arena → dense postorder nodes, Structural edges, ScopeOwner
+Phase 1: Structural Graph       Native Parse Arena → dense postorder nodes, Structural edges, ScopeOwner
 Phase 2: Reference Resolution   Lexical & cross-declaration Reference edges
 Phase 3: Typing & Reachability  NTU/HM type attachment, measures, SRTP witnesses, Reachable bitset
 Phase 4: Coeffect & Constraint  Range/width inference, escape/placement, mutability, multi-way hyperedges
 Phase 5: Baker Saturation       Monotonic append of synthetic structures (closures, state machines, decision trees, regions, guards)
 ```
 
-Baker nanopass ingredients and recipes retain joint constraints, participants, scope, and the intermediate rewrite record. SSA operands belong to Alex's emission accumulator and do not establish semantic facts on the graph.
+Baker nanopasses shall retain joint constraints, participants, scope and the intermediate rewrite record. SSA operands belong to the Alex emission accumulator and do not establish semantic facts on the graph.
 
 ### 3.2 Enrichment Categories and Provenance
 
@@ -155,7 +175,7 @@ Baker nanopass ingredients and recipes retain joint constraints, participants, s
 | **Intrinsic Elaboration** | Materialize intrinsic operation contracts | Buffer/length extraction, system-call invocation descriptors |
 | **Baker Saturation** | Decompose higher-order constructs into primitive structures | `seq { }` state machines, `lazy` thunks, closure environments, pattern-match decision trees, `List`/`Option`/`Result` combinator decompositions |
 
-**NORMATIVE:** Every enriched node SHALL be distinguishable from source-based nodes and SHALL retain provenance linking it to its triggering syntax origin (via a syntax-origin reference and/or provenance hyperedge). Multiple nodes produced by the same elaboration step SHALL share that origin or hyperedge group so tooling can group synthetic expansions, support source-vs-synthesized debugging, and verify semantic preservation.
+Every enriched node shall be distinguishable from source-based nodes and retain its syntax origin by a reference, provenance hyperedge or both. Multiple nodes from one elaboration step shall share the origin or hyperedge group.
 
 ### 3.3 Sequence and Continuation Saturation
 
@@ -168,9 +188,9 @@ Because state layout, slot alignment, and block structure are settled on the PHG
 
 ### 3.4 Soft-Delete Reachability
 
-**NORMATIVE:** Unreachable nodes SHALL be marked unreachable (e.g. cleared in the `Reachable` bitset), not physically deleted from the PHG.
+The implementation shall retain stable dense indices within a revision lineage. It shall mark deleted and unreachable nodes as unreachable, for example by clearing the corresponding bits in `Reachable`. It shall not physically delete those nodes. This preserves their identity for Huet zipper navigation, diagnostic reporting and design-time inspection.
 
-Preserving unreachable nodes keeps node identities stable for Huet zipper navigation, diagnostic reporting, and design-time inspection. Reachability flows from entry points through structural and semantic edges:
+Reachability propagates from entry points through structural and semantic edges.
 
 1. Entry points are reachable.
 2. Children of reachable nodes are reachable.
@@ -196,9 +216,9 @@ A hyperedge is an analysis-time structure. It participates in saturation and con
 3. A backend pass that consumes a multi-way constraint (a partitioner consuming co-location constraints, a tile-assignment pass) SHALL consume the reified annotation, not the graph hyperedge.
 4. The stage separation of [Grade Discipline §3.3.1](grade-discipline.md) applies to every hyperedge annotation: present on the PHG, read during lowering, absent from emitted MLIR except where reified deliberately under item 1.
 
-> **Clef Note**: The two forms of item 1 are one rule with two carriers. Node-local codata carries settled consequences such as a sparse layout or storage placement. Reification carries an annotation a backend pass must still consume, such as the co-location annotation on the operations a partitioner groups. CCS/Baker elaborates a $k$-ary geometric operation's sparse arithmetic and settles its joint premises before publication ([Grade Discipline §5.3](grade-discipline.md)). Alex witnesses the resulting operations and reads their settled local facts. It does not enumerate the hyperedge's participants or derive a layout or arithmetic construction during emission.
+**EXAMPLE 1** A sparse layout or storage placement is node-local codata. The co-location annotation on operations grouped by a partitioner is reified. For a $k$-ary geometric operation, CCS/Baker settles the joint premises and elaborates sparse arithmetic before publication ([Grade Discipline §5.3](grade-discipline.md)). Alex witnesses those operations using the settled local facts.
 
-> **Clef Note (axis layout, RFC 0014)**: For signals and named tensors ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)), Baker settles stride descriptors, tiling factors, and validated hardware-axis pins before publication. It attaches them as node-local codata, with tile-assignment, co-location, and pipeline-stage annotations reified deliberately under item 1. `Fidelity.PHG` carries them immutably. Alex witnesses them into admitted portable MLIR without deriving a layout, and target backends consume the reified annotations, not the hyperedges.
+**EXAMPLE 2** For [signals and named tensors](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014), Baker settles stride descriptors, tiling factors and validated hardware-axis pins as node-local codata. Tile-assignment, co-location and pipeline-stage annotations are reified under item 1. `Fidelity.PHG` carries them immutably. Alex witnesses them in portable MLIR and the target backend consumes the reified annotations.
 
 The witness SHALL retain or establish the correspondence between each consumed fact and the operations that realize it. A later transformation SHALL preserve that correspondence through an admitted rule or re-establish the affected property. Copying an attribute alone does not meet this requirement. Static discharge may justify an executable dynamic check or protocol; it does not establish the outcome of an unknown runtime input.
 
@@ -206,33 +226,35 @@ The witness SHALL retain or establish the correspondence between each consumed f
 
 A compiler that reuses analysis or emitted artifacts across source changes SHALL identify the accepted checked revision to which each current judgment belongs. The revision identifier SHALL distinguish revisions within its compilation session. Region identity, artifact content identity, and an individual traversal's identity SHALL remain separately identifiable. A timestamp or content match alone SHALL NOT authorize a result for the accepted revision.
 
+On revision the implementation shall invalidate unsupported conclusions throughout the affected dependency closure, including dependencies on removed edges and changes of configuration or context. It shall preserve unaffected information and the stable dense indices specified in §3.4. The resulting semantic conclusions shall agree with a clean analysis of the revised input.
+
 The source analysis SHALL determine the affected semantic region from the changed facts and their complete dependencies by computing a **causal delta cone** (`ReachableDeltaCone`: `SeedRoots`, `NewlyLitNodes`, `ExtinguishedNodes`, `AffectedCone`, `RetainedReachable`) between the prior accepted hypergraph $G_0 = (V_0, F_0, \alpha_0, \beta_0)$ and the candidate hypergraph $G_1 = (V_1, F_1, \alpha_1, \beta_1)$:
 
 1. **Reachability partition**: Let $R_0 \subseteq V_0$ and $R_1 \subseteq V_1$ denote the reachable node sets of $G_0$ and $G_1$. The reachability transition sets are $\text{NewlyLitNodes} = R_1 \setminus R_0$ (nodes newly activated in $G_1$, whether in application modules, libraries, or platform bindings) and $\text{ExtinguishedNodes} = R_0 \setminus R_1$ (nodes no longer reachable in $G_1$).
-2. **Seed roots**: $\text{SeedRoots}$ SHALL include $\text{NewlyLitNodes}$, $\text{ExtinguishedNodes}$, every node $v \in V_0 \cap V_1$ whose local structural, type, or intrinsic annotation $\alpha_1(v)$ differs from $\alpha_0(v)$, every target node $v \in V_0 \cap V_1$ whose incoming hyperedge multiset $\{f \mid t_f = v\}$ in $(F_1, \beta_1)$ differs from $(F_0, \beta_0)$ (targets of added, removed, or modified hyperedges), every node $u \in V_0 \cap V_1$ whose local structural links or outgoing referenced definitions differ between $G_0$ and $G_1$, and any declaration root added to or removed from the root set.
+2. **Seed roots**: $\text{SeedRoots}$ shall include $\text{NewlyLitNodes}$, $\text{ExtinguishedNodes}$, every node $v \in V_0 \cap V_1$ whose local structural, type, or intrinsic annotation $\alpha_1(v)$ differs from $\alpha_0(v)$, every target node $v \in V_0 \cap V_1$ whose incoming hyperedge multiset $\{f \mid t_f = v\}$ in $(F_1, \beta_1)$ differs from $(F_0, \beta_0)$ (targets of added, removed, or modified hyperedges), every node $u \in V_0 \cap V_1$ whose local structural links or outgoing referenced definitions differ between $G_0$ and $G_1$, any declaration root added to or removed from the root set, and the participants affected by changes in compilation configuration or context.
 3. **Directed causal closure ($\text{AffectedCone}$)**: Invalidation SHALL propagate forward from $\text{SeedRoots} \cap V_1$ through $G_1$ along directed causal dependencies:
    - for each active hyperedge $f = (I_f, t_f, \lambda_f) \in F_1$ with source set $S_f$, from every premise or input participant $s \in S_f$ to the constrained target or obligation subject $t_f$ ($s \to t_f$);
    - for each cross-declaration value, type, intrinsic, or binding reference, from the referenced definition $d$ to the referencing site $u$ ($d \to u$); and
    - within a single non-container declaration, across structural parent–child containment.
 
-   This directed closure captures type and numeric-carrier cascades (for example, changing a binding's type from an integer to a floating-point representation invalidating its `NumericCarrier` edge and cascading into downstream arithmetic and conversion sites), range and escape cascades, proof-premise invalidation, and newly reachable subgraphs ($\text{NewlyLitNodes}$). Because causal propagation is directed ($s \to t_f$ and $d \to u$), an unchanged shared definition or platform representation descriptor SHALL NOT propagate invalidation backward from one modified consumer into unrelated consumers.
+   The closure includes newly reachable subgraphs and dependencies on types, numeric carriers, ranges, escape classifications and proof premises. An unchanged shared definition or platform representation descriptor shall not propagate invalidation backward from one modified consumer into unrelated consumers.
 4. **Retained reachable complement**: $\text{RetainedReachable} = R_1 \setminus \text{AffectedCone}$ comprises all reachable nodes in $G_1$ outside the causal delta cone, partitioning $R_1$ with $\text{AffectedCone}$.
 
 These dependencies SHALL include the participants of joint constraints, consumed rule and declaration identities, and any collection membership or absence on which a judgment relies. Adding a previously absent participant SHALL invalidate dependent conclusions. Where precise support is unavailable, the compiler SHALL conservatively re-evaluate the complete owning analysis region. Dependency propagation SHALL account for effects, captures, inferred type and dimension instances, representations, layout, and proof premises whenever they support the affected judgment.
 
-**Cutoff soundness (`CUTOFF-SOUNDNESS-D1`).** Every value used as a compilation or proof cutoff SHALL be computed from and account for every dependency of the exact state its downstream readers consume. Cross-revision region, participant, and obligation-support identities SHALL use deterministic canonical declaration addresses, such as `module:M/binding:f/ordinal`; per-check `NodeId`s, elaboration identifiers, and source line or column offsets SHALL NOT serve as those identities.
+**Cutoff soundness.** Every value used as a compilation or proof cutoff shall be computed from and account for every dependency of the exact state its downstream readers consume. Cross-revision region, participant, and obligation-support identities shall use deterministic canonical declaration addresses, such as `module:M/binding:f/ordinal`; per-check `NodeId`s, elaboration identifiers, and source line or column offsets shall not serve as those identities.
 
 The following distinct digests SHALL account for their respective consumed state:
 
 1. `CallableInterfaceDigest` covers signature `TypeIdentity`, parameter and return `ValueRepresentation`, `PassBy` ABI and alignment, escape and arena summaries, and the callable contract boundary. Cross-declaration callers depend on this digest. A body-only edit of a non-inlined, non-specialized callee with an unchanged digest SHALL cut off downstream caller re-elaboration and re-witnessing; changes to representation, `PassBy`, escape, or contract premises SHALL propagate along $d \to u$ to their consumers.
-2. `SemanticRealizationDigest` covers the region body, referenced `CallableInterfaceDigest`s, and scoped `TypeIdentity` representations. It is invariant under shifts of `SourceRange` diagnostic coordinates and documentation trivia. This invariance excludes literals or values in the region body produced by any construct whose expanded value depends on its source location (such as `__LINE__`, `__SOURCE_FILE__`, or `__SOURCE_DIRECTORY__`); changes to those expanded values are semantic edits that update this digest and, when participating in an obligation, `CanonicalProofSupportDigest`. It governs selective Baker cone saturation and Alex witnessing on every target leg (`DIFFERENTIAL-EVERY-TARGET`).
+2. `SemanticRealizationDigest` covers the region body, referenced `CallableInterfaceDigest`s, and scoped `TypeIdentity` representations. It is invariant under shifts of `SourceRange` diagnostic coordinates and documentation trivia. This invariance excludes literals or values in the region body produced by any construct whose expanded value depends on its source location (such as `__LINE__`, `__SOURCE_FILE__`, or `__SOURCE_DIRECTORY__`); changes to those expanded values are semantic edits that update this digest and, when participating in an obligation, `CanonicalProofSupportDigest`. It governs selective Baker cone saturation and Alex witnessing on every target leg.
 3. `CanonicalProofSupportDigest` covers the normalized proof support described by structured `ProofSupportCoverage`. Coverage SHALL classify support as `Local`, `Shared`, `Global`, or `Unclassified`, over canonical participants and the relevant closed-world censuses, including `NumericInterface`, `PlatformLayout`, `PlatformSpace`, `BoundaryAbsence`, and `DomainUniqueness`. `Unclassified` SHALL NOT claim empty support; unavailable precise support SHALL cause conservative re-evaluation. This digest governs proof-verdict reuse across design time, build time, and artifact validation. Non-vacuity (`SAT(H)`) SHALL remain distinct from discharge (`UNSAT(H /\ not C)`).
 
 Equal `CanonicalProofSupportDigest`s or equal `SemanticRealizationDigest`s across revisions SHALL require byte-identical normalized obligation premises, participant bindings, selected carrier representations, and solver queries (`PremiseBreak = 0`) for the corresponding consumed state. A discrepancy SHALL be diagnosed as a compiler integrity violation; stale state SHALL NOT be reused.
 
 Mutual-reference cutoff units SHALL couple each mutually recursive declaration group (`let rec ... and ...`, `type ... and ...`, and `module ... and ...`; see [Namespaces and Modules](namespaces-and-modules.md)). Source files compile in strict project `sources` order and top-to-bottom within each file; declarations in a mutually recursive group SHALL be invalidated and evaluated together when their coupled premises change.
 
-Under `TERMS-DIFFERENTIAL-INCREMENTAL`, differential compilation comprises compiler and language-server delta-cone propagation, region segmentation, selective witnessing, ThinLTO and backend artifact reuse, and persisted proof reuse across all backend targets. The `Incremental<'T>` intrinsic specifies runtime and host demand-driven reactive dataflow lowered into target execution plans; it does not define these compiler mechanics. Design time, build time, and artifact validation are verification **phases**, distinct from Framework **Tiers 1–4**.
+Differential compilation comprises compiler and language-server delta-cone propagation, region segmentation, selective witnessing, ThinLTO and backend artifact reuse, and persisted proof reuse across all backend targets. The `Incremental<'T>` intrinsic specifies runtime and host demand-driven reactive dataflow lowered into target execution plans; it does not define these compiler mechanics. Design time, build time, and artifact validation are verification **phases**, distinct from Framework **Tiers 1–4**.
 
 PHG nodes and Baker saturation nanopasses (`Range`, `NumericCarrier`, `Escape`, `Obligation`, and `Boundary`) SHALL evaluate joint multi-source hyperedges as pure, stateless functions scoped to one revision's reachable `AffectedCone`. They SHALL NOT be wrapped in stateful per-declaration `RowCheck` or `EnvNode` reactive cells, or in cross-revision node-level `shareCache`. Cross-revision reuse SHALL occur exclusively at fingerprinted region and canonical proof-support boundaries under this section.
 
@@ -246,7 +268,7 @@ Applied elaborations and proof transformations SHALL retain the correspondence b
 
 ### 5.2 Design-Time Observation and Authority Revocation
 
-Under `EDITOR-PLAIN-SNAPSHOT`, design-time and language-server hosts SHALL project settled PHG revisions into immutable plain-data snapshots containing diagnostics, hover views, canonical-address symbol-use intervals, and obligation summaries ([Interactive Development](interactive-development.md)). At rest, hosts SHALL release live PHG working buffers, union-find cells, and mutable elaboration structures. Documentation hover text from `///` comments MAY be projected directly from parsed syntax without semantic re-saturation.
+Design-time and language-server hosts shall project settled PHG revisions into immutable plain-data snapshots containing diagnostics, hover views, canonical-address symbol-use intervals, and obligation summaries ([Interactive Development](interactive-development.md)). At rest, hosts shall release live PHG working buffers, union-find cells, and mutable elaboration structures. Documentation hover text from `///` comments may be projected directly from parsed syntax without semantic re-saturation.
 
 A superseding source edit SHALL immediately revoke proof and execution authority for the superseded revision under §5.1. During an in-flight check, read-only `hover`, `definition`, and `references` queries MAY map positions across unchanged declarations only through a fail-closed `PositionMap`. It SHALL refuse mapping for any edited declaration, indentation change, module-header shift, `#if` directive change, or lexical carry-state change. Mapped navigation SHALL NOT confer proof or execution authority.
 
@@ -277,12 +299,12 @@ The rows below identify hyperedge kinds and the chapters that define their requi
 
 ## 7. Coeffect Analysis
 
-**Coeffect analysis** computes node-local or graph-indexed semantic codata to inform lowering decisions without creating new syntax nodes or mutating the computational spine:
+**Coeffect analysis** computes node-local or graph-indexed semantic codata to inform lowering decisions without creating new syntax nodes or changing the graph of computations.
 
 | Aspect | Enrichment | Coeffect Analysis |
 |--------|------------|-------------------|
 | **Creates nodes** | Yes (monotonically appended) | No |
-| **Modifies spine topology** | Adds synthetic structure | No |
+| **Modifies graph topology** | Adds synthetic structure | No |
 | **Output** | Enriched PHG | Settled node-local codata / side-stores |
 | **Purpose** | Implement semantics | Inform lowering and verification |
 
@@ -313,17 +335,17 @@ Several chapters define properties that ride the PHG as coeffects and are commit
 
 Where a coeffect carries a property this specification requires, proof obligations over that property ride the graph with it ([Modular Blob Storage §5.2](modular-blob-storage.md)), and discharge is governed by [Conformance](conformance.md).
 
-The research account in [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5 and 6.5, connects these carried facts to automatic procedure dispatch and reuse of checked theorem instances. Reuse depends on the actual participants, semantic interpretation, and surviving premises; a stored result does not establish its applicability to a changed graph.
+Reuse of a checked theorem instance shall depend on its actual participants, semantic interpretation and surviving premises ([*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5 and 6.5).
 
 ### 7.3 Demand-Driven Computation and the Control-Flow / Dataflow Pivot
 
-**NORMATIVE:** Coeffect analyses SHOULD be demand-driven ("only pay for what you use"), and across differential revisions ($G_0 \to G_1$) saturation analyses SHALL be pure functions of the PHG and the active `ReachableDeltaCone` (§5.1). Saturation passes SHALL evaluate over `AffectedCone` while preserving validated facts on `RetainedReachable`, and SHALL NOT retain cross-revision mutable state that bypasses hyperedge incidence.
+Coeffect analyses should be demand-driven, and across differential revisions ($G_0 \to G_1$) saturation analyses shall be pure functions of the PHG and the active `ReachableDeltaCone` (§5.1). Saturation passes shall evaluate over `AffectedCone` while preserving validated facts on `RetainedReachable`, and shall not retain cross-revision mutable state that bypasses hyperedge incidence.
 
-Coeffect analysis enables the **control-flow / dataflow pivot**: declarative, compositional Clef source lowers cleanly to either imperative control-flow (e.g. a `seq` state machine) or dataflow/vectorized target operations while preserving exact source semantics.
+The implementation may realize a computation as imperative control flow, such as a `seq` state machine, or as dataflow or vectorized target operations. Each realization shall preserve the source semantics.
 
 ### 7.4 Vectorized Contract, Theorem, and Bitset Side-Stores
 
-To keep contract verification zero-overhead on contract-free modules and vectorized on proof-heavy modules while preserving pure SoA immutability (`PHG001`–`PHG003`), the PHG header and side-stores carry four canonical structures:
+The PHG header and side-stores carry the following five structures under the immutability requirements for structure-of-arrays storage (`PHG001`–`PHG003`).
 
 1. **O(1) contract-free fast-path flag (`PHG_HAS_CONTRACTS`):** Set during PHG construction iff the module contains any contract or proof node. When `PHG_HAS_CONTRACTS = 0` and `PHG_OB_CNT = 0`, contract checking skips in O(1) with zero heap allocations.
 2. **T4 lowering-preservation bitmask (`PHG_T4_FLAGS`):** Carries `PHG_T4_BRANCHLESS` (constant-time non-interference verified via `Trace.ensureSameBranches` / `Trace.ensureSameMemoryAddresses`) and `PHG_T4_NO_FASTMATH` (numerical refinement or probabilistic privacy verified via `Proof.atMost` / `Distribution.ensureDivergenceAtMost`) as reified attributes into emission (§8.11).
@@ -337,7 +359,7 @@ To keep contract verification zero-overhead on contract-free modules and vectori
 
 The following invariants and requirements SHALL hold for any valid saturated PHG:
 
-1. **Spine embedding**: Every valid binary PSG spine SHALL be a valid PHG under the $|I_f| = 1$ embedding, with all spine disciplines applying unchanged to binary hyperedges.
+1. Every valid PSG shall be a valid PHG under the $|I_f| = 1$ embedding. The PSG rules shall apply unchanged to binary hyperedges.
 2. **Node identity and structural consistency**: Each `NodeId` identifies exactly one node; parent/child structural edges are acyclic and consistent with lexical scope ownership; syntax nodes and monotonically appended enrichment nodes remain distinguishable with preserved provenance.
 3. **Type and strategy completeness**: Every node SHALL have a resolved `NativeType` attached during construction, structured intrinsic metadata where applicable, and a settled emission strategy / module classification prior to witnessing.
 4. **Reachability closure and soft-delete**: Unreachable nodes SHALL be marked rather than physically deleted; if node $A$ is reachable and references $B$ (value, type, or boundary contract), $B$ SHALL be reachable; entry points SHALL be consistently marked.
@@ -365,7 +387,7 @@ The following invariants and requirements SHALL hold for any valid saturated PHG
 
 ## References
 
-- Haynes, H. (2026). [*The Program Hypergraph: Multi-Way Relational Structure for Geometric Algebra, Spatial Compute, and Physics-Aware Compilation*](https://arxiv.org/abs/2603.17627), §2 — the PSG binary spine ($|I_f| = 1$), ordered multi-source participants, joint obligations, saturation, and transport of established facts through lowering.
+- Haynes, H. (2026). [*The Program Hypergraph: Multi-Way Relational Structure for Geometric Algebra, Spatial Compute, and Physics-Aware Compilation*](https://arxiv.org/abs/2603.17627), §2 — the binary PSG ($|I_f| = 1$), ordered multi-source participants, joint obligations, saturation, and transport of established facts through lowering.
 - Haynes, H. (2026). [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§2, 5 and 6.5 — principal measure inference, separately discharged domains, and checked theorem reuse under surviving premises.
 - Haynes, H. (2026). [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§1.2, 8 and 10.3–10.7 — joint invocation, endpoint, wait and storage relationships; compatible proof transport; and conditional differential reuse over a complete dependency graph.
 - Haynes, H. (2026). *Dimensional Type Systems and Deterministic Memory Management.* (DTS+DMM.)

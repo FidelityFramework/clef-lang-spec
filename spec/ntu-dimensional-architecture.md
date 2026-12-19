@@ -9,22 +9,16 @@ status: normative
 
 ## 1. Overview
 
-The Fidelity Framework targets heterogeneous compilation: a single Clef application may
-contain sections of its program graph that target CPU, GPU, FPGA, NPU, or other compute
-architectures. Each section resolves to concrete types for its target, but the NTU must
-provide the abstract dimensional substrate that makes cross-target type reasoning possible.
-
-This chapter specifies the NTU as a multi-dimensional type substrate, where
-multiple dimensions survive compilation, [flow through the Program Hypergraph](program-hypergraph.md), and
-inform code generation for any target.
+A Clef program graph can span several compilation targets, including CPUs, GPUs,
+FPGAs and NPUs. Each target section has its own platform context (§3).
 
 ### 1.1 Core Principle
 
-**The NTU is a [multi-dimensional type substrate](https://arxiv.org/abs/2603.16437).** Types carry dimensional metadata
-that survives compilation and informs target-specific code generation. When a section
-of the program graph takes a platform definition, that section becomes concretely typed
-for its target, but the NTU machinery is not to enumerate those concrete types.
-It is to have the dimensional underpinnings to accept and map from target to target.
+The Native Type Universe (NTU) associates orthogonal compile-time coeffects
+with types on the [Program Hypergraph](program-hypergraph.md). These include the
+numeric width, range enclosure and representation, memory region, access kind,
+alignment and lifetime. Clef source exposes neither width-named numeric types
+nor raw pointer addresses. See [NTU Types](ntu-types.md).
 
 ---
 
@@ -34,81 +28,88 @@ The NTU's type system carries orthogonal dimensional metadata through the progra
 
 ### 2.1 Width Dimension
 
-The bit-width of numeric types. Can be fixed or platform-resolved.
+A `WidthDimension` names a boundary width in bits declared by the platform
+description. The implementation shall select the width of each interior
+numeric value from its analysed range enclosure and the representations
+declared for the section (`Selected`). It shall resolve a `WidthDimension`
+only at a hardware, ABI or atomic-carrier boundary (`Resolved`). It shall not
+widen an interior value to the carrier width away from that boundary.
 
 ```fsharp
 /// A width dimension is a name the platform description declares.
-/// CPU descriptions declare Pointer and Register; a fabric binding declares its port widths.
+/// CPU descriptions declare Pointer and Register. A fabric description declares port widths.
 type WidthDimension = WidthDimension of name: string
 
 /// The width coeffect on a numeric node: the width selected from the analysed
-/// range (never written in source), or the platform's declared dimension at
-/// a site its ABI governs.
+/// range or the declared width at a hardware, ABI or atomic-carrier boundary.
 type NTUWidth =
     | Selected of bits: int           // from the range, among the declared representations
     | Resolved of WidthDimension      // the platform description's declared width at a boundary
 ```
 
-**Resolution**: `PlatformContext.Dimensions` (declared name → bits) and
-`PlatformContext.Representations` provide the declared widths and representations per target.
+`PlatformContext.Dimensions` maps names to bit widths. The platform
+description declares the available representations in `PlatformContext.Representations`.
+On CPUs and MCUs, `Pointer` and `Register` are independent dimensions.
+A binding descriptor records the C ABI widths of C `int` and `long` (§5.4).
+The corresponding Clef parameters have type `int`.
 
-On CPU and MCU targets, Pointer and Register describe independent hardware width axes.
-Farscape carries C ABI widths (C `int`,
-C `long`) in the binding descriptor quotation it emits, a boundary declaration the compiler
-reads; the Clef signature beside it is `int`. There is no fixed-width NTU type.
-
-**Declared, not enumerated**: `WidthDimension` is a name the platform description declares (§7.1). `Pointer` and `Register` are the CPU declarations; a fabric binding declares its port widths; the `Dimensions` map is keyed by the declared name. Fidelity.Platform, not Farscape, declares width dimensions.
+**EXAMPLE** An interior index with range `[0, 15]` occupies eight bits on a
+CPU whose smallest covering representation is unsigned eight-bit, even when
+`Register` is 64 bits. A fabric target offering the exact width uses four bits.
 
 ### 2.2 Memory Space Dimension
 
-The memory space a value inhabits. Critical for GPU targets where global, shared,
-and private memory have fundamentally different performance and coherency characteristics.
+The memory space identifies the storage occupied by a value. GPU spaces
+include `Global`, `Shared` and `Private`.
 
 Memory-space identity follows §7.2. Region placement and target reachability are
 specified in [Memory Regions](memory-regions.md).
 
 ### 2.3 Access Pattern Dimension
 
-How a memory location may be accessed. Overlaps with memory space but is
-orthogonal: a global memory location can be read-only or read-write.
+The access kind of a memory location is independent of its memory space.
 
-| Access Pattern | Meaning | Enforcement |
-|---|---|---|
-| ReadOnly | Immutable access | Compile-time (default for let bindings) |
-| WriteOnly | Write-only (e.g., output peripheral register) | Compile-time |
-| ReadWrite | Mutable access | Compile-time (mutable bindings) |
-| Volatile | Access must not be reordered or eliminated | Code generation |
+| Access kind | Permitted operations |
+|---|---|
+| `Neither` | None |
+| `ReadOnly` | Reads |
+| `WriteOnly` | Writes |
+| `ReadWrite` | Reads and writes |
 
-**BAREWire relationship**: BAREWire's hardware `DeviceRegister` and `MemorySpace` descriptors carry
-access qualifiers. This dimension formalizes them in the NTU.
+The BAREWire `DeviceRegister` and `MemorySpace` descriptors carry access
+qualifiers. Volatility is a separate constraint on access ordering and
+elimination. See [Access Kinds](access-kinds.md) and
+[Field Modifiers](type-definitions.md#field-modifiers).
 
 ### 2.4 Alignment Dimension
 
-Alignment constraints that flow through the type system and inform layout decisions.
+At saturation, the implementation shall resolve alignment qualifiers against
+the target section's platform description. It shall enforce the resolved
+alignment on the layout and on the backing storage of an [arena](memory-regions.md).
+Insufficient arena backing alignment is diagnosed with `CLEF7026`.
 
-| Alignment | Meaning | Source |
-|---|---|---|
-| Natural | Type's natural alignment (size-dependent) | Default |
-| CacheLine | Aligned to cache line boundary (64B x86, 128B Apple Silicon) | Platform-resolved |
-| Packed | No padding between fields | Explicit annotation |
-| Page | Page-aligned (4KB typical) | DMA, memory mapping |
+| Qualifier | Alignment |
+|---|---|
+| `Natural` | The natural alignment of the type for its settled size and representation (default) |
+| `CacheLine` | The target's cache-line boundary |
+| `Page` | The target's memory page boundary |
 
-**Cache-aware compilation**: As described in the SpeakEZ "Cache-Conscious Memory
-Management" posts, cache line size varies by architecture and is a compilation
-dimension. The type system can enforce cache-line alignment by construction,
-preventing false sharing between actors without runtime discipline.
+The same qualifiers apply to `struct` and `structOfArrays`. The implementation
+shall reject `Packed` as an interior struct layout or alignment qualifier.
+Packed wire layouts use explicit byte offsets or a
+[BAREWire](barewire-representation.md) schema. The rules for access to
+misaligned fields appear in [Field Modifiers](type-definitions.md#field-modifiers).
 
-**Resolution**: Like width, alignment constraints can be Fixed or platform-Resolved.
-Cache line size comes from PlatformContext; natural alignment comes from the type's
-layout; explicit alignment comes from annotations.
+**EXAMPLE** On a target declaring 64-byte cache lines and 4 096-byte pages,
+`structOfArrays(alignment = CacheLine)` gives 64-byte alignment and
+`struct(alignment = Page)` gives 4 096-byte alignment. A target declaring
+128-byte cache lines gives the same columnar record 128-byte alignment.
 
 ### 2.5 Temporal/Lifetime Dimension
 
-Resource lifetimes are modeled through
-CCS's coeffect system and the Deterministic Memory Management (DMM) architecture.
-These interact with memory space and access pattern dimensions: a value's lifetime
-constrains which memory spaces it can inhabit, and ownership determines which access
-patterns are valid.
+The lifetime of a value constrains its permitted storage regions. Ownership
+constrains the access kinds available during that lifetime. See
+[Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 
 ---
 
@@ -116,8 +117,9 @@ patterns are valid.
 
 ### 3.1 Program Graph Sections
 
-A Fidelity application targeting heterogeneous hardware has sections of its program
-graph that inhabit different platforms:
+A target section is the subgraph assigned to one compilation target.
+
+**EXAMPLE** A program with CPU, GPU and FPGA sections has two BAREWire contracts.
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -144,45 +146,59 @@ graph that inhabit different platforms:
 └─────────────────────────────────────────────────────┘
 ```
 
-Each section resolves its NTU types against **its own PlatformContext**:
+The platform contexts in this example have the following values. Widths
+are in bits and storage sizes are in bytes.
 
 - CPU section: `Register → 64`, `Pointer → 64`, `CacheLine → 64`
 - GPU section: `Register → 32`, `Pointer → 64`, `Warp → 32`, `SharedMemory → 49152`
 - FPGA section: `Register → 24` (synthesis parameter), `Pointer → 32`
 
-The numeric kind and measure contribute to type identity in every section.
-CCS SHALL select the width from the value's justified range and that section's
-declared representations. A boundary governed by a declared width dimension
-SHALL also satisfy that boundary's coverage and transfer requirements.
+The example uses the same numeric kinds and measures in every section.
+The applicable boundary checks are specified in §3.3.
 
 ### 3.2 Section Compilation
 
-Each section of the graph is compiled separately against its platform context. Dimensional types are a design-time property this specification requires an implementation to establish, and their preservation across these stages is governed by the [preservation obligation through lowering](conformance.md):
+For each target section the implementation shall settle the numeric
+representations, layouts and target-specific storage spaces against that
+section's declared platform context. These spaces include `Global`, `Shared`
+and `Private` on GPU targets.
 
-1. CCS SHALL elaborate each section's target assignment and dimensional types on the program graph.
-2. CCS SHALL settle each section's required representations and layouts against its declared platform context.
-3. CCS SHALL verify dimensional compatibility, coverage and transfer obligations at BAREWire boundaries between sections.
-4. Alex SHALL compose Elements, Patterns and Witnesses through its Huet zipper from those settled graph facts.
-5. Backend lowering SHALL realize the witnessed operations for the assigned target while preserving the established contracts.
-
-The NTU's dimensional machinery gives CCS the vocabulary to verify both sides of
-every BAREWire contract against their respective platform contexts.
+1. CCS shall establish the section's target assignment and dimensional types
+   on the program graph.
+2. CCS shall verify the dimensional compatibility, coverage, alignment and
+   access semantics of each cross-section contract against both platform contexts.
+3. Witness emission and target lowering shall preserve the settled contracts
+   in accordance with [Conformance](conformance.md#6-the-preservation-obligation-through-lowering).
 
 ### 3.3 BAREWire as Reconciliation Layer
 
-BAREWire serves three roles in the multi-stack model:
+The implementation shall reconcile every data edge between target sections
+through a [BAREWire contract](barewire-representation.md). The contract
+specifies the binary encoding, layout, alignment and access semantics at the
+boundary. Section 7.3 specifies the checks on both sides.
 
-1. **Memory layout specification**: Deterministic, zero-copy layouts that map directly
-   to hardware expectations. Position-based encoding enables hardware-enforced safety.
+For every such edge that changes numeric representation, the implementation
+shall compute the directional transfer fidelity from the source and
+destination specifications. Fidelity is `1.0` if and only if the destination
+covers the source range enclosure and represents every admitted source
+value exactly. A covering transfer that loses precision has fidelity below `1.0`.
 
-2. **Inter-section data contracts**: When CPU hands data to GPU, BAREWire describes
-   the layout, alignment, and access semantics at the boundary. Each side interprets
-   the contract through its own dimensional lens.
+A program shall not commit a transfer with fidelity below `1.0` unless the
+transfer site has both an explicit boundary contract and a justified error
+bound. If either is missing the implementation shall reject the lossy
+transfer with `CLEF3064`. It shall also reject a transfer whose destination
+fails to cover the source range (`CLEF3064`), even with an error bound.
+See [Numeric Selection §10.1](numeric-selection.md).
 
-3. **Cross-target type reconciliation**: An AVX2 cache line (CPU) may need to be
-   reconciled with a bit stream (FPGA) or a coalesced memory transaction (GPU).
-   BAREWire's binary encoding provides the common ground; the dimensional type
-   system on each side verifies that its interpretation is consistent.
+**EXAMPLE 1** If the CPU's `f64` representation covers and exactly represents
+all admitted FPGA `posit32` values, the FPGA-to-CPU transfer has fidelity
+`1.0`. The result concerns this direction only.
+
+**EXAMPLE 2** A CPU `f64` to GPU `f32` transfer covers the range `[0, 1]`
+but loses precision on some admitted values. Without an error-bound contract
+the result is `CLEF3064`. With an explicit contract and a justified absolute
+error bound of `1e-6`, the transfer satisfies the fidelity condition. The
+range `[1e-11, 1e72]` exceeds `f32` coverage and the result is `CLEF3064`.
 
 ---
 
@@ -190,10 +206,13 @@ BAREWire serves three roles in the multi-stack model:
 
 ### 4.1 Width Context
 
+**EXAMPLE** A platform context can use the declared width names as keys.
+
 ```fsharp
 type PlatformContext = {
     PlatformId: string
     Dimensions: Map<WidthDimension, int>  // Pointer → 64, Register → 64
+    Representations: Map<string, NumericRepresentation>
     PointerAlign: int
     PlatformLibraryPath: string option
     Predicates: Map<PlatformPredicate, bool>
@@ -242,15 +261,15 @@ SHALL satisfy that boundary's coverage, dimensional and transfer requirements.
 
 ### 5.2 Composer / Alex (Code Generation)
 
-Alex witnesses dimensional types that CCS has already resolved. The type mapping in Composer reads the
-resolved width and layout annotations on each node and emits the corresponding concrete MLIR types; it does
-not consult the platform context to decide a width, and a mapping that did would be computing a fact the
-graph already carries ([Program Hypergraph §5](program-hypergraph.md)).
+Alex shall consume the settled [Program Hypergraph](program-hypergraph.md)
+annotations directly when emitting witnesses. The
+[preservation requirement](ntu-types.md#33-width-is-never-erased-by-the-checker)
+applies to each target section.
 
 ### 5.3 Fidelity.Platform
 
-The platform descriptor layer constructs PlatformContext from fidproj TOML
-configuration. Fidelity.Platform declares target-specific dimensions, including
+Project configuration selects the Fidelity.Platform declarations from which
+CCS derives `PlatformContext` (§4.2). These declarations include target-specific
 dimensions for FPGA and NPU targets.
 
 ### 5.4 Farscape (C/C++ Binding Generator)
@@ -268,16 +287,9 @@ participants in that check.
 
 ### 5.5 BAREWire
 
-The memory layout and reconciliation layer. BAREWire provides:
-
-- Deterministic memory layouts (zero-copy where possible)
-- Peripheral/hardware register descriptions (MCU targeting)
-- Inter-section data contracts (heterogeneous compilation)
-- Binary encoding for cross-target data exchange
-
-BAREWire is the operational mechanism; the NTU's dimensional type system is the
-verification mechanism. Together they ensure that data flowing between heterogeneous
-graph sections is structurally sound.
+[BAREWire](barewire-representation.md) specifies deterministic memory layouts,
+peripheral register descriptions and binary encodings for data exchange.
+Cross-section contracts are subject to §§3.3 and 7.3.
 
 ---
 
@@ -285,7 +297,11 @@ graph sections is structurally sound.
 
 ### 7.1 WidthDimension Extensibility
 
-A width dimension is a name the platform description declares, not a closed enumeration in the language. A CPU description declares `Pointer` and `Register`; a fabric binding declares the width of each port it governs; an NPU description declares its lane and accumulator widths. `Resolved d` is the platform description's declared width at a site its ABI governs ([NTU Types §1](ntu-types.md)); no width is written by a developer. `Dimensions: Map<WidthDimension, int>` is keyed by the name declared by Fidelity.Platform. Interior widths on any target come from the analysed range and need no dimension at all ([Width Inference](width-inference.md)).
+The platform description declares the names in `PlatformContext.Dimensions`.
+A CPU can declare `Pointer` and `Register`, a fabric target a width for each
+port and an NPU widths for lanes and accumulators. The boundary restrictions
+in §2.1 apply to every declared name. The width of an interior value follows
+[Width Inference](width-inference.md).
 
 ### 7.2 Dimensional Type Identity
 
@@ -297,11 +313,11 @@ Identity is exact on every dimensional component: unit, memory space, and region
 
 The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
 
-Coordinate frames and dimensioned algebras ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames), [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md)) are Tier-1 nominal dimensional identity components discharged in `QF_UF`: a vector in `ENU` and a vector in `NED` with the same measure are distinct types (`CCS8540`), and no frame is subtyped. Baker's signed-permutation fusion for `Frame.reorient` / `Frame.reflect` and the per-component width selections of the resulting values are Tier-2 PHG coeffects beside the type, retained through saturation and lowering.
+Coordinate frames and dimensioned algebras ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) are Tier-1 nominal dimensional identity components discharged in `QF_UF`: a vector in `ENU` and a vector in `NED` with the same measure are distinct types (`CCS8540`), and no frame is subtyped. Baker's signed-permutation fusion for `Frame.reorient` / `Frame.reflect` and the per-component width selections of the resulting values are Tier-2 PHG coeffects beside the type, retained through saturation and lowering.
 
-Static-basis tensor symmetry and sparsity ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013), [RFC 0013](../rfcs/rfc-0013-static-basis-symmetry-and-sparsity-packing.md)) add no Tier-1 identity component: `Symmetric<'F, 'U>` and the other structural contract types are ordinary library types, while the inferred element-support mask and symmetry quotient $(\beta, \sim)$, the $\lvert \beta / {\sim} \rvert$ packed layout, and the per-slot widths are Tier-2 PHG coeffects retained through saturation and lowering. Per-slot dimensions $\dim(b_i) \cdot \dim(b_j)$ of a heterogeneous-basis tensor are checked in `QF_LIA` after `QF_BV` settlement (`CCS8555`).
+Static-basis tensor symmetry and sparsity ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) add no Tier-1 identity component: `Symmetric<'F, 'U>` and the other structural contract types are ordinary library types, while the inferred element-support mask and symmetry quotient $(\beta, \sim)$, the $\lvert \beta / {\sim} \rvert$ packed layout, and the per-slot widths are Tier-2 PHG coeffects retained through saturation and lowering. Per-slot dimensions $\dim(b_i) \cdot \dim(b_j)$ of a heterogeneous-basis tensor are checked in `QF_LIA` after `QF_BV` settlement (`CCS8555`).
 
-Signal and tensor axes (§7.4, [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md)) are Tier-1 nominal dimensional identity components discharged in `QF_UF`: `Signal<t, ms, V>` and `Signal<f, kHz, V>` are distinct types, as are tensors over different logical axis lists (`CCS8560`). Axis extents, stride permutations, tiling factors, and hardware-axis pins are Tier-2 PHG coeffects beside the type.
+Signal and tensor axes (§7.4) are Tier-1 nominal dimensional identity components discharged in `QF_UF`: `Signal<t, ms, V>` and `Signal<f, kHz, V>` are distinct types, as are tensors over different logical axis lists (`CCS8560`). Axis extents, stride permutations, tiling factors, and hardware-axis pins are Tier-2 PHG coeffects beside the type.
 
 #### 7.2.1 Separation from Dependent and Refinement Type Systems
 
@@ -325,15 +341,22 @@ all three; any disagreement is rejected at compile time (`CCS8567`).
 
 ### 7.4 Signal and Named Tensor Axes (RFC 0014)
 
-[RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) introduces contextual `axis` declarations for discrete and sampled indexing coordinates, distinct from the metric `basis` generators of [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames). Axis **identity** is a Tier-1 nominal sort discharged in `QF_UF`. Axis **extents**, shared-extent relations, and linear reshape relations are Tier-2 PHG coeffects discharged in `QF_LIA`; access and escape classes remain `QF_BV`. The three discharge as independent queries ([Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)). No source type is indexed by an extent or any other runtime value (§7.2.1).
+The contextual keyword `axis` declares a discrete or sampled indexing
+coordinate. A metric [basis](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)
+generator and an indexing coordinate have distinct sorts. Axis identity is a
+Tier-1 nominal sort checked in `QF_UF`. Axis extents, shared-extent relations
+and linear reshape relations are Tier-2 PHG coeffects checked in `QF_LIA`.
+Access and escape classes are checked in `QF_BV`. These are independent queries
+([Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)).
+Source types do not contain extents or other runtime values (§7.2.1).
 
 ```fsgrammar
 axis-defn :=
-    'axis' access~opt ident-list axis-dim-annot~opt
-    'axis' access~opt ident '=' 'basis' long-ident    -- projection of an RFC 0012 basis generator
+    'axis' access~opt ident ( ',' ident )* axis-dim-annot~opt
+    'axis' access~opt ident '=' 'basis' long-ident
 
 axis-dim-annot :=
-    ':' dimension-expr                                -- optional sampling dimension (RFC 0011)
+    ':' dimension-expr                                -- optional sampling dimension
 
 axis-slot :=
     long-ident                                        -- bare axis (Batch)
@@ -341,7 +364,7 @@ axis-slot :=
     '..' typar                                        -- single tail row variable
 
 axis-list :=
-    '[' axis-slot ( ';' axis-slot )* ']'              -- at most one '..' typar slot
+    '[' axis-slot ( ';' axis-slot )* ';'~opt ']'       -- at most one '..' typar slot
 
 typar-defn :=
     ...
@@ -359,7 +382,7 @@ typar-defn :=
    ```
 
    where `axis t : Time` and `axis f : 1 / Time`. Passing a frequency-domain signal where a time-domain signal is expected is `CCS8560`.
-3. **Phase 2: named tensors.** `Tensor<'E, axis-list>` has element kind `int<'U>` or `float<'U>`, never a width-named type; element width and representation are Baker coeffects ([Numeric Selection](numeric-selection.md)). Rank is statically fixed or single-tail polymorphic.
+3. **Named tensors.** In `Tensor<'E, axis-list>` the first argument denotes an element type `int<'U>` or `float<'U>`. The second argument lists the axes. For example, `Tensor<float, [Batch; Query: SeqLen; Key: SeqLen;]>` has three axis slots. Element width and representation are settled coeffects ([Numeric Selection](numeric-selection.md)). Rank is statically fixed or single-tail polymorphic.
    - A bare axis SHALL appear at most once in an axis list (`CCS8561`). Repeated occurrences of one axis kind SHALL carry distinct role tags (`[Batch; Query: SeqLen; Key: SeqLen]`); role-tagged slots of one kind share one extent (`len(Query) = len(Key)`, `QF_LIA`).
    - An axis list holds at most one tail `..'Rest`. Tier-1 unification matches the fixed slots and binds the tail to the remainder; there are no multi-tail or set-difference row equations.
    - `Tensor.contract<A>` and reductions such as `Tensor.mean<A>` name a role or bare axis. Contraction requires `A` in both operands and removes it from the result; a reduction requires `A` in its operand. Roles match by name: a role-tagged slot never matches a bare slot implicitly, and there is no pairing form. An absent or mismatched axis is `CCS8560`.
@@ -368,7 +391,7 @@ typar-defn :=
    - `Tensor.flatten<A, B, C>` establishes `len(C) = len(A) * len(B)`, and `Tensor.unflatten` is its inverse. At least one of `len(A)`, `len(B)` SHALL be a compile-time constant. A symbolic-by-symbolic product leaves `QF_LIA` and is rejected with `CCS8564`. Such a reshape needs a constant bound or an explicit checked runtime boundary. Dynamic-rank data remains a contiguous `View<'T>`.
 4. **Logical versus physical layout.** Source axis order is logical. A logical reordering is a zero-copy relabeling of the stride descriptor. Physical rearrangement occurs only at an explicit `Tensor.materialize` or where a downstream SIMD, DMA, or BAREWire contract requires contiguity along a different innermost axis. An operation that requires a copy where a zero-copy contract applies is `CCS8566`.
 5. **Layout settlement.** For each section, Baker settles the contiguous innermost axis, stride permutation, and tiling factors against the section's `PlatformContext` and any pins. Baker attaches them before publication as node-local codata and deliberately reified annotations ([Program Hypergraph §5](program-hypergraph.md#5-emission-transport)). `.fidproj` target sections and BAREWire boundary descriptors MAY pin a logical axis to a hardware axis (`SimdLane`, `WarpLane`, `NpuTile`, `FpgaPipelineStage`) or fix the innermost axis. Clef source types SHALL NOT carry layout annotations. A pin that conflicts with another pin or with platform capability is `CCS8565`.
-6. **Delivery.** Phase 1 ships under `--preview:signal-axes`. Phase 2 ships under `--preview:named-tensors`, first on the LLVM (CPU/SIMD) pathway with the portable admitted-MLIR and BAREWire stride contract. GPU, MLIR-AIE, and CIRCT sections validate pins (`CCS8565`) and stride contracts (`CCS8567`) at saturation from the first release. Their layout cost models are added without changing source semantics.
+6. **Target support.** Signal axes use `--preview:signal-axes`, and named tensors use `--preview:named-tensors`. The CPU/SIMD target uses the portable admitted-MLIR and BAREWire stride contract. GPU, MLIR-AIE and CIRCT sections validate pins (`CCS8565`) and stride contracts (`CCS8567`) at saturation.
 
 ---
 

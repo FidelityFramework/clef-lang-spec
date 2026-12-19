@@ -11,7 +11,7 @@ status: normative
 
 Clef implements `Map<'K, 'V>` as a persistent immutable AVL tree. Map operations are decomposed by Baker into primitive tree operations, with Alex witnessing the primitives directly.
 
-**Key Insight**: Maps are self-balancing binary search trees. All mutations return new maps with structural sharing: unchanged subtrees are shared between old and new versions.
+An update produces a map that shares the unchanged subtrees of the input map.
 
 ## 2. Memory Layout
 
@@ -83,6 +83,23 @@ Every obligation the layout generates is quantifier-free, in the discharge regim
 Each decomposition in §5 reads `key` and `value` only under `isEmpty map = false`, which discharges VC-GUARD by shape. The AVL balance invariant (§4.1) is a schema lemma proven once per recipe shape (`add`, `remove`, and the four rotations), never a per-program fixpoint: each lemma assumes balanced inputs and concludes a balanced output, and its hypothesis holds for every `Map<'K, 'V>` value because `node` is internal, so every value is `empty` or the result of a recipe. A program that instantiates a recipe inherits the lemma and discharges only the per-site obligations above; none of those obligations depends on the lemma, so no layout obligation waits on an ordering or balance fact.
 
 ## 3. Operation Classification
+
+The implementation shall provide the following operations on maps. Each
+operation shall leave the input map unchanged.
+
+| Operation | Signature | Result |
+|---|---|---|
+| `Map.count` | `Map<'K, 'V> -> int` | The number of key–value bindings |
+| `Map.map` | `('K -> 'V -> 'U) -> Map<'K, 'V> -> Map<'K, 'U>` | A map with the same keys, each bound to the result of applying the function to the key and its value |
+| `Map.filter` | `('K -> 'V -> bool) -> Map<'K, 'V> -> Map<'K, 'V>` | A map containing exactly the bindings for which the predicate holds |
+| `Map.change` | `'K -> ('V option -> 'V option) -> Map<'K, 'V> -> Map<'K, 'V>` | A map in which the specified key has the binding determined by the update function |
+
+The key type shall satisfy `'K : comparison`.
+
+For `Map.change`, the update function shall receive `Some v` if the key is
+bound to `v` and `None` otherwise. A result of `Some w` shall bind the key to
+`w`. A result of `None` shall leave the key absent. All other bindings shall
+be preserved.
 
 ### 3.1 Primitive Operations (Alex Witnesses Directly)
 

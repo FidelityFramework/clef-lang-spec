@@ -135,7 +135,7 @@ The following directive applies to implementation files:
 
 | Directive | Example | Short Description |
 | --- | --- | --- |
-| `#nowarn` | `#nowarn "54"` | Turns off the specified warning within this lexical scope. |
+| `#nowarn` | `#nowarn 2003` | Suppresses the specified active warning from this point to the end of the file. See [Warning suppression](lexical-analysis.md#nowarn). |
 
 > **Clef Note**: The F# `#r` directive references assemblies and is not a Clef dependency mechanism. Project dependencies are specified in `.fidproj`.
 
@@ -289,25 +289,21 @@ Clef supports four entry conventions, determined by the platform description tha
 
 Freestanding targets (selected by the project's platform description) run without libc, so the compiler supplies the entry itself. What that entry looks like is fixed by the target: a hosted OS that loads an ELF image and services syscalls hands control to a `_start` symbol and expects an exit syscall to terminate; a bare-metal target has neither. The two cases below are the ends of that range.
 
-**Hosted ELF (Linux/ELF freestanding).** On a hosted OS that loads an ELF image without libc, the compiler generates a `_start` wrapper function that:
-
-1. Creates an empty `string array`
-2. Calls the user's `main` function with this argument
-3. Calls `Sys.exit` with the return value
-
-The generated `_start` has F# type `unit -> unit`:
-- Takes no parameters (startup context comes from the platform)
-- Returns unit (because `Sys.exit` never returns; the syscall terminates the process)
+**Hosted ELF (Linux/ELF freestanding).** For an ELF image loaded without
+libc, the compiler shall generate an entry function `_start` of type
+`unit -> unit`. The function shall call `main` with an empty `string array`
+and pass its result to `Sys.exit`.
 
 ```
 _start : unit -> unit
-    argv ← Sys.emptyStringArray()     // Empty string array
-    result ← main(argv)               // Call F# main
-    Sys.exit(result)                  // Terminate with exit code (never returns)
- 
+    argv ← Sys.emptyStringArray()
+    result ← main(argv)
+    Sys.exit(result)
 ```
 
-> **Implementation Note**: `Sys.exit` has type `int -> unit`. Although the syscall never returns, the binding honors the type contract by emitting an unreachable unit return value. This maintains type consistency throughout the compilation pipeline.
+The [platform intrinsic](platform-bindings.md#the-sys-module)
+`Sys.exit : int -> 'T` terminates the process. Its result type in this
+call is `unit`. Control does not return to `_start`.
 
 **Bare-metal (reset-vector entry).** On a bare-metal target such as a thumbv8m/M33 there is no loader, no `_start`, and no exit syscall. The processor enters the image at the reset-vector entry recorded in the vector table, which the compiler emits together with the initial stack pointer. There is no argc/argv and no command line, so no empty `string array` is constructed. When the entry function returns, there is no process to terminate and no exit code to report to; termination is a halt (an idle loop, a `wfi`-class wait, or a target-defined reset), not a syscall.
 

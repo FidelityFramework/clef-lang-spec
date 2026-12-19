@@ -5,76 +5,130 @@ category: Compiler
 status: normative
 ---
 
-> **Status: NORMATIVE** — This chapter is aligned with `program-hypergraph`, `backend-lowering-architecture`, `ffi-boundary`, and `barewire-representation`. Its formal soundness properties are mechanized with zero axioms in `ClefSpec.Phg.ObligationElisionSoundness` and audited in `ClefSpec.SpecAudit`.
+This chapter specifies when a solver result permits omission of a run-time
+guard, how the compiler distinguishes obligations at the same site and how
+a self-hosted toolchain establishes a bootstrap fixed point.
 
 ---
 
 ## 1. Non-Vacuous SMT Obligation Discharge, Front-End `sat` Trapping, and Guard Elision
 
-When the compiler emits SMT-LIB2 queries from `PhgObligationStore` for Tier-2 solver discharge (e.g. `cvc5`), obligation admission and guard elision in CCS, Alex (`SmtElisionGate`), and Composer (`ProofDispatch`) SHALL obey a strict **non-vacuity, decidability, and front-end trap boundary**:
+The compiler emits SMT-LIB2 from `PhgObligationStore` for Tier-2 solvers
+such as `cvc5`. The following rules govern admission in CCS and guard
+elision in Alex (`SmtElisionGate`) and Composer (`ProofDispatch`).
 
-1. **Decidable Modeled Obligation Set**: Only obligation kinds whose negated safety condition is faithfully encoded in `PhgSmtEmitter` are eligible for SMT-backed promotion to `DischargedBySmt` or front-end `sat` trapping:
+1. **Eligible obligations.** Only the following obligation kinds are
+   eligible for promotion to `DischargedBySmt` or front-end `sat` trapping.
+   For either action, `PhgSmtEmitter` shall faithfully encode the negation
+   of the safety condition.
+
    - `DivisorNonZero`
    - `ArrayIndexBounds`
    - `RangeBounds`
    - `BitwiseBounds`
    - `RealRangeBounds`
-2. **Unmodeled Obligations SHALL NOT Be Discharged Vacuously**: Obligation kinds without a faithful SMT-LIB2 negation encoding (such as `MatchExhaustive` and `RegionLifetime`) SHALL NOT emit `(assert false)`, SHALL NOT be promoted to `DischargedBySmt`, and SHALL NOT trigger solver `sat` traps regardless of solver output. Their queries SHALL remain satisfiable (`(assert true)`), leaving `MatchExhaustive` and `RegionLifetime` to their dedicated structural compile-time verifiers (`CCS8521`, `CCS8101`/`CCS8102`).
-3. **Verdict Disposition (Strict Front-End `sat` Trap & Explicit `check` Guards)**: For every decidably modeled obligation kind, the solver verdict on the negated safety condition `(assert (not Safety))` SHALL determine one of three mutually exclusive dispositions:
-   - **`unsat`** (safety proved, no counterexample exists): MAY authorize guard elision (`ActElideGuard`), promoting the obligation to `DischargedBySolver`.
-   - **`sat`** (concrete counterexample exists under the established path and domain premises): SHALL trap immediately in the front end as a hard compile-time error (`CCS8350`, `ActTrapFrontend`), refusing backend lowering so provably violated or unguarded obligations do not roll downhill into codegen.
-   - **`unknown`** (solver timeout, incomplete theory, or unmodeled obligation kind): for an explicit `check P then A else B` guard, SHALL retain the explicit runtime branch (`ActRetainGuard`) rather than eliding it; for an unguarded partial operation (`/` / `%` / shift / indexing / `Bits.ctz` / `Bits.popcount`), an undischarged required proof SHALL be refused at compile time (`CCS8483` / required proof obligation; no silent runtime trap or implicit backstop is synthesized).
 
-*Backing Rocq Theorems (`ClefSpec.Phg.ObligationElisionSoundness`):*
-- `unmodeled_never_promoted`
-- `non_unsat_never_promoted`
-- `modeled_sat_traps_frontend`
-- `only_unsat_elides_guard`
-- `sat_never_reaches_codegen_guard`
-- `unmodeled_always_retains_guard`
+2. **Unmodeled obligations.** For a kind without a faithful encoding of the
+   negated condition, the emitter shall keep the query satisfiable with
+   `(assert true)`. It shall not emit `(assert false)`. Regardless of the
+   solver result, the implementation shall not promote the obligation to
+   `DischargedBySmt`, trigger a front-end `sat` trap or elide an explicit
+   guard on that basis. The solver disposition remains `unknown`.
+   The structural compile-time verifiers handle `MatchExhaustive` (`CCS8521`)
+   and `RegionLifetime` (`CCS8101`, `CCS8102`).
+
+3. **Solver verdict.** For an eligible obligation the query asserts
+   `(assert (not Safety))` under the established path and domain premises.
+   The implementation shall apply the corresponding disposition.
+
+   - `unsat` establishes safety under the premises. Only in this case may
+     the implementation promote the obligation to `DischargedBySolver`
+     and elide the guard (`ActElideGuard`).
+   - `sat` establishes a counterexample under the premises. The front end
+     shall report a compile-time error immediately (`CCS8350`,
+     `ActTrapFrontend`) and shall not pass the operation to backend lowering.
+   - `unknown`, including a timeout or incomplete theory, leaves the
+     obligation undischarged. For `check P then A else B` the implementation
+     shall retain the explicit run-time branch (`ActRetainGuard`). For an
+     unguarded partial operation requiring proof, including `/`, `%`, a
+     shift, indexing, `Bits.ctz` or `Bits.popcount`, it shall refuse the
+     operation at compile time (`CCS8483`). It shall not synthesize a
+     run-time trap or an implicit guard in place of the proof.
 
 ---
 
 ## 2. Signed and Unsigned `RangeBounds` Encoding
 
-To prevent signedness erasure across integer carriers (`Int8`–`Int64` vs `UInt8`–`UInt64`, and C ABI `Sint*` vs `Uint*` carriers at FFI boundaries):
+The carrier determines the width and signedness of a `RangeBounds` check.
+The encoding applies to `Int8` through `Int64`, `UInt8` through `UInt64` and
+the `Sint*` and `Uint*` C ABI carriers at a [foreign boundary](ffi-boundary.md).
 
-1. **`AuxBits` Bit Layout**: `RangeBounds` obligations SHALL encode target bit width in bits `0..7` (`bits < 256`) and target signedness in bit `8` (`0x100` set for signed carriers, clear for unsigned carriers).
-2. **Exact Carrier Intervals**:
-   - Signed $w$-bit carrier ($w \ge 1$): $[-2^{w-1}, 2^{w-1}-1]$.
-   - Unsigned $w$-bit carrier: $[0, 2^w - 1]$.
-3. **Non-Aliasing of Signed and Unsigned Ranges**: A value interval $[lo, hi]$ fitting an unsigned $w$-bit carrier (e.g. $[0, 200]$ for `UInt8`) SHALL NOT be accepted as fitting a signed $w$-bit carrier (`Int8`), and a signed interval containing negative values (e.g. $[-100, 100]$ for `Int8`) SHALL NOT be accepted as fitting an unsigned carrier (`UInt8`).
+1. **`AuxBits`.** The implementation shall encode the width $w$ in bits
+   `0..7` ($w < 256$) and the signedness in bit `8` (mask `0x100`). Bit `8`
+   is set for a signed carrier and clear for an unsigned carrier. Decoding
+   recovers both the encoded width and signedness.
+2. **Carrier intervals.** For $w \ge 1$ the signed interval is
+   $[-2^{w-1}, 2^{w-1}-1]$ and the unsigned interval is $[0, 2^w-1]$.
+3. **Containment.** The implementation shall accept a value interval
+   $[lo, hi]$ as fitting a carrier only if both bounds lie in that carrier's
+   interval. It shall not infer that an interval fits a signed carrier
+   solely from a check for the unsigned carrier of the same width, or
+   conversely.
 
-*Backing Rocq Theorems (`ClefSpec.Phg.ObligationElisionSoundness`):*
-- `range_aux_roundtrip`
-- `range_fits_b_sound`
-- `signed_unsigned_range_distinguished`
+**EXAMPLE** The interval $[0, 200]$ fits `UInt8` and exceeds the upper bound
+of `Int8`. The interval $[-100, 100]$ fits `Int8` and falls below the lower
+bound of `UInt8`.
 
 ---
 
 ## 3. Per-Kind Site-Mask Disjointness
 
-A single PHG `NodeId` MAY carry multiple obligations of distinct kinds (for example, both an array-index bounds obligation and a range-bounds or divisor obligation within the same lowered site).
+A [Program Hypergraph](program-hypergraph.md) `NodeId` may carry obligations
+of distinct kinds.
 
-1. **Separate Per-Kind Masks**: `SmtElisionResult` SHALL track SMT-discharged sites using distinct per-kind masks (`DivisorSiteMask`, `ArrayBoundsSiteMask`, `RangeSiteMask`), queried via `isSiteKindSmtDischarged`.
-2. **No Cross-Kind Aliasing**: Discharging an obligation of kind $k_1$ at site $s$ SHALL NOT mark kind $k_2 \ne k_1$ as discharged at site $s$.
+1. **Site masks.** `SmtElisionResult` shall record each SMT discharge in
+   the site mask for the matching obligation kind. The distinct masks
+   `DivisorSiteMask`, `ArrayBoundsSiteMask` and `RangeSiteMask` are queried
+   through `isSiteKindSmtDischarged`. An unmodeled obligation leaves the
+   masks unchanged.
+2. **Independence.** Discharging an obligation of kind $k_1$ at site $s$
+   shall not mark an obligation of kind $k_2 \ne k_1$ at $s$ as discharged.
 
-*Backing Rocq Theorems (`ClefSpec.Phg.ObligationElisionSoundness`):*
-- `site_mask_non_aliasing`
-- `site_mask_records_matching_kind`
-- `site_mask_unmodeled_noop`
+**EXAMPLE** An array access and a range check share a `NodeId`. Discharging
+the array bounds obligation records the site in `ArrayBoundsSiteMask` and
+leaves its entry in `RangeSiteMask` unchanged.
 
 ---
 
 ## 4. Self-Hosting Bootstrap Architecture
 
-A conforming self-hosted Clef toolchain compiles from pure Clef sources (zero exceptions, zero `null`, zero raw pointer arithmetic, using Farscape POSIX/platform FFI primitives and portable MLIR lowering) across four verifiable stages:
+The self-hosted toolchain compiles pure Clef source without exceptions,
+`null` or raw pointer arithmetic. It uses Farscape bindings for POSIX and
+other platform operations and lowers through portable MLIR.
 
-1. **Stage 0 — Wire & Configuration Substrate**: Pure-Clef `BAREWire` codec (sticky `Cursor.Fault = -1`, ULEB128/ZigZag, IEEE-754 bit casts via `Bits.*`) and deterministic TOML/JSON parsers, differentially verified byte-for-byte against the reference implementation.
-2. **Stage 1 — Relational Lexer & Parse Arena**: Pure-Clef UTF-8 lexer and flat Struct-of-Arrays parse arena, differentially verified token-for-token and line-table-for-line-table against `Clef.Arena`.
-3. **Stage 2 — PHG Core & Farscape Emitter**: Pure-Clef 2-pass CSR adjacency index, scoped publication island delta diff, `FPHGIDX1` 64-byte header + 8-byte aligned SoA binary encoder (bit-for-bit compatible with zero-copy `PhgBinary.openZeroCopy`), and `.farscape.toml` -> `.clef` emitter.
-4. **Stage 3 — Self-Compiling Compiler & 3-Stage Fixed Point**:
-   - **Stage 1 Binary (`clefc1`)**: Reference compiler compiles the pure-Clef compiler source to portable MLIR and lowers it to a native executable.
-   - **Stage 2 Artifact (`mlir2`, `clefc2`)**: `clefc1` compiles the pure-Clef compiler source to `mlir2`, lowered to `clefc2`.
-   - **Stage 3 Artifact (`mlir3`, `clefc3`)**: `clefc2` compiles the pure-Clef compiler source to `mlir3`, lowered to `clefc3`.
-   - **Bootstrap Fixed-Point Criterion**: `SHA-256(mlir2) == SHA-256(mlir3)` and `SHA-256(clefc2) == SHA-256(clefc3)`, plus execution parity against the reference compiler on differential benchmark programs.
+1. **Stage 0 — Wire representation and configuration.** The pure Clef
+   [BAREWire codec](barewire-representation.md) uses the persistent fault
+   sentinel `Cursor.Fault = -1`, ULEB128, ZigZag and IEEE 754 bit casts
+   through `Bits.*`. The TOML and JSON parsers are deterministic. The codec
+   and parser results shall agree byte for byte with the reference implementation.
+2. **Stage 1 — Relational lexer and parse arena.** The UTF-8 lexer and flat
+   structure-of-arrays parse arena are written in Clef. The token stream
+   and line table shall agree with `Clef.Arena` at every entry.
+3. **Stage 2 — PHG core and Farscape emitter.** The compiler builds the
+   compressed sparse row (CSR) adjacency index in two passes and computes
+   deltas within each publication island. The `FPHGIDX1` binary encoder
+   writes a 64-byte header followed by structure-of-arrays (SoA) data aligned
+   to eight bytes. The encoding shall be bit-for-bit compatible with
+   `PhgBinary.openZeroCopy`. The Farscape emitter translates `.farscape.toml`
+   declarations into `.clef` source.
+4. **Stage 3 — Self-compilation and fixed point.** The three compilations
+   use the same pure Clef compiler source.
+
+   - The reference compiler produces portable MLIR, which is lowered to
+     the native executable `clefc1`.
+   - `clefc1` produces `mlir2`, which is lowered to `clefc2`.
+   - `clefc2` produces `mlir3`, which is lowered to `clefc3`.
+
+   The two final compilations shall satisfy `SHA-256(mlir2) == SHA-256(mlir3)`
+   and `SHA-256(clefc2) == SHA-256(clefc3)`. Execution on the differential
+   benchmark programs shall agree with that of the reference compiler.

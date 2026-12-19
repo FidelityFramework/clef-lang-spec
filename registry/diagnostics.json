@@ -392,7 +392,7 @@
       "raised_by": [
         "rule.named-tensor.explicit-broadcast"
       ],
-      "summary": "An element-wise tensor operation receives operands whose logical axis sets do not match (broadcasting must be explicit)."
+      "summary": "An element-wise tensor operation receives operands with different logical axis sets without an explicit broadcast."
     },
     {
       "code": "CLEF3005",
@@ -1974,7 +1974,7 @@
       "raised_by": [
         "rule.enumeration.constant-value"
       ],
-      "summary": "A constant of an enumeration is given something that is not a constant expression over the constants written before it and literal definitions (sets 77 and 88) or a character literal, or the constants of one enumeration are not all given the same of the two."
+      "summary": "A constant of an enumeration is given something that is not a constant expression over the constants written before it and literal definitions or a character literal, or the constants of one enumeration are not all given the same of the two."
     },
     {
       "code": "CLEF4021",

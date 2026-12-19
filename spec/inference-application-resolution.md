@@ -51,7 +51,7 @@ code, from simple identifiers such as `sin`, to complex accesses such as
 
 _Unqualified Lookup_ proceeds through the following steps:
 
-1. Resolve `long-ident` by using _Name Resolution in Expressions_ ([§](inference-name-resolution.md#name-resolution)). This returns a _name resolution item_ `item` and a _residue long identifier_ `rest`.
+1. Resolve `long-ident` by using _Name Resolution in Expressions_ ([§](inference-name-resolution.md)). This returns a _name resolution item_ `item` and a _residue long identifier_ `rest`.
 
 For example, the result of _Name Resolution in Expressions_ for `v.X.Y` may be a value reference `v`
 along with a residue long identifier `X.Y`. Likewise, `N.X(args).Y` may resolve to a

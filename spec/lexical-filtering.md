@@ -180,16 +180,16 @@ else-branch +:=
     | else $begin expr $end
 
 module-elems +:=
-    | $begin module-elem ... module-elem $end
+    | $begin full-module-elem ... full-module-elem $end
 
 module-abbrev +:=
     | module ident = $begin long-ident $end
 
 module-defn +:=
-    | module ident = $begin module-defn-body $end
+    | inline-signature~opt module ident = $begin module-defn-body $end
 
 module-signature-elements +:=
-    | $begin module-signature-element ... module-signature-element $end
+    | $begin full-sig-elem ... full-sig-elem $end
 
 module-signature +:=
     | module ident = $begin module-signature-body $end

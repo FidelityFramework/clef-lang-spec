@@ -25,6 +25,7 @@ let diagnosticsPath = Path.Combine(repo, "registry", "diagnostics.json")
 let annexDiagFile = "annex-a-diagnostics.md"
 let annexRevFile = "annex-b-revision-history.md"
 let termsFile = "03-terms-and-definitions.md"
+let grammarFile = "annex-c-grammar.md"
 
 let argv = fsi.CommandLineArgs |> Array.skip 1 |> Array.filter (fun a -> a <> "--")
 let argValue (name: string) =
@@ -44,6 +45,11 @@ let files =
     Directory.GetFiles(specDir, "*.md") |> Array.map Path.GetFileName |> Array.sort
 let lines = files |> Array.map (fun f -> f, File.ReadAllLines(Path.Combine(specDir, f))) |> Map.ofArray
 
+let obsolete = Regex(@"[s]pine", RegexOptions.IgnoreCase)
+for path in [ revisionsPath; diagnosticsPath; Path.Combine(__SOURCE_DIRECTORY__, __SOURCE_FILE__)
+              Path.Combine(repo, "README.md"); Path.Combine(repo, "CONTRIBUTING.md") ] do
+    if File.Exists path && obsolete.IsMatch(File.ReadAllText path) then err $"{path}: obsolete process term"
+
 let anchorRx = Regex("<a id=\"([^\"]+)\"></a>")
 let linkRx = Regex(@"\]\(([A-Za-z0-9_.\-]+\.md)?#([^)\s]+)\)")
 let fileLinkRx = Regex(@"\]\(([A-Za-z0-9_.\-]+\.md)\)")
@@ -55,10 +61,10 @@ for f in files do
     let mutable inCode = false
     lines.[f] |> Array.iteri (fun i line ->
         if line.TrimStart().StartsWith("```") then inCode <- not inCode
-        for m in anchorRx.Matches(line) do
-            anchors.Add { File = f; Line = i + 1; Id = m.Groups.[1].Value }
-            owner <- m.Groups.[1].Value
         if not inCode then
+            for m in anchorRx.Matches(line) do
+                anchors.Add { File = f; Line = i + 1; Id = m.Groups.[1].Value }
+                owner <- m.Groups.[1].Value
             for m in linkRx.Matches(line) do
                 let tf = if m.Groups.[1].Success && m.Groups.[1].Value <> "" then m.Groups.[1].Value else f
                 links.Add { File = f; Line = i + 1; Owner = owner; TargetFile = tf; TargetId = m.Groups.[2].Value }
@@ -76,6 +82,12 @@ for l in links do
     if not (anchorSet.Contains $"{l.TargetFile}#{l.TargetId}") then
         err $"{l.File}:{l.Line}: link to {l.TargetFile}#{l.TargetId} does not resolve"
 
+for a in anchors do
+    if a.File = "02-normative-references.md" && a.Id.StartsWith "ref." then
+        if not (links |> Seq.exists (fun l ->
+            l.TargetId = a.Id && l.TargetFile = a.File && (l.Owner.StartsWith "rule." || l.File = grammarFile))) then
+            err $"{a.File}:{a.Line}: normative reference {a.Id} has no normative citation"
+
 // ---------------------------------------------------------------- paragraphs
 /// The paragraph that follows an anchor line: the next non-empty lines up to a blank line.
 let paragraphAfter (a: Anchor) =
@@ -91,33 +103,85 @@ let paragraphAfter (a: Anchor) =
 
 let stripCode (s: string) = Regex.Replace(s, "`[^`]*`", "``")
 
-// Text checks over every line outside fenced code.
+// A note or example can span paragraphs, lists and code fences. The next
+// requirement, subdivision or informative label ends the previous item.
+let noProvisions = set [ "foreword.md"; "introduction.md"; "01-scope.md"; "02-normative-references.md"; annexRevFile; "bibliography.md" ]
+let subdivisionRx = Regex(@"^#+ ([0-9]+(?:\.\d+)*) ")
+let paragraphRx = Regex(@"^\*\*\[([\d.]+)/(\d+)\]\*\* ")
+let informativeRx = Regex(@"^\s*(?:>\s*)?(?:\*\*)?(NOTE|EXAMPLE)\b(?:\s+(\d+))?")
+let provisionRx = Regex(@"\b(shall|must|should|may)\b", RegexOptions.IgnoreCase)
+let prose line = Regex.Replace(stripCode line, @"\]\([^)]*\)", "]")
 for f in files do
     let mutable inCode = false
+    let mutable item = ""
+    let mutable subdivision = ""
+    let mutable nextParagraph = 1
+    let labels = ResizeArray<string * string * int>()
+    let finishSubdivision () =
+        for label, group in labels |> Seq.groupBy (fun (label, _, _) -> label) do
+            let count = Seq.length group
+            for j, (_, number, line) in Seq.indexed group do
+                let expected = if count = 1 then "" else string (j + 1)
+                if number <> expected then err $"{f}:{line}: invalid {label} numbering"
+        labels.Clear()
     lines.[f] |> Array.iteri (fun i line ->
+        if obsolete.IsMatch line then err $"{f}:{i + 1}: obsolete process term"
         if line.TrimStart().StartsWith("```") then inCode <- not inCode
         elif not inCode then
-            let t = stripCode line
+            let t = prose (anchorRx.Replace(line, ""))
+            if noProvisions.Contains f && provisionRx.IsMatch t then
+                err $"{f}:{i + 1}: provision outside normative content"
+            if Regex.IsMatch(t, @"\bmust\b") then
+                err $"{f}:{i + 1}: use shall for requirements instead of must"
+            if not (f = annexDiagFile && line.StartsWith "| `") &&
+               Regex.IsMatch(anchorRx.Replace(line, ""), @"\bCCS\d{4}\b") then
+                err $"{f}:{i + 1}: retired diagnostic code in text"
+            if line.StartsWith("#") then
+                finishSubdivision ()
+                subdivision <- (subdivisionRx.Match line).Groups.[1].Value
+                nextParagraph <- 1
+                item <- ""
+            elif anchorRx.IsMatch line then item <- ""
+            let label = informativeRx.Match line
+            if label.Success then
+                item <- label.Groups.[1].Value
+                labels.Add(item, label.Groups.[2].Value, i + 1)
+            if item <> "" && provisionRx.IsMatch t then
+                err $"{f}:{i + 1}: {item} contains a verbal form of provision"
             if Regex.IsMatch(t, @"\b(SHALL|SHOULD|MUST|MAY)\b") then
                 err $"{f}:{i + 1}: verbal form in capitals; write shall, shall not, should, should not, may or can"
-            if Regex.IsMatch(t, @"\bspine\b", RegexOptions.IgnoreCase) then
-                err $"{f}:{i + 1}: 'spine' is not a term of this document"
-            if Regex.IsMatch(t, @"\((?:[Ss]ets?|Set) \d{1,4}\b") || Regex.IsMatch(t, @"\bSet \d{4}\b") then
+            let para = paragraphRx.Match line
+            if para.Success then
+                if para.Groups.[1].Value <> subdivision || para.Groups.[2].Value <> string nextParagraph then
+                    err $"{f}:{i + 1}: expected paragraph [{subdivision}/{nextParagraph}]"
+                nextParagraph <- nextParagraph + 1
+            if Regex.IsMatch(t, @"\b(?:sets?\s+\d{1,4}|Invariant \d+)\b", RegexOptions.IgnoreCase) then
                 err $"{f}:{i + 1}: change-set citation in the text; cite the clause instead")
+    finishSubdivision ()
+    if inCode then err $"{f}: unclosed code fence"
 
 let ruleAnchors = anchors |> Seq.filter (fun a -> a.Id.StartsWith "rule.") |> List.ofSeq
 let termAnchors = anchors |> Seq.filter (fun a -> a.Id.StartsWith "term.") |> List.ofSeq
 
 for a in ruleAnchors do
-    let p = stripCode (paragraphAfter a)
+    let text = paragraphAfter a
+    if not (paragraphRx.IsMatch text) then err $"{a.File}:{a.Line}: missing paragraph number for {a.Id}"
+    let p = prose text
     if not (Regex.IsMatch(p, @"\b(shall|should|may)\b")) then
         err $"{a.File}:{a.Line}: requirement {a.Id} has no verbal form (shall, should or may)"
 
 for a in termAnchors do
     if a.File <> termsFile then err $"{a.File}:{a.Line}: term {a.Id} is defined outside Clause 3"
     else
-        let p = stripCode (paragraphAfter a)
-        if Regex.IsMatch(p, @"\b(shall|should)\b") then
+        // The first paragraph is the numbered term heading.
+        let ls = lines.[a.File]
+        let heading = paragraphAfter a
+        let p = prose (paragraphAfter { a with Line = a.Line + 1 })
+        if not (Regex.IsMatch(heading, @"^## 3\.\d+ \S")) || a.Line >= ls.Length then
+            err $"{a.File}:{a.Line}: invalid term heading for {a.Id}"
+        if p = "" || p.StartsWith("#") || p.EndsWith(".") || Regex.IsMatch(p, @"^(?:[Aa]n?|[Tt]he) ") then
+            err $"{a.File}:{a.Line}: invalid definition form for {a.Id}"
+        if provisionRx.IsMatch p then
             err $"{a.File}:{a.Line}: definition of {a.Id} states a requirement; move it to the clause that specifies the term"
 
 // A term, or a tree of terms, that nothing outside it refers to.
@@ -135,9 +199,11 @@ let gramAnchors = anchors |> Seq.filter (fun a -> a.Id.StartsWith "gram.") |> Se
 let productions = Dictionary<string, string>()
 for f in files do
     let mutable inEbnf = false
+    let mutable owner = ""
     let mutable cur = ""
     for line in lines.[f] do
         let t = line.Trim()
+        if not inEbnf && t.StartsWith("<a id=") then owner <- (anchorRx.Match t).Groups.[1].Value
         if t.StartsWith("```") then
             inEbnf <- (not inEbnf) && t = "```ebnf"
             cur <- ""
@@ -145,6 +211,8 @@ for f in files do
             let m = Regex.Match(line, @"^\s*([a-z][a-z0-9\-]*)\s*:=(.*)$")
             if m.Success then
                 cur <- m.Groups.[1].Value
+                if f <> grammarFile || owner <> "gram." + cur then
+                    err $"{f}: production {cur} is not under its own anchor in Annex C"
                 if productions.ContainsKey cur then err $"{f}: production {cur} is defined twice"
                 productions.[cur] <- m.Groups.[2].Value
             elif cur <> "" then productions.[cur] <- productions.[cur] + " " + line
@@ -163,43 +231,161 @@ let active = diagDoc.["active"].AsArray() |> Seq.map (fun n -> n.["code"].GetVal
 let retired = diagDoc.["retired"].AsArray() |> Seq.map (fun n -> n.["code"].GetValue<string>()) |> HashSet
 let activeCodes = active |> List.map fst |> HashSet
 let annexLines = lines.[annexDiagFile]
+let unique (label: string) values =
+    for value, count in values |> Seq.countBy id do
+        if count > 1 then err $"duplicate {label} {value}"
+unique "active code" (active |> Seq.map fst)
+unique "diagnostic key" (active |> Seq.map snd)
+unique "retired code" (diagDoc.["retired"].AsArray() |> Seq.map (fun n -> n.["code"].GetValue<string>()))
+for n in diagDoc.["active"].AsArray() do
+    let code = n.["code"].GetValue<string>()
+    let band = diagDoc.["bands"].[n.["band"].GetValue<string>()]
+    if retired.Contains code then err $"active code {code} is retired"
+    if isNull band || not (Regex.IsMatch(code, @"^CLEF\d{4}$")) ||
+       int code.[4..] < band.["start"].GetValue<int>() ||
+       int code.[4..] > band.["end"].GetValue<int>() ||
+       int code.[4..] >= band.["next_number"].GetValue<int>() then
+        err $"diagnostic {code} is outside its allocated band"
+
+let retirementRx = Regex(@"^\| `([^`]+)` \| `(diag\.[^`]+)` \| (.+) \|$")
+let tombstones = annexLines |> Array.filter retirementRx.IsMatch
+let expectedRetirements =
+    diagDoc.["retired"].AsArray() |> Seq.map (fun n ->
+        let code, key = n.["code"].GetValue<string>(), n.["key"].GetValue<string>()
+        let target =
+            match n.["superseded_by"] with
+            | null -> "—"
+            | node ->
+                let successor = node.GetValue<string>()
+                if not (activeCodes.Contains successor) then err $"inactive successor {successor} for {code}"
+                $"[`{successor}`](#{successor})"
+        $"| `{code}` | `{key}` | {target} |") |> Set.ofSeq
+if tombstones.Length <> expectedRetirements.Count || Set.ofArray tombstones <> expectedRetirements then
+    err $"{annexDiagFile}: retired codes or successors disagree with registry/diagnostics.json"
 let annexPairs =
     annexLines |> Array.choose (fun l ->
         let m = Regex.Match(l, "^<a id=\"(CLEF\\d{4})\"></a><a id=\"(diag\\.[^\"]+)\"></a>$")
         if m.Success then Some (m.Groups.[1].Value, m.Groups.[2].Value) else None) |> Set.ofArray
+let diagnosticOrder =
+    anchors |> Seq.filter (fun a -> a.File = annexDiagFile && activeCodes.Contains a.Id)
+            |> Seq.map (fun a -> a.Id) |> Seq.toList
+if diagnosticOrder <> List.sort diagnosticOrder then err $"{annexDiagFile}: diagnostics out of code order"
 let registryPairs = Set.ofList active
 for code, key in Set.difference registryPairs annexPairs do err $"{annexDiagFile}: active diagnostic {code} ({key}) is missing"
 for code, key in Set.difference annexPairs registryPairs do err $"{annexDiagFile}: diagnostic {code} ({key}) is not active in registry/diagnostics.json"
 for a in anchors do
     if retired.Contains a.Id && not (activeCodes.Contains a.Id) then err $"{a.File}:{a.Line}: retired code {a.Id} used as an anchor"
 
-let diagRefRx = Regex(@"Diagnostic: \[`(CLEF\d{4})`\]")
-for a in ruleAnchors do
-    for m in diagRefRx.Matches(paragraphAfter a) do
-        if not (activeCodes.Contains m.Groups.[1].Value) then err $"{a.File}:{a.Line}: {a.Id} names {m.Groups.[1].Value}, which is not an active code"
-
-// ---------------------------------------------------------------- rules and revisions
 let revDoc = JsonNode.Parse(File.ReadAllText revisionsPath).AsObject()
 let rulesNode = revDoc.["rules"].AsObject()
+let textRules = ruleAnchors |> List.map (fun a -> a.Id, (a, paragraphAfter a)) |> Map.ofList
+let bindsInput party = party = "program" || party = "project" || party = "platform-description"
+
+// Clause 4 classifies violations. A diagnostic reported during normal
+// implementation activity need not be a violation of the implementation rule.
+let ruleLink (a: Anchor, p: string) =
+    let number = paragraphRx.Match p
+    $"[{number.Groups.[1].Value}/{number.Groups.[2].Value}]({a.File}#{a.Id})"
+let severityLink level = $"[{level}](03-terms-and-definitions.md#term.severity.{level})"
+let compareSeverity code level id =
+    match Map.tryFind id textRules, rulesNode.[id] with
+    | Some (a, p), node when not (isNull node) && bindsInput (node.["party"].GetValue<string>()) ->
+        let verb = Regex.Match(prose p, @"\b(shall|should)\b").Value
+        let governing =
+            match verb with
+            | "shall" -> Some ("error", "rule.severity.requirement-is-error")
+            | "should" -> Some ("warning", "rule.severity.recommendation-is-warning")
+            | _ -> None
+        match governing with
+        | Some (required, rule) when required <> level ->
+            printfn "Severity conflict for %s: catalogue %s, %s specifies %s for %s" code level rule required id
+            match Map.tryFind rule textRules with
+            | Some citation -> Some $"Severity under {ruleLink citation} for {ruleLink (a, p)} — {severityLink required}."
+            | None -> err $"missing severity rule {rule}"; None
+        | _ -> None
+    | _ -> None
+
+let diagRefRx = Regex(@"Diagnostic: \[`(CLEF\d{4})`\]\(annex-a-diagnostics\.md#(CLEF\d{4})\)")
+let raisedBy = ResizeArray<string * string>()
+let citedBy = ResizeArray<string * string>()
+for a in ruleAnchors do
+    let p = paragraphAfter a
+    if p.Contains "Diagnostic:" && not (diagRefRx.IsMatch p) then
+        err $"{a.File}:{a.Line}: malformed diagnostic reference for {a.Id}"
+    let citations = Regex.Matches(p, @"\(annex-a-diagnostics\.md#(CLEF\d{4})\)")
+    for m in citations do
+        if not (p.Contains ("Diagnostic: [`" + m.Groups.[1].Value + "`]")) then
+            citedBy.Add(m.Groups.[1].Value, a.Id)
+    for m in diagRefRx.Matches p do
+        raisedBy.Add(m.Groups.[1].Value, a.Id)
+        if m.Groups.[1].Value <> m.Groups.[2].Value then
+            err $"{a.File}:{a.Line}: diagnostic label and target disagree for {a.Id}"
+        if not (activeCodes.Contains m.Groups.[1].Value) then err $"{a.File}:{a.Line}: {a.Id} names {m.Groups.[1].Value}, which is not an active code"
+for node in diagDoc.["active"].AsArray() do
+    let code = node.["code"].GetValue<string>()
+    let expected = node.["raised_by"].AsArray() |> Seq.map (fun r -> r.GetValue<string>()) |> Set.ofSeq
+    let actual = raisedBy |> Seq.choose (fun (c, k) -> if c = code then Some k else None) |> Set.ofSeq
+    if expected <> actual then err $"{code}: raising requirements disagree with registry/diagnostics.json"
+    match anchors |> Seq.tryFind (fun a -> a.File = annexDiagFile && a.Id = code) with
+    | None -> ()
+    | Some a ->
+        if not (Regex.IsMatch(paragraphAfter a, $@"^### A\.\d+\.\d+ {code}\b")) then
+            err $"{annexDiagFile}:{a.Line}: wrong heading for {code}"
+        if not (isNull node.["summary"]) && paragraphAfter { a with Line = a.Line + 1 } <> node.["summary"].GetValue<string>() then
+            err $"{annexDiagFile}:{a.Line}: wrong description for {code}"
+        let severity = node.["severity"]
+        let level = if isNull severity then "" else severity.GetValue<string>()
+        let differing = actual |> Seq.choose (compareSeverity code level) |> Seq.toList
+        let label = if differing.IsEmpty then "Severity" else "Catalogue severity"
+        if not (List.contains level [ "error"; "warning"; "info" ]) ||
+           paragraphAfter { a with Line = a.Line + 3 } <> $"{label} — {severityLink level}." then
+            err $"{annexDiagFile}:{a.Line}: wrong severity for {code}"
+        // Preserve both source positions and reject an omitted or stale comparison.
+        let comparisons =
+            annexLines |> Seq.skip a.Line |> Seq.takeWhile (fun l -> not (l.StartsWith("<a ") || l.StartsWith("## ")))
+                       |> Seq.filter (fun l -> l.StartsWith "Severity under ") |> Seq.toList
+        if List.sort comparisons <> List.sort differing then
+            err $"{annexDiagFile}:{a.Line}: Clause 4 severity comparison disagrees for {code}"
+        let key = node.["key"].GetValue<string>()
+        let references (prefix: string) =
+            links |> Seq.filter (fun l -> l.File = annexDiagFile && l.Owner = key && l.TargetId.StartsWith "rule."
+                                          && not (annexLines.[l.Line - 1].StartsWith "Severity under ")
+                                          && annexLines.[l.Line - 1].StartsWith(prefix))
+                  |> Seq.map (fun l -> l.TargetId) |> Set.ofSeq
+        let citations = citedBy |> Seq.choose (fun (c, k) -> if c = code then Some k else None) |> Set.ofSeq
+        if references "Required by:" <> expected then err $"{annexDiagFile}:{a.Line}: wrong requirement links for {code}"
+        if references "Cited in " <> citations || references "" <> Set.union expected citations then
+            err $"{annexDiagFile}:{a.Line}: wrong citation links for {code}"
+
+// ---------------------------------------------------------------- rules and revisions
+let history = lines.[annexRevFile] |> Array.filter (fun l -> Regex.IsMatch(l, @"^\| \d+ \|"))
+let revisions =
+    revDoc.["revisions"].AsArray() |> Seq.map (fun row ->
+        let number = row.["number"].GetValue<int>()
+        let date = row.["date"].GetValue<string>()
+        let subject = row.["subject"].GetValue<string>().Replace("|", @"\|")
+        $"| {number:D4} | {date} | {subject} |") |> Array.ofSeq
+if history <> revisions then err $"{annexRevFile}: revision history disagrees with registry/revisions.json"
 let hashOf (text: string) =
     let norm = Regex.Replace(text, @"\s+", " ").Trim()
     Convert.ToHexString(SHA256.HashData(utf8.GetBytes norm)).Substring(0, 16).ToLowerInvariant()
 
-let textRules = ruleAnchors |> List.map (fun a -> a.Id, (a, paragraphAfter a)) |> Map.ofList
 let registered = rulesNode |> Seq.map (fun kv -> kv.Key) |> Set.ofSeq
 let present = textRules |> Map.keys |> Set.ofSeq
 
+let revise = argValue "--revise"
 for KeyValue(id, (a, p)) in textRules do
     match rulesNode.[id] with
     | null -> ()
     | node ->
+        if revise.IsNone && (isNull node.["diagnostic"] || node.["diagnostic"].GetValue<bool>() <> diagRefRx.IsMatch p) then
+            err $"{a.File}:{a.Line}: diagnostic flag disagrees with the assignment for {id}"
         let party = node.["party"].GetValue<string>()
-        if (party = "program" || party = "project" || party = "platform-description")
-           && Regex.IsMatch(stripCode p, @"\bshall\b")
+        if bindsInput party
+           && Regex.IsMatch(prose p, @"\b(shall|should)\b")
            && not (p.Contains "Diagnostic: [" || p.Contains "No diagnostic is required") then
             err $"{a.File}:{a.Line}: requirement {id} on a {party} names no diagnostic and gives no reason for having none"
 
-let revise = argValue "--revise"
 let added = Set.difference present registered
 let removed = Set.difference registered present
 let changed =
@@ -216,13 +402,14 @@ let writeJson (path: string) (node: JsonNode) =
     File.WriteAllText(path, node.ToJsonString(JsonSerializerOptions(WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping)) + "\n", utf8)
 
 match revise with
-| None when Array.contains "--record-hashes" argv ->
+| None when Array.contains "--record-hashes" argv && errors.Count = 0 &&
+            changed.IsEmpty && added.IsEmpty && removed.IsEmpty ->
     // Fills in the hash of rules that have none yet, without opening a revision.
     // Used once, when a rule's text is first stored, and refused for any rule whose text changed.
     for id in unhashed do rulesNode.[id].["hash"] <- JsonValue.Create(hashOf (snd textRules.[id]))
     writeJson revisionsPath revDoc
     printfn "%d first hashes recorded" unhashed.Length
-| Some subject ->
+| Some subject when errors.Count = 0 ->
     let number = revDoc.["latest"].GetValue<int>() + 1
     let date = DateTime.Now.ToString("yyyy-MM-dd")
     let revisions = revDoc.["revisions"].AsArray()
@@ -233,13 +420,15 @@ match revise with
         let node = rulesNode.[id]
         node.["impacts"].AsArray().Add(JsonObject(dict [ "revision", JsonValue.Create(number) :> JsonNode; "reason", JsonValue.Create("text revised") ]))
         node.["hash"] <- JsonValue.Create(hashOf (snd textRules.[id]))
+    for id in Set.intersect registered present do
+        rulesNode.[id].["diagnostic"] <- JsonValue.Create(diagRefRx.IsMatch(snd textRules.[id]))
     for id in added do
         let p = snd textRules.[id]
         let party = if p.Contains "#term.party.program" || p.StartsWith "A program" || Regex.IsMatch(p, @"^\*\*\[[^\]]+\]\*\* A program") then "program" else "implementation"
         rulesNode.[id] <- JsonObject(dict [
             "added", JsonValue.Create(number) :> JsonNode
             "party", JsonValue.Create(party)
-            "diagnostic", JsonValue.Create(p.Contains "Diagnostic: [")
+            "diagnostic", JsonValue.Create(diagRefRx.IsMatch p)
             "impacts", JsonArray()
             "hash", JsonValue.Create(hashOf p) ])
     for id in removed do rulesNode.Remove(id) |> ignore
@@ -249,6 +438,7 @@ match revise with
     let row = $"| {number:D4} | {date} | {escaped} |"
     File.WriteAllText(annexPath, File.ReadAllText(annexPath).TrimEnd() + "\n" + row + "\n", utf8)
     printfn "revision %04d recorded: %d changed, %d added, %d removed, %d first hashes" number changed.Length added.Count removed.Count unhashed.Length
+| Some _ -> err "cannot record a revision while the document contains errors"
 | None ->
     if not unhashed.IsEmpty then err $"{unhashed.Length} rules have no recorded text hash; run with --revise to record them"
     for id in changed do

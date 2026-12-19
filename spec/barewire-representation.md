@@ -5,40 +5,83 @@ category: Platform
 status: normative
 ---
 
-This chapter defines BAREWire: Clef's zero-tag binary representation, framing, schema, bounded memory-view, and platform-descriptor interchange contract. BAREWire connects compile-time declarations to concrete byte layouts without carrying type, schema, dimension, or proof tags in lowered payloads.
+BAREWire specifies binary representation, framing, schemas, bounded memory
+views and the interchange of platform descriptors.
 
 ## 1. Architectural Role
 
-BAREWire governs how participating Clef components, platform descriptors, and foreign boundaries interpret memory extents and transmitted byte streams:
+BAREWire defines how Clef components, platform descriptors and foreign
+interfaces interpret memory extents and byte streams.
 
-1. **Untagged lowered payloads.** Source types, units of measure, layouts, and proof obligations live on the [Program Hypergraph](program-hypergraph.md) and are discharged before emission. Lowered BARE payloads carry only application union case indices, presence bits, and declared protocol framing — never compiler reflection or runtime schema tags.
-2. **Dual interchange modes.** BAREWire operates in two modes:
-   - *Source-shared*: one `.clef` protocol module compiled across Clef/Composer, .NET, and [JavaScript/JSIR](javascript-boundary.md) targets from a single source tree (with compile-time substrate shims only for UTF-8 text and IEEE-754 bit casts).
-   - *Schema-shared*: a `.bare` schema artifact emitted for cross-language interchange (C, C++, Rust, JavaScript, .NET) where source cannot be shared.
-3. **Zero-exception, threaded-offset encoding.** Every encoder and decoder primitive operates over a bounded byte extent using threaded offsets and a sticky fault sentinel (`Cursor.Fault`). A faulted offset propagates monotonically through every subsequent write or read without throwing runtime exceptions or allocating intermediate cursors.
+1. **Untagged payloads.** The [Program Hypergraph](program-hypergraph.md)
+   records source types, measures, layouts and proof obligations. These are
+   settled before emission. The BARE payload carries the application data,
+   union case indices, presence bits and declared protocol framing. It omits
+   compiler reflection data and type, schema, dimension and proof tags.
+2. **Interchange modes.** In source-shared interchange, one `.clef` protocol
+   module is compiled for Clef/Composer, .NET and [JavaScript/JSIR](javascript-boundary.md)
+   from the same source tree. Compile-time adaptations cover only UTF-8 text
+   and IEEE 754 bit casts. In schema-shared interchange, a `.bare` schema
+   describes the same protocol for implementations in different languages,
+   including C, C++, Rust, JavaScript and .NET.
+3. **Threaded offsets.** Each encoder or decoder operates on a bounded byte
+   extent and passes its resulting offset to the next operation. A failed
+   operation passes `Cursor.Fault`. Subsequent operations propagate that
+   sentinel without raising exceptions or allocating intermediate cursors.
 
 ## 2. Six-Tier Contract Structure
 
 | Tier | Scope | Normative Requirements |
 |---|---|---|
-| **Encoding** | Primitive codecs over bounded byte extents | `uint` uses 7-bit little-endian ULEB128 (at most 10 bytes for 64-bit values); `int` applies ZigZag mapping before ULEB128; `u8`..`u64`, `i8`..`i64`, `f32`, `f64` are fixed-width little-endian; `bool` is `0x00` or `0x01`; `string`/`data` are `uint`-length-prefixed; `optional` uses `0x00`/`0x01` tag; `union` uses `uint` case tag. |
-| **Framing** | Envelope and stream transport | An envelope carries a 1-byte kind tag, a `u32` correlation identifier, and a BARE payload; stream transports prepend a `uint` length prefix, and control `Hello` frames establish the schema epoch. |
-| **Schema** | Fixed BARE type vocabulary and compatibility | Validates schema well-formedness, computes exact wire-size bounds and packed offsets, checks evolution compatibility, and emits canonical `.bare` text. |
-| **Hardware** | Peripheral and C ABI struct descriptors | Declares fixed-width hardware register and struct layouts, ABI alignment profiles, and validates that every declared descriptor agrees with the selected target ABI before admission. |
-| **Memory** | `Region` and zero-copy `View` | Every `View` carries `(offset, length)` bounded within its backing [Memory Region](memory-regions.md) and inherits permissions monotonically under the 2-bit [Access Kinds](access-kinds.md) lattice. Sub-slicing SHALL NOT widen bounds or permissions. |
-| **Platform** | Platform description, manifest, and proof obligations | Supplies the memory-map manifest, consistency checks, and declarative proof obligations consumed by CCS/Baker and verified against `.fidproj` `word_size` ([Platform Bindings](platform-bindings.md)). |
+| **Encoding** | Primitive codecs over bounded byte extents | `uint` uses little-endian groups of seven bits (ULEB128), with at most ten bytes for a 64-bit value. `int` applies ZigZag before ULEB128. `u8` through `u64`, `i8` through `i64`, `f32` and `f64` have fixed-width little-endian encodings. `bool` uses `0x00` or `0x01`. A `uint` length precedes `string` and `data`. The `optional` tag is `0x00` or `0x01`. The `union` case tag is a `uint`. |
+| **Framing** | Envelopes and stream transport | An envelope contains a one-byte kind tag, a `u32` correlation identifier and a BARE payload. A stream transport prefixes the envelope with a `uint` length. A `Hello` control frame establishes the schema epoch. |
+| **Schema** | BARE type vocabulary and compatibility | Schema processing checks well-formedness and compatibility across revisions, computes exact wire-size bounds and packed offsets, and produces canonical `.bare` text. |
+| **Hardware** | Peripheral and C ABI struct descriptors | Descriptors specify fixed-width register and struct layouts and ABI alignment profiles. Admission includes checking each descriptor against the selected target ABI. |
+| **Memory** | `Region` and zero-copy `View` | The `(offset, length)` of a `View` lies within its backing [memory region](memory-regions.md). Permissions follow the two-bit [access-kind lattice](access-kinds.md). Sub-slicing shall not widen bounds or permissions. |
+| **Platform** | Platform description, manifest and proof obligations | CCS/Baker uses the memory-map manifest, consistency checks and declarative proof obligations to verify the description against the [platform word size](platform-bindings.md#platform-descriptor) (`word_size` in `.fidproj`). |
 
 ## 3. Normative Requirements
 
-1. **Exact byte-stream round-trip.** Decoding a valid encoded `uint` (ULEB128), `int` (ZigZag + ULEB128), or length-prefixed frame from `encoded ++ rest` SHALL recover the exact value and exact remaining tail `rest`, with every emitted ULEB128 byte strictly in `[0..255]`.
-2. **Sticky fault propagation.** Once any read or write exceeds the backing extent capacity, the cursor enters `Fault` and every subsequent step SHALL remain `Fault` without reading or writing out-of-bounds memory.
-3. **Bounded zero-copy sub-slicing.** Creating a child `View` at `(rel_off, sub_len)` from a parent `View` `(off, len)` over backing extent `backing_len` SHALL succeed only when `rel_off + sub_len <= len`, preserving `off + rel_off + sub_len <= backing_len` and `perm_child <= perm_parent`. Any sub-slice of a `ReadOnly` view SHALL reject write operations (`CCS8020`).
-4. **Layout facts are not ownership or access proofs.** A matching BAREWire `StructDescriptor` or hardware descriptor establishes byte offsets, widths, and alignment only; it SHALL NOT by itself discharge [FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations) lifetime, extent, or access obligations.
-5. **Axis signature and stride reconciliation.** A boundary descriptor for an axis-carrying buffer ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) SHALL carry the logical axis signature, the physical stride permutation, and the padding agreed by CCS/Baker for both sections. These facts are compile-time contract data and do not appear in lowered payloads. Disagreement between the sections on any of them is `CCS8567`. A descriptor pin that conflicts with a section's platform capability is `CCS8565`.
+1. **Byte-stream round-trip.** For a valid encoding `encoded` of a `uint`
+   (ULEB128), an `int` (ZigZag followed by ULEB128) or a length-prefixed
+   frame, decoding `encoded ++ rest` shall recover the exact value and leave
+   the exact tail `rest`. Each emitted ULEB128 byte shall be in `[0, 255]`.
+2. **Sticky faults.** If a read or write would exceed the backing extent,
+   the cursor shall enter `Fault`. Every subsequent step shall retain
+   `Fault`. The implementation shall not read or write outside the backing
+   extent.
+3. **Bounded zero-copy sub-slicing.** Creating a child `View` at
+   `(rel_off, sub_len)` within a parent `View` at `(off, len)` shall succeed
+   only if `rel_off + sub_len <= len`. The child shall satisfy both
+   `off + rel_off + sub_len <= backing_len` and `perm_child <= perm_parent`.
+   A sub-slice of a `ReadOnly` view shall reject writes (`CCS8020`).
+4. **Layout evidence.** A matching BAREWire `StructDescriptor` or hardware
+   descriptor establishes byte offsets, widths and alignment. The descriptor
+   alone shall not discharge the [foreign boundary](ffi-boundary.md#56-boundary-proof-obligations)
+   obligations for lifetime, extent or access.
+5. **Axis and stride agreement.** The boundary descriptor for an
+   [axis-carrying buffer](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)
+   shall carry the logical axis signature, physical stride permutation and
+   padding agreed by CCS/Baker for both sections. These facts are compile-time
+   contract data and are absent from the payload. Disagreement on any of the
+   three gives `CCS8567`. A descriptor pin incompatible with the section's
+   platform capability gives `CCS8565`.
+6. **Cross-section transfers.** A BAREWire contract governs each data edge
+   between target sections. The implementation shall verify the contract
+   against both platform contexts. The checks include [dimension and scale](ntu-dimensional-architecture.md#73-barewire-contract-verification)
+   and, for changes of numeric representation,
+   [directional fidelity and error bounds](ntu-dimensional-architecture.md#33-barewire-as-reconciliation-layer).
 
 ## 4. Mechanized Verification
 
-The core wire-encoding, framing, sticky-cursor, and zero-copy view laws of this chapter are mechanized with zero axioms under `theories/` and verified via `./build.ps1 proofs verify` and `./build.ps1 runners run --name barewire-suite`:
+The codec properties in §3 concern both the value and the unread suffix.
+ULEB128 produces valid octets. Its inverse recovers the unsigned value,
+and the inverse of ZigZag recovers the signed value after ULEB128 decoding.
+Frame decoding consumes exactly the encoded frame. Cursor operations remain
+within bounds, and `Cursor.Fault` persists through subsequent operations.
 
-- [BareWireCodec.v](../theories/Boundary/BareWireCodec.v) (`ClefSpec.Boundary.BareWireCodec`): `uleb128_bytes_valid`, `uleb128_roundtrip_exact`, `sleb_zigzag_byte_roundtrip`, `bare_frame_roundtrip_exact`, `cursor_fault_sticky`, `cursor_run_in_bounds`, and `view_subslice_bounds_and_perm_safe`.
-- [WorkspaceBridge.v](../theories/EndToEnd/WorkspaceBridge.v) (`ClefSpec.EndToEnd.WorkspaceBridge`): `storage_saturation_and_barewire_e2e_sound` composing BAREWire wire round-trips and `ReadOnly` zero-copy `MemView` sub-slicing with `ClefSpec.Semantics.AccessLattice`.
+At storage saturation, the round-trip property combines with the
+zero-copy `MemView` sub-slice property. Under the access lattice,
+a sub-slice of a `ReadOnly` view stays within the parent extent and cannot
+acquire write permission. The decoded value and unread suffix satisfy §3
+within those bounds.

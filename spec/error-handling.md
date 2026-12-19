@@ -18,16 +18,12 @@ Clef encodes fallibility explicitly in the type system:
 | Null values | Not permitted; null-free by construction (`CCS8010`) |
 | Runtime type errors | Cannot occur; prevented by static typing |
 
-> **Design Principle**: Errors are values, not control flow. The type system encodes fallibility explicitly, making error handling visible and verifiable at compile time.
-
 ## The Dual Nature of Error Handling
 
-Clef error handling operates at two distinct levels:
-
-1. **Application Runtime**: How compiled Fidelity framework applications handle errors during execution
-2. **Tooling Integration**: How Clef Compiler Service (CCS) propagates errors through the Language Server Protocol to editors like Lattice
-
-These two domains have different requirements and constraints, but must remain coherent.
+An application represents a recoverable failure as a value of its result
+type. A compiler diagnostic identifies a condition in a source program and
+carries a code, a severity and a source location. Warning suppression applies
+to diagnostics. It has no effect on the result of an expression.
 
 ## Application Runtime Error Handling
 
@@ -193,15 +189,30 @@ type ArithmeticError =
 type IndexError =
     | OutOfBounds of index: int * length: int
 
-type ParseError =
-    | InvalidFormat of input: string * expected: string
-    | UnexpectedEnd
+type ParseError : struct =
+    | Empty
+    | InvalidSyntax
+    | Overflow
 
 type IOError =
     | NotFound of path: string
     | PermissionDenied of path: string
     | DeviceError of code: int
 ```
+
+`ParseError` is a closed union with value layout. Its cases have no payload.
+For [numeric parsing](expressions.md), the implementation shall return the
+error corresponding to the input condition in the following table.
+
+| Input condition | Result | Example input |
+|---|---|---|
+| The input is empty | `Error Empty` | `Int.parse ""` |
+| The input is non-empty and does not have the required numeric syntax | `Error InvalidSyntax` | `Int.parse "abc"` |
+| The numeral is outside the representable range or overflows to a non-finite value | `Error Overflow` | `Float.parse "1e99999"` |
+
+An operation whose only failure condition is the absence of a value shall use
+the `try` prefix and return an option. For example, `List.tryHead Empty`
+returns `None`.
 
 ### The `Option<'T>` Type
 
@@ -230,9 +241,9 @@ let tryFind key (map: Map<'K, 'V>) : Option<'V> =
 Clef provides computation expression syntax for Result propagation:
 
 ```fsharp
-let result {
-    let! x = tryParseInt "42"
-    let! y = tryParseInt "17"
+result {
+    let! x = Int.parse "42"
+    let! y = Int.parse "17"
     return x + y
 }
 ```
@@ -240,10 +251,10 @@ let result {
 This is equivalent to explicit binding:
 
 ```fsharp
-match tryParseInt "42" with
+match Int.parse "42" with
 | Error e -> Error e
 | Ok x ->
-    match tryParseInt "17" with
+    match Int.parse "17" with
     | Error e -> Error e
     | Ok y -> Ok (x + y)
 ```
@@ -282,7 +293,7 @@ src/Main.clef(12,5)-(12,15): error CCS8010: 'null' is not permitted in Clef; use
 
 #### Error Codes
 
-CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser diagnostics and `CCS8000`–`CCS8599` for native semantic, memory, platform, effect, code-generation, and closed-set type-matching diagnostics):
+The following ranges group diagnostics with a `CCS` identifier.
 
 | Range | Category |
 |-------|----------|
@@ -296,17 +307,50 @@ CCS uses error codes in the `CCS` series (`CCS0000`–`CCS0999` for lexer/parser
 
 #### The CCS code table
 
-Every diagnostic the compiler service reports carries a code in the `CCS` series. Codes are allocated inside the blocks above and never reassigned. Lexer and parser diagnostics use the `CCS0000`–`CCS0999` block (for example, `CCS0058` for offside indentation). No `FS`-prefixed codes are emitted by CCS.
+The compiler service shall identify each diagnostic by its assigned code.
+Where a row includes an earlier `CCS` identifier in parentheses, the service
+shall report the corresponding `CLEF` code. The service shall not emit
+`FS`-prefixed codes.
 
 | Code | Severity | Meaning |
 |------|----------|---------|
+| CLEF2001 | Error | A conditional directive shares its line with material other than white space and an optional line comment. |
+| CLEF2002 (CCS8901) | Warning | A reference names a declaration marked `@experimental:`. |
+| CLEF2003 (CCS8902) | Warning | A reference names a declaration marked `@deprecated:`. |
+| CLEF2006 (CCS8018) | Error | A literal suffix: every width suffix (`L`, `u`, `uy`, `s`, `n`, `f`), `I`, and any suffix the language does not have ([Width Inference §7](width-inference.md)) |
+| CLEF2010 | Error | A conditional expression tests an unknown compilation symbol. |
+| CLEF2011 | Error | Conditional directives are unmatched, cross a file boundary or contain a second `#else` for the same `#if`. |
+| CLEF2012 | Error | [`#nowarn`](lexical-analysis.md#nowarn) names an unknown or retired code or an error. |
+| CLEF3012 (CCS0041) | Error | `UnknownTrait`: an unrecognized type or module trait name or trait argument name ([Type Definitions](type-definitions.md#type-traits), [Namespaces and Modules](namespaces-and-modules.md#module-traits)) |
+| CLEF3013 | Error | A `struct` contains itself by value, directly or through another value type. |
+| CLEF3014 | Error | A declaration uses `struct` on a type other than a record or union. |
+| CLEF3018 | Error | A `structOfArrays` declaration lacks the required record of at least two immutable array or view columns. |
+| CLEF3024 (CCS8706) | Error | A name in a type annotation does not resolve to a type, abbreviation, primitive or built-in constructor. The resulting error type unifies with every type. The implementation reports the failure once, at the annotation. |
+| CLEF3049 (CCS8003) | Error | Type mismatch |
+| CLEF3064 (CCS8012) | Error | The available representation does not cover the analysed range, or a lossy transfer lacks the required contract or justified bound ([Numeric Selection §5](numeric-selection.md)). |
+| CLEF3065 | Error | A reachable integer lacks a bounded range enclosure at representation commitment ([Width Inference §6](width-inference.md)). |
+| CLEF3067 | Error | A reachable real, with or without a dimension, lacks an observable bounded range enclosure at representation commitment ([Numeric Selection §6](numeric-selection.md)). |
+| CLEF4029 (CCS8020) | Error | A store targets non-writable storage. |
+| CLEF4030 (CCS8021) | Error | A read targets storage with no read permission. |
+| CLEF4031 (CCS8022) | Error | A conversion widens an [access kind](access-kinds.md) or exchanges `ReadOnly` and `WriteOnly`. |
+| CLEF4034 | Error | An operator definition attempts to redefine a language operator. |
+| CLEF5001 (CCS8485) | Error | `ErasedContractUsedAtRuntime`: Erased `require`/`require let`/`prove`/`prove let` symbol used in runtime code, `prove`/`prove let` used in `check` tier, or unapplied payload DU constructor on an invariant-bearing DU ([Erasable Contracts §6](erasable-contracts.md)) |
+| CLEF6003 (CCS0040) | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([Units of Measure](units-of-measure.md)), and the pre-RFC-0008 `[<IncrementalCutoff>]`, whose replacement is a typed cutoff function parameter or a `signature ... end` `cutoff` member ([Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics)) |
+| CLEF6012 (CCS8460) | Error | A module fails to satisfy its [signature](namespace-and-module-signatures.md), or a client accesses a member hidden by the signature. |
+| CLEF6014 | Error | An [`inline` function type](special-attributes-and-types.md#inline-callback-parameters) occurs outside a parameter declaration. |
+| CLEF7001 | Error | The target cannot access the cell atomically at the selected representation and alignment. |
+| CLEF7002 | Error | Two active borrows overlap and at least one permits writing. |
+| CLEF7003 | Error | A borrowed reference outlives its storage, is captured by a function value or is stored in a record, union, tuple or array ([Access Kinds](access-kinds.md#access-and-passing-types)). |
+| CLEF7020 (CCS8030) | Error | A reachable platform intrinsic is unavailable on the selected target. |
+| CLEF7021 | Error | An owned foreign handle reaches an exit without its declared release or is used after release. |
+| CLEF7022 (CCS8066) | Error | A quotation referenced from executed code: a quotation has no run-time value; reported at each reachable reference, or at the quotation when it stands in executed expression position |
+| CLEF7024 (CCS8210) | Error | A used MMIO operation lacks established access evidence, including a contradicted or pending required predicate |
+| CLEF7026 (CCS8534) | Error | `ArenaAlignmentInsufficient`: `Arena.fromArray` wraps an under-aligned external array whose backing alignment cannot satisfy an aligned `Arena` or `StructOfArrays` allocation ([Memory Regions](memory-regions.md)) |
+| CLEF7044 | Error | A borrow, atomic access or `volatile` access to a field with explicit layout requires greater alignment than the field provides. |
 | CCS0039 | Error | Undefined identifier or member ([Interactive Development](interactive-development.md)), `Clef.Core`-restricted attribute outside `Clef.Core` ([Special Attributes and Types](special-attributes-and-types.md)), or direct user access to compiler-internal `Clef.Core` runtime modules (`DContRuntime`, `ActorRuntime`, `IncrementalRuntime`) ([Prospero Supervision](prospero-supervision.md), [Scheduler Contract](scheduler-contract.md)) |
-| CCS0040 | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)), and the pre-RFC-0008 `[<IncrementalCutoff>]`, whose replacement is a typed cutoff function parameter or a `signature ... end` `cutoff` member ([Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics)) |
-| CCS0041 | Error | `UnknownTrait`: an unrecognized type or module trait name or trait argument name ([Type Definitions](type-definitions.md#type-traits), [Namespaces and Modules](namespaces-and-modules.md#module-traits)) |
 | CCS8000 | Error | An operator's operand is not numeric ([Width Inference](width-inference.md), the numeric constraint) |
 | CCS8001 | Error | The kind of an operator's operands cannot be determined at a binding that is not generalisable |
 | CCS8002 | Error | A conversion's source is not numeric |
-| CCS8003 | Error | Type mismatch |
 | CCS8004 | Error | Type constructor arity mismatch |
 | CCS8005 | Error | Infinite type (a type variable occurs in its own solution) |
 | CCS8006 | Error | Tuple mismatch (length or struct kind) |
@@ -314,17 +358,13 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8008 | Error | The constructor is not defined |
 | CCS8009 | Error | The value or constructor is not defined |
 | CCS8010 | Error | The `null` keyword is not permitted ([Types and Type Constraints](types-and-type-constraints.md)) |
-| CCS8011 | Error | An integer or real (bare or dimensioned) whose range is unobservable at representation commitment ([Width Inference §6](width-inference.md), [Numeric Selection §6](numeric-selection.md)) |
-| CCS8012 | Error | A value's analysed range is not covered by the boundary's declared representation ([Numeric Selection §5](numeric-selection.md)); warning policy cannot authorize failed coverage |
 | CCS8013 | retired | "two seals meet": there are no seals ([NTU Types](ntu-types.md)) |
 | CCS8014 | Info | A declared boundary representation wider than the range requires; the representation the open argmin would select is named |
 | CCS8015 | retired | "sealed arithmetic may wrap": arithmetic on analysed ranges never overflows |
 | CCS8016 | Warning (error under `--warnaserror`) | An analysed range exceeds a higher-provenance claim, a library law's range or a declaration ([Numeric Selection §3.4](numeric-selection.md)) |
 | CCS8017 | retired | "a conversion cannot hold the range": there are no conversions |
-| CCS8018 | Error | A literal suffix: every width suffix (`L`, `u`, `uy`, `s`, `n`, `f`), `I`, and any suffix the language does not have ([Width Inference §7](width-inference.md)) |
 | CCS8019 | Warning | A compatibility alias uses a width-named spelling (`uint32`, `byte`, `float32`, ...) or a width suffix on a literal (`0L`, `5u`, `1.0f`, ...); the alias denotes the numeric kind with a declared boundary representation |
-| CCS8020–CCS8022 | Error | Access kinds ([Access Kinds](access-kinds.md)) |
-| CCS8030–CCS8033 | Error | Platform intrinsics ([Platform Bindings](platform-bindings.md)) |
+| CCS8031–CCS8033 | Error | Platform intrinsics ([Platform Bindings](platform-bindings.md)) |
 | CCS8040, CCS8042–CCS8047, CCS8049–CCS8050 | Error | Units of measure ([Units of Measure](units-of-measure.md)): mismatch (`CCS8040`), not in scope (`CCS8042`), cyclic abbreviation (`CCS8043`), variable in a literal (`CCS8044`), sort mismatch (`CCS8045`), no dimension (`CCS8046`), unresolved at a non-generalisable module-level binding (`CCS8047`; local leftover measure variables default to `1`), parameterised definition (`CCS8049`), arity (`CCS8050`). (`CCS8041` no-integer-solution and `CCS8048` rational-exponent are retired: rational exponents in $\mathbb{Q}$ are permitted.) |
 | CCS8051 | Error | `MeasureScaleDimensionMismatch`: the right-hand side of a measure scale definition does not have the declared dimension (`measure bad : Time = 1000 * m`) ([Units of Measure](units-of-measure.md#dimension-homomorphism)) |
 | CCS8052 | Error | `InconsistentScaleCycle`: a cycle in the measure scale graph whose product of rational scales is not `1` ([Units of Measure](units-of-measure.md#exact-rational-scale-graph)) |
@@ -337,7 +377,6 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8063 | Error | Quote expression patterns are not a Clef construct |
 | CCS8064 | retired | Object expressions are not part of the Clef grammar |
 | CCS8065 | Error | Expression splices (`%e`, `%%e`) are not a Clef construct: a quotation is compile-time data read whole ([Expressions, Quoted Expressions](expressions.md)) |
-| CCS8066 | Error | A quotation referenced from executed code: a quotation has no run-time value; reported at each reachable reference, or at the quotation when it stands in executed expression position |
 | CCS8080 | Error | A BCL type or namespace is not available in Clef |
 | CCS8081 | Error | The `System` namespace is not available in Clef |
 | CCS8082 | Error | The `Microsoft` namespace is not available in Clef |
@@ -359,7 +398,6 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8207 | Error | An element of the platform description outside its vocabulary (a capability, family or boundary tag not in its closed set, a width or representation of no bits, a name declared twice, a Register width disagreeing with the word size), reported at the declaration |
 | CCS8208 | Error | A second platform description of one form among the platform binding's sources; the first is read, each other is reported at its declaration |
 | CCS8209 | Error | Malformed, inconsistent or ambiguous device-access declaration or plan selection |
-| CCS8210 | Error | A used MMIO operation lacks established access evidence, including a contradicted or pending required predicate |
 | CCS8300 | Error | Exception-style error handling detected; use the Result-based pattern |
 | CCS8350 | Error | `ActTrapFrontend`: unchanged; a `sat` obligation trapped in the front end ([Obligation Elision and Bootstrap](obligation-elision-and-bootstrap.md)) |
 | CCS8360 | Info / Warning | `RpcSupervisedTimeoutInfo`: a synchronous RPC uses the supervised timeout path ([Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md#diagnostics)) |
@@ -409,7 +447,6 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8482 | Error | `ContractRefuted`: Statically refuted `require`, `ensure`, `prove`, `check`, loop `invariant`, or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8483 | Error | `ContractUnsettled`: Unsettled (`unknown`) required proof on a contract (`require`, `ensure`, `prove`, loop `invariant`, type `invariant`) or unguarded partial operation ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8484 | Error | `ContractPlacementInvalid`: Misplaced contract clause, `Contract.old` outside `ensure`, malformed `check P then A else B`, refutable type `invariant` pattern, or `require let` anti-divergence/shadowing violation ([Erasable Contracts §6](erasable-contracts.md)) |
-| CCS8485 | Error | `ErasedContractUsedAtRuntime`: Erased `require`/`require let`/`prove`/`prove let` symbol used in runtime code, `prove`/`prove let` used in `check` tier, or unapplied payload DU constructor on an invariant-bearing DU ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8486 | Error | `LemmaNotTotal`: Recursive `prove rec`/`prove let rec` or contract-called recursive function missing `decreases`, or forward/cyclic helper call in an erased helper or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8487 | Error | `DecreasesNotWellFounded`: `decreases` measure not non-negative or not strictly falling ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8488 | Error | `KernelProofRejected`: In-process proof kernel rejected a proof certificate, budget/capacity overflow, or lowering-preservation violation ([Erasable Contracts §6](erasable-contracts.md)) |
@@ -421,7 +458,6 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8531 | Error | `BitPackedFieldUnbounded`: Field of a `LayoutKind.BitPacked` struct lacks declaration-local finite integer bounds `[a_i, b_i]` derivable strictly from `decl(R)` ([Width Inference](width-inference.md)) |
 | CCS8532 | Error | `BitPackedWidthOverflow`: Settled `LayoutKind.BitPacked` bit width `W` exceeds `platform.Register` on CPU, WASM, GPU, AIE, or JSIR ([Width Inference](width-inference.md)) |
 | CCS8533 | Error | `BitPackedInvalidTarget`: `layout = BitPacked` applied to a non-`struct` or non-record type, taking a `byref` to an individual sub-byte `BitPacked` field, or specifying `pack` on a non-`Sequential` layout ([Special Attributes and Types](special-attributes-and-types.md)) |
-| CCS8534 | Error | `ArenaAlignmentInsufficient`: `Arena.fromArray` wraps an under-aligned external array whose backing alignment cannot satisfy an aligned `Arena` or `StructOfArrays` allocation ([Memory Regions](memory-regions.md)) |
 | CCS8535 | Error | `StructLayoutInvalidArg`: Invalid `layout`, `pack`, or `alignment` argument on the `struct(...)` type trait ([Special Attributes and Types](special-attributes-and-types.md)) |
 | CCS8540 | Error | `FrameMismatch`: Values whose types differ in frame identity meet at an operator or binding, or a `Transform` composition has disagreeing intermediate frames (e.g., `Vector<ENU, m/s> + Vector<NED, m/s>`) ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
 | CCS8541 | Error | `DuplicateBasisInDeclaration`: A `basis` generator appears more than once in a single `frame` or `algebra` declaration ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
@@ -445,7 +481,6 @@ Every diagnostic the compiler service reports carries a code in the `CCS` series
 | CCS8566 | Error | `ImplicitLayoutCopyDisallowed`: An operation requires contiguity along an axis not contiguous in the current stride view where a zero-copy contract applies ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) |
 | CCS8567 | Error | `BareWireAxisStrideMismatch`: A BAREWire inter-section contract disagrees on logical axis signature, physical stride permutation, or padding ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) |
 | CCS8701–CCS8705 | Error | Record field label resolution ([Name Resolution](inference-name-resolution.md)) |
-| CCS8706 | Error | A type name in an annotation that resolves to nothing (no abbreviation, definition, primitive or built-in constructor), reported at the annotation; the error type it leaves unifies with anything, so this is the one report of the failure |
 | CCS8710 | Error | Null constraint is not a Clef constraint |
 | CCS8711 | Error | Unsupported constraint |
 

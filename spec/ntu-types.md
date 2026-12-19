@@ -7,21 +7,31 @@ status: normative
 
 ## 1. Overview
 
-This chapter specifies the NTU (Native Type Universe) nomenclature used internally by CCS (Clef Compiler Services) for numeric and pointer-shaped types. NTU types resolve against [quotation-based platform bindings](platform-bindings.md) in CCS, at saturation, per program-graph section.
+The Native Type Universe (NTU) associates each value with compile-time facts
+about width, range, representation, memory region, access kind, alignment
+and lifetime. These facts are settled at saturation for each
+[target section](ntu-dimensional-architecture.md#31-program-graph-sections).
 
-A numeric type is its **kind**, integer or real, and its **dimension** ([Units of Measure](units-of-measure.md)). Its width and representation are not part of the type: they are coeffects derived from the value's analysed range and selected from the representations the platform declares ([Width Inference](width-inference.md), [Numeric Selection](numeric-selection.md)). There is one integer kind, `int`, and one real kind, `float`; there is no width-named numeric type, no width-bearing literal suffix, no seal and no conversion.
+The identity of a numeric type is its kind (`int` or `float`) and its exact
+[measure](units-of-measure.md). Its width and representation are coeffects
+selected from the target's declared representations using the value's
+analysed range enclosure. See [Width Inference](width-inference.md) and
+[Numeric Selection](numeric-selection.md).
 
 ### 1.1 Core Principle
 
-**Platform awareness flows FROM THE TOP via quotation-based binding libraries, and CCS applies it at saturation.**
-
-CCS checks type identity (kind and dimension), propagates the range coeffect, selects each value's width or representation from the platform's declared set, and checks every boundary for coverage. Alex reads the selected width and representation from the node and emits the corresponding MLIR type; it computes no width, chooses no extension, inserts no conversion and consults no platform context ([NTU Dimensional Architecture §4.3, §5.2](ntu-dimensional-architecture.md)).
+CCS checks type identity, propagates ranges and checks boundary coverage
+against the [platform declarations](platform-bindings.md#platform-descriptor).
+The witness consumes the settled facts (§3.3).
 
 ## 2. NTU Type Categories
 
 ### 2.1 Width Dimensions and the Width Coeffect
 
-A `WidthDimension` is a name the platform description declares; the well-known CPU names are NTU-native and are NOT named after C types.
+A `WidthDimension` names a bit width declared by the target platform.
+The implementation shall use `Selected` widths for interior numeric values.
+It shall use `Resolved` dimensions only at hardware, ABI and atomic-carrier
+boundaries, as specified in [NTU Dimensional Architecture §2.1](ntu-dimensional-architecture.md#21-width-dimension).
 
 ```fsharp
 /// A width dimension is a name the platform description declares
@@ -32,7 +42,7 @@ type WidthDimension = WidthDimension of name: string
 /// The width coeffect on a numeric node. Never written in source.
 type NTUWidth =
     | Selected of bits: int           // from the analysed range, among the declared representations
-    | Resolved of WidthDimension      // the platform description's declared width at a boundary its ABI governs
+    | Resolved of WidthDimension      // hardware, ABI or atomic-carrier boundary
 ```
 
 **Supervision fields.** The slot, generation, discriminant and mailbox-index fields of [Prospero Supervision §4](prospero-supervision.md) are plain `int` whose width is the `Selected` coeffect settled from the build manifest's capacities (`i4` on a fabric target through `i32` on a cloud target). `Resolved (WidthDimension ...)` applies to them only where they are placed inside an atomic, ABI or hardware carrier word; the carrier has the declared dimension, and the field keeps its selected width inside it.
@@ -44,7 +54,12 @@ type NTUWidth =
 | integer | `int` | `int<m>` | the smallest declared integer representation covering the analysed range; exactly the range's width on fabric; signed only when the range is negative somewhere | `i<w>` from the node |
 | real | `float` | `float<m>` | the argmin of [Numeric Selection §2](numeric-selection.md) over the declared real representations covering the range; unobservable ranges are refused uniformly at commitment ([Numeric Selection §6](numeric-selection.md)) | `f32`, `f64`, a posit or fixed-point format, from the node |
 
-The spellings `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`, `uint64`, `byte`, `sbyte`, `uint`, `nativeint`, `unativeint`, `float32`, `single`, `double`, `float64` and `Posit8`…`Posit64` are not Clef types; a program that writes one is CCS8706. The suffixes `L`, `u`, `uy`, `s`, `n` and `f` are CCS8018. A literal is `int` or `float` at the dimensionless measure `1` with the point range `[v, v]`.
+The spellings `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`,
+`uint64`, `byte`, `sbyte`, `uint`, `nativeint`, `unativeint`, `float32`,
+`single`, `double`, `float64` and `Posit8`…`Posit64` do not name Clef types
+(`CLEF3024`). The suffixes `L`, `u`, `uy`, `s`, `n` and `f` give `CLEF2006`.
+An unannotated numeric literal `v` has type `int` or `float` at measure `1`
+and point range `[v, v]`.
 
 ### 2.3 Pointer and Semantic Types
 
@@ -61,7 +76,7 @@ An address is not an integer the program does arithmetic on ([FFI Boundary §1](
 
 ### 3.1 Type Identity (CCS)
 
-Type identity is kind and dimension:
+Numeric type identity requires equal kind and equal measure.
 
 ```
 int<1>     = int<1>          // same kind, same dimension
@@ -71,7 +86,8 @@ int<1>     ≠ float<1>        // kind mismatch, CCS8003
 
 The measure component is exact identity in the measure group ([Units of Measure](units-of-measure.md#dimension-homomorphism)): `float<km>` ≠ `float<m>` and `float<km/m>` ≠ `float<1>` (`CCS8040`) even where their dimensions agree. A scale-related value crosses measures only through an explicit `Measure.convert`, whose exact rational factor scales the propagated range; the selected width or representation is never part of identity.
 
-Two integers of different analysed ranges meeting at an operator are one kind; the result's range is computed and its width selected from it. Nothing is converted and nothing is rejected on width:
+Integers of different analysed ranges have the same kind. At an arithmetic
+operation the result range determines the result width.
 
 ```fsharp
 let add (x: int) (y: int) = x + y          // one kind; the result's width is the result range's
@@ -80,19 +96,28 @@ let a = 1 + 100000                         // range [100001, 100001]
 
 ### 3.2 The Range (CCS propagates; Alex reads)
 
-CCS assigns every numeric node a range: a literal is a point, arithmetic propagates intervals, a comparison bounds its branch, `%` and `clamp` bound their results, a declaration bounds an input, loops close by widening, a function's parameter is the join over its call sites ([Width Inference §2](width-inference.md)). From the range CCS selects the width or representation among the platform's declared set ([Width Inference §3](width-inference.md), [Numeric Selection §2](numeric-selection.md)). An unobservable integer range is CCS8011; the language specification names no architecture and no default.
+CCS assigns each numeric node a range enclosure. Literals give point ranges,
+arithmetic propagates intervals, comparisons bound branches, and declared
+input bounds constrain parameters. Loops use widening. A parameter's range
+includes the join over its call sites. See [Width Inference §2](width-inference.md)
+and [Numeric Selection §2](numeric-selection.md). The diagnostics for an
+unbounded integer range and an unobservable real range are specified in §9.1.
 
 ### 3.3 Width Is Never Erased by the Checker
 
-The settling pass SHALL publish the range, selected width and representation as
-PHG coeffects with their value identities, context and premises. Alex SHALL
-consume those settled facts through its witness contract. Each subsequent
-transformation SHALL preserve their correspondence to the resulting operations
-or recheck the affected property under
+At saturation the implementation shall publish the width, range enclosure,
+alignment, memory region, access kind and representation on the Program
+Hypergraph (PHG) with their value identities, context and premises. Once
+settled, the implementation shall preserve these coeffects through witness
+emission. It shall not erase, weaken or recompute them downstream.
+
+Each subsequent transformation shall preserve the correspondence of those
+facts to the resulting operations or recheck the affected property under
 [Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering).
-Source type structure MAY be released after its consumers are satisfied and the
-required correspondence and preservation evidence have been retained. Source
-associations required by emitted debug metadata SHALL also be retained.
+A recheck does not authorize a new choice of representation. The implementation
+may release source type structure after its consumers are satisfied and the
+required correspondence and preservation evidence have been retained.
+It shall retain source associations required for emitted debug metadata.
 
 ## 4. Mapping to Clef Source Types
 
@@ -103,17 +128,22 @@ associations required by emitted debug metadata SHALL also be retained.
 | `Mmio`, `CHandle<'T>` | `NTUptr` (opaque handle; no pointer arithmetic) |
 | `bool`, `char`, `string`, `unit`, `decimal` | the non-numeric primitives |
 
-F#'s raw pointer type is not a Clef source type and never appears in user code; the compiler reaches `NTUptr` through its own internal plumbing.
+Raw pointer types and pointer arithmetic are unavailable in Clef source.
+The `NTUptr` representation is internal to the implementation.
 
 ### 4.1 Developer Experience
 
-A developer writes the kind and, where the quantity has one, the dimension. Widths are never written. A byte buffer is `array<int>` whose element range is the buffer's declared cell range, `[0, 255]` for a platform buffer over octets; the cell's width is that range's.
+An octet buffer has an element range of `[0, 255]`. At the
+[`Sys.write` boundary](platform-bindings.md#the-sys-module) it is a bounded
+read-only view.
 
-```fsharp
+**EXAMPLE** For an octet buffer, the following call writes up to its full length.
+
+```clef
 let x = 42                                  // int, range [42, 42]
-let arr = [| 1; 2; 3 |]                     // array<int>, element range [1, 3]
-let write (fd: int) (buf: array<int>) (count: int) : int =
-    Sys.write fd buf count                  // fd, count and the result at the boundary's declared widths
+let arr = [1; 2; 3]                         // array<int>, element range [1, 3]
+let write (fd: int) (buf: ReadOnlyView<int>) : int =
+    Sys.write fd buf buf.Length
 ```
 
 ## 5. NTUKind Implementation
@@ -177,7 +207,11 @@ The range is not an argument to `unify`: it is propagated forward to a least fix
 
 ### 6.2 No Conversion
 
-A value never changes representation, because it has none to change: it has a range, and a representation is selected for it wherever it is used. Intended loss is arithmetic ([Width Inference §7](width-inference.md)):
+Representation selection uses the range at each use. Explicit arithmetic can
+reduce the range or change the numeric kind ([Width Inference §7](width-inference.md)).
+
+**EXAMPLE** For a non-negative integer `x` and an integer `v`, the following
+expressions have the indicated ranges.
 
 ```fsharp
 let lo = x % 256              // range [0, 255]: an 8-bit representation is selected
@@ -186,7 +220,12 @@ let n  = truncate 3.7         // real to integer, range [3, 3]
 let r  = float n              // integer to real, exact
 ```
 
-A value meeting a declared boundary is checked for coverage of its range (CCS8012, a hard error); it is never silently truncated, wrapped or saturated by the compiler. Warning policy cannot authorize failed coverage. Capacity does not establish the fidelity of a real-valued transfer or a fixed-point rescaling; their separate obligations are specified in [Numeric Selection §10.5](numeric-selection.md#105-capacity-error-and-decomposition-obligations).
+A boundary whose declared representation does not cover the range gives
+`CLEF3064`. The implementation shall not silently truncate, wrap or saturate a
+value to satisfy the boundary. Warning policy cannot authorize failed coverage.
+Cross-section transfers also satisfy the [directional fidelity requirements](ntu-dimensional-architecture.md#33-barewire-as-reconciliation-layer).
+[Numeric Selection §10.5](numeric-selection.md#105-capacity-error-and-decomposition-obligations)
+specifies the separate obligations for real transfers and fixed-point rescaling.
 
 ## 7. Platform Description Resolution
 
@@ -237,22 +276,27 @@ The backend legs realise that intent differently and neither the annotation nor 
 
 ### 9.1 CCS Requirements
 
-1. **MUST** keep width and representation out of type identity; identity is kind and dimension
-2. **MUST** derive width and signedness from the analysed range and select among the representations the platform declares, never from a type name
-3. **MUST** admit no width-named numeric type and no width-bearing literal suffix (CCS8706, CCS8018)
-4. **MUST** check every boundary for coverage against the analysed range and report `CCS8012` when it fails, never converting
-5. **MUST** report an unobservable integer range (`CCS8011`) and never default it
-6. **MUST** propagate every coeffect through the SemanticGraph unchanged
+1. CCS shall determine numeric type identity from kind and measure alone.
+2. CCS shall derive interior width and signedness from the analysed range and
+   declared representations (§2.1).
+3. CCS shall reject a width-named numeric type (`CLEF3024`) or a width-bearing
+   literal suffix (`CLEF2006`).
+4. CCS shall check every declared boundary for coverage and report `CLEF3064`
+   where coverage fails.
+5. At representation commitment CCS shall reject a reachable integer with an
+   unbounded range (`CLEF3065`) or a reachable real with an unobservable range
+   (`CLEF3067`). It shall not substitute a default representation.
+6. CCS shall preserve the settled coeffects specified in §3.3.
 
 ### 9.2 Alex Requirements
 
-1. **MUST** read the width and representation the node carries
-2. **MUST NOT** compute a width, choose an extension, insert a conversion, or consult a platform context
-3. **MUST** emit the MLIR type the node carries, consistently across all occurrences
+Alex shall read the settled coeffects and emit the corresponding MLIR type
+consistently at each occurrence. It shall not compute a width, choose an
+extension, insert a conversion or consult a platform context during emission.
 
 ## 10. Related Specifications
 
 - [platform-predicates.md](platform-predicates.md) - Platform predicate semantics
 - [native-type-mappings.md](native-type-mappings.md) - F# to native type mappings
 - [native-type-universe.md](native-type-universe.md) - Complete type universe specification
-- [width-inference.md](width-inference.md), [numeric-selection.md](numeric-selection.md), [rounding.md](rounding.md) - the numeric triptych
+- [width-inference.md](width-inference.md), [numeric-selection.md](numeric-selection.md), [rounding.md](rounding.md)

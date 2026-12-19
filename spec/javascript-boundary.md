@@ -1,6 +1,6 @@
 ---
 title: "JavaScript Boundary Semantics"
-weight: 680
+weight: 677
 category: Platform
 status: normative
 ---

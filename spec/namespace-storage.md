@@ -41,7 +41,7 @@ type NameBinding = {
 
 The *(old, new)* pair derives every transition kind without an operation vocabulary: a create carries only `New`, a remove only `Old`, an update both, and a rename both with differing `Parent`/`Name`. A consumer that folds entries in order reconstructs the namespace at any prefix; a consumer that folds to the end holds the current namespace.
 
-Each entry carries the digest of its predecessor. The chain makes the ledger tamper-evident and gives replay a verifiable spine: a fold either consumes an unbroken chain or reports the break's position. Where a deployment signs entries or checkpoints, the signing policy is a deployment configuration in the manner of the framework's version records; the chain is the structural floor beneath any such policy.
+Each entry carries the digest of its predecessor. This chain makes the ledger tamper-evident. During replay, the fold checks the chain and reports the position of any break. Where a deployment signs entries or checkpoints, the signing policy is a deployment configuration in the manner of the framework's version records; the chain is the structural floor beneath any such policy.
 
 Ledger entries are MBS records: written whole, atomic per MBS requirement 3, sealed at rest per MBS requirement 4. The ledger inherits crash consistency from the substrate — an append either becomes retrievable or the ledger's tail is unchanged — and inherits wear-friendliness from its own shape, since nothing is ever rewritten in place.
 

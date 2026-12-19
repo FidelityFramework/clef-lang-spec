@@ -184,7 +184,7 @@ Signedness and width are storage facts. `byte`, `uint8`, `uint`, `int64`,
 `nativeint` and the other width-named spellings are not Clef source types.
 A byte-unit buffer is `array<int>`; its encoding or boundary contract supplies
 the cell range and representation evidence. An ordinary integer is not an
-address; addresses use the semantic types in [NTU Types §2.3](ntu-types.md#23-pointer-and-semantic-types-implicit-pointer-width).
+address; addresses use the semantic types in [NTU Types §2.3](ntu-types.md#23-pointer-and-semantic-types).
 
 ### Floating Point Types
 

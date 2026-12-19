@@ -5,39 +5,46 @@ category: Language
 status: normative
 ---
 
-A _module signature_ specifies the functionality exposed by a module: the public values, types, and
-nested modules. Signatures hide implementation details.
-
-Clef has no separate signature files. CCS does not recognize a distinct interface artifact,
-and no file extension is reserved for one. A module's public surface is described in the same
-source file as its implementation, using an inline `signature ... end` block placed immediately
-before the `module` declaration it constrains.
+A _module signature_ specifies the public values, types, dimensions, measures,
+domain declarations, contracts and submodules exposed by a module.
+If a module has a signature, the implementation shall check it against the inline
+`signature ... end` immediately preceding the module declaration or the named
+signature referenced in its header. Clef has no separate signature file,
+interface artifact or file extension reserved for signatures.
 
 Source files compile in strict project `sources` order, and declarations within each file are checked
-top-to-bottom ([§](program-structure.md#compilation-pipeline)). CCS checks clients against the
-preceding module implementations and their inline signatures. A signature may expose a type abstractly
-while concealing its representation ([§](#abstract-type-signatures)).
+top-to-bottom ([compilation pipeline](program-structure.md#compilation-pipeline)).
+The implementation shall check clients against the declarations exposed by
+preceding modules. A signature may [expose a type abstractly](#abstract-type-signatures)
+while concealing its representation.
 
 ```fsgrammar
 signature-decl :=
-    signature long-ident~opt = signature-body   -- inline module signature, placed
-                                                 -- immediately before the module it constrains
+    'signature' long-ident typar-defns~opt '=' module-signature-elements 'end'
+
+inline-signature :=
+    'signature' module-signature-elements 'end'
 
 signature-body :=
-    begin module-signature-element ... module-signature-element end
+    inline-signature
+    sig-ref
+
+module-signature-elements := full-sig-elem*
+
+full-sig-elem :=
+    module-signature-element
+    domain-decl
+    'prove' ident ':' expr
 
 module-signature-element :=
     val mutable~opt curried-sig     -- value signature
     val literal value-defn          -- literal value signature (`val literal NAME = const`)
     type type-signatures            -- type signature(s) revealing representation
-    type type-name type-traits~opt  -- abstract (opaque) type signature, optionally with
-                                    -- compatible traits (e.g. `type Handle : noEquality`)
-    dimension-defn                  -- abstract or transparent dimension signature (RFC 0011)
-    measure-defn                    -- abstract or transparent measure signature (RFC 0011)
-    basis-defn                      -- basis identity, optional dimension and metric (RFC 0012)
-    'frame' ident                   -- abstract frame: basis hidden; Transform<'A -> 'B> only (RFC 0012)
-    frame-defn                      -- transparent frame: enables cross-module Frame.reorient (RFC 0012)
-    axis-defn                       -- axis identity, optional sampling dimension or basis projection (RFC 0014)
+    type type-name type-traits~opt  -- abstract type signature
+    dimension-defn
+    measure-defn
+    'frame' ident                   -- abstract frame with hidden basis
+    'module' ident ':' signature-body
     signature-decl                  -- nested submodule signature
     module-abbrev                   -- local alias for a module
     import-decl                     -- locally import contents of a module
@@ -72,13 +79,16 @@ type-extension-signature := type-name type-extension-elements-signature
 type-extension-elements-signature := with type-elements-signature end
 ```
 
-The `begin` and `end` tokens are optional when lightweight syntax is used. `type-traits` is the
-`':' trait-list` production of [Type Definitions](type-definitions.md#type-traits).
+The implementation shall accept a `full-sig-elem` in a named or inline module
+signature. The [module grammar](namespaces-and-modules.md) defines `sig-ref` and
+`domain-decl`. A `domain-decl` may declare a basis, frame, algebra or axis.
+A `prove` element declares a [behavioral law](#generic-module-signatures-and-behavioral-prove-laws).
+The `type-traits` production is `':' trait-list` as defined in
+[Type Definitions](type-definitions.md#type-traits).
 
 ### Signature Placement and Module Traits
 
-Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), the module header after `:`
-distinguishes two namespaces by case:
+Signature placement depends on whether the signature is anonymous or named.
 
 1. **Inline anonymous signatures** (`signature ... end`) SHALL appear **immediately before** the
    `module` they seal. The inline header form `module M : signature ... end =` is retired and
@@ -243,10 +253,8 @@ separate interface file or an on-disk intermediate build artifact.
 
 ## Signature Elements
 
-A namespace or module signature declares one or more _value signatures_ and one or more _type
-definition signatures_. A type definition signature may include one or more _member signatures_ , in
-addition to other elements of type definitions that are specified in the signature grammar at the
-start of this chapter.
+A module signature may contain any sequence of the elements in `full-sig-elem`.
+A type definition signature may include member signatures.
 
 ### Value Signatures
 
@@ -445,7 +453,8 @@ implementation must conform as follows:
 
 ### Generic Module Signatures and Behavioral `prove` Laws
 
-A module signature MAY declare explicit type parameters (`signature Monoid<'T> = ... end`) and bodyless `prove` law declarations alongside its `val` members:
+A module signature may declare explicit type parameters (`signature Monoid<'T> = ... end`)
+and bodyless `prove` laws alongside its `val` declarations.
 
 ```fsharp
 signature Monoid<'T> =
@@ -464,5 +473,12 @@ module IntAdd : Monoid<int> =
         ensure (combine (combine a b) c = combine a (combine b c))
 ```
 
-1. **Zero-parameter value conformance:** A zero-parameter `val empty : 'T` in a signature is satisfied by a zero-parameter module value binding `let empty : T = expr` (lowered as a 0-argument direct call or constant without closure overhead).
-2. **Behavioral law conformance (`CCS8460`):** Every `prove` law declared in a signature SHALL be matched by a corresponding `prove` declaration in any implementing module `module M : Sig<T1, ...> = ...`, verified statically under the instantiated type arguments (`T1, ...`) and erased completely before emission ([Erasable Contracts §5.4](erasable-contracts.md)). Missing or unproved laws SHALL be rejected with **`CCS8460`**.
+A zero-parameter value declaration `val empty : 'T` is satisfied by a zero-parameter
+binding `let empty : T = expr` for the instantiated type `T`. The implementation
+lowers the binding to a zero-argument direct call or a constant without a closure.
+
+For every `prove` law in the signature, the implementing module shall supply a
+corresponding `prove` declaration. The implementation shall verify each law
+statically under the instantiated type arguments and erase it before emission
+([Erasable Contracts](erasable-contracts.md)). It shall reject a missing or
+unproved law (`CLEF6012`).

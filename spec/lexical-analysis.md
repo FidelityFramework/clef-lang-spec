@@ -40,10 +40,10 @@ For compilation, all comment tokens are discarded from the lexical stream with z
 
 ## Conditional Compilation
 
-The lexical preprocessing directives `#if ident /#else/#endif` delimit conditional compilation
-sections. The following describes the grammar for such sections:
+The conditional directives `#if`, `#else` and `#endif` select source text for a compilation.
 
 ```fsgrammar
+regexp if-expression-text = [^\n\r]*
 token if-directive = "#if" whitespace if-expression-text
 token else-directive = "#else"
 token endif-directive = "#endif"
@@ -56,33 +56,80 @@ if-expression-neg =
     if-expression-term
     '!' if-expression-term
 
-if-expression-and =
-    if-expression-neg
-    if-expression-and && if-expression-and
-
-if-expression-or =
-    if-expression-and
-    if-expression-or || if-expression-or
-
+if-expression-and = if-expression-neg ( '&&' if-expression-neg )*
+if-expression-or = if-expression-and ( '||' if-expression-and )*
 if-expression = if-expression-or
 ```
 
-A preprocessing directive always occupies a separate line of source code and always begins with a #
-character followed immediately by a preprocessing directive name, with no intervening whitespace.
-However, whitespace can appear before the # character. A source line that contains the `#if`, `#else`,
-or `#endif` directive can end with whitespace and a single-line comment. Multiple-line comments are
-not permitted on source lines that contain preprocessing directives.
+A conditional directive shall occupy a separate line. Only whitespace may precede the `#`.
+The directive name shall immediately follow the `#`. Only whitespace and at most one
+single-line comment may follow the directive (`CLEF2001`).
 
-If an `if-directive` token is matched during tokenization, text is recursively tokenized until a
-corresponding `else-directive` or `endif-directive`. If the evaluation of the associated
-`if-expression-text` when parsed as an _if-expression_ is true in the compilation environment defines
-(where each `ident-text` is evaluataed according to the values given by command line options such
-as `--define`), the token stream includes the tokens between the `if-directive` and the corresponding
-`else-directive` or `endif-directive`. Otherwise, the tokens are discarded. The converse applies to
-the text between any corresponding `else-directive` and the `endif-directive`.
+Each `#if` shall have a matching `#endif` in the same file and at most one `#else`.
+A program shall not contain an unmatched `#else` or `#endif` (`CLEF2011`).
+Conditional directives may nest.
 
-- In skipped text, `#if ident /#else/#endif` sections can be nested.
-- Strings and comments are not treated as special
+The implementation shall recognize two built-in compilation symbols.
+`FIDELITY` is defined for every target except `jsir`. `COMPILED` is defined for
+source files compiled as part of a project and is undefined for a standalone
+`.clefx` script.
+
+In the `[compilation]` section of the `.fidproj` file, `known_defines` declares
+symbols and `defines` defines symbols for the compilation. The implementation
+shall also accept definitions supplied by `--define`.
+
+A program shall not test a symbol in `#if` unless it is a built-in symbol, is listed in
+`known_defines` or is defined by `defines` or `--define` (`CLEF2010`).
+The implementation shall evaluate a defined symbol as `true` and any other declared
+symbol as `false`. Both built-in symbols remain declared when undefined.
+
+The implementation shall parse the condition as an `if-expression`, ignoring horizontal
+whitespace around `(`, `)`, `!`, `&&` and `||`. Negation binds more tightly than conjunction,
+which binds more tightly than disjunction. Parentheses override this precedence.
+
+The implementation shall retain only the branch selected by the condition.
+A true condition selects the text from `#if` to its `#else` or `#endif`. A false
+condition selects the text from the corresponding `#else` to `#endif`, or no text
+if there is no `#else`. In discarded text the implementation shall recognize only
+conditional directives. Strings and comments in that text do not hide nested
+directives.
+
+**EXAMPLE 1**  For a `cpu` project with `DEBUG` defined and `TRACE` declared but undefined,
+`#if FIDELITY && DEBUG` selects its first branch and `#if !DEBUG || TRACE` does not.
+If `DEUBG` is undeclared, `#if DEUBG` produces `CLEF2010`.
+
+<a id="nowarn"></a>
+**Warning suppression**
+
+```fsgrammar
+token nowarn-directive = "#nowarn" whitespace nowarn-code ( whitespace nowarn-code )*
+nowarn-code = string | ident-text | int-literal
+```
+
+The implementation shall accept one or more diagnostic codes in a `#nowarn`
+directive. Each argument may be a quoted alphanumeric code, a bare alphanumeric
+identifier, a quoted integer or a bare integer literal. The implementation shall
+prefix quoted and bare numeric codes with `CLEF` before validation.
+
+A program shall name only active warning codes in `#nowarn`. The implementation
+shall reject an error code, an unknown code or a retired code in any of the four
+forms (`CLEF2012`). It shall suppress each named warning from the directive to the
+end of the current source file. A suppressed warning does not stop compilation
+when `--warnaserror` is in effect.
+
+**EXAMPLE 2**  The following four directives are equivalent. Each suppresses the
+deprecation warning for the rest of its file.
+
+```clef
+#nowarn "CLEF2003"
+#nowarn CLEF2003
+#nowarn "2003"
+#nowarn 2003
+```
+
+**EXAMPLE 3**  `#nowarn "CLEF2002" 2003` suppresses the experimental and deprecation
+warnings. `#nowarn 3049` produces `CLEF2012` because `CLEF3049` is an error.
+`#nowarn "CLEF9999"` produces `CLEF2012` because that code is unknown.
 
 ## Semantic Invariance of Trivia and Source Offsets
 
@@ -408,8 +455,9 @@ token reserved-symbolic-sequence =
 
 ## Symbolic Operators
 
-User-defined and library-defined symbolic operators are sequences of characters as shown below,
-except where the sequence of characters is a symbolic keyword ([§](lexical-analysis.md#symbolic-keywords)).
+The implementation shall select the longest matching lexical element. If the same
+text matches both `symbolic-op` and a [keyword](#symbolic-keywords), including a
+reserved keyword, it shall form the keyword.
 
 ```fsgrammar
 regexp first-op-char = !%&*+-./<=>@^|~
@@ -429,13 +477,14 @@ token symbolic-op =
     | quote-op-right
 ```
 
-For example, `&&&` and `|||` are valid symbolic operators. Only the operators `?` and `?<-` may start with
-`?`.
+Only `?` and `?<-` start with `?`. The delimiters `quote-op-left` and `quote-op-right`
+occur in [quoted expressions](expressions.md#quoted-expressions).
 
-The `quote-op-left` and `quote-op-right` operators are used in quoted expressions ([§](expressions.md#quoted-expressions)).
+**EXAMPLE**  `->` is a keyword and `->>` is an operator. The spelling `~` is reserved,
+whereas `~~~`, `&&&` and `|||` are operators.
 
-For details about the associativity and precedence of symbolic operators in expression forms, see
-§4.4.
+[Basic Grammar Elements](basic-grammar-elements.md#precedence-of-symbolic-operators-and-patternexpression-constructs)
+specifies operator precedence and associativity.
 
 ## Numeric Literals
 
@@ -539,22 +588,18 @@ such a line to select a program when executing a script.
 
 ## Line Directives
 
-Line directives adjust the source code filenames and line numbers that are reported in error
-messages, recorded in debugging symbols, and propagated to quoted expressions. F# supports the
-following line directives:
+Line directives set the source positions used in diagnostics, debugging symbols,
+quoted expressions and [source-location literals](#identifier-replacements).
 
 ```fsgrammar
 token line-directive =
-    # int
-    # int string
-    # int verbatim-string
-    #line int
-    #line int string
-    #line int verbatim-string
+    ( '#' | '#line' ) whitespace int ( whitespace ( string | verbatim-string ) )~opt
 ```
 
-A line directive applies to the line that immediately follows the directive. If no line directive is
-present, the first line of a file is numbered 1.
+The implementation shall number the first line of a file 1. It shall apply the
+line number and any file name in a line directive to the line immediately following
+the directive. Line numbers increase by one on each subsequent line unless reset
+by another line directive.
 
 ## Hidden Tokens
 
@@ -563,10 +608,26 @@ Some hidden tokens are inserted by [lexical filtering](lexical-filtering.md) (§
 
 ## Identifier Replacements
 
-The following table lists identifiers that are automatically replaced by expressions.
+The implementation shall replace each source-location identifier at compile time
+with a pure constant literal of the indicated type. These literals are valid in
+executable expressions and erased contracts.
 
-| Identifier | Replacement |
-| --- | --- |
-| `__SOURCE_DIRECTORY__` | A literal verbatim string specifying the directory containing the current source file. The source filename comes from the most recent line directive, or otherwise from the source identity supplied to the compiler, resolved against the compilation's source base directory. Interactive submissions must supply an explicit source identity. |
-| `__SOURCE_FILE__` | A literal verbatim string that contains the name of the current file. For example:<br>`file.clef` |
-| `__LINE__`| A literal string that specifies the line number in the source file, after taking into account adjustments from line directives. |
+| Identifier | Static type | Value |
+| --- | --- | --- |
+| `__SOURCE_DIRECTORY__` | `string` | Directory containing the current source file, as a verbatim string. |
+| `__SOURCE_FILE__` | `string` | Name of the current source file, as a verbatim string. |
+| `__LINE__` | `int` | One-based line number of the identifier. |
+
+The implementation shall apply any preceding [line directive](#line-directives)
+when determining the file identity and line number. In the absence of a file name
+from a directive, the source identity supplied to the compiler applies. Relative
+source names are resolved against the compilation's source base directory.
+Interactive submissions shall supply an explicit source identity.
+
+**EXAMPLE**  The value of `loc` is `"file.clef:42"`. The type of `dir` is `string`.
+
+```clef
+#line 42 "file.clef"
+let loc = $"{__SOURCE_FILE__}:{__LINE__}"
+let dir : string = __SOURCE_DIRECTORY__
+```
