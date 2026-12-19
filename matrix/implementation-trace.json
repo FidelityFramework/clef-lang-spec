@@ -6,7 +6,7 @@
   "tested_rules": 228,
   "total_active_diagnostics": 210,
   "linked_diagnostics": 164,
-  "total_annotations": 3723,
+  "total_annotations": 3734,
   "stale_annotations": 0,
   "annotations": [
     {
@@ -5849,7 +5849,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3073,
+      "line": 3083,
       "symbol": "phgJoinStorage",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -5862,7 +5862,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3073,
+      "line": 3083,
       "symbol": "phgJoinStorage",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -5875,7 +5875,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3087,
+      "line": 3097,
       "symbol": "phgArgumentValues",
       "kind": "ImplRule",
       "target": "rule.read.evaluated-where-passed",
@@ -5888,7 +5888,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3087,
+      "line": 3097,
       "symbol": "phgArgumentValues",
       "kind": "ImplRule",
       "target": "rule.effect.evaluated-where-passed",
@@ -5901,7 +5901,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3088,
+      "line": 3098,
       "symbol": "phgArgumentValues",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -5914,7 +5914,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3088,
+      "line": 3098,
       "symbol": "phgArgumentValues",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -5927,7 +5927,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3130,
+      "line": 3140,
       "symbol": "phgConfinedBorrow",
       "kind": "ImplRule",
       "target": "rule.borrow.no-escape",
@@ -5940,7 +5940,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3130,
+      "line": 3140,
       "symbol": "phgConfinedBorrow",
       "kind": "ImplRule",
       "target": "rule.mutable-storage.reads-same-value",
@@ -5953,7 +5953,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3130,
+      "line": 3140,
       "symbol": "phgConfinedBorrow",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -5966,7 +5966,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3170,
+      "line": 3180,
       "symbol": "phgSettlePurityRequests",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -5979,7 +5979,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3170,
+      "line": 3180,
       "symbol": "phgSettlePurityRequests",
       "kind": "ImplRule",
       "target": "rule.contract.pure",
@@ -5992,7 +5992,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3171,
+      "line": 3181,
       "symbol": "phgSettlePurityRequests",
       "kind": "ImplDiag",
       "target": "CLEF5003",
@@ -6005,7 +6005,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3212,
+      "line": 3222,
       "symbol": "phgCloseReachability",
       "kind": "ImplRule",
       "target": "rule.entry.stated-by-platform-description",
@@ -6018,7 +6018,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3213,
+      "line": 3223,
       "symbol": "phgCloseReachability",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -6031,7 +6031,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3213,
+      "line": 3223,
       "symbol": "phgCloseReachability",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -6044,7 +6044,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3340,
+      "line": 3350,
       "symbol": "phgIndirectWrites",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -6057,7 +6057,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3340,
+      "line": 3350,
       "symbol": "phgIndirectWrites",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -6070,7 +6070,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3397,
+      "line": 3407,
       "symbol": "phgIndexWrite",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -6083,7 +6083,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3397,
+      "line": 3407,
       "symbol": "phgIndexWrite",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -6096,7 +6096,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3397,
+      "line": 3407,
       "symbol": "phgIndexWrite",
       "kind": "ImplRule",
       "target": "rule.access-kind.transitive-projection",
@@ -6109,7 +6109,85 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3452,
+      "line": 3462,
+      "symbol": "phgProducerCall",
+      "kind": "ImplRule",
+      "target": "rule.arena.alloc-capacity-required",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
+      "line": 3462,
+      "symbol": "phgProducerCall",
+      "kind": "ImplRule",
+      "target": "rule.saturation.dependencies",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
+      "line": 3489,
+      "symbol": "phgArenaDemand",
+      "kind": "ImplRule",
+      "target": "rule.arena.backing-alignment",
+      "pinned_set": 167,
+      "added_in_set": 167,
+      "latest_impact_set": 167,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
+      "line": 3489,
+      "symbol": "phgArenaDemand",
+      "kind": "ImplRule",
+      "target": "rule.arena.alloc-aligned",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
+      "line": 3489,
+      "symbol": "phgArenaDemand",
+      "kind": "ImplRule",
+      "target": "rule.ntu.alignment-resolution",
+      "pinned_set": 232,
+      "added_in_set": 232,
+      "latest_impact_set": 232,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
+      "line": 3490,
+      "symbol": "phgArenaDemand",
+      "kind": "ImplDiag",
+      "target": "CLEF7026",
+      "pinned_set": 167,
+      "added_in_set": 167,
+      "latest_impact_set": 167,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
+      "line": 3524,
       "symbol": "preparePhgAst",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -6122,7 +6200,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3452,
+      "line": 3524,
       "symbol": "preparePhgAst",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -6135,7 +6213,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3463,
+      "line": 3535,
       "symbol": "buildPhgCore",
       "kind": "ImplRule",
       "target": "rule.region.lifetime-containment",
@@ -6148,7 +6226,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3463,
+      "line": 3535,
       "symbol": "buildPhgCore",
       "kind": "ImplRule",
       "target": "rule.borrow.no-escape",
@@ -6161,7 +6239,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3463,
+      "line": 3535,
       "symbol": "buildPhgCore",
       "kind": "ImplRule",
       "target": "rule.memory.deterministic-region-lifecycle",
@@ -6174,7 +6252,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3463,
+      "line": 3535,
       "symbol": "buildPhgCore",
       "kind": "ImplRule",
       "target": "rule.placement.general-four-point-lattice",
@@ -6187,7 +6265,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3463,
+      "line": 3535,
       "symbol": "buildPhgCore",
       "kind": "ImplRule",
       "target": "rule.element-assignment.partial",
@@ -6200,7 +6278,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3463,
+      "line": 3535,
       "symbol": "buildPhgCore",
       "kind": "ImplRule",
       "target": "rule.range.step-required",
@@ -6213,7 +6291,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3464,
+      "line": 3536,
       "symbol": "buildPhgCore",
       "kind": "ImplDiag",
       "target": "CLEF7003",
@@ -6226,7 +6304,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef",
-      "line": 3464,
+      "line": 3536,
       "symbol": "buildPhgCore",
       "kind": "ImplDiag",
       "target": "CLEF7027",
@@ -8904,7 +8982,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 987,
+      "line": 990,
       "symbol": "diagCollectAll",
       "kind": "ImplRule",
       "target": "rule.disposition.rejected-is-diagnosed",
@@ -8917,7 +8995,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 987,
+      "line": 990,
       "symbol": "diagCollectAll",
       "kind": "ImplRule",
       "target": "rule.party.violation-is-diagnosed",
@@ -8930,7 +9008,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 987,
+      "line": 990,
       "symbol": "diagCollectAll",
       "kind": "ImplRule",
       "target": "rule.severity.requirement-is-error",
@@ -8943,7 +9021,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 987,
+      "line": 990,
       "symbol": "diagCollectAll",
       "kind": "ImplRule",
       "target": "rule.behavior.undefined.diagnosed",
@@ -8956,7 +9034,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 987,
+      "line": 990,
       "symbol": "diagCollectAll",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.falsifiable.rejected",
@@ -8969,7 +9047,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 1058,
+      "line": 1061,
       "symbol": "diagCountWarnings",
       "kind": "ImplRule",
       "target": "rule.warnings-as-errors.no-artifact",
@@ -8982,7 +9060,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 1076,
+      "line": 1079,
       "symbol": "diagComputeAnalysisStats",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -8995,7 +9073,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef",
-      "line": 1076,
+      "line": 1079,
       "symbol": "diagComputeAnalysisStats",
       "kind": "ImplRule",
       "target": "rule.proof-view.single-authority-six-states",
@@ -9671,7 +9749,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetTypeMatch.clef",
-      "line": 4110,
+      "line": 4109,
       "symbol": "csCheckUntouchableOuterEmptyContainers",
       "kind": "ImplRule",
       "target": "rule.type-match.untouchable-outer",
@@ -9684,7 +9762,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetTypeMatch.clef",
-      "line": 4111,
+      "line": 4110,
       "symbol": "csCheckUntouchableOuterEmptyContainers",
       "kind": "ImplDiag",
       "target": "CLEF4001",
@@ -9697,7 +9775,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetTypeMatch.clef",
-      "line": 4591,
+      "line": 4590,
       "symbol": "csCheckOwnerWidening",
       "kind": "ImplRule",
       "target": "rule.signature.conformance",
@@ -9710,7 +9788,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/ClosedSet/ClosedSetTypeMatch.clef",
-      "line": 4592,
+      "line": 4591,
       "symbol": "csCheckOwnerWidening",
       "kind": "ImplDiag",
       "target": "CLEF6012",
@@ -10113,7 +10191,33 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef",
-      "line": 2762,
+      "line": 2580,
+      "symbol": "tcArenaBindingKey",
+      "kind": "ImplRule",
+      "target": "rule.scope.innermost",
+      "pinned_set": 46,
+      "added_in_set": 46,
+      "latest_impact_set": 46,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef",
+      "line": 2580,
+      "symbol": "tcArenaBindingKey",
+      "kind": "ImplRule",
+      "target": "rule.arena.reset-invalidates-views",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef",
+      "line": 2792,
       "symbol": "tcArenaCheckExpr",
       "kind": "ImplRule",
       "target": "rule.arena.reset-invalidates-views",
@@ -10126,7 +10230,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef",
-      "line": 2763,
+      "line": 2793,
       "symbol": "tcArenaCheckExpr",
       "kind": "ImplDiag",
       "target": "CLEF7027",
@@ -10139,7 +10243,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef",
-      "line": 2963,
+      "line": 2993,
       "symbol": "tcCheckArenaResetInvalidation",
       "kind": "ImplRule",
       "target": "rule.arena.reset-invalidates-views",
@@ -10152,7 +10256,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef",
-      "line": 2964,
+      "line": 2994,
       "symbol": "tcCheckArenaResetInvalidation",
       "kind": "ImplDiag",
       "target": "CLEF7027",
@@ -13935,7 +14039,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3225,
+      "line": 3224,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.no-equality.comparison-refused",
@@ -13948,7 +14052,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3225,
+      "line": 3224,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.ordering.refused-through-elements",
@@ -13961,7 +14065,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3225,
+      "line": 3224,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.field-refused",
@@ -13974,7 +14078,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3225,
+      "line": 3224,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.element-refused",
@@ -13987,7 +14091,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3225,
+      "line": 3224,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.incremental-refused",
@@ -14000,7 +14104,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3225,
+      "line": 3224,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.observable-refused",
@@ -14013,7 +14117,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3226,
+      "line": 3225,
       "symbol": "bt",
       "kind": "ImplDiag",
       "target": "CLEF4008",
@@ -14026,7 +14130,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.no-comparison.ordering-refused",
@@ -14039,7 +14143,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.no-equality.comparison-refused",
@@ -14052,7 +14156,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.ordering.refused-through-elements",
@@ -14065,7 +14169,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.field-refused",
@@ -14078,7 +14182,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.element-refused",
@@ -14091,7 +14195,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.incremental-refused",
@@ -14104,7 +14208,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3295,
+      "line": 3294,
       "symbol": "bt",
       "kind": "ImplRule",
       "target": "rule.comparison.observable-refused",
@@ -14117,7 +14221,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 3296,
+      "line": 3295,
       "symbol": "bt",
       "kind": "ImplDiag",
       "target": "CLEF4008",
@@ -14130,7 +14234,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6388,
+      "line": 6384,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplRule",
       "target": "rule.compare.supplied",
@@ -14143,7 +14247,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6388,
+      "line": 6384,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplRule",
       "target": "rule.compare.type",
@@ -14156,7 +14260,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6388,
+      "line": 6384,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplRule",
       "target": "rule.compare.ordered-type",
@@ -14169,7 +14273,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6388,
+      "line": 6384,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplRule",
       "target": "rule.compare.value",
@@ -14182,7 +14286,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6388,
+      "line": 6384,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplRule",
       "target": "rule.comparison.incremental-refused",
@@ -14195,7 +14299,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6388,
+      "line": 6384,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplRule",
       "target": "rule.comparison.observable-refused",
@@ -14208,7 +14312,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef",
-      "line": 6389,
+      "line": 6385,
       "symbol": "\u003Cmodule:Clef.Compiler.Service.Frontend.TypeChecker.ExprChecker\u003E",
       "kind": "ImplDiag",
       "target": "CLEF4008",
@@ -17458,33 +17562,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 1959,
-      "symbol": "tcPropagateRecArenaAlign",
-      "kind": "ImplRule",
-      "target": "rule.arena.backing-alignment",
-      "pinned_set": 167,
-      "added_in_set": 167,
-      "latest_impact_set": 167,
-      "stale": false,
-      "impacts_after_pin": []
-    },
-    {
-      "repo": "clef",
-      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 1960,
-      "symbol": "tcPropagateRecArenaAlign",
-      "kind": "ImplDiag",
-      "target": "CLEF7026",
-      "pinned_set": 167,
-      "added_in_set": 167,
-      "latest_impact_set": 167,
-      "stale": false,
-      "impacts_after_pin": []
-    },
-    {
-      "repo": "clef",
-      "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2330,
+      "line": 2271,
       "symbol": "tcRequirePure",
       "kind": "ImplRule",
       "target": "rule.saturation.authority",
@@ -17497,7 +17575,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2330,
+      "line": 2271,
       "symbol": "tcRequirePure",
       "kind": "ImplRule",
       "target": "rule.contract.pure",
@@ -17510,7 +17588,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2355,
+      "line": 2296,
       "symbol": "tcCheckHofCallbackInContract",
       "kind": "ImplRule",
       "target": "rule.contract.pure",
@@ -17523,7 +17601,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2355,
+      "line": 2296,
       "symbol": "tcCheckHofCallbackInContract",
       "kind": "ImplRule",
       "target": "rule.recursive.decreases-in-contract",
@@ -17536,7 +17614,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2356,
+      "line": 2297,
       "symbol": "tcCheckHofCallbackInContract",
       "kind": "ImplDiag",
       "target": "CLEF5001",
@@ -17549,7 +17627,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2356,
+      "line": 2297,
       "symbol": "tcCheckHofCallbackInContract",
       "kind": "ImplDiag",
       "target": "CLEF5003",
@@ -17562,7 +17640,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2356,
+      "line": 2297,
       "symbol": "tcCheckHofCallbackInContract",
       "kind": "ImplDiag",
       "target": "CLEF5005",
@@ -17575,7 +17653,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.name-type",
@@ -17588,7 +17666,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.tuple.type",
@@ -17601,7 +17679,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.constant.type",
@@ -17614,7 +17692,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.record.type",
@@ -17627,7 +17705,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.type",
@@ -17640,7 +17718,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.is-case-pattern",
@@ -17653,7 +17731,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.cons.enumerable-only",
@@ -17666,7 +17744,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2468,
+      "line": 2409,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.signature.abstract-type.opaque",
@@ -17679,7 +17757,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.wildcard.matches",
@@ -17692,7 +17770,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.or.matches",
@@ -17705,7 +17783,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.name-is-case",
@@ -17718,7 +17796,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.enumeration-constant",
@@ -17731,7 +17809,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.enumeration.constant-qualified",
@@ -17744,7 +17822,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.union-case.qualified",
@@ -17757,7 +17835,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.union-case.qualified.case-exists",
@@ -17770,7 +17848,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2469,
+      "line": 2410,
       "symbol": "checkPattern",
       "kind": "ImplRule",
       "target": "rule.pattern.name-is-literal",
@@ -17783,7 +17861,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2470,
+      "line": 2411,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF3049",
@@ -17796,7 +17874,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2470,
+      "line": 2411,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF4058",
@@ -17809,7 +17887,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2470,
+      "line": 2411,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF6012",
@@ -17822,7 +17900,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2470,
+      "line": 2411,
       "symbol": "checkPattern",
       "kind": "ImplDiag",
       "target": "CLEF6013",
@@ -17835,7 +17913,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2684,
+      "line": 2625,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.matches",
@@ -17848,7 +17926,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2684,
+      "line": 2625,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.may-omit",
@@ -17861,7 +17939,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2684,
+      "line": 2625,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.field-exists",
@@ -17874,7 +17952,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2684,
+      "line": 2625,
       "symbol": "ciN",
       "kind": "ImplRule",
       "target": "rule.pattern.union-case.by-field-name.field-once",
@@ -17887,7 +17965,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2685,
+      "line": 2626,
       "symbol": "ciN",
       "kind": "ImplDiag",
       "target": "CLEF4056",
@@ -17900,7 +17978,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 2685,
+      "line": 2626,
       "symbol": "ciN",
       "kind": "ImplDiag",
       "target": "CLEF4057",
@@ -17913,7 +17991,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3016,
+      "line": 2957,
       "symbol": "tcCheckOneTypeMeetsMemConstr",
       "kind": "ImplRule",
       "target": "rule.member-constraint.satisfied",
@@ -17926,7 +18004,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3094,
+      "line": 3035,
       "symbol": "tcCheckFnMemConstrs",
       "kind": "ImplRule",
       "target": "rule.member-constraint.required",
@@ -17939,7 +18017,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3094,
+      "line": 3035,
       "symbol": "tcCheckFnMemConstrs",
       "kind": "ImplRule",
       "target": "rule.member-constraint.satisfied",
@@ -17952,7 +18030,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3095,
+      "line": 3036,
       "symbol": "tcCheckFnMemConstrs",
       "kind": "ImplDiag",
       "target": "CLEF3030",
@@ -17965,7 +18043,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3331,
+      "line": 3272,
       "symbol": "tcSettleLazyInvZi",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -17978,7 +18056,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef",
-      "line": 3331,
+      "line": 3272,
       "symbol": "tcSettleLazyInvZi",
       "kind": "ImplRule",
       "target": "rule.invariant.type.obligation-construct",
@@ -19863,7 +19941,46 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 1931,
+      "line": 2102,
+      "symbol": "ccArenaRegion",
+      "kind": "ImplRule",
+      "target": "rule.arena.alloc-capacity-required",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
+      "line": 2102,
+      "symbol": "ccArenaRegion",
+      "kind": "ImplRule",
+      "target": "rule.arena.floor-sentinel",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
+      "line": 2102,
+      "symbol": "ccArenaRegion",
+      "kind": "ImplRule",
+      "target": "rule.saturation.closure",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
+      "line": 2176,
       "symbol": "ccCloseExtents",
       "kind": "ImplRule",
       "target": "rule.saturation.authority",
@@ -19876,7 +19993,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 1931,
+      "line": 2176,
       "symbol": "ccCloseExtents",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -19889,7 +20006,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 1931,
+      "line": 2176,
       "symbol": "ccCloseExtents",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -19902,7 +20019,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2184,
+      "line": 2444,
       "symbol": "ccCondCommitModeShifts",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -19915,7 +20032,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2184,
+      "line": 2444,
       "symbol": "ccCondCommitModeShifts",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -19928,7 +20045,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2193,
+      "line": 2453,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.division.required",
@@ -19941,7 +20058,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2193,
+      "line": 2453,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.shift.required",
@@ -19954,7 +20071,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2193,
+      "line": 2453,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.array.operations.supplied",
@@ -19967,7 +20084,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2194,
+      "line": 2454,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -19980,7 +20097,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2194,
+      "line": 2454,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.unknown.rejected",
@@ -19993,7 +20110,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2194,
+      "line": 2454,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -20006,7 +20123,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2223,
+      "line": 2485,
       "symbol": "ccRejectFailedBounds",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -20019,7 +20136,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2223,
+      "line": 2485,
       "symbol": "ccRejectFailedBounds",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.unknown.rejected",
@@ -20032,7 +20149,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2223,
+      "line": 2485,
       "symbol": "ccRejectFailedBounds",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -20045,7 +20162,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2255,
+      "line": 2517,
       "symbol": "ccMatchCallOrigin",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -20058,7 +20175,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2255,
+      "line": 2517,
       "symbol": "ccMatchCallOrigin",
       "kind": "ImplRule",
       "target": "rule.scope.fixed-where-written",
@@ -20071,7 +20188,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2277,
+      "line": 2539,
       "symbol": "ccDisjointCtor",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -20084,7 +20201,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2288,
+      "line": 2550,
       "symbol": "ccAssumeMatchCallEnsure",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -20097,7 +20214,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2288,
+      "line": 2550,
       "symbol": "ccAssumeMatchCallEnsure",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -20643,7 +20760,33 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 744,
+      "line": 647,
+      "symbol": "ccAllocationCursor",
+      "kind": "ImplRule",
+      "target": "rule.view.disjoint.supplied",
+      "pinned_set": 154,
+      "added_in_set": 154,
+      "latest_impact_set": 154,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
+      "line": 647,
+      "symbol": "ccAllocationCursor",
+      "kind": "ImplRule",
+      "target": "rule.arena.alloc-capacity-required",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
+      "line": 752,
       "symbol": "ccEvalPredCore",
       "kind": "ImplRule",
       "target": "rule.not.value",
@@ -20656,7 +20799,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 744,
+      "line": 752,
       "symbol": "ccEvalPredCore",
       "kind": "ImplRule",
       "target": "rule.shortcut.and",
@@ -20669,7 +20812,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 744,
+      "line": 752,
       "symbol": "ccEvalPredCore",
       "kind": "ImplRule",
       "target": "rule.shortcut.or",
@@ -20682,7 +20825,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 744,
+      "line": 752,
       "symbol": "ccEvalPredCore",
       "kind": "ImplRule",
       "target": "rule.comparison.integer-value",
@@ -20695,7 +20838,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 744,
+      "line": 752,
       "symbol": "ccEvalPredCore",
       "kind": "ImplRule",
       "target": "rule.sqrt.partial",
@@ -20708,7 +20851,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 744,
+      "line": 752,
       "symbol": "ccEvalPredCore",
       "kind": "ImplRule",
       "target": "rule.elementary.partial",
@@ -20721,7 +20864,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2319,
+      "line": 2327,
       "symbol": "ccEvalBoolSat",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -20734,7 +20877,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2504,
+      "line": 2512,
       "symbol": "ccConjSlots",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -20747,7 +20890,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2553,
+      "line": 2561,
       "symbol": "AutoSearchRows",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -20760,7 +20903,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2553,
+      "line": 2561,
       "symbol": "AutoSearchRows",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -20773,7 +20916,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2859,
+      "line": 2867,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -20786,7 +20929,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2859,
+      "line": 2867,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -20799,7 +20942,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2860,
+      "line": 2868,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -20812,7 +20955,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2860,
+      "line": 2868,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.standing.unknown-not-reported-otherwise",
@@ -20825,7 +20968,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2860,
+      "line": 2868,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.proved.accepted",
@@ -20838,7 +20981,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2860,
+      "line": 2868,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.refuted.rejected",
@@ -20851,7 +20994,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 2860,
+      "line": 2868,
       "symbol": "ccEvalPred",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.unknown.rejected",
@@ -20864,7 +21007,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 3014,
+      "line": 3022,
       "symbol": "ccDischargeOblAtSite",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -20877,7 +21020,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef",
-      "line": 3014,
+      "line": 3022,
       "symbol": "ccDischargeOblAtSite",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -21657,7 +21800,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2389,
+      "line": 2391,
       "symbol": "ccRefineAtom",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -21670,7 +21813,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2389,
+      "line": 2391,
       "symbol": "ccRefineAtom",
       "kind": "ImplRule",
       "target": "rule.saturation.equivalence",
@@ -21683,7 +21826,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.arithmetic.real-rounded",
@@ -21696,7 +21839,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.real.one-zero",
@@ -21709,7 +21852,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.sqrt.partial",
@@ -21722,7 +21865,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.sqrt.value",
@@ -21735,7 +21878,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.sqrt.zero-included",
@@ -21748,7 +21891,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.elementary.exponential-value",
@@ -21761,7 +21904,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.elementary.trigonometric-value",
@@ -21774,7 +21917,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2411,
+      "line": 2413,
       "symbol": "ccEvalFloat",
       "kind": "ImplRule",
       "target": "rule.elementary.partial",
@@ -21787,7 +21930,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2906,
+      "line": 2908,
       "symbol": "ccEvalFloatCmp",
       "kind": "ImplRule",
       "target": "rule.comparison.real-value",
@@ -21800,7 +21943,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 2906,
+      "line": 2908,
       "symbol": "ccEvalFloatCmp",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -21813,7 +21956,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3180,
+      "line": 3181,
       "symbol": "ccArrayAllocation",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -21826,7 +21969,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3180,
+      "line": 3181,
       "symbol": "ccArrayAllocation",
       "kind": "ImplRule",
       "target": "rule.mutable-storage.reads-same-value",
@@ -21839,7 +21982,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3377,
+      "line": 3378,
       "symbol": "ccImmutableBool",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -21852,7 +21995,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3377,
+      "line": 3378,
       "symbol": "ccImmutableBool",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -21865,7 +22008,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3646,
+      "line": 3647,
       "symbol": "resolvedBase",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -21878,7 +22021,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3783,
+      "line": 3784,
       "symbol": "ccRangeIndexBinder",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -21891,7 +22034,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3796,
+      "line": 3797,
       "symbol": "ccQuantifiedStep",
       "kind": "ImplRule",
       "target": "rule.range.step-required",
@@ -21904,7 +22047,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3796,
+      "line": 3797,
       "symbol": "ccQuantifiedStep",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -21917,7 +22060,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3860,
+      "line": 3861,
       "symbol": "ccTransparentGuard",
       "kind": "ImplRule",
       "target": "rule.saturation.equivalence",
@@ -21930,7 +22073,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3860,
+      "line": 3861,
       "symbol": "ccTransparentGuard",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -21943,7 +22086,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3884,
+      "line": 3885,
       "symbol": "ccWatchRequirement",
       "kind": "ImplRule",
       "target": "rule.require.premise",
@@ -21956,7 +22099,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3884,
+      "line": 3885,
       "symbol": "ccWatchRequirement",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -21969,7 +22112,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3884,
+      "line": 3885,
       "symbol": "ccWatchRequirement",
       "kind": "ImplRule",
       "target": "rule.saturation.equivalence",
@@ -21982,7 +22125,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3911,
+      "line": 3912,
       "symbol": "ccPremiseValue",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -21995,7 +22138,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3911,
+      "line": 3912,
       "symbol": "ccPremiseValue",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -22008,7 +22151,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3929,
+      "line": 3930,
       "symbol": "ccPremiseInputChanged",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -22021,7 +22164,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3929,
+      "line": 3930,
       "symbol": "ccPremiseInputChanged",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -22034,7 +22177,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3957,
+      "line": 3958,
       "symbol": "ccClauseReady",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -22047,7 +22190,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3957,
+      "line": 3958,
       "symbol": "ccClauseReady",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -22060,7 +22203,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3974,
+      "line": 3975,
       "symbol": "ccPremiseReads",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -22073,7 +22216,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3994,
+      "line": 3995,
       "symbol": "ccEnqueuePremiseKey",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -22086,7 +22229,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 3994,
+      "line": 3995,
       "symbol": "ccEnqueuePremiseKey",
       "kind": "ImplRule",
       "target": "rule.saturation.incomplete",
@@ -22099,7 +22242,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4011,
+      "line": 4012,
       "symbol": "ccPremiseCycle",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -22112,7 +22255,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4011,
+      "line": 4012,
       "symbol": "ccPremiseCycle",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -22125,7 +22268,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4054,
+      "line": 4055,
       "symbol": "ccConjuncts",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -22138,7 +22281,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4054,
+      "line": 4055,
       "symbol": "ccConjuncts",
       "kind": "ImplRule",
       "target": "rule.shortcut.and",
@@ -22151,7 +22294,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4067,
+      "line": 4068,
       "symbol": "ccWitnessSub",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -22164,7 +22307,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4067,
+      "line": 4068,
       "symbol": "ccWitnessSub",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -22177,7 +22320,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4088,
+      "line": 4089,
       "symbol": "ccAssumePred",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -22190,7 +22333,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4088,
+      "line": 4089,
       "symbol": "ccAssumePred",
       "kind": "ImplRule",
       "target": "rule.require.premise",
@@ -22203,7 +22346,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4088,
+      "line": 4089,
       "symbol": "ccAssumePred",
       "kind": "ImplRule",
       "target": "rule.prove.premise",
@@ -22216,7 +22359,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4088,
+      "line": 4089,
       "symbol": "ccAssumePred",
       "kind": "ImplRule",
       "target": "rule.premise.arm.pattern-matched",
@@ -22229,7 +22372,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4088,
+      "line": 4089,
       "symbol": "ccAssumePred",
       "kind": "ImplRule",
       "target": "rule.premise.arm.guard-true",
@@ -22242,7 +22385,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef",
-      "line": 4088,
+      "line": 4089,
       "symbol": "ccAssumePred",
       "kind": "ImplRule",
       "target": "rule.premise.arm.earlier-not-selected",
@@ -23672,7 +23815,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 867,
+      "line": 858,
       "symbol": "ccIncCallTarget",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -23685,7 +23828,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 867,
+      "line": 858,
       "symbol": "ccIncCallTarget",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -23698,7 +23841,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 882,
+      "line": 873,
       "symbol": "ccIncInvalidate",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -23711,7 +23854,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 882,
+      "line": 873,
       "symbol": "ccIncInvalidate",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -23724,7 +23867,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 882,
+      "line": 873,
       "symbol": "ccIncInvalidate",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -23737,7 +23880,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1021,
+      "line": 1012,
       "symbol": "ccPartitionRoot",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -23750,7 +23893,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1021,
+      "line": 1012,
       "symbol": "ccPartitionRoot",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -23763,7 +23906,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1067,
+      "line": 1058,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplRule",
       "target": "rule.proof-view.immutable-and-stale-rejected",
@@ -23776,7 +23919,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1067,
+      "line": 1058,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplRule",
       "target": "rule.contracts.erased-clauses-proof-only",
@@ -23789,7 +23932,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1067,
+      "line": 1058,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplRule",
       "target": "rule.require.at-module-level",
@@ -23802,7 +23945,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1067,
+      "line": 1058,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplRule",
       "target": "rule.enumeration.open",
@@ -23815,7 +23958,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1067,
+      "line": 1058,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -23828,7 +23971,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1068,
+      "line": 1059,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplDiag",
       "target": "CLEF5002",
@@ -23841,7 +23984,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1068,
+      "line": 1059,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplDiag",
       "target": "CLEF5005",
@@ -23854,7 +23997,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef",
-      "line": 1068,
+      "line": 1059,
       "symbol": "checkContractsIncrementalSharded",
       "kind": "ImplDiag",
       "target": "CLEF3031",
@@ -38089,7 +38232,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1236,
+      "line": 1237,
       "symbol": "phgGuardVersion",
       "kind": "ImplRule",
       "target": "rule.mutable-storage.reads-same-value",
@@ -38102,7 +38245,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1236,
+      "line": 1237,
       "symbol": "phgGuardVersion",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38115,7 +38258,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1244,
+      "line": 1245,
       "symbol": "phgDemandGuards",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -38128,7 +38271,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1244,
+      "line": 1245,
       "symbol": "phgDemandGuards",
       "kind": "ImplRule",
       "target": "rule.saturation.incomplete",
@@ -38141,7 +38284,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1268,
+      "line": 1269,
       "symbol": "phgConsumeGuard",
       "kind": "ImplRule",
       "target": "rule.saturation.evidence",
@@ -38154,7 +38297,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1268,
+      "line": 1269,
       "symbol": "phgConsumeGuard",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38167,7 +38310,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1276,
+      "line": 1277,
       "symbol": "phgResolveGuard",
       "kind": "ImplRule",
       "target": "rule.match.first-arm-selected",
@@ -38180,7 +38323,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1276,
+      "line": 1277,
       "symbol": "phgResolveGuard",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -38193,7 +38336,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1284,
+      "line": 1285,
       "symbol": "phgSkipGuard",
       "kind": "ImplRule",
       "target": "rule.pattern-guard.not-before-pattern",
@@ -38206,7 +38349,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1284,
+      "line": 1285,
       "symbol": "phgSkipGuard",
       "kind": "ImplRule",
       "target": "rule.saturation.evidence",
@@ -38219,7 +38362,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1334,
+      "line": 1335,
       "symbol": "PhgValueTable",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -38232,7 +38375,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1334,
+      "line": 1335,
       "symbol": "PhgValueTable",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -38245,7 +38388,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1396,
+      "line": 1397,
       "symbol": "\u003Cmodule:Fidelity.PHG.PhgSoaLayout\u003E",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38258,7 +38401,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1470,
+      "line": 1471,
       "symbol": "phgShortcutRow",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -38271,7 +38414,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1470,
+      "line": 1471,
       "symbol": "phgShortcutRow",
       "kind": "ImplRule",
       "target": "rule.saturation.incomplete",
@@ -38284,7 +38427,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1486,
+      "line": 1487,
       "symbol": "phgStableRead",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38297,7 +38440,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1486,
+      "line": 1487,
       "symbol": "phgStableRead",
       "kind": "ImplRule",
       "target": "rule.mutable-storage.reads-same-value",
@@ -38310,7 +38453,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1508,
+      "line": 1509,
       "symbol": "phgValueOperandCount",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38323,7 +38466,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1508,
+      "line": 1509,
       "symbol": "phgValueOperandCount",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -38336,7 +38479,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1508,
+      "line": 1509,
       "symbol": "phgValueOperandCount",
       "kind": "ImplRule",
       "target": "rule.read.evaluated-where-made-element",
@@ -38349,7 +38492,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1532,
+      "line": 1533,
       "symbol": "PhgComponents",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38362,7 +38505,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1532,
+      "line": 1533,
       "symbol": "PhgComponents",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -38375,7 +38518,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1582,
+      "line": 1583,
       "symbol": "PhgVisit",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -38388,7 +38531,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1582,
+      "line": 1583,
       "symbol": "PhgVisit",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -38401,7 +38544,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1613,
+      "line": 1614,
       "symbol": "PhgFrontier",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -38414,7 +38557,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1613,
+      "line": 1614,
       "symbol": "PhgFrontier",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -38427,7 +38570,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1666,
+      "line": 1667,
       "symbol": "phgInvalidateProofs",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38440,7 +38583,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1666,
+      "line": 1667,
       "symbol": "phgInvalidateProofs",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -38453,7 +38596,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1666,
+      "line": 1667,
       "symbol": "phgInvalidateProofs",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -38466,7 +38609,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1743,
+      "line": 1744,
       "symbol": "TokenSoA",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -38479,7 +38622,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1743,
+      "line": 1744,
       "symbol": "TokenSoA",
       "kind": "ImplRule",
       "target": "rule.scope.fixed-where-written",
@@ -38492,7 +38635,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1768,
+      "line": 1769,
       "symbol": "phgSameBinding",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -38505,7 +38648,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1788,
+      "line": 1789,
       "symbol": "PhgNodesCoreSoA",
       "kind": "ImplRule",
       "target": "rule.ntu.coeffects-preserved",
@@ -38518,7 +38661,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1788,
+      "line": 1789,
       "symbol": "PhgNodesCoreSoA",
       "kind": "ImplRule",
       "target": "rule.struct-of-arrays.columnar-record",
@@ -38531,7 +38674,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1788,
+      "line": 1789,
       "symbol": "PhgNodesCoreSoA",
       "kind": "ImplRule",
       "target": "rule.view.disjoint.supplied",
@@ -38544,7 +38687,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1806,
+      "line": 1807,
       "symbol": "PhgNodesAnaSoA",
       "kind": "ImplRule",
       "target": "rule.placement.general-four-point-lattice",
@@ -38557,7 +38700,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1806,
+      "line": 1807,
       "symbol": "PhgNodesAnaSoA",
       "kind": "ImplRule",
       "target": "rule.ntu.coeffects-preserved",
@@ -38570,7 +38713,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1806,
+      "line": 1807,
       "symbol": "PhgNodesAnaSoA",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -38583,7 +38726,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1837,
+      "line": 1838,
       "symbol": "phgForwardWrite",
       "kind": "ImplRule",
       "target": "rule.saturation.dependencies",
@@ -38596,7 +38739,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1837,
+      "line": 1838,
       "symbol": "phgForwardWrite",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -38609,7 +38752,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1867,
+      "line": 1868,
       "symbol": "phgCloseWrites",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -38622,7 +38765,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1867,
+      "line": 1868,
       "symbol": "phgCloseWrites",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -38635,7 +38778,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1900,
+      "line": 1901,
       "symbol": "phgNodesSoaCreate",
       "kind": "ImplRule",
       "target": "rule.arena.supplied",
@@ -38648,7 +38791,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1900,
+      "line": 1901,
       "symbol": "phgNodesSoaCreate",
       "kind": "ImplRule",
       "target": "rule.placement.general-four-point-lattice",
@@ -38661,7 +38804,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 1949,
+      "line": 1951,
       "symbol": "PhgObsSoA",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -38674,7 +38817,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 2005,
+      "line": 2007,
       "symbol": "PhgContractColumns",
       "kind": "ImplRule",
       "target": "rule.contracts.erased-clauses-proof-only",
@@ -38687,7 +38830,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 2039,
+      "line": 2041,
       "symbol": "PhgCtsSoA",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -38700,7 +38843,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 2039,
+      "line": 2041,
       "symbol": "PhgCtsSoA",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -38713,7 +38856,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 2052,
+      "line": 2054,
       "symbol": "phgReserveContract",
       "kind": "ImplRule",
       "target": "rule.saturation.unbounded",
@@ -38726,7 +38869,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef",
-      "line": 2052,
+      "line": 2054,
       "symbol": "phgReserveContract",
       "kind": "ImplRule",
       "target": "rule.require.obligation",
@@ -39389,7 +39532,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2543,
+      "line": 2544,
       "symbol": "ObligationStatus",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -39402,7 +39545,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2543,
+      "line": 2544,
       "symbol": "ObligationStatus",
       "kind": "ImplRule",
       "target": "rule.standing.pending-during-design",
@@ -39415,7 +39558,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2550,
+      "line": 2551,
       "symbol": "ContractKind",
       "kind": "ImplRule",
       "target": "rule.contracts.erased-clauses-proof-only",
@@ -39428,7 +39571,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2550,
+      "line": 2551,
       "symbol": "ContractKind",
       "kind": "ImplRule",
       "target": "rule.invariant.type.required",
@@ -39441,7 +39584,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2566,
+      "line": 2567,
       "symbol": "ContractDischarge",
       "kind": "ImplRule",
       "target": "rule.standing.exactly-one",
@@ -39454,7 +39597,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2566,
+      "line": 2567,
       "symbol": "ContractDischarge",
       "kind": "ImplRule",
       "target": "rule.proof-view.vacuous-refused",
@@ -39467,7 +39610,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2731,
+      "line": 2733,
       "symbol": "PhgSelwPacked",
       "kind": "ImplRule",
       "target": "rule.ntu.coeffects-preserved",
@@ -39480,7 +39623,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2797,
+      "line": 2799,
       "symbol": "phgExactBitsUnsigned",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -39493,7 +39636,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2797,
+      "line": 2799,
       "symbol": "phgExactBitsUnsigned",
       "kind": "ImplRule",
       "target": "rule.ntu.width-dimension-boundary-only",
@@ -39506,7 +39649,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2813,
+      "line": 2815,
       "symbol": "phgExactBitsRange",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -39519,7 +39662,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2813,
+      "line": 2815,
       "symbol": "phgExactBitsRange",
       "kind": "ImplRule",
       "target": "rule.ntu.width-dimension-boundary-only",
@@ -39532,7 +39675,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2829,
+      "line": 2831,
       "symbol": "phgNativeCarrierBits",
       "kind": "ImplRule",
       "target": "rule.width-inference.from-range",
@@ -39545,7 +39688,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2829,
+      "line": 2831,
       "symbol": "phgNativeCarrierBits",
       "kind": "ImplRule",
       "target": "rule.width-inference.no-silent-overflow",
@@ -39558,7 +39701,7 @@
     {
       "repo": "Fidelity.PHG",
       "file": "Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef",
-      "line": 2839,
+      "line": 2841,
       "symbol": "phgDuTagBytes",
       "kind": "ImplRule",
       "target": "rule.type.representation-fixed",
