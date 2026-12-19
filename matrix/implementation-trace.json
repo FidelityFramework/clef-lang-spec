@@ -31433,7 +31433,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.LSP/Server.clef",
-      "line": 147,
+      "line": 157,
       "symbol": "LspPrefixInput",
       "kind": "ImplRule",
       "target": "rule.saturation.revision",
@@ -31446,7 +31446,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.LSP/Server.clef",
-      "line": 147,
+      "line": 157,
       "symbol": "LspPrefixInput",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -31459,7 +31459,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.LSP/Server.clef",
-      "line": 450,
+      "line": 460,
       "symbol": "lspAnalyzeWorkBuf",
       "kind": "ImplRule",
       "target": "rule.proof-view.single-authority-six-states",
@@ -31472,7 +31472,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.LSP/Server.clef",
-      "line": 450,
+      "line": 460,
       "symbol": "lspAnalyzeWorkBuf",
       "kind": "ImplRule",
       "target": "rule.interactive.one-native-pipeline",
@@ -31485,7 +31485,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.LSP/Server.clef",
-      "line": 746,
+      "line": 756,
       "symbol": "lspSendStaleGenError",
       "kind": "ImplRule",
       "target": "rule.proof-view.immutable-and-stale-rejected",
@@ -31498,7 +31498,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.LSP/Server.clef",
-      "line": 759,
+      "line": 769,
       "symbol": "lspRejectIfStaleGen",
       "kind": "ImplRule",
       "target": "rule.proof-view.immutable-and-stale-rejected",
@@ -45993,7 +45993,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 761,
+      "line": 714,
       "symbol": "hostParseFidprojManifest",
       "kind": "ImplRule",
       "target": "rule.setting.word-size.agrees-with-platform",
@@ -46006,7 +46006,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 761,
+      "line": 714,
       "symbol": "hostParseFidprojManifest",
       "kind": "ImplRule",
       "target": "rule.module.strict-file-order",
@@ -46019,7 +46019,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 1000,
+      "line": 953,
       "symbol": "hostRuntimeTrustLevel",
       "kind": "ImplRule",
       "target": "rule.runtime.internal-carrier-confinement",
@@ -46032,7 +46032,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 1081,
+      "line": 1034,
       "symbol": "hostReadFidprojCompSettings",
       "kind": "ImplRule",
       "target": "rule.setting.command-line.fills-in",
@@ -46045,7 +46045,7 @@
     {
       "repo": "Composer",
       "file": "Composer/src/Composer.Hosting/FidprojLoader.clef",
-      "line": 1081,
+      "line": 1034,
       "symbol": "hostReadFidprojCompSettings",
       "kind": "ImplRule",
       "target": "rule.setting.defines.on-command-line",

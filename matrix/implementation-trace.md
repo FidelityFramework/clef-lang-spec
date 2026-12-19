@@ -1783,7 +1783,7 @@
 | `rule.interactive.one-native-pipeline` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Interactive/ReplSession.clef:327` | `replEvalPrepareRun` |
 | `rule.interactive.one-native-pipeline` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Interactive/ReplSession.clef:394` | `replCheckScriptSrc` |
 | `rule.interactive.one-native-pipeline` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Interactive/ReplSession.clef:558` | `replStepInputLine` |
-| `rule.interactive.one-native-pipeline` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:450` | `lspAnalyzeWorkBuf` |
+| `rule.interactive.one-native-pipeline` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:460` | `lspAnalyzeWorkBuf` |
 | `rule.interactive.utf16-and-ccs0039` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:129` | `lspEmitOneDiag` |
 | `rule.interactive.utf16-and-ccs0039` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:157` | `lspPublishDiagsForRange` |
 | `rule.interactive.utf16-and-ccs0039` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Protocol.clef:315` | `lspUtf16Len` |
@@ -2207,7 +2207,7 @@
 | `rule.module.open.imports` | `TestRef` | 0160 | 0160 | current | `clef/tests/module_encapsulation/ME_06_HiddenEnumAndGenericNoShadow.clef:1` | `ME06HiddenEnumAndGenericNoShadow` |
 | `rule.module.require-qualified-access.no-open` | `ImplRule` | 0160 | 0160 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef:124` | `diagCodeStr` |
 | `rule.module.require-qualified-access.no-open` | `ImplRule` | 0160 | 0160 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:711` | `tcIsInternalRuntimeCarrierName` |
-| `rule.module.strict-file-order` | `ImplRule` | 0160 | 0160 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:761` | `hostParseFidprojManifest` |
+| `rule.module.strict-file-order` | `ImplRule` | 0160 | 0160 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:714` | `hostParseFidprojManifest` |
 | `rule.module.strict-file-order` | `ImplRule` | 0160 | 0160 | current | `Composer/src/Core/CompilationOrchestrator.clef:1022` | `runFrontendPipeline` |
 | `rule.module.strict-file-order` | `ImplRule` | 0160 | 0160 | current | `Composer/src/Core/SourceLoader.clef:752` | `loadSingleOrFidprojWithMap` |
 | `rule.module.strict-file-order` | `ImplRule` | 0160 | 0160 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/FileChecker.clef:601` | `tcFenceOpenDecls` |
@@ -2666,14 +2666,14 @@
 | `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:2945` | `lspHandleClefObligations` |
 | `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:3086` | `lspHandleClefGutter` |
 | `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:3504` | `lspHandleClefDossier` |
-| `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:746` | `lspSendStaleGenError` |
-| `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:759` | `lspRejectIfStaleGen` |
+| `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:756` | `lspSendStaleGenError` |
+| `rule.proof-view.immutable-and-stale-rejected` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:769` | `lspRejectIfStaleGen` |
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef:1133` | `diagComputeAnalysisStats` |
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:343` | `dossierEmitJson` |
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:2945` | `lspHandleClefObligations` |
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:3086` | `lspHandleClefGutter` |
 | `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Handlers.clef:3504` | `lspHandleClefDossier` |
-| `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:450` | `lspAnalyzeWorkBuf` |
+| `rule.proof-view.single-authority-six-states` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.LSP/Server.clef:460` | `lspAnalyzeWorkBuf` |
 | `rule.proof-view.single-authority-six-states` | `TestRef` | 0209 | 0209 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T4_10_LspDiagnosticsAndBadges.clef:1` | `MyList` |
 | `rule.proof-view.vacuous-refused` | `ImplRule` | 0209 | 0209 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2650` | `ContractDischarge` |
 | `rule.proof-view.vacuous-refused` | `ImplRule` | 0209 | 0209 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:615` | `preOut` |
@@ -2914,7 +2914,7 @@
 | `rule.rpc.unresolved-supervised` | `ImplRule` | 0173 | 0173 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:447` | `RpcWaitClass` |
 | `rule.rpc.unresolved-supervised` | `ImplRule` | 0173 | 0173 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:930` | `w4dCheckCall` |
 | `rule.rpc.unresolved-supervised` | `ImplRule` | 0173 | 0173 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef:124` | `diagCodeStr` |
-| `rule.runtime.internal-carrier-confinement` | `ImplRule` | 0231 | 0231 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:1000` | `hostRuntimeTrustLevel` |
+| `rule.runtime.internal-carrier-confinement` | `ImplRule` | 0231 | 0231 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:953` | `hostRuntimeTrustLevel` |
 | `rule.runtime.internal-carrier-confinement` | `ImplRule` | 0231 | 0231 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:714` | `tcIsInternalRuntimeCarrierName` |
 | `rule.runtime.internal-carrier-confinement` | `ImplRule` | 0231 | 0231 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:781` | `openModApplyDecl` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `Composer/src/CLI/ToolsCli.clef:196` | `cmdPhg` |
@@ -3256,7 +3256,7 @@
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/KernelCore.clef:574` | `pkMagnitudeWithin` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/KernelCore.clef:592` | `pkDivFact` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/RelationalProductPhg.clef:58` | `pkCtBinder` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.LSP/Server.clef:147` | `LspPrefixInput` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.LSP/Server.clef:157` | `LspPrefixInput` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `Composer/src/CLI/Main.clef:75` | `writeSaturationJson` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:891` | `phgDependenciesClosed` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1248` | `phgDemandGuards` |
@@ -3343,7 +3343,7 @@
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef:873` | `ccIncInvalidate` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/PolyRingAndGroebner.clef:2147` | `ccThmLookup` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/EGraphAndSimp.clef:1382` | `egVersion` |
-| `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.LSP/Server.clef:147` | `LspPrefixInput` |
+| `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.LSP/Server.clef:157` | `LspPrefixInput` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Alex/src/Alex/MlirLeafInliner.clef:460` | `exprHasStackDu` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:981` | `liveBodyAdd` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:1025` | `rpcWaitAdd` |
@@ -3514,12 +3514,12 @@
 | `rule.setting.command-line.disagreement-diagnosed` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:549` | `validatePlatform` |
 | `rule.setting.command-line.disagreement-diagnosed` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:584` | `cmdCompile` |
 | `rule.setting.command-line.fills-in` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:584` | `cmdCompile` |
-| `rule.setting.command-line.fills-in` | `ImplRule` | 0006 | 0006 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:1081` | `hostReadFidprojCompSettings` |
+| `rule.setting.command-line.fills-in` | `ImplRule` | 0006 | 0006 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:1034` | `hostReadFidprojCompSettings` |
 | `rule.setting.command-line.only-where-permitted` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:584` | `cmdCompile` |
 | `rule.setting.command-line.override-is-reported` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:549` | `validatePlatform` |
 | `rule.setting.command-line.override-is-reported` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:584` | `cmdCompile` |
 | `rule.setting.command-line.override-uses-option` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:584` | `cmdCompile` |
-| `rule.setting.defines.on-command-line` | `ImplRule` | 0221 | 0221 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:1081` | `hostReadFidprojCompSettings` |
+| `rule.setting.defines.on-command-line` | `ImplRule` | 0221 | 0221 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:1034` | `hostReadFidprojCompSettings` |
 | `rule.setting.target.on-command-line` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:585` | `cmdCompile` |
 | `rule.setting.target.on-command-line` | `ImplRule` | 0006 | 0006 | current | `clef/src/Clef.Interactive/ReplSession.clef:65` | `parseTargetName` |
 | `rule.setting.target.on-command-line` | `ImplRule` | 0006 | 0006 | current | `clef/src/Clef.Interactive/ReplSession.clef:485` | `cliTargetValue` |
@@ -3532,7 +3532,7 @@
 | `rule.setting.word-size.agrees-with-platform` | `ImplRule` | 0006 | 0006 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:74` | `lowerToWasm` |
 | `rule.setting.word-size.agrees-with-platform` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:549` | `validatePlatform` |
 | `rule.setting.word-size.agrees-with-platform` | `ImplRule` | 0006 | 0006 | current | `Composer/src/CLI/Main.clef:584` | `cmdCompile` |
-| `rule.setting.word-size.agrees-with-platform` | `ImplRule` | 0006 | 0006 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:761` | `hostParseFidprojManifest` |
+| `rule.setting.word-size.agrees-with-platform` | `ImplRule` | 0006 | 0006 | current | `Composer/src/Composer.Hosting/FidprojLoader.clef:714` | `hostParseFidprojManifest` |
 | `rule.setting.word-size.agrees-with-platform` | `TestRef` | 0006 | 0006 | current | `clef/tests/loop_placement/PlatformGuards.clef:3` | `pick` |
 | `rule.severity.error-is-not-accepted` | `ImplRule` | 0004 | 0004 | current | `Composer/src/BackEnd/AIE/AieEmitter.clef:11` | `emitNpuFile` |
 | `rule.severity.error-is-not-accepted` | `ImplRule` | 0004 | 0004 | current | `Composer/src/BackEnd/CIRCT/CirctEmitter.clef:37` | `fpgaFailUnsupported` |
