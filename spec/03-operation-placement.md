@@ -11,7 +11,7 @@ aliases:
 <a id="ch.operation-placement"></a>
 # Clause 3: Operation Placement
 
-> Live specification rendered from `spine/` (44 entries, latest Set 0033) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/03-operation-placement.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (58 entries, latest Set 0239) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/03-operation-placement.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 When each check is decided, and what it leaves in the artifact.
 
@@ -21,6 +21,7 @@ When each check is decided, and what it leaves in the artifact.
 - [3.2 Disposition](#sec.placement.disposition) — What follows from an obligation's standing: for the program, and for the guard if there is one.
 - [3.3 Enforcement](#sec.placement.classes) — Every check and every operation is enforced in exactly one way.
 - [3.4 Disposition by enforcement and standing](#sec.placement.table) — 
+- [3.5 Information saturation on the program hypergraph](#sec.placement.saturation) — Semantic analysis and proof can discover information for each other. A newly resolved call can introduce an obligation and a proved range can settle a later use. The following rules apply across these operations.
 
 <a id="sec.placement.standing"></a>
 ## 3.1 Standing of an obligation
@@ -205,8 +206,56 @@ Every check and every operation is enforced in exactly one way.
 <a id="rule.enforcement.hybrid.backstopped.unknown.guard-retained"></a>
 **[3.4.1/11]** Where a [backstopped](#term.enforcement.hybrid.backstopped) [obligation](#term.obligation) is [unknown](#term.standing.unknown), the implementation SHALL retain its [guard](#term.guard). *(when [unknown](#term.standing.unknown); Set 0013)*
 
+<a id="sec.placement.saturation"></a>
+## 3.5 Information saturation on the program hypergraph
+
+Semantic analysis and proof can discover information for each other. A newly resolved call can introduce an obligation and a proved range can settle a later use. The following rules apply across these operations.
+
+<a id="term.program-hypergraph"></a>
+### 3.5.1 program hypergraph
+
+**[3.5.1/1]** The immutable, revisioned graph of a program's resolved entities, values and relationships, abbreviated PHG. A relationship can have several participants. A revision associates semantic information, [premises](#term.premise), [obligations](#term.obligation) and their supporting dependencies with the relevant participants and contexts.
+
+<a id="rule.saturation.authority"></a>
+**[3.5.1/2]** The implementation SHALL use [information saturation](#term.information-saturation) on a common [PHG](#term.program-hypergraph) revision as the sole source of semantic conclusions for both semantic analysis and the ProofKernel, recording each conclusion with its justification and dependencies. *(Set 0239)*
+
+<a id="rule.saturation.dependencies"></a>
+**[3.5.1/3]** The implementation SHALL represent on the [PHG](#term.program-hypergraph) the enclosing structure, scope, resolved binders, definitions and uses, control paths, aliases, storage versions, effects, call targets and [obligations](#term.obligation) with dependencies discoverable in both directions, conservatively covering every possible target and write through indirect calls, callbacks and loop iterations. *(Set 0239)*
+
+<a id="rule.saturation.revision"></a>
+**[3.5.1/4]** On revision the implementation SHALL invalidate unsupported conclusions through the affected dependency closure, including removed edges and changes to configuration or context, preserve unaffected information and stable dense indices within a revision lineage by marking deleted nodes unreachable, and obtain the same semantic results as a clean analysis of the revised input. *(Set 0239)*
+
+<a id="rule.saturation.projection"></a>
+**[3.5.1/5]** The implementation SHALL project diagnostics, analysis reports, proof views, erasure decisions and lowering from the same committed [PHG](#term.program-hypergraph) results, accounting for every applicable [obligation](#term.obligation) at its site without independently inferring reachability, effects, values or standings in a consumer. *(Set 0239)*
+
+<a id="term.information-saturation"></a>
+### 3.5.2 information saturation
+
+**[3.5.2/1]** Deriving information on the [program hypergraph](#term.program-hypergraph) in rounds. Each round propagates changes to the consumers of those changes. Closure for a query is reached when all its transitive dependencies have been accounted for and no enabled inference in that dependency set can add or change information. Rounds may overlap and need no global barrier.
+
+<a id="rule.saturation.identity"></a>
+**[3.5.2/2]** The implementation SHALL establish identity for inference and reuse by checking resolved typed values and propositions in their binding, path, [premise](#term.premise), effect and storage context, preserving distinct obligation sites and treating spelling, syntax position, allocation identity, traversal order and unchecked hash equality as insufficient evidence. *(Set 0239)*
+
+<a id="rule.saturation.equivalence"></a>
+**[3.5.2/3]** The implementation SHALL give corresponding [obligations](#term.obligation) the same [standing](#term.standing) under capture-free renaming, transparent immutable aliases, reversal of equivalent comparisons and permutation of independent total pure premises or conjuncts, preserving evaluation dependencies, short-circuit guards, numeric representation, overflow behaviour and observable effects. *(Set 0239)*
+
+<a id="rule.saturation.delta"></a>
+**[3.5.2/4]** The implementation SHALL seed each inference once per distinct semantic input, merge new information idempotently and fairly reschedule only inferences affected by a changed input or dependency, including newly discovered participants, without rescanning the program or reconstructing settled information per query, round or consumer. *(Set 0239)*
+
+<a id="rule.saturation.closure"></a>
+**[3.5.2/5]** The implementation SHALL propagate changes through mutually dependent analyses and proofs to closure before publishing a settled result, using sound joins at control merges and a justified fixed point or induction for cycles, excluding provisional conclusions as their own evidence and producing the same conclusions for every fair schedule and partition of completed work. *(Set 0239)*
+
+<a id="rule.saturation.unbounded"></a>
+**[3.5.2/6]** The implementation SHALL NOT impose a discretionary bound on analysis, propagation or proof search, including rounds, depth, steps, candidates, instantiations, conflicts, table capacity, memory or elapsed time, unless explicitly configured for that invocation through an environment variable or equivalent control. *(Set 0239)*
+
+<a id="rule.saturation.incomplete"></a>
+**[3.5.2/7]** Where an explicit bound, cancellation, physical exhaustion or inability to establish closure prevents determination, the implementation SHALL withhold dependent results from reuse as settled, identify the cause and give each affected [obligation](#term.obligation) at commitment the [unknown](#term.standing.unknown) standing with its prescribed enforcement, or abort without publishing a result if reporting is impossible. *(Set 0239)*
+
+<a id="rule.saturation.evidence"></a>
+**[3.5.2/8]** For conformance the implementation SHALL expose checkable evidence of the [PHG](#term.program-hypergraph) revision shared by analysis, proof and projections, the changed inputs and inferences of each round, remaining work, effective resource controls and reasons for stoppage, sufficient to detect repeated evaluation of unchanged inputs and premature commitment. *(Set 0239)*
+
 <a id="ch.operation-placement-references"></a>
-## 3.5 References (Informative)
+## 3.6 References (Informative)
 
 - Haynes, H. (2026). [*Decidable By Construction*](https://arxiv.org/abs/2603.25414) — obligation standing, disposition, and zero-overhead static discharge.
 - Haynes, H. (2026). [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627) — participant relations and joint obligation placement.

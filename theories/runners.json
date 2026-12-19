@@ -68,6 +68,10 @@
       "verifyMode": "verify",
       "driftChecks": {
         "requiredFiles": [
+          "spine/0239-phg-information-saturation.md",
+          "tests/phg-saturation/Gates.fs",
+          "tests/phg-saturation/Frontier.clef",
+          "tests/phg-saturation/run.fsx",
           ".artifacts/extracted/access_lattice.ml",
           ".artifacts/extracted/plan_desc.ml",
           ".artifacts/extracted/boundary_desc.ml",
@@ -277,6 +281,28 @@
         "C:/wk/ClefWorkspace/Fidelity.PHG/src",
         "C:/wk/ClefWorkspace/Alex/src"
       ]
+    },
+    {
+      "name": "phg-saturation-conformance",
+      "description": "Check semantic and ProofKernel invariance, obligation coverage and revision invalidation against clef",
+      "enabled": true,
+      "modules": ["Phg.PhgInvariants", "Phg.SaturationInvariants", "Phg.PhgStorageAndDelta", "Semantics.ErasableContracts"],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": ["fsi", "--nologo", "--exec", "tests/phg-saturation/run.fsx", "conformance"],
+      "workingDir": ".",
+      "watchPaths": ["tests/phg-saturation", "../clef/src/Clef.Compiler.Service", "../Fidelity.PHG/src", "../clef/src/Clef.Arena", "../Alex/src", "../Composer/src", "../Composer/src/CLI"]
+    },
+    {
+      "name": "phg-saturation-drift",
+      "description": "Check PHG ownership, saturation evidence, default budgets and spine coverage",
+      "enabled": true,
+      "modules": ["Phg.PhgInvariants", "Phg.SaturationInvariants", "Phg.PhgStorageAndDelta", "Semantics.ErasableContracts"],
+      "verifyMode": "verify",
+      "command": "dotnet",
+      "args": ["fsi", "--nologo", "--exec", "tests/phg-saturation/run.fsx", "drift"],
+      "workingDir": ".",
+      "watchPaths": ["tests/phg-saturation", "spine", "../Fidelity.PHG/src", "../clef/src/Clef.Compiler.Service", "../clef/src/Clef.Arena", "../Alex/src", "../Composer/src", "../Composer/src/CLI"]
     },
     {
       "name": "clef-kernel-hardening",

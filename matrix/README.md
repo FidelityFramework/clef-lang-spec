@@ -1,13 +1,13 @@
 # Clef Language Specification — Internal Compiler Contract Matrices
 
-> Generated automatically from `spine/` (1985 entries across 9 chapters, latest Set 0238).
+> Generated automatically from `spine/` (1999 entries across 9 chapters, latest Set 0239).
 > Companion views: [Human Specification](../README.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md) · [Diagnostics JSON](diagnostics-table.json)
 
 | Clause | Matrix | Spec | Entries | Terms | Grammar | Rules | Diagnostics |
 |---:|---|---|---:|---:|---:|---:|---:|
 | 1 | [Program Structure](01-program-structure.md) | [Clause 1](../spec/01-program-structure.md) | 96 | 66 | 0 | 20 | 3 |
 | 2 | [Conformance](02-conformance.md) | [Clause 2](../spec/02-conformance.md) | 39 | 21 | 0 | 13 | 0 |
-| 3 | [Operation Placement](03-operation-placement.md) | [Clause 3](../spec/03-operation-placement.md) | 44 | 22 | 0 | 17 | 0 |
+| 3 | [Operation Placement](03-operation-placement.md) | [Clause 3](../spec/03-operation-placement.md) | 58 | 24 | 0 | 28 | 0 |
 | 4 | [Erasable Contracts and Proof Obligations](04-erasable-contracts.md) | [Clause 4](../spec/04-erasable-contracts.md) | 71 | 6 | 0 | 50 | 6 |
 | 5 | [Lexical Structure](05-lexical-structure.md) | [Clause 5](../spec/05-lexical-structure.md) | 176 | 33 | 76 | 44 | 12 |
 | 6 | [Types](06-types.md) | [Clause 6](../spec/06-types.md) | 387 | 82 | 51 | 176 | 68 |

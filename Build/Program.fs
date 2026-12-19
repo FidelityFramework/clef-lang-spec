@@ -134,6 +134,26 @@ module Stages =
             }
         }
 
+    let saturation =
+        stage "PHG saturation conformance and drift" {
+            proc {
+                let! ctx = Proc.context
+                let! failures = Proc.ofTask (fun ct -> task {
+                    let errors = ResizeArray<string>()
+                    let manifest = Path.Combine(Spec.root, "theories", "runners.json")
+                    for name in [ "phg-saturation-conformance"; "phg-saturation-drift" ] do
+                        let! result = RunnerDag.runDirectAsync Spec.root (Some name) (Some manifest) false ctx.WriteLine ct
+                        match result with
+                        | Error message -> errors.Add message
+                        | Ok () -> ()
+                    return List.ofSeq errors
+                })
+                match failures with
+                | [] -> return ()
+                | _ -> return! Proc.fail (String.concat Environment.NewLine failures)
+            }
+        }
+
     let runnersWatch =
         stage "watch theories + external parser/fuzzer sources" {
             let! (nameOpt, manifestOpt) = Options.runnerWatchOpts
@@ -214,8 +234,9 @@ let main argv =
         }
 
         command "ci" {
-            description "Run all specification hygiene gates and the verified Rocq proof gate"
+            description "Run specification hygiene, verified Rocq proofs and PHG saturation gates"
             Stages.specCheck
             Stages.proofsVerify
+            Stages.saturation
         }
     }

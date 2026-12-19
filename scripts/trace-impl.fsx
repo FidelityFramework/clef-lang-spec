@@ -84,6 +84,7 @@ let filterFile = tryGetArg "file" args
 
 let defaultRoots =
     [
+        "clef-lang-spec", Path.Combine(repoRoot, "tests", "phg-saturation")
         "clef", Path.Combine(workspaceRoot, "clef", "src")
         "clef", Path.Combine(workspaceRoot, "clef", "tests")
         "Fidelity.PHG", Path.Combine(workspaceRoot, "Fidelity.PHG", "src")
