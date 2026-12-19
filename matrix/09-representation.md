@@ -1,6 +1,6 @@
 # Clause 9: Representation and regions — Contract Matrix
 
-> Live compiler contract matrix rendered from `spine/` (240 entries, latest Set 0235) · [Normative Spec](../spec/09-representation.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md)
+> Live compiler contract matrix rendered from `spine/` (242 entries, latest Set 0240) · [Normative Spec](../spec/09-representation.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md)
 
 Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 
@@ -114,6 +114,7 @@ Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 | [[9.2.3/7]](../spec/09-representation.md#rule.scheduler.deterministic-replay-capture) | 0231 | `rule.scheduler.deterministic-replay-capture` | implementation | **SHALL** | — | In deterministic replay mode, the implementation SHALL capture admission outcomes, dispatch order, winning `IncarnationFate` and `cutClaim` first-claims, `replyTable` resolutions, restart-intensity decisions, and external inputs (completions, interrupts, and timer expiries) so replaying that sequence reproduces execution exactly, without needing to capture deterministic logical turn fuel. |
 | [[9.2.1/6]](../spec/09-representation.md#rule.runtime.internal-carrier-confinement) | 0231 | `rule.runtime.internal-carrier-confinement` | program | **SHALL NOT** | [`CLEF1001`](../spec/diagnostics-catalog.md#CLEF1001) | A program outside `Clef.Core` SHALL NOT directly reference the compiler-internal runtime carrier modules `DContRuntime`, `ActorRuntime`, or `IncrementalRuntime`. |
 | [[9.2.1/7]](../spec/09-representation.md#rule.actor.run-system-boundary) | 0231 | `rule.actor.run-system-boundary` | implementation | **SHALL** | — | The implementation SHALL supply `Actor.runSystem : int -> (unit -> 'T) -> 'T` at the supervision-domain host boundary to boot a domain without granting actor turns any scheduling authority through it. |
+| [[9.2.1/8]](../spec/09-representation.md#rule.actor.duration-positive) | 0240 | `rule.actor.duration-positive` | program | **SHALL NOT** | [`CLEF7045`](../spec/diagnostics-catalog.md#CLEF7045) | A program SHALL NOT pass to `Actor.postAndReplySupervised` or `Actor.tryPostAndReplyOwned` a `timeout`, or to `Actor.armTimer` a `delay`, that is not provably greater than `0<ms>` at the call site. |
 
 ### Diagnostics Index
 
@@ -136,6 +137,7 @@ Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 | **[`CLEF7041`](../spec/diagnostics-catalog.md#CLEF7041)** | 0229 | `diag.CCS8376` | `rule.pat-protocol.star-free` | A Pat mailbox protocol uses an unbounded `*` repetition or a non-finite multiplicity domain, leaving the decidable `QF_LIA` fragment. |
 | **[`CLEF7042`](../spec/diagnostics-catalog.md#CLEF7042)** | 0229 | `diag.CCS8377` | `rule.pat-protocol.multiset-conformance` | A send or receive violates a declared bounded `!`/`?` Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (`Error RpcAdmissionRefused`) send advanced the protocol state. |
 | **[`CLEF7043`](../spec/diagnostics-catalog.md#CLEF7043)** | 0229 | `diag.CCS8378` | `rule.pat-protocol.selective-receive-table` | A Pat selective-receive tag dispatch table contains a duplicate, overlapping, or out-of-range message tag discriminant. |
+| **[`CLEF7045`](../spec/diagnostics-catalog.md#CLEF7045)** | 0240 | `diag.actor.duration-not-positive` | `rule.actor.duration-positive` | A supervised synchronous call timeout or a timer delay is not provably greater than `0<ms>` at the call site. |
 
 ## 9.3 Foreign boundaries and BAREWire interchange (`sec.representation.boundaries`)
 

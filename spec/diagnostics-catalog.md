@@ -8,7 +8,7 @@ description: "Unified Clef compiler diagnostics catalog (CLEF1001–CLEF7999) wi
 
 # Clef Compiler Diagnostics Catalog
 
-> *Generated automatically from `spine/diagnostics-registry.json` on 2026-12-17. Active: **209** | Retired: **113**.*
+> *Generated automatically from `spine/diagnostics-registry.json` on 2026-12-19. Active: **210** | Retired: **113**.*
 
 ## Band Allocation Summary
 
@@ -20,9 +20,9 @@ description: "Unified Clef compiler diagnostics catalog (CLEF1001–CLEF7999) wi
 | `expressions` | `CLEF4001`–`CLEF4999` | `CLEF4063` | 62 | Expressions, Inference, Patterns, Operators, Collections & CEs |
 | `contracts` | `CLEF5001`–`CLEF5999` | `CLEF5007` | 6 | Erasable Contracts & Proof Obligations |
 | `modules` | `CLEF6001`–`CLEF6999` | `CLEF6015` | 14 | Modules, Signatures, Attributes & Entry Points |
-| `representation` | `CLEF7001`–`CLEF7999` | `CLEF7045` | 44 | Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability |
+| `representation` | `CLEF7001`–`CLEF7999` | `CLEF7046` | 45 | Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability |
 
-## Active Diagnostics (209)
+## Active Diagnostics (210)
 
 ### Program Structure, Conformance, Operation Placement & Interactive (`program`)
 
@@ -267,6 +267,7 @@ description: "Unified Clef compiler diagnostics catalog (CLEF1001–CLEF7999) wi
 | <a id="CLEF7042"></a>`CLEF7042` | error | `diag.CCS8377` | `CCS8377` | 229 | A send or receive violates a declared bounded `!`/`?` Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (`Error RpcAdmissionRefused`) send advanced the protocol state. |
 | <a id="CLEF7043"></a>`CLEF7043` | error | `diag.CCS8378` | `CCS8378` | 229 | A Pat selective-receive tag dispatch table contains a duplicate, overlapping, or out-of-range message tag discriminant. |
 | <a id="CLEF7044"></a>`CLEF7044` | error | `diag.ntu.misaligned-field-access` | — | 232 | A program forms a `byref`, `inref`, or `outref` borrow, or performs an atomic or `volatile` access, on a field of a `struct(layout = Explicit)` record whose statically computed alignment (`gcd` of the enclosing struct alignment and the field byte offset) is less than the field's natural or carrier alignment. |
+| <a id="CLEF7045"></a>`CLEF7045` | error | `diag.actor.duration-not-positive` | — | 240 | A supervised synchronous call timeout or a timer delay is not provably greater than `0<ms>` at the call site. |
 
 ## Retired Diagnostics History (113)
 

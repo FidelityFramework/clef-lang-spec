@@ -29,7 +29,7 @@ aliases:
 <a id="ch.representation"></a>
 # Clause 9: Representation and regions
 
-> Live specification rendered from `spine/` (240 entries, latest Set 0235) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/09-representation.md) · [Diagnostics Catalog](diagnostics-catalog.md)
+> Live specification rendered from `spine/` (242 entries, latest Set 0240) · [Compiler Contract Matrix](https://forge.spkez.dev/FidelityFramework/clef-lang-spec/src/branch/main/matrix/09-representation.md) · [Diagnostics Catalog](diagnostics-catalog.md)
 
 Memory regions, lifetimes, arenas, borrowing, and physical layout contracts.
 
@@ -178,6 +178,10 @@ Actor turn atomicity, Ariel scheduler conformance invariants, and static wait cl
 
 <a id="rule.actor.run-system-boundary"></a>
 **[9.2.1/7]** The implementation SHALL supply `Actor.runSystem : int -> (unit -> 'T) -> 'T` at the supervision-domain host boundary to boot a domain without granting [actor turns](#term.actor.turn) any scheduling authority through it. *(Set 0231)*
+
+<a id="rule.actor.duration-positive"></a>
+> **[9.2.1/8]** [`CLEF7045`](diagnostics-catalog.md#CLEF7045) A program SHALL NOT pass to `Actor.postAndReplySupervised` or `Actor.tryPostAndReplyOwned` a `timeout`, or to `Actor.armTimer` a `delay`, that is not provably greater than `0<ms>` at the call site. *(Set 0240)*
+> *Diagnostic `CLEF7045` (`diag.actor.duration-not-positive`):* A supervised synchronous call timeout or a timer delay is not provably greater than `0<ms>` at the call site.
 
 <a id="term.actor.turn"></a>
 ### 9.2.2 actor turn

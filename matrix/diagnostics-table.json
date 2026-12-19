@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T14:48:45\u002B08:00",
+  "generated_at": "2026-12-19T04:07:43-05:00",
   "prefix": "CLEF",
   "active": [
     {
@@ -2309,6 +2309,16 @@
       "section": "sec.representation.ntu",
       "legacy_codes": [],
       "summary": "A program forms a \u0060byref\u0060, \u0060inref\u0060, or \u0060outref\u0060 borrow, or performs an atomic or \u0060volatile\u0060 access, on a field of a \u0060struct(layout = Explicit)\u0060 record whose statically computed alignment (\u0060gcd\u0060 of the enclosing struct alignment and the field byte offset) is less than the field\u0027s natural or carrier alignment."
+    },
+    {
+      "code": "CLEF7045",
+      "key": "diag.actor.duration-not-positive",
+      "severity": "error",
+      "band": "representation",
+      "chapter": "ch.representation",
+      "section": "sec.representation.concurrency",
+      "legacy_codes": [],
+      "summary": "A supervised synchronous call timeout or a timer delay is not provably greater than \u00600\u003Cms\u003E\u0060 at the call site."
     }
   ],
   "retired": [

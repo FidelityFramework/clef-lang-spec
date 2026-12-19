@@ -1,6 +1,6 @@
 # Clef Language Specification — Internal Compiler Contract Matrices
 
-> Generated automatically from `spine/` (1999 entries across 9 chapters, latest Set 0239).
+> Generated automatically from `spine/` (2001 entries across 9 chapters, latest Set 0240).
 > Companion views: [Human Specification](../README.md) · [Diagnostics Catalog](../spec/diagnostics-catalog.md) · [Diagnostics JSON](diagnostics-table.json)
 
 | Clause | Matrix | Spec | Entries | Terms | Grammar | Rules | Diagnostics |
@@ -13,4 +13,4 @@
 | 6 | [Types](06-types.md) | [Clause 6](../spec/06-types.md) | 387 | 82 | 51 | 176 | 68 |
 | 7 | [Expressions](07-expressions.md) | [Clause 7](../spec/07-expressions.md) | 841 | 144 | 31 | 572 | 62 |
 | 8 | [Modules](08-modules.md) | [Clause 8](../spec/08-modules.md) | 91 | 18 | 17 | 36 | 14 |
-| 9 | [Representation and regions](09-representation.md) | [Clause 9](../spec/09-representation.md) | 240 | 53 | 0 | 129 | 44 |
+| 9 | [Representation and regions](09-representation.md) | [Clause 9](../spec/09-representation.md) | 242 | 53 | 0 | 130 | 45 |
