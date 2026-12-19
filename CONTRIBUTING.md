@@ -1,62 +1,62 @@
-# Contributing to this project
+# Contributing to the Clef Language Specification
 
-## Writing a specification
+The files in `spec/` are the specification. Change the language by editing them directly, on a branch from `main`, and run the check before proposing the change:
 
-Writing a good spec is an art in itself. You must be very precise while using natural language, which by its nature is imprecise. Have a look at other parts of the Clef spec, or better at the [C# spec](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/readme), which was created with much more effort by many more people.
+```sh
+dotnet fsi --nologo --exec scripts/check-spec.fsx
+```
 
-The specification states adopted language requirements. Write requirements with
-**SHALL** or **SHALL NOT**, recommendations with **SHOULD** or **SHOULD NOT**, and
-permissions with **MAY**, as defined in [Conformance](spec/conformance.md).
-Implementation progress and proposed changes belong in separate change records
-under [Change Process and Specification Management](spec/change-process-management.md).
+## Verbal forms
 
-## Guidelines for editing the markdown sources
+Write in lowercase, following ISO/IEC Directives, Part 2, clause 7:
 
-The source for the spec is the collection of markdown files in the spec folder.
+| Form | Meaning |
+|---|---|
+| *shall*, *shall not* | requirement |
+| *should*, *should not* | recommendation |
+| *may* | permission |
+| *can*, *cannot* | possibility or capability |
 
-#### Markdown flavor
+Do not write *must*. Notes, examples and rationale are informative and do not state requirements.
 
-We aim to use [CommonMark](https://spec.commonmark.org/0.31.2/) markdown, plus the [section links](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links) and [tables](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-tables#creating-a-table) of github-flavored markdown.
+## Structure
 
-#### Headings
+- **Clause 3** holds every defined term. A term entry gives the term, an anchor `term.<name>`, and a definition that can replace the term in a sentence. A definition states no requirement; requirements on a term go in the clause that specifies it.
+- **Clauses 4 to 12** hold the requirements. Each requirement is one paragraph, preceded by its anchor:
 
-We use [ATX headings](https://spec.commonmark.org/0.31.2/#atx-headings) without closing # characters.
+  ```
+  <a id="rule.region.lifetime-containment"></a>
+  **[12.1.1/1]** A program shall not let a view, reference, or value outlive the memory region that backs its storage ... Diagnostic: [`CLEF7027`](annex-a-diagnostics.md#CLEF7027).
+  ```
 
-Keep source headings unnumbered. The website owns their presentation.
+  A requirement on a program names the diagnostic an implementation reports when the program does not meet it, or states "No diagnostic is required" with the reason.
+- **Grammar** is written in `ebnf` blocks under a *Syntax* subclause. Each production `name := ...` has the anchor `gram.<name>`, and every nonterminal it uses has a production.
+- **Annex A** lists every active diagnostic code, in code order, with the anchors `CLEFnnnn` and `diag.<name>` and links to the requirements that raise it.
 
-#### Links
+Anchors are permanent: implementations cite them. Renumbering a subclause does not change an anchor. Removing a requirement removes its anchor; do not reuse it for a different requirement.
 
-Intra-spec links are made like this: `[§](inference-procedures.md#constraint-solving)`.
+Links between clauses use the file name and anchor, for example `[region](03-terms-and-definitions.md#term.region)`, so they work in the source and on the website.
 
-As such, the links work directly in the spec sources (like on github or in VS Code preview).
+## Revisions
 
-Check rendered links in the website preview when changing chapter paths.
+A change to the text of a requirement, or a new or removed requirement, is recorded as a revision:
 
-#### Other markdown guidelines
+```sh
+dotnet fsi --nologo --exec scripts/check-spec.fsx -- --revise "Short subject of the change"
+```
 
-All [fenced code blocks](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) should carry one of the following info strings.
+This assigns the next revision number, records it in `registry/revisions.json` against each changed, added or removed requirement, and adds a row to Annex B. Commit the revision with the text it records.
 
-- `fsharp` for F# code samples
-- `csharp` for C# code samples
-- `fsgrammar` for F# grammar
-- `fsother` for other code (like pseudo code in a few places)
+## Diagnostic codes
 
-Show _defined terms_ in italics.
+Assign a new code with:
 
-For `inline code` (including e.g. file and type names) use code spans.
+```sh
+dotnet fsi --nologo --exec scripts/check-spec.fsx -- --new-diagnostic <band> diag.<name>
+```
+
+The bands are listed at the start of Annex A. Then add the diagnostic's entry to Annex A and name its code in the requirement that raises it. A retired code is never assigned again.
 
 ## Viewing the result
 
-`main` is the canonical Clef specification branch. Create contribution branches
-from `main`; there is no special `dev` publishing branch.
-
-Review source changes in a Markdown viewer. The rendered specification is
-published at [clef-lang.com/spec/draft/](https://clef-lang.com/spec/draft/) by the
-sibling [clef-lang-site](https://forge.spkez.dev/FidelityFramework/clef-lang-site)
-repository. Its Hugo module mounts this repository's `spec/` directory; its F#
-deployment CLI refreshes the module from `main` and publishes to Cloudflare Pages.
-
-For a local website preview, follow the site's development instructions.
-Uncommitted spec edits require a local Hugo module replacement; refreshing the
-module from `main` only includes committed, pushed changes. This repository no
-longer generates a `gh-pages` branch or runs the inherited MkDocs deployment.
+The rendered specification is published at [clef-lang.com/spec/draft/](https://clef-lang.com/spec/draft/) by [clef-lang-site](https://forge.spkez.dev/FidelityFramework/clef-lang-site), whose Hugo module mounts this repository's `spec/` directory. For a local preview of uncommitted edits, follow the site's instructions for a local module replacement.
