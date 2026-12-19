@@ -235,6 +235,14 @@ let quantified check run =
 
 /// @spec-test: rule.saturation.closure@0239, rule.saturation.unbounded@0239, rule.saturation.dependencies@0239
 let reachability work check =
+    for size, allowed in ["4", true; "n", false] do
+        check $"MCU borrowed buffer {size}" (fun () ->
+            let path = Path.Combine(work, "Probe.clef")
+            let body = $"let read (xs: inref<int array>) : int = xs.[0]\nlet useBuffer (n: int) : int =\n    let a : int array = Array.zeroCreate {size}\n    read &a"
+            File.WriteAllText(path, source body "useBuffer 4")
+            let rc, output, errors = invoke work ["compile"; path; "--target"; "mcu"; "--check-only"; "--no-cache"]
+            require (if allowed then rc = 0 else rc = 1 && (output + errors).Contains("error[CLEF7027]"))
+                $"Wrong borrowed buffer placement {size}, exit {rc} {output} {errors}")
     let leak = "let leak0 (n: int) : int array = Array.create n 0"
     let chain =
         [for i in 1 .. 65 -> $"let leak{i} (n: int) : int array = leak{i-1} n"]
@@ -1658,7 +1666,187 @@ prove checkTrace (p: int) (a: int) (b: int) =
             let line = 4 + body.Split('\n').Length
             program body |> run |> rejected line)
 
+/// @spec-test: rule.premise.arm.earlier-not-selected@0033, rule.require.obligation@0038, rule.ensure.obligation@0038
+/// @spec-test: rule.saturation.dependencies@0239, rule.mutable-storage.reads-same-value@0040, rule.index.required@0062, rule.check.backstopped@0034
+let guardTransfers work check =
+    let run program = compile work program |> fst
+    check "changing only the step inside a guard invalidates the proof" (fun () ->
+        let program step =
+            source $"let f (n: int) : int =\n    ensure fun r -> r >= 0\n    match n with\n    | k when (for i in 0 .. {step} .. 2 do (); false) -> 1\n    | _ -> 0" "f 0"
+        let cache = ["--cache-dir"; Path.Combine(work, "guard-step")]
+        let warm step = compileWith work cache (program step) |> fst
+        for step in [1; 1; 0; 2; 0] do
+            let fresh = run (program step)
+            if step = 0 then
+                require (fresh.Errors = [("CCS8350",5)] && fresh.Violated = 1) $"Missing zero-step rejection {fresh}"
+            else accepted 1 1 fresh
+            require (warm step = fresh) $"Guard step {step} changed standing on replay")
+    let header = "let f (n: int) : int =\n    ensure fun r -> r = 0\n    let mutable x = 0\n    "
+    for value, yes, no in ["false", "0", "x"; "true", "x", "0"] do
+        check $"guard writes on {value} path" (fun () ->
+            let arms = $"match n with\n    | k when (x <- 1; {value}) -> {yes}\n    | _ -> {no}"
+            run (source (header + arms) "f 0") |> rejected 3)
+    for call, setup, line in ["pos", "", 7; "g", "let g = pos\n    ", 8] do
+        for argument in [0; 1] do
+            check $"guard application {call} {argument}" (fun () ->
+                let program = source $"{positive}\nlet f (n: int) : int =\n    {setup}match n with\n    | k when {call} {argument} = 0 -> 5\n    | _ -> 0" "f 0"
+                let result = run program
+                if argument = 0 then rejected line result else accepted 2 0 result)
+    let after first guard last =
+        source $"let f (n: int) : int =\n    {first}\n    let t =\n        match n with\n        | k when ({guard}; false) -> 5\n        | _ -> 0\n    {last}" "f 0"
+    check "guard writes reach the continuation" (fun () ->
+        run (after "ensure fun r -> r = 0\n    let mutable x = 0" "x <- 1" "x") |> rejected 3)
+    check "guard write prevents stale bounds at commitment" (fun () ->
+        let program = after "let a = Array.create 1 9\n    let mutable x = 0" "x <- 1" "a.[x]"
+        let result = run program
+        let rc, stdout, stderr = invoke work ["compile"; Path.Combine(work,"Probe.clef"); "--no-cache"; "--emit-ir"; "-o"; Path.Combine(work,"unsafe-guard.mlir")]
+        require (rc = 1 && (stdout + stderr).Contains("Array") && (result.Pending + result.Violated > 0 || result.Errors |> List.contains ("CCS8350", 9)))
+            $"Guard lost index write {result} {stdout} {stderr}")
+    check "constant guard write cannot authorize check elision" (fun () ->
+        let r = run (after "let mutable x = 0" "x <- 1" "check (x = 0) then 0 else 1")
+        require (r.Errors = [("CCS8482",8)] || (r.Accepted && r.Pending = 1 && r.Discharged = 0)) $"Stale elision {r}")
+    for pattern, expected in ["k", 1; "1", 0] do
+        check $"native check after guard on pattern {pattern}" (fun () ->
+            let program = (after "let mutable x = 0" "x <- n + 1" "check (x = 0) then 0 else 1").Replace("| k when", $"| {pattern} when")
+            let path = Path.Combine(work, "Probe.clef")
+            File.WriteAllText(path, program)
+            let binary = Path.Combine(work, if OperatingSystem.IsWindows() then "guard.exe" else "guard")
+            let rc, stdout, stderr = invoke work ["compile"; path; "--no-cache"; "-o"; binary]
+            require (rc = 0) $"Guard check lowering failed {stdout} {stderr}"
+            use child = Process.Start(ProcessStartInfo(binary, WorkingDirectory = work, UseShellExecute = false))
+            child.WaitForExit()
+            require (child.ExitCode = expected) $"Expected {expected}, got {child.ExitCode}")
+    for pattern, body in ["guard","match x with\n    | k when k < 0 -> 0\n    | _ -> x"
+                          "assignment","let mutable y = 0\n    match x with\n    | 1 -> y <- 3\n    | _ -> y <- 5\n    y"
+                          "return-join","let mutable y = 0\n    match x with\n    | 1 when (y <- 1; false) -> 0\n    | _ -> y"] do
+        check $"non-negative result after match {pattern}" (fun () ->
+            source $"let f (x: int) : int =\n    ensure fun r -> r >= 0\n    {body}" "f 0" |> run |> accepted 1 0)
+    check "mutated scrutinee cannot narrow joined match result" (fun () ->
+        let body = "let f () : int =\n    ensure fun r -> r = 20\n    let mutable x = 0\n    let t =\n        match x with\n        | 0 when (x <- 1; true) -> 10\n        | _ -> 20\n    t"
+        run (source body "f ()") |> rejected 3
+        let safeBody = body.Replace("r = 20", "r >= 10 && r <= 20")
+        run (source safeBody "f ()") |> accepted 1 0)
+    check "mutated condition cannot narrow joined if result" (fun () ->
+        let body = "let f () : int =\n    ensure fun r -> r = 20\n    let mutable x = 0\n    let t = if x = 0 then (x <- 1; 10) else 20\n    t"
+        run (source body "f ()") |> rejected 3)
+    for label, setup, guard in
+        [ "assign-idx-index", "", "a.[(x <- 1; 0)] <- 9"
+          "assign-idx-receiver", "", "(x <- 1; a).[0] <- 9"
+          "for-lo", "", "for i = (x <- 1; 0) to 0 do ()"
+          "for-hi", "", "for i = 0 to (x <- 1; 0) do ()"
+          "for-step", "let step () : int =\n        ensure fun r -> r = 1\n        x <- 1\n        1\n    ", "for i in 0 .. step () .. 0 do ()" ] do
+        check $"guard write inside {label} reaches fallthrough" (fun () ->
+            let body = $"let f (n: int) : int =\n    ensure fun r -> r = 0\n    let a = Array.create 1 0\n    let mutable x = 0\n    {setup}match n with\n    | 1 when ({guard}; false) -> 5\n    | _ -> x"
+            run (source body "f 1") |> rejected 3)
+    check "chained guards close with skipped and transferred entries" (fun () ->
+        let body = "let f (n: int) : int =\n    ensure fun r -> r >= 1 && r <= 4\n    match 1 with\n    | 0 when n > 0 -> 1\n    | 1 when n > 0 -> 2\n    | _ when n < 0 -> 3\n    | _ -> 4"
+        let res, doc = compile work (source body "f 0")
+        accepted 1 0 res
+        let raw = (field "saturation" doc).GetRawText()
+        require (raw.Contains("\"guard-skipped/")) $"Expected guard-skipped trace entry: {raw}"
+        require (raw.Contains("\"guard-transfer/")) $"Expected guard-transfer trace entry: {raw}")
+
+/// @spec-test: rule.saturation.equivalence@0239, rule.saturation.closure@0239, rule.premise.only-what-holds@0033
+let premiseOrders work check =
+    for fact, expected, wrong in ["b", 7, 8; "b = true", 7, 8; "not b", 8, 7; "b = false", 8, 7] do
+        for order in permutations [fact; "y = (if b then 7 else 8)"] do
+            let input = String.concat ")\n    require (" order
+            check $"Boolean binder {input}" (fun () ->
+                let prove value =
+                    let body = $"prove test (b: bool) (y: int) =\n    require ({input})\n    ensure (y = {value})\n    ()"
+                    compile work (source body "0") |> fst
+                prove expected |> accepted 3 0
+                let bad = prove wrong
+                rejected 5 bad
+                require (bad.Refuted = 1) $"Expected a refuted branch value {bad}")
+    check "saved Boolean cannot constrain a later mutable read" (fun () ->
+        let body = "let test (b: bool) : int =\n    let mutable current = b\n    let saved = current\n    current <- false\n    if saved then\n        prove (current)\n        1\n    else 0"
+        compile work (source body "0") |> fst |> rejected 7)
+    check "selected affine contradiction is vacuous" (fun () ->
+        let body = "prove test (x: int) =\n    require (x >= 0)\n    require (x = (if x >= 0 then x + 1 else 0))\n    ensure (x >= 0)\n    ()"
+        let result, _ = compile work (source body "0")
+        require (result.Errors = [("CLEF1002", 4)]) $"Expected a contradictory premise {result}")
+    check "cyclic numeric transfer through a separate binder" (fun () ->
+        let body = "prove test (x: int) (y: int) =\n    require (x >= 0)\n    require (x = y)\n    require (y = (if x >= 0 then (x + 1) * 1 else 0))\n    ensure (x < 0)\n    ()"
+        let result, _ = compile work (source body "0")
+        require (result.Errors = [("CLEF1002", 5)] || result.Errors = [("CCS8482", 6)]) $"Cyclic bounds supported a false goal {result}")
+    check "selected affine value keeps its identity" (fun () ->
+        let prove goal =
+            let body = $"prove test (x: int) (y: int) (z: int) =\n    require (y = (if x = 0 then z else 8))\n    require (x = 0)\n    ensure ({goal})\n    ()"
+            compile work (source body "0") |> fst
+        prove "y = z" |> accepted 3 0
+        prove "y <> z" |> rejected 5)
+    check "unrelated write preserves both conditional paths" (fun () ->
+        let body = "let test (x: int) (y: int) : int =\n    require (y = (if x = 0 then 7 else 8))\n    let mutable t = 1\n    t <- 2\n    if x = 0 then\n        prove (y = 7)\n        t\n    else\n        prove (y = 8)\n        0"
+        compile work (source body "0") |> fst |> accepted 3 0)
+    for order in permutations ["y = x * z"; "x = 2"; "z >= 3"] do
+        let input = String.concat ")\n    require (" order
+        check $"product equality {input}" (fun () ->
+            let prove goal =
+                let body = $"prove test (x: int) (y: int) (z: int) =\n    require ({input})\n    ensure ({goal})\n    ()"
+                compile work (source body "0") |> fst
+            prove "y >= 6" |> accepted 4 0
+            prove "y < 6" |> rejected 6)
+    for join in [")\n    require ("; ") && ("] do
+        check $"partial premise remains ordered {join}" (fun () ->
+            let run first second =
+                let body = $"prove test (x: int) =\n    require ({first}{join}{second})\n    ensure (x <> 0)\n    ()"
+                compile work (source body "0") |> fst
+            run "x <> 0" "10 / x >= 0" |> accepted 2 0
+            let bad = run "10 / x >= 0" "x <> 0"
+            require (bad.Errors = [("CCS8481", 3)]) $"Later facts hid an unguarded division {bad}")
+    for guard in
+        [ "if (if i >= 0 then i < a.Length else false) then a.[i] else 0"
+          "let bad = i < 0 || i >= a.Length\n    if bad then 0 else a.[i]"
+          "let lo = i >= 0\n    if lo && i < a.Length then a.[i] else 0" ] do
+        check ("conditional guard " + guard) (fun () ->
+            let body = $"let test (a: int array) (i: int) : int =\n    {guard}"
+            compile work (source body "0") |> fst |> accepted 0 1)
+    check "conditional premises propagate through intermediate binders" (fun () ->
+        let prove fact =
+            let body = $"prove test (x: int) (y: int) (z: int) =\n    require ((y > 0) = (z > 0))\n    require (if x = 0 then y > 0 else true)\n    require ({fact})\n    ensure (z > 0)\n    ()"
+            compile work (source body "0") |> fst
+        prove "x = 0" |> accepted 4 0
+        prove "x <> 0" |> rejected 6)
+    for premises, goal, wrong in
+        [ ["x = 0"; "y = (if x = 0 then 7 else 8)"], "y = 7", "y = 8"
+          ["x <> 0"; "(if x = 0 then 7 else 8) = y"], "y = 8", "y = 7"
+          ["x <> 0"; "x = 0 || y = 0"], "y = 0", "y <> 0"
+          ["x > 0"; "(x > 0) = (y > 0)"], "y > 0", "y <= 0"
+          ["x <> 0"; "if x <> 0 then y = 0 else true"], "y = 0", "y <> 0" ] do
+        for order in permutations premises do
+            for join in [")\n    require ("; ") && ("] do
+                let input = String.concat join order
+                check $"pure premises {input}" (fun () ->
+                    let prove conclusion =
+                        let body = $"prove test (x: int) (y: int) =\n    require ({input})\n    ensure ({conclusion})\n    ()"
+                        compile work (source body "0") |> fst
+                    let count = if join.Contains '\n' then 3 else 2
+                    prove goal |> accepted count 0
+                    let bad = prove wrong
+                    rejected (count + 2) bad
+                    require (bad.Refuted = 1) $"Expected the opposite to be refuted {bad}")
+
+/// @spec-test: rule.saturation.equivalence@0239, rule.saturation.identity@0239, rule.remainder.integer-value@0044
+let arithmeticSpelling work check =
+    for binding, goal, wrong in
+        [ "", "x % y < y", "x % y > y"
+          "let m = x % y\n    ", "m < y", "m > y"
+          "", "x % y <= y - 1", "x % y <= y - 2"
+          "", "x * y < 101 * y", "x * y < 100 * y"
+          "", "x * y < y * 101", "x * y < y * 100"
+          "let p = x * y\n    ", "p % y = 0", "p % y = 1" ] do
+        check $"canonical arithmetic {goal}" (fun () ->
+            let prove pred =
+                let body = $"prove test (x: int) (y: int) =\n    require (0 <= x && x <= 100 && 1 <= y && y <= 10)\n    {binding}ensure ({pred})\n    ()"
+                compile work (source body "0") |> fst
+            prove goal |> accepted 2 (if (binding + goal).Contains "%" then 1 else 0)
+            prove wrong |> rejected (if binding = "" then 4 else 5))
+
 let conformance work check =
+    premiseOrders work check
+    arithmeticSpelling work check
+    guardTransfers work check
     check "CDCL migrates all live columns and rejects malformed literals" (fun () -> solverStorage work)
     extentAndGradeClosure work check
     contractGrowth work check
@@ -1736,7 +1924,25 @@ let ownership work =
     for col, expected in [0, parent; 1, scope; 2, target] do
         let actual = Array.init n (fun i -> BitConverter.ToInt32(v1, 64 + col * align (4*n) + 4*i))
         require (actual = expected) $"Legacy PHG link column {col} diverged"
+    let edgeStart = 64 + 3 * align (4*n)
+    let v4Start = 96 + 4 * align n + 7 * align (4*n) + 2 * align (8*((n+63)/64)) + align (2*n)
+    let seen = HashSet<int>()
+    let references = HashSet<int>()
+    for e in 0 .. i32 32 - 1 do
+        let offset = edgeStart + 16*e
+        let word field =
+            let value = BitConverter.ToInt32(v1, offset + field)
+            require (value = i32 (v4Start + 16*e + field)) $"Edge {e} differs between PHG exports"
+            value
+        let kind, destination, site, count = word 0 &&& 65535, word 4, word 8, word 12
+        require (site > 0 && site < n && count = 1) $"Invalid edge source at {e}"
+        if kind = 0 then
+            require (seen.Add site && destination = parent.[site]) $"Wrong structural edge at {site}"
+        else
+            require (references.Add site && destination = target.[site]) $"Wrong reference edge at {site}"
+    require (seen.Count = n - 1) "Missing structural edge"
     for i in 1 .. n-1 do
+        require (references.Contains i = (target.[i] > 0)) $"Missing or spurious target at {i}"
         let ancestors = HashSet<int>()
         let mutable p = i
         while p > 0 do
@@ -2299,7 +2505,116 @@ let main () : int = 0
              reused.SetEquals closed && relaxations >= 8 && scheduled <= number "scheduled" trace &&
              taken <= number "taken" trace) "Missing path, work, or reuse evidence"
 
+/// @spec-test: rule.saturation.dependencies@0239, rule.saturation.evidence@0239, rule.saturation.closure@0239
+/// @spec-test: rule.saturation.projection@0239, rule.saturation.revision@0239, rule.mutable-storage.reads-same-value@0040
+let guardEvidence work =
+    let program value =
+        source $"let f (n: int) : int =\n    ensure fun r -> r >= 0\n    let mutable x = 0\n    match n with\n    | 9 when (x <- 1; false) -> 4\n    | k when (x <- {value}; false) -> 7\n    | _ -> x" "f 0"
+    let cache = ["--cache-dir"; Path.Combine(work, "guard-replay")]
+    let cold, doc = compile work (program "2")
+    accepted 1 0 cold
+    let trace = field "saturation" doc
+    validateEvidence trace
+    require (number "pendingDependencies" trace = 0) "Unfinished guard path"
+    let entries =
+        [ for round in (field "rounds" trace).EnumerateArray() do
+              for step in (field "inferences" round).EnumerateArray() do
+                  let rule = label "inference" step
+                  if rule.StartsWith "guard-" then
+                      let keys = (field "inputs" step).EnumerateArray() |> Seq.map _.GetString() |> Set.ofSeq
+                      let input = keys |> Seq.filter (fun key -> key.StartsWith(rule + "/")) |> Seq.exactlyOne
+                      let parts = input.Split('/', '@')
+                      yield parts.[0], int parts.[1], int parts.[2], int parts.[3], number "result" step, keys ]
+    let byKind kind = entries |> List.filter (fun (name,_,_,_,_,_) -> name = kind)
+    let flows = byKind "guard-flow"
+    require (flows.Length = 2 && (byKind "guard-write").Length = 2) "Missing guard/write incidence"
+    let export = Path.Combine(work, "guard.fphg")
+    let rc, stdout, stderr = invoke work ["phg"; Path.Combine(work, "Probe.clef"); "--v4"; "-o"; export]
+    require (rc = 0) $"Could not export guard control {stdout} {stderr}"
+    let graph = File.ReadAllBytes export
+    let nodes = BitConverter.ToInt32(graph, 24)
+    let align n = (n + 7) &&& ~~~7
+    let link col i =
+        require (i >= 0 && i < nodes - 1) $"Invalid guard participant {i}"
+        BitConverter.ToInt32(graph, 96 + align nodes + col * align (4 * nodes) + 4 * (i + 1))
+    let parent i = link 0 i - 1
+    let mutable nextArm = -1
+    let mutable version = 0
+    let mutable binder = -1
+    for _,arm,guard,selected,rejected,_ in flows do
+        let row kind = byKind kind |> List.filter (fun (_,site,_,_,_,_) -> site = arm) |> List.exactlyOne
+        let _,_,site,root,target,_ = row "guard-write"
+        let _,_,source,before,after,_ = row "guard-version"
+        let _,_,checkedRoot,effects,_,inputs = row "guard-transfer"
+        let _,_,joinedRoot,consumed,paths,pathInputs = row "guard-path"
+        require (parent guard = arm && parent selected = arm && parent rejected = parent arm
+                 && link 1 guard = arm + 1 && (nextArm < 0 || nextArm = arm))
+            $"Guard successors disagree with the exported graph at {arm}"
+        require (parent site = root && root = guard && target > 0 && link 2 site = target && (binder = -1 || target = binder))
+            $"Wrong mutable binder or write at {arm}"
+        require (selected <> rejected && source = guard && before = version && after = guard + 1)
+            $"Stale storage version at {arm}"
+        require (checkedRoot = guard && effects = 8 && inputs.Contains $"guard-version/{arm}"
+                 && inputs.Contains $"guard-flow/{arm}" && pathInputs.Contains $"guard-transfer/{arm}"
+                 && joinedRoot = guard && consumed = after && paths &&& 2 <> 0)
+            $"Incomplete fallthrough at {arm}"
+        version <- arm + 1
+        binder <- target
+        nextArm <- rejected
+    for flags in [cache; cache; ["--no-cache"; "--jobs"; "2"]; ["--no-cache"; "--jobs"; "3"]] do
+        let result, json = compileWith work flags (program "2")
+        let projection = field "saturation" json
+        require (result = cold && label "stop" projection = "closure" && number "pendingDependencies" projection = 0)
+            $"Guard projection changed with {flags}"
+    let bad = program "-1"
+    let rejectedFresh, _ = compile work bad
+    rejected 3 rejectedFresh
+    require (fst (compileWith work cache bad) = rejectedFresh) "Reused a stale guard write"
+
+/// @spec-test: rule.saturation.revision@0239, rule.saturation.delta@0239, rule.saturation.dependencies@0239
+let guardRevision work =
+    let program limit =
+        source $"""let pos (x: int) : int =
+    require (x > {limit})
+    x
+let independent () : int =
+    prove (2 > 1)
+    1
+let f (n: int) : int =
+    let g = pos
+    match n with
+    | k when g 1 = 0 -> 5
+    | _ -> 0""" "f 0 + independent ()"
+    let flags = ["--cache-dir"; Path.Combine(work, "guard-caller")]
+    let snapshot limit =
+        let outcome, json = compileWith work flags (program limit)
+        let trace = field "saturation" json
+        if outcome.Accepted then validateEvidence trace
+        else
+            require (label "stop" trace = "incomplete" && label "proofKernel" trace = label "revision" trace)
+                "Rejected guard published a completed analysis"
+        let rounds = (field "rounds" trace).EnumerateArray() |> Seq.toList
+        let entries =
+            [ for round in rounds do
+                  for step in (field "inferences" round).EnumerateArray() do
+                      yield label "inference" step, round ]
+        let origins = [for name, round in entries do if name.StartsWith("contract/") then yield label "origin" round]
+        let changed = [for name, _ in entries do if name.StartsWith("invalidate/") then yield name]
+        outcome, origins, changed
+    let first, _, _ = snapshot 0
+    accepted 3 0 first
+    let warm, origins, changed = snapshot 0
+    require (warm = first && origins = ["cache"; "cache"; "cache"] && changed.IsEmpty) "Unchanged guard was recomputed"
+    for limit in [-1; 1] do
+        let edited, editedOrigins, invalid = snapshot limit
+        if limit = 1 then rejected 11 edited else accepted 3 0 edited
+        require (edited = fst (compile work (program limit)) && editedOrigins = ["kernel"; "cache"; "kernel"]
+                 && invalid = ["invalidate/0"; "invalidate/2"; "invalidate/3"])
+            $"Stale guard caller or unnecessary sibling invalidation {editedOrigins} {invalid}"
+
 let drift work check =
+    check "guard call through an alias invalidates only dependents" (fun () -> guardRevision work)
+    check "guard edges, post-state versions and projections" (fun () -> guardEvidence work)
     check "paths close once and replay across consumers" (fun () -> distanceEvidence work)
     check "module proof retains nested calls" (fun () -> bareCallEvidence work)
     check "transitive proof invalidation with a stable sibling" (fun () -> revisionEvidence work)

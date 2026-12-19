@@ -1,4 +1,5 @@
 module Frontier.Main
+open Fidelity.PHG.PhgSoaLayout
 open Clef.Arena.VmSoaArena
 open Clef.Compiler.Service.Verification.Contracts.DefinednessAndEnsures
 open Clef.Compiler.Service.Verification.Contracts.PolyRingAndGroebner
@@ -7,6 +8,7 @@ open Clef.Compiler.Service.Verification.ProofKernel.SatDpll
 open Clef.Compiler.Service.Verification.ProofKernel.ProofWitnessChecker
 
 /// @spec-test: rule.saturation.unbounded@0239, rule.saturation.incomplete@0239
+/// @spec-test: rule.saturation.closure@0239, rule.saturation.dependencies@0239
 [<EntryPoint>]
 let main () : int =
     let s = pkCdclStoreCreate ()
@@ -66,4 +68,59 @@ let main () : int =
     let fixedTbl = vmTableCreate 2 VM_GROW_MIN_ELEMS VM_PAGE_ELEMS
     if vmTableGrowCold fixedTbl (VM_GROW_MIN_ELEMS + 1) then failures <- 25
     vmTableRelease fixedTbl
+    let flow = phgMatchFlow 10 2
+    flow.Slot.[8] <- 0
+    flow.MatchSite.[0] <- 8
+    flow.MatchSite.[1] <- 8
+    flow.Arm.[0] <- 3
+    flow.Arm.[1] <- 6
+    flow.Previous.[0] <- -1
+    flow.Previous.[1] <- 3
+    flow.Rejected.[0] <- 6
+    flow.Rejected.[1] <- -1
+    flow.Guard.[0] <- 4
+    flow.Guard.[1] <- 7
+    flow.FirstGuard.[0] <- 4
+    flow.NextGuard.[0] <- 7
+    flow.NextGuard.[1] <- -1
+    flow.Effects.[0] <- STORAGE_CELL <<< STORAGE_WRITE_SHIFT
+    flow.Incoming.[1] <- 4
+    let journal = phgNewJournal ()
+    let outer = phgDemandGuards journal flow 8 2
+    phgEnqueued journal
+    phgDequeued journal
+    if phgFrontierClosed journal then failures <- 26
+    phgConsumeGuard journal flow 0 3 4 8
+    phgResolveGuard journal flow 0 3 4 6
+    if phgFrontierClosed journal then failures <- 27
+    phgConsumeGuard journal flow 1 6 7 0
+    if phgFrontierClosed journal || phgDependenciesClosed journal then failures <- 31
+    phgResolveGuard journal flow 1 6 7 1
+    if phgDependenciesClosed journal then failures <- 32
+    phgFinishGuards journal 8 0 outer
+    if not (phgFrontierClosed journal && phgDependenciesClosed journal) then failures <- 28
+    phgConsumeGuard journal flow 1 6 7 0
+    if phgFrontierClosed journal then failures <- 29
+    let skipped = phgNewJournal ()
+    let before = phgDemandGuards skipped flow 8 2
+    phgConsumeGuard skipped flow 1 6 7 0
+    phgFinishGuards skipped 8 0 before
+    if phgFrontierClosed skipped then failures <- 30
+    let wrongArm = phgNewJournal ()
+    let armBefore = phgDemandGuards wrongArm flow 8 2
+    phgSkipGuard wrongArm flow 0 6 4
+    phgSkipGuard wrongArm flow 1 6 7
+    phgFinishGuards wrongArm 8 0 armBefore
+    if phgFrontierClosed wrongArm then failures <- 33
+    let stale = phgNewJournal ()
+    let staleBefore = phgDemandGuards stale flow 8 2
+    phgConsumeGuard stale flow 0 3 4 0
+    phgResolveGuard stale flow 0 3 4 2
+    phgSkipGuard stale flow 1 6 7
+    phgFinishGuards stale 8 0 staleBefore
+    if phgFrontierClosed stale then failures <- 34
+    let shortChain = phgNewJournal ()
+    let shortBefore = phgDemandGuards shortChain flow 8 1
+    phgFinishGuards shortChain 8 0 shortBefore
+    if phgFrontierClosed shortChain then failures <- 35
     failures
