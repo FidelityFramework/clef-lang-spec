@@ -1,17 +1,17 @@
 # Clef Implementation & Change-Set Traceability Matrix
 
-> Generated automatically by `scripts/trace-impl.fsx --write-matrix` against spine Set **0240** (303 files scanned).
+> Generated automatically by `scripts/trace-impl.fsx --write-matrix` against spine Set **0240** (304 files scanned).
 
 ## Coverage Summary
 
 | Metric | Count |
 |---|---:|
 | Normative rules in spine | 1069 |
-| Rules linked to compiler implementations | 908 |
-| Rules linked to conformance tests | 228 |
+| Rules linked to compiler implementations | 909 |
+| Rules linked to conformance tests | 231 |
 | Active `CLEF` diagnostics in registry | 210 |
 | Diagnostics linked to compiler emitters | 170 |
-| Total verified source annotations | 3775 |
+| Total verified source annotations | 3798 |
 | **Stale / impacted annotations (`pin < latest`)** | **0** |
 
 ## Linked Compiler Functions & Tests
@@ -247,7 +247,7 @@
 | `CLEF4027` | `ImplDiag` | 0137 | 0137 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1010` | `checkExpr` |
 | `CLEF4028` | `ImplDiag` | 0147 | 0147 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:968` | `tcZeroNeedsProof` |
 | `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1205` | `checkAccessAndLinearExpr` |
-| `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4658` | `rocq_sem_flash_write_rejected` |
+| `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4657` | `rocq_sem_flash_write_rejected` |
 | `CLEF4029` | `ImplDiag` | 0180 | 0180 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1016` | `checkExpr` |
 | `CLEF4029` | `TestRef` | 0180 | 0180 | current | `clef/tests/bracket_arrays_and_views/BAV_02a_Neg_LocalRoWrite.clef:1` | `BAV_02a_Neg_LocalRoWrite` |
 | `CLEF4029` | `TestRef` | 0180 | 0180 | current | `clef/tests/bracket_arrays_and_views/BAV_02b_Neg_ImmutRebind.clef:1` | `BAV_02b_Neg_ImmutRebind` |
@@ -324,7 +324,7 @@
 | `CLEF5002` | `ImplDiag` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AnfUnfold.clef:1675` | `checkContractsSlow` |
 | `CLEF5002` | `ImplDiag` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:491` | `ccCheckExpr` |
 | `CLEF5002` | `ImplDiag` | 0159 | 0159 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef:1059` | `checkContractsIncrementalSharded` |
-| `CLEF5003` | `ImplDiag` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3181` | `phgSettlePurityRequests` |
+| `CLEF5003` | `ImplDiag` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3183` | `phgSettlePurityRequests` |
 | `CLEF5003` | `ImplDiag` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:739` | `registerFnAndLitDecls` |
 | `CLEF5003` | `ImplDiag` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1016` | `checkExpr` |
 | `CLEF5003` | `ImplDiag` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2315` | `tcCheckHofCallbackInContract` |
@@ -385,7 +385,7 @@
 | `CLEF6013` | `TestRef` | 0169 | 0169 | current | `clef/tests/module_encapsulation/ME_03_Neg_OpaqueTypeBlocked.clef:1` | `ME_03_Neg_OpaqueTypeBlocked` |
 | `CLEF6014` | `ImplDiag` | 0238 | 0238 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Diagnostics.clef:125` | `diagCodeStr` |
 | `CLEF7002` | `ImplDiag` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2493` | `tcCheckCallBorrowAliasing` |
-| `CLEF7003` | `ImplDiag` | 0235 | 0235 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3536` | `buildPhgCore` |
+| `CLEF7003` | `ImplDiag` | 0235 | 0235 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3538` | `buildPhgCore` |
 | `CLEF7003` | `ImplDiag` | 0235 | 0235 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2243` | `tcCheckRefReturnNoLocal` |
 | `CLEF7004` | `ImplDiag` | 0172 | 0172 | current | `Composer/src/Core/CompilationOrchestrator.clef:708` | `applyCExportBareManifest` |
 | `CLEF7004` | `ImplDiag` | 0172 | 0172 | current | `Farscape/clef/BoundaryTypes.clef:354` | `validateBoundaryStore` |
@@ -415,8 +415,8 @@
 | `CLEF7020` | `ImplDiag` | 0201 | 0201 | current | `Composer/src/CLI/Main.clef:492` | `cmdCompile` |
 | `CLEF7023` | `ImplDiag` | 0176 | 0176 | current | `BAREWire/clef/Hardware.clef:331` | `validateRegionMap` |
 | `CLEF7025` | `ImplDiag` | 0216 | 0216 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1016` | `checkExpr` |
-| `CLEF7026` | `ImplDiag` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3490` | `phgArenaDemand` |
-| `CLEF7027` | `ImplDiag` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3536` | `buildPhgCore` |
+| `CLEF7026` | `ImplDiag` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3492` | `phgArenaDemand` |
+| `CLEF7027` | `ImplDiag` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3538` | `buildPhgCore` |
 | `CLEF7027` | `ImplDiag` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2793` | `tcArenaCheckExpr` |
 | `CLEF7027` | `ImplDiag` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2994` | `tcCheckArenaResetInvalidation` |
 | `CLEF7028` | `ImplDiag` | 0167 | 0167 | current | `Composer/src/CLI/Main.clef:274` | `checkMcuNoHeap` |
@@ -511,10 +511,10 @@
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `BAREWire/clef/Cursor.clef:160` | `viewSubslice` |
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `BAREWire/clef/Cursor.clef:174` | `bw_view_subslice_bounds_and_perm_safe` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1198` | `accessClosure` |
-| `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3407` | `phgIndexWrite` |
+| `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3409` | `phgIndexWrite` |
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:62` | `accProjectPerm` |
 | `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1197` | `rocq_sem_fractional_share_forbids_write_and_dispose` |
-| `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4421` | `runNtuAnalysisCore` |
+| `rule.access-kind.transitive-projection` | `ImplRule` | 0145 | 0145 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4420` | `runNtuAnalysisCore` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef/tests/bracket_arrays_and_views/BAV_02h_Neg_RecFieldThroughRoArr.clef:1` | `BAV_02h_Neg_RecFieldThroughRoArr` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef/tests/bracket_arrays_and_views/BAV_04a_Neg_WriteRoSlice.clef:1` | `BAV_04a_Neg_WriteRoSlice` |
 | `rule.access-kind.transitive-projection` | `TestRef` | 0145 | 0145 | current | `clef/tests/bracket_arrays_and_views/BAV_06a_Neg_WriteConsTailOfRo.clef:1` | `BAV_06a_Neg_WriteConsTailOfRo` |
@@ -583,11 +583,11 @@
 | `rule.application.is-match` | `ImplRule` | 0036 | 0036 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
 | `rule.application.type-is-result` | `ImplRule` | 0036 | 0036 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1012` | `checkExpr` |
 | `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:5510` | `emitJsirWave2cShims` |
-| `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3489` | `phgArenaDemand` |
+| `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3491` | `phgArenaDemand` |
 | `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:123` | `<module:Arena>` |
 | `rule.arena.alloc-aligned` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:145` | `<module:Arena>` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:1989` | `allocationCountOperand` |
-| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3462` | `phgProducerCall` |
+| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3464` | `phgProducerCall` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2067` | `ccArenaJoin` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2116` | `ccArenaRegion` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:647` | `ccAllocationCursor` |
@@ -602,7 +602,7 @@
 | `rule.arena.alloc-zero-inhabited` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:64` | `Arena` |
 | `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `Alex/src/Alex/MlirWitnesses.clef:895` | `emitExpr` |
 | `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2248` | `arenaAlignBytesOfMask` |
-| `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3489` | `phgArenaDemand` |
+| `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3491` | `phgArenaDemand` |
 | `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:64` | `Arena` |
 | `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:5510` | `emitJsirWave2cShims` |
 | `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2116` | `ccArenaRegion` |
@@ -612,7 +612,7 @@
 | `rule.arena.reset-invalidates-views` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2792` | `tcArenaCheckExpr` |
 | `rule.arena.reset-invalidates-views` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2993` | `tcCheckArenaResetInvalidation` |
 | `rule.arena.supplied` | `ImplRule` | 0167 | 0167 | current | `Alex/src/Alex/MlirWitnesses.clef:895` | `emitExpr` |
-| `rule.arena.supplied` | `ImplRule` | 0167 | 0167 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1912` | `phgNodesSoaCreate` |
+| `rule.arena.supplied` | `ImplRule` | 0167 | 0167 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1924` | `phgNodesSoaCreate` |
 | `rule.arena.supplied` | `ImplRule` | 0167 | 0167 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:1751` | `CallKind` |
 | `rule.arena.supplied` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:64` | `Arena` |
 | `rule.arena.try-alloc-supplied` | `ImplRule` | 0223 | 0223 | current | `Alex/src/Alex/MlirPatterns.clef:113` | `emitZeroFillContig` |
@@ -869,9 +869,9 @@
 | `rule.borrow.no-aliasing-write` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2492` | `tcCheckCallBorrowAliasing` |
 | `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:64` | `phgTracksParamEscape` |
 | `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:128` | `phgExternParamSafeBorrow` |
-| `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:893` | `phgArrVarEscapes` |
-| `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3140` | `phgConfinedBorrow` |
-| `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3535` | `buildPhgCore` |
+| `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:895` | `phgArrVarEscapes` |
+| `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3142` | `phgConfinedBorrow` |
+| `rule.borrow.no-escape` | `ImplRule` | 0168 | 0168 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
 | `rule.borrow.no-escape` | `TestRef` | 0168 | 0168 | current | `clef/tests/bracket_arrays_and_views/BAV_11_ViewBorrowEscapeAndStackPlacement.clef:3` | `BAV_11_ViewBorrowEscapeAndStackPlacement` |
 | `rule.borrow.ref-return-no-local` | `ImplRule` | 0235 | 0235 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:2242` | `tcCheckRefReturnNoLocal` |
 | `rule.borrow.ref-return-tied-to-input` | `ImplRule` | 0235 | 0235 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:1704` | `tcAmpLvalueWritable` |
@@ -1108,8 +1108,8 @@
 | `rule.contract.partial-proved` | `ImplRule` | 0032 | 0032 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:120` | `ccCheckDefinedness` |
 | `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1045` | `PhgPurityUse` |
 | `rule.contract.pure` | `TestRef` | 0031 | 0031 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:821` | `purityClosure` |
-| `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2560` | `phgLocallyPure` |
-| `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3180` | `phgSettlePurityRequests` |
+| `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2562` | `phgLocallyPure` |
+| `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3182` | `phgSettlePurityRequests` |
 | `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:736` | `registerFnAndLitDecls` |
 | `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1011` | `checkExpr` |
 | `rule.contract.pure` | `ImplRule` | 0031 | 0031 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2289` | `tcRequirePure` |
@@ -1124,7 +1124,7 @@
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Composer/src/BackEnd/GPU/GpuEmitter.clef:133` | `emitGpuFile` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:7097` | `emitJsirFile` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:109` | `phgPublishContract` |
-| `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2018` | `PhgContractColumns` |
+| `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2030` | `PhgContractColumns` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:887` | `FnFlag` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2610` | `ContractKind` |
 | `rule.contracts.erased-clauses-proof-only` | `ImplRule` | 0038 | 0038 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AnfUnfold.clef:1674` | `checkContractsSlow` |
@@ -1299,7 +1299,7 @@
 | `rule.effect.evaluated-where-made-element` | `ImplRule` | 0064 | 0064 | current | `Alex/src/Alex/MlirWitnesses.clef:897` | `emitExpr` |
 | `rule.effect.evaluated-where-passed` | `ImplRule` | 0064 | 0064 | current | `Alex/src/Alex/MlirWitnesses.clef:897` | `emitExpr` |
 | `rule.effect.evaluated-where-passed` | `TestRef` | 0064 | 0064 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:983` | `argumentValues` |
-| `rule.effect.evaluated-where-passed` | `ImplRule` | 0064 | 0064 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3097` | `phgArgumentValues` |
+| `rule.effect.evaluated-where-passed` | `ImplRule` | 0064 | 0064 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3099` | `phgArgumentValues` |
 | `rule.effect.only-by-evaluation` | `ImplRule` | 0031 | 0031 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
 | `rule.effect.only-by-evaluation` | `TestRef` | 0031 | 0031 | current | `clef/tests/call_by_need_globals/CBN_01_UnusedNeverRuns.clef:1` | `CBN_01_UnusedNeverRuns` |
 | `rule.effect.only-by-evaluation` | `TestRef` | 0031 | 0031 | current | `clef/tests/call_by_need_globals/CBN_02_MemoizedExactOnce.clef:1` | `CBN_02_MemoizedExactOnce` |
@@ -1316,7 +1316,7 @@
 | `rule.element-assignment.mutable-only` | `TestRef` | 0062 | 0062 | current | `clef/tests/bracket_arrays_and_views/BAV_02f_Neg_PassRoToMutateLambda.clef:1` | `BAV_02f_Neg_PassRoToMutateLambda` |
 | `rule.element-assignment.mutable-only` | `TestRef` | 0062 | 0062 | current | `clef/tests/bracket_arrays_and_views/BAV_04a_Neg_WriteRoSlice.clef:1` | `BAV_04a_Neg_WriteRoSlice` |
 | `rule.element-assignment.mutable-only` | `TestRef` | 0062 | 0062 | current | `clef/tests/bracket_arrays_and_views/BAV_04b_Neg_WriteRoView.clef:1` | `BAV_04b_Neg_WriteRoView` |
-| `rule.element-assignment.partial` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3535` | `buildPhgCore` |
+| `rule.element-assignment.partial` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
 | `rule.element-assignment.partial` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1014` | `checkExpr` |
 | `rule.element-assignment.partial` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:490` | `ccCheckExpr` |
 | `rule.element-assignment.same-type` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1014` | `checkExpr` |
@@ -1446,7 +1446,7 @@
 | `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:146` | `lowerAndLinkLinuxElf` |
 | `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:247` | `lowerAndLinkWindowsPe` |
 | `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `Composer/src/BackEnd/LLVM/DirectLinker.clef:449` | `linkHostCpuObjsWithConfig` |
-| `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3222` | `phgCloseReachability` |
+| `rule.entry.stated-by-platform-description` | `ImplRule` | 0007 | 0007 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3224` | `phgCloseReachability` |
 | `rule.enumeration.bitwise` | `ImplRule` | 0076 | 0076 | current | `Alex/src/Alex/MlirWitnesses.clef:900` | `emitExpr` |
 | `rule.enumeration.bitwise` | `TestRef` | 0076 | 0076 | current | `clef/tests/rfc0008/R2G_0008_01_TypeTraits.clef:7` | `PermFlags` |
 | `rule.enumeration.computed-when-read` | `ImplRule` | 0077 | 0077 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/DeclAndSigChecker.clef:682` | `registerEnumValues` |
@@ -1595,6 +1595,7 @@
 | `rule.fma.value` | `ImplRule` | 0108 | 0108 | current | `clef/src/Clef.Core/Primitives.clef:243` | `<module:Clef.Core.Primitives>` |
 | `rule.for.range.demand` | `ImplRule` | 0041 | 0041 | current | `Alex/src/Alex/MlirWitnesses.clef:898` | `emitExpr` |
 | `rule.for.range.demand` | `ImplRule` | 0041 | 0041 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:1010` | `emitJsirExpr` |
+| `rule.for.range.demand` | `TestRef` | 0041 | 0041 | current | `clef/tests/loop_placement/LoopPlacement.clef:23` | `count` |
 | `rule.for.range.premise` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:490` | `ccCheckExpr` |
 | `rule.for.range.variable-type` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1013` | `checkExpr` |
 | `rule.for.sequence` | `ImplRule` | 0090 | 0090 | current | `Alex/src/Alex/MlirWitnesses.clef:898` | `emitExpr` |
@@ -2093,10 +2094,14 @@
 | `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirByteWriter.clef:698` | `emitStackAllocSlots` |
 | `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirLeafInliner.clef:395` | `isPhgStackPlc` |
 | `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirLeafInliner.clef:411` | `phgStackArrK` |
-| `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3535` | `buildPhgCore` |
+| `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirLeafInliner.clef:460` | `exprHasStackDu` |
+| `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirLeafInliner.clef:552` | `mlBeginConditionScope` |
+| `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirLeafInliner.clef:561` | `mlEndConditionScope` |
+| `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
 | `rule.memory.deterministic-region-lifecycle` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1179` | `linCheckScopeExit` |
+| `rule.memory.deterministic-region-lifecycle` | `TestRef` | 0222 | 0222 | current | `clef/tests/loop_placement/LoopPlacement.clef:23` | `count` |
 | `rule.memory.hosted-dynamic-owner-drop` | `ImplRule` | 0222 | 0222 | current | `Alex/src/Alex/MlirByteWriter.clef:728` | `emitMemrefDealloc` |
-| `rule.memory.hosted-dynamic-owner-drop` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2460` | `phgExprReturnsFreshOwned` |
+| `rule.memory.hosted-dynamic-owner-drop` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2462` | `phgExprReturnsFreshOwned` |
 | `rule.memory.hosted-dynamic-owner-drop` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1179` | `linCheckScopeExit` |
 | `rule.memory.hosted-dynamic-ownership-recombined` | `ImplRule` | 0222 | 0222 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:1179` | `linCheckScopeExit` |
 | `rule.memory.no-dynamic-on-heap-free` | `ImplRule` | 0222 | 0222 | current | `Composer/src/CLI/Main.clef:273` | `checkMcuNoHeap` |
@@ -2157,7 +2162,7 @@
 | `rule.mutable-storage.reads-same-value` | `TestRef` | 0040 | 0040 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1075` | `zeroStorage` |
 | `rule.mutable-storage.reads-same-value` | `TestRef` | 0040 | 0040 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1670` | `guardTransfers` |
 | `rule.mutable-storage.reads-same-value` | `TestRef` | 0040 | 0040 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2509` | `guardEvidence` |
-| `rule.mutable-storage.reads-same-value` | `ImplRule` | 0040 | 0040 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3140` | `phgConfinedBorrow` |
+| `rule.mutable-storage.reads-same-value` | `ImplRule` | 0040 | 0040 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3142` | `phgConfinedBorrow` |
 | `rule.mutable-storage.reads-same-value` | `ImplRule` | 0040 | 0040 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:55` | `ccMatchCovered` |
 | `rule.mutable-storage.reads-same-value` | `ImplRule` | 0040 | 0040 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:2811` | `feDropVar` |
 | `rule.mutable-storage.reads-same-value` | `ImplRule` | 0040 | 0040 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:2997` | `feDropAllMut` |
@@ -2234,7 +2239,7 @@
 | `rule.ntu.alignment-resolution` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2139` | `AlignmentKind` |
 | `rule.ntu.alignment-resolution` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2248` | `arenaAlignBytesOfMask` |
 | `rule.ntu.alignment-resolution` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2326` | `alignBytesForKind` |
-| `rule.ntu.alignment-resolution` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3489` | `phgArenaDemand` |
+| `rule.ntu.alignment-resolution` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3491` | `phgArenaDemand` |
 | `rule.ntu.alignment-resolution` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:267` | `dossierEmitLayoutsJsonBounded` |
 | `rule.ntu.alignment-resolution` | `TestRef` | 0232 | 0232 | current | `clef/tests/rfc0008/R2G_0008_01_TypeTraits.clef:1` | `R2G_0008_01_TypeTraits` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Alex/src/Alex/MlirByteWriter.clef:100` | `emitMlirValueType` |
@@ -2254,8 +2259,8 @@
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:794` | `phgGetWidthBits` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgScopeDelta.clef:160` | `encodeFphgIdx4` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgScopeDelta.clef:381` | `decodeFphgIdx4` |
-| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1800` | `PhgNodesCoreSoA` |
-| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1818` | `PhgNodesAnaSoA` |
+| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1812` | `PhgNodesCoreSoA` |
+| `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1830` | `PhgNodesAnaSoA` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2792` | `PhgSelwPacked` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3203` | `promoteOctetArrays` |
 | `rule.ntu.coeffects-preserved` | `ImplRule` | 0232 | 0232 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:267` | `dossierEmitLayoutsJsonBounded` |
@@ -2373,6 +2378,7 @@
 | `rule.pattern.array.matches` | `ImplRule` | 0060 | 0060 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:660` | `emitJsirPatCond` |
 | `rule.pattern.array.matches` | `TestRef` | 0060 | 0060 | current | `clef/tests/bracket_arrays_and_views/BAV_05_HeadTailViewDestructuringAndProofs.clef:1` | `BAV_05_HeadTailViewDestructuringAndProofs` |
 | `rule.pattern.array.matches` | `TestRef` | 0060 | 0060 | current | `clef/tests/bracket_arrays_and_views/BAV_06d_Neg_EmptyBracketOnList.clef:1` | `BAV_06d_Neg_EmptyBracketOnList` |
+| `rule.pattern.as.matches` | `ImplRule` | 0042 | 0042 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:665` | `phgVarEscapes` |
 | `rule.pattern.cons.enumerable-only` | `ImplRule` | 0060 | 0060 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2427` | `checkPattern` |
 | `rule.pattern.cons.enumerable-only` | `TestRef` | 0060 | 0060 | current | `clef/tests/bracket_arrays_and_views/BAV_06c_Neg_AmbiguousUnannotatedCons.clef:1` | `BAV_06c_Neg_AmbiguousUnannotatedCons` |
 | `rule.pattern.cons.is-case-pattern` | `ImplRule` | 0059 | 0059 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2427` | `checkPattern` |
@@ -2429,6 +2435,9 @@
 | `rule.pattern.union-case.matches` | `ImplRule` | 0053 | 0053 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:660` | `emitJsirPatCond` |
 | `rule.pattern.union-case.type` | `ImplRule` | 0053 | 0053 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2427` | `checkPattern` |
 | `rule.pattern.variable.binds` | `ImplRule` | 0061 | 0061 | current | `Alex/src/Alex/MlirPatterns.clef:1394` | `emitPatternBind` |
+| `rule.pattern.variable.binds` | `ImplRule` | 0061 | 0061 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:665` | `phgVarEscapes` |
+| `rule.pattern.variable.binds` | `ImplRule` | 0061 | 0061 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:818` | `phgScanFnStackDus` |
+| `rule.pattern.variable.binds` | `TestRef` | 0061 | 0061 | current | `clef/tests/loop_placement/LoopPlacement.clef:7` | `relay` |
 | `rule.pattern.variable.takes-value-held` | `ImplRule` | 0061 | 0061 | current | `Alex/src/Alex/MlirPatterns.clef:1394` | `emitPatternBind` |
 | `rule.pattern.wildcard.matches` | `ImplRule` | 0042 | 0042 | current | `Alex/src/Alex/MlirPatterns.clef:507` | `emitPatternTest` |
 | `rule.pattern.wildcard.matches` | `ImplRule` | 0042 | 0042 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:660` | `emitJsirPatCond` |
@@ -2450,14 +2459,16 @@
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirLeafInliner.clef:395` | `isPhgStackPlc` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirLeafInliner.clef:411` | `phgStackArrK` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Alex/src/Alex/MlirLeafInliner.clef:427` | `phgStaticArrK` |
-| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1818` | `PhgNodesAnaSoA` |
-| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1912` | `phgNodesSoaCreate` |
+| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1830` | `PhgNodesAnaSoA` |
+| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1924` | `phgNodesSoaCreate` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2563` | `PlacementKind` |
 | `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:585` | `phgPlacementForType` |
-| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:665` | `phgVarEscapes` |
-| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3535` | `buildPhgCore` |
+| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:666` | `phgVarEscapes` |
+| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:818` | `phgScanFnStackDus` |
+| `rule.placement.general-four-point-lattice` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
 | `rule.placement.general-four-point-lattice` | `TestRef` | 0225 | 0225 | current | `clef/tests/bracket_arrays_and_views/BAV_11_ViewBorrowEscapeAndStackPlacement.clef:3` | `BAV_11_ViewBorrowEscapeAndStackPlacement` |
-| `rule.placement.implicit-scoped-arena` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:893` | `phgArrVarEscapes` |
+| `rule.placement.general-four-point-lattice` | `TestRef` | 0225 | 0225 | current | `clef/tests/loop_placement/LoopPlacement.clef:7` | `relay` |
+| `rule.placement.implicit-scoped-arena` | `ImplRule` | 0225 | 0225 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:895` | `phgArrVarEscapes` |
 | `rule.platform-bindings.backend-independent` | `ImplRule` | 0201 | 0201 | current | `Alex/src/Alex/MlirCguEmitter.clef:415` | `emitExternCDecl` |
 | `rule.platform-bindings.backend-independent` | `ImplRule` | 0201 | 0201 | current | `Alex/src/Alex/MlirRuntimeHelpers.clef:11` | `emitAbiType` |
 | `rule.platform-bindings.backend-independent` | `TestRef` | 0201 | 0201 | current | `BAREWire/clef/BAREWire.Tests.clef:550` | `testBindingMetadata` |
@@ -2633,7 +2644,7 @@
 | `rule.prove.premise` | `TestRef` | 0039 | 0039 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T4_01_FuncEqSymbolic.clef:1` | `IntTree` |
 | `rule.prove.type-is-unit` | `ImplRule` | 0039 | 0039 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1012` | `checkExpr` |
 | `rule.range.bounds-one-integer-type` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1013` | `checkExpr` |
-| `rule.range.step-required` | `ImplRule` | 0183 | 0183 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3535` | `buildPhgCore` |
+| `rule.range.step-required` | `ImplRule` | 0183 | 0183 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
 | `rule.range.step-required` | `ImplRule` | 0183 | 0183 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1015` | `checkExpr` |
 | `rule.range.step-required` | `ImplRule` | 0183 | 0183 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:272` | `ccOnProgression` |
 | `rule.range.step-required` | `ImplRule` | 0183 | 0183 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EvalAndAssume.clef:3797` | `ccQuantifiedStep` |
@@ -2661,10 +2672,10 @@
 | `rule.reactor.signal-tensor-fanout-and-offload` | `ImplRule` | 0230 | 0230 | current | `clef/src/Clef.Core/Wave4DPrelude.clef:426` | `ReactorGraph` |
 | `rule.read.evaluated-where-bound` | `ImplRule` | 0063 | 0063 | current | `Alex/src/Alex/MlirWitnesses.clef:897` | `emitExpr` |
 | `rule.read.evaluated-where-made-element` | `ImplRule` | 0063 | 0063 | current | `Alex/src/Alex/MlirWitnesses.clef:897` | `emitExpr` |
-| `rule.read.evaluated-where-made-element` | `ImplRule` | 0063 | 0063 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1520` | `phgValueOperandCount` |
+| `rule.read.evaluated-where-made-element` | `ImplRule` | 0063 | 0063 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1532` | `phgValueOperandCount` |
 | `rule.read.evaluated-where-passed` | `ImplRule` | 0063 | 0063 | current | `Alex/src/Alex/MlirWitnesses.clef:897` | `emitExpr` |
 | `rule.read.evaluated-where-passed` | `TestRef` | 0063 | 0063 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:983` | `argumentValues` |
-| `rule.read.evaluated-where-passed` | `ImplRule` | 0063 | 0063 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3097` | `phgArgumentValues` |
+| `rule.read.evaluated-where-passed` | `ImplRule` | 0063 | 0063 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3099` | `phgArgumentValues` |
 | `rule.read.evaluated-where-passed` | `ImplRule` | 0063 | 0063 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:354` | `ccCaptureArgument` |
 | `rule.real-constant.literal-definition` | `ImplRule` | 0107 | 0107 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/UnitsAndFloat.clef:1068` | `evalRealConstExpr` |
 | `rule.real-constant.must-have-value` | `ImplRule` | 0134 | 0134 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/UnitsAndFloat.clef:1068` | `evalRealConstExpr` |
@@ -2719,13 +2730,13 @@
 | `rule.region.flash-read-only` | `TestRef` | 0167 | 0167 | current | `BAREWire/clef/BAREWire.Tests.clef:550` | `testBindingMetadata` |
 | `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/Hardware.clef:330` | `validateRegionMap` |
 | `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/HardwareDescriptors.clef:318` | `isExecutable` |
-| `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4657` | `rocq_sem_flash_write_rejected` |
+| `rule.region.flash-read-only` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4656` | `rocq_sem_flash_write_rejected` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformDescription.clef:22` | `SharedBufferPlacement` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformDescription.clef:48` | `bw_shared_buffer_depth_order` |
 | `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformDescription.clef:358` | `depthAxisValid` |
-| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:665` | `phgVarEscapes` |
-| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:893` | `phgArrVarEscapes` |
-| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3535` | `buildPhgCore` |
+| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:666` | `phgVarEscapes` |
+| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:895` | `phgArrVarEscapes` |
+| `rule.region.lifetime-containment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3537` | `buildPhgCore` |
 | `rule.region.lifetime-containment` | `TestRef` | 0167 | 0167 | current | `clef/tests/bracket_arrays_and_views/BAV_11_ViewBorrowEscapeAndStackPlacement.clef:3` | `BAV_11_ViewBorrowEscapeAndStackPlacement` |
 | `rule.region.target-reachability` | `ImplRule` | 0167 | 0167 | current | `BAREWire/clef/PlatformTags.clef:13` | `MemoryKind` |
 | `rule.region.target-reachability` | `ImplRule` | 0167 | 0167 | current | `Composer/src/CLI/Main.clef:273` | `checkMcuNoHeap` |
@@ -2749,7 +2760,7 @@
 | `rule.require.at-module-level` | `ImplRule` | 0012 | 0012 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef:1058` | `checkContractsIncrementalSharded` |
 | `rule.require.at-module-level` | `TestRef` | 0012 | 0012 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T2_08_CollectionForAll.clef:1` | `<module:R2G_T2_08_CollectionForAll>` |
 | `rule.require.in-function-preamble` | `ImplRule` | 0012 | 0012 | current | `clef/src/Clef.Arena/ClefParser.clef:3909` | `parseTrailingContracts` |
-| `rule.require.obligation` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2065` | `phgReserveContract` |
+| `rule.require.obligation` | `ImplRule` | 0038 | 0038 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2077` | `phgReserveContract` |
 | `rule.require.obligation` | `TestRef` | 0038 | 0038 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:984` | `argumentValues` |
 | `rule.require.obligation` | `TestRef` | 0038 | 0038 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1175` | `contractGrowth` |
 | `rule.require.obligation` | `TestRef` | 0038 | 0038 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1669` | `guardTransfers` |
@@ -2821,8 +2832,8 @@
 | `rule.saturation.authority` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1895` | `ownership` |
 | `rule.saturation.authority` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2049` | `validateEvidence` |
 | `rule.saturation.authority` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2307` | `writeEvidence` |
-| `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2702` | `phgIndexArithmetic` |
-| `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2713` | `phgIndexUses` |
+| `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2704` | `phgIndexArithmetic` |
+| `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2715` | `phgIndexUses` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2289` | `tcRequirePure` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:103` | `ccCondScanEscapes` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2202` | `ccCloseExtents` |
@@ -2836,9 +2847,9 @@
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1248` | `phgDemandGuards` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1280` | `phgResolveGuard` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1482` | `phgShortcutRow` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1594` | `PhgVisit` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1625` | `PhgFrontier` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1879` | `phgCloseWrites` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1606` | `PhgVisit` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1637` | `PhgFrontier` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1891` | `phgCloseWrites` |
 | `rule.saturation.closure` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Frontier.clef:11` | `main` |
 | `rule.saturation.closure` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:98` | `products` |
 | `rule.saturation.closure` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:236` | `reachability` |
@@ -2855,9 +2866,9 @@
 | `rule.saturation.closure` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2278` | `frontierEvidence` |
 | `rule.saturation.closure` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2426` | `distanceEvidence` |
 | `rule.saturation.closure` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2508` | `guardEvidence` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2601` | `phgInvalidatePurity` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3223` | `phgCloseReachability` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3350` | `phgIndirectWrites` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2603` | `phgInvalidatePurity` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3225` | `phgCloseReachability` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3352` | `phgIndirectWrites` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3163` | `octCloseWidths` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:87` | `tcTypeReaches` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:152` | `tcInvHeapStep` |
@@ -2896,11 +2907,11 @@
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/RelationalProductPhg.clef:229` | `pkCollectExprGlobals` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Farscape/clef/JsirSaturation.clef:108` | `saturateJsir` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:970` | `PhgDistanceClosure` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1544` | `PhgComponents` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1594` | `PhgVisit` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1625` | `PhgFrontier` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1678` | `phgInvalidateProofs` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1879` | `phgCloseWrites` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1556` | `PhgComponents` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1606` | `PhgVisit` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1637` | `PhgFrontier` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1690` | `phgInvalidateProofs` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1891` | `phgCloseWrites` |
 | `rule.saturation.delta` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1056` | `branchClosure` |
 | `rule.saturation.delta` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1095` | `widthClosure` |
 | `rule.saturation.delta` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2049` | `validateEvidence` |
@@ -2908,10 +2919,10 @@
 | `rule.saturation.delta` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2335` | `revisionEvidence` |
 | `rule.saturation.delta` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2426` | `distanceEvidence` |
 | `rule.saturation.delta` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2574` | `guardRevision` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2601` | `phgInvalidatePurity` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2702` | `phgIndexArithmetic` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2713` | `phgIndexUses` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3083` | `phgJoinStorage` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2603` | `phgInvalidatePurity` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2704` | `phgIndexArithmetic` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2715` | `phgIndexUses` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3085` | `phgJoinStorage` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3163` | `octCloseWidths` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3513` | `checkBoundaryGrades` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:87` | `tcTypeReaches` |
@@ -2956,10 +2967,10 @@
 | `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1272` | `phgConsumeGuard` |
 | `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1401` | `<module:Fidelity.PHG.PhgSoaLayout>` |
 | `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1498` | `phgStableRead` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1520` | `phgValueOperandCount` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1544` | `PhgComponents` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1678` | `phgInvalidateProofs` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1849` | `phgForwardWrite` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1532` | `phgValueOperandCount` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1556` | `PhgComponents` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1690` | `phgInvalidateProofs` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1861` | `phgForwardWrite` |
 | `rule.saturation.dependencies` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Frontier.clef:11` | `main` |
 | `rule.saturation.dependencies` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:110` | `calls` |
 | `rule.saturation.dependencies` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:172` | `contexts` |
@@ -2983,17 +2994,17 @@
 | `rule.saturation.dependencies` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2335` | `revisionEvidence` |
 | `rule.saturation.dependencies` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2508` | `guardEvidence` |
 | `rule.saturation.dependencies` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2574` | `guardRevision` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2560` | `phgLocallyPure` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2615` | `PhgBindingRows` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2702` | `phgIndexArithmetic` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2713` | `phgIndexUses` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3083` | `phgJoinStorage` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3098` | `phgArgumentValues` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3140` | `phgConfinedBorrow` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3350` | `phgIndirectWrites` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3407` | `phgIndexWrite` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3462` | `phgProducerCall` |
-| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3524` | `preparePhgAst` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2562` | `phgLocallyPure` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2617` | `PhgBindingRows` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2704` | `phgIndexArithmetic` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2715` | `phgIndexUses` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3085` | `phgJoinStorage` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3100` | `phgArgumentValues` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3142` | `phgConfinedBorrow` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3352` | `phgIndirectWrites` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3409` | `phgIndexWrite` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3464` | `phgProducerCall` |
+| `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3526` | `preparePhgAst` |
 | `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:2204` | `octOperandCount` |
 | `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:29` | `tcVisitTypeParts` |
 | `rule.saturation.dependencies` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AnfUnfold.clef:155` | `ccLinkSnapshot` |
@@ -3079,8 +3090,8 @@
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:797` | `PhgProofInput` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:970` | `PhgDistanceClosure` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1339` | `PhgValueTable` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1755` | `TokenSoA` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1780` | `phgSameBinding` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1767` | `TokenSoA` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1792` | `phgSameBinding` |
 | `rule.saturation.identity` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:172` | `contexts` |
 | `rule.saturation.identity` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:345` | `adversarial` |
 | `rule.saturation.identity` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:408` | `captures` |
@@ -3097,11 +3108,11 @@
 | `rule.saturation.identity` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2090` | `pathEvidence` |
 | `rule.saturation.identity` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2379` | `relocatedCall` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/GeometricFrameElaborator.clef:67` | `gfStoreKey` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2615` | `PhgBindingRows` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2665` | `phgScopedDefinition` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3098` | `phgArgumentValues` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3407` | `phgIndexWrite` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3524` | `preparePhgAst` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2617` | `PhgBindingRows` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2667` | `phgScopedDefinition` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3100` | `phgArgumentValues` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3409` | `phgIndexWrite` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3526` | `preparePhgAst` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4048` | `anTokEq` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ClosureEscape.clef:1754` | `tcExprMentionsName` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:990` | `tcRecordShadow` |
@@ -3169,11 +3180,13 @@
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/EGraphAndSimp.clef:1666` | `egDirtyWords` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/SatDpll.clef:282` | `pkCdclLiveRows` |
 | `rule.saturation.incomplete` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/SatDpll.clef:383` | `pkCdclCodesValid` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Alex/src/Alex/MlirPatterns.clef:1613` | `emitScanScalarI64` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:178` | `emitJsirBinding` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Composer/src/CLI/Main.clef:275` | `checkMcuNoHeap` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Composer/src/CLI/ToolsCli.clef:196` | `cmdPhg` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:132` | `phgAddContract` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1520` | `phgValueOperandCount` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1520` | `phgScanModuleLiteral` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1532` | `phgValueOperandCount` |
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:110` | `calls` |
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:210` | `quantified` |
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:386` | `projection` |
@@ -3187,9 +3200,11 @@
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2379` | `relocatedCall` |
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2409` | `bareCallEvidence` |
 | `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:2509` | `guardEvidence` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3180` | `phgSettlePurityRequests` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3223` | `phgCloseReachability` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3182` | `phgSettlePurityRequests` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3225` | `phgCloseReachability` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3690` | `anTryPureConstInt` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4073` | `anIsScanRhs` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4210` | `anStampLoopPlan` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2470` | `ccCondCommitModeShifts` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2480` | `ccRejectExtentConflicts` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2518` | `ccRejectFailedBounds` |
@@ -3199,13 +3214,14 @@
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef:858` | `ccIncCallTarget` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/EGraphAndSimp.clef:1944` | `pkIsPureExpr` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/RelationalProductPhg.clef:1153` | `pkCheckConstTimeBody` |
+| `rule.saturation.projection` | `TestRef` | 0239 | 0239 | current | `clef/tests/loop_placement/LoopPlacement.clef:16` | `scan` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Composer/src/Core/IncrementalCache.clef:62` | `cacheInput` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:37` | `phgJoinIndexRange` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:50` | `phgResetObligationLinks` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:797` | `PhgProofInput` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1150` | `SymActorStore` |
-| `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1678` | `phgInvalidateProofs` |
-| `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2052` | `PhgCtsSoA` |
+| `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1690` | `phgInvalidateProofs` |
+| `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2064` | `PhgCtsSoA` |
 | `rule.saturation.revision` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:313` | `revisions` |
 | `rule.saturation.revision` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:862` | `theoremFrontier` |
 | `rule.saturation.revision` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:930` | `rewriteClosure` |
@@ -3233,14 +3249,15 @@
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/PolyRingAndGroebner.clef:2147` | `ccThmLookup` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/EGraphAndSimp.clef:1382` | `egVersion` |
 | `rule.saturation.revision` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.LSP/Server.clef:147` | `LspPrefixInput` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Alex/src/Alex/MlirLeafInliner.clef:460` | `exprHasStackDu` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:981` | `liveBodyAdd` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:1025` | `rpcWaitAdd` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1086` | `PhgFunctionEffects` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1150` | `SymActorStore` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1339` | `PhgValueTable` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1849` | `phgForwardWrite` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2052` | `PhgCtsSoA` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2065` | `phgReserveContract` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1861` | `phgForwardWrite` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2064` | `PhgCtsSoA` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:2077` | `phgReserveContract` |
 | `rule.saturation.unbounded` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Frontier.clef:10` | `main` |
 | `rule.saturation.unbounded` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:236` | `reachability` |
 | `rule.saturation.unbounded` | `TestRef` | 0239 | 0239 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:346` | `adversarial` |
@@ -3265,8 +3282,8 @@
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Arena/VmSoaArena.clef:232` | `vmTableRealloc` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef:3216` | `ceFlattenStmts` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3464` | `typeTouchesForeign` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4221` | `anScanLoopBody` |
-| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4421` | `runNtuAnalysisCore` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4225` | `anScanLoopBody` |
+| `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4420` | `runNtuAnalysisCore` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:932` | `tcLogicalSites` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeInvariants.clef:152` | `tcInvHeapStep` |
 | `rule.saturation.unbounded` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:1842` | `tcComputeZeroInhabited` |
@@ -3338,8 +3355,8 @@
 | `rule.scheduler.not-user-addressable` | `ImplRule` | 0173 | 0173 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/SymbolsAndLookup.clef:714` | `tcIsInternalRuntimeCarrierName` |
 | `rule.scheduler.turn-atomic` | `ImplRule` | 0173 | 0173 | current | `clef/src/Clef.Core/Wave4DPrelude.clef:978` | `Actor` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:178` | `emitJsirBinding` |
-| `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1755` | `TokenSoA` |
-| `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2665` | `phgScopedDefinition` |
+| `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1767` | `TokenSoA` |
+| `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2667` | `phgScopedDefinition` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:990` | `tcRecordShadow` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1013` | `checkExpr` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2550` | `ccMatchCallOrigin` |
@@ -3512,7 +3529,7 @@
 | `rule.sqrt.zero-included` | `ImplRule` | 0185 | 0185 | current | `clef/src/Clef.Core/Primitives.clef:3` | `Clef.Core.Primitives` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Composer/src/Core/CompilationOrchestrator.clef:132` | `runCvc5SmtGate` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgCsrGraph.clef:63` | `phgAddObligation` |
-| `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1962` | `PhgObsSoA` |
+| `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1974` | `PhgObsSoA` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:429` | `ProofOutcome` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2603` | `ObligationStatus` |
 | `rule.standing.exactly-one` | `ImplRule` | 0009 | 0009 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2626` | `ContractDischarge` |
@@ -3598,7 +3615,7 @@
 | `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Composer/src/BackEnd/CIRCT/CirctEmitter.clef:358` | `emitFpgaFile` |
 | `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:146` | `isSoaRec` |
 | `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1132` | `SymLiveBodies` |
-| `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1800` | `PhgNodesCoreSoA` |
+| `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1812` | `PhgNodesCoreSoA` |
 | `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:124` | `TypeTraitFlag` |
 | `rule.struct-of-arrays.columnar-record` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2145` | `SoaTier` |
 | `rule.struct-of-arrays.columnar-record` | `TestRef` | 0154 | 0154 | current | `clef/tests/rfc0008/R2G_0008_01_TypeTraits.clef:1` | `R2G_0008_01_TypeTraits` |
@@ -3729,7 +3746,7 @@
 | `rule.view.disjoint.erased-only` | `ImplRule` | 0154 | 0154 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:6` | `View` |
 | `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `Composer/src/Core/SourceLoader.clef:82` | `rfc0007SoaStdlibPrelude` |
 | `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1132` | `SymLiveBodies` |
-| `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1800` | `PhgNodesCoreSoA` |
+| `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1812` | `PhgNodesCoreSoA` |
 | `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:1751` | `CallKind` |
 | `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:647` | `ccAllocationCursor` |
 | `rule.view.disjoint.supplied` | `ImplRule` | 0154 | 0154 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:6` | `View` |
@@ -3758,8 +3775,14 @@
 | `rule.while-bang.demand-and-bind` | `ImplRule` | 0147 | 0147 | current | `clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef:4687` | `condW` |
 | `rule.while-bang.in-ce-only` | `ImplRule` | 0147 | 0147 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:967` | `tcZeroNeedsProof` |
 | `rule.while-bang.preamble` | `ImplRule` | 0147 | 0147 | current | `clef/src/Clef.Compiler.Service/Baker/CeElaborator.clef:4687` | `condW` |
+| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Alex/src/Alex/MlirLeafInliner.clef:552` | `mlBeginConditionScope` |
+| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Alex/src/Alex/MlirLeafInliner.clef:561` | `mlEndConditionScope` |
+| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Alex/src/Alex/MlirPatterns.clef:1613` | `emitScanScalarI64` |
 | `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Alex/src/Alex/MlirWitnesses.clef:898` | `emitExpr` |
 | `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:1010` | `emitJsirExpr` |
+| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1520` | `phgScanModuleLiteral` |
+| `rule.while.is-conditional` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4073` | `anIsScanRhs` |
+| `rule.while.is-conditional` | `TestRef` | 0041 | 0041 | current | `clef/tests/loop_placement/LoopPlacement.clef:16` | `scan` |
 | `rule.while.is-conditional` | `TestRef` | 0041 | 0041 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T4_09_ProductPhgMultiLoop.clef:1` | `sumUnrolledWithTail` |
 | `rule.while.premise-after` | `ImplRule` | 0041 | 0041 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:490` | `ccCheckExpr` |
 | `rule.whitespace.no-tab` | `ImplRule` | 0018 | 0018 | current | `clef/src/Clef.Arena/Utf8Lexer.clef:229` | `lexRange` |
@@ -3771,7 +3794,7 @@
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Composer/src/BackEnd/CIRCT/CirctEmitter.clef:13` | `fpgaTypeBits` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:483` | `elemStorageBits` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgPhysicalStores.clef:527` | `containerStorageBits` |
-| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1818` | `PhgNodesAnaSoA` |
+| `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1830` | `PhgNodesAnaSoA` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2263` | `phgSelectNtuCarrierBits` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2858` | `phgExactBitsUnsigned` |
 | `rule.width-inference.from-range` | `ImplRule` | 0170 | 0170 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2874` | `phgExactBitsRange` |
