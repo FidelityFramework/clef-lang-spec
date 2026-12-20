@@ -1,4 +1,0 @@
-# Logical root mapping read dynamically by Build/RocqDag.fs (Ranvier.Build + Ranvier.Dag).
-# All theories/**/*.v modules and their dependency edges are auto-discovered via coqdep.
-# Run all proof checks and kernel verification through `./build.ps1 proofs ...`.
--Q theories ClefSpec
