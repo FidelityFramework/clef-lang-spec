@@ -6,7 +6,7 @@
   "tested_rules": 250,
   "total_active_diagnostics": 210,
   "linked_diagnostics": 174,
-  "total_annotations": 3953,
+  "total_annotations": 3955,
   "stale_annotations": 0,
   "annotations": [
     {
@@ -21423,7 +21423,33 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2078,
+      "line": 1959,
+      "symbol": "ccArenaAffine",
+      "kind": "ImplRule",
+      "target": "rule.saturation.identity",
+      "pinned_set": 239,
+      "added_in_set": 239,
+      "latest_impact_set": 239,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
+      "line": 1959,
+      "symbol": "ccArenaAffine",
+      "kind": "ImplRule",
+      "target": "rule.arena.alloc-capacity-required",
+      "pinned_set": 223,
+      "added_in_set": 223,
+      "latest_impact_set": 223,
+      "stale": false,
+      "impacts_after_pin": []
+    },
+    {
+      "repo": "clef",
+      "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
+      "line": 2079,
       "symbol": "ccArenaJoin",
       "kind": "ImplRule",
       "target": "rule.arena.alloc-capacity-required",
@@ -21436,7 +21462,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2078,
+      "line": 2079,
       "symbol": "ccArenaJoin",
       "kind": "ImplRule",
       "target": "rule.match.other-arms-not-evaluated",
@@ -21449,7 +21475,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2078,
+      "line": 2079,
       "symbol": "ccArenaJoin",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -21462,7 +21488,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2135,
+      "line": 2136,
       "symbol": "ccArenaEndsInReset",
       "kind": "ImplRule",
       "target": "rule.arena.floor-sentinel",
@@ -21475,7 +21501,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2135,
+      "line": 2136,
       "symbol": "ccArenaEndsInReset",
       "kind": "ImplRule",
       "target": "rule.arena.alloc-capacity-required",
@@ -21488,7 +21514,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2135,
+      "line": 2136,
       "symbol": "ccArenaEndsInReset",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -21501,7 +21527,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2160,
+      "line": 2161,
       "symbol": "ccArenaRegion",
       "kind": "ImplRule",
       "target": "rule.arena.alloc-capacity-required",
@@ -21514,7 +21540,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2160,
+      "line": 2161,
       "symbol": "ccArenaRegion",
       "kind": "ImplRule",
       "target": "rule.arena.floor-sentinel",
@@ -21527,7 +21553,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2160,
+      "line": 2161,
       "symbol": "ccArenaRegion",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -21540,7 +21566,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2268,
+      "line": 2282,
       "symbol": "ccCloseExtents",
       "kind": "ImplRule",
       "target": "rule.saturation.authority",
@@ -21553,7 +21579,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2268,
+      "line": 2282,
       "symbol": "ccCloseExtents",
       "kind": "ImplRule",
       "target": "rule.saturation.delta",
@@ -21566,7 +21592,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2268,
+      "line": 2282,
       "symbol": "ccCloseExtents",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -21579,7 +21605,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2536,
+      "line": 2550,
       "symbol": "ccCondCommitModeShifts",
       "kind": "ImplRule",
       "target": "rule.saturation.closure",
@@ -21592,7 +21618,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2536,
+      "line": 2550,
       "symbol": "ccCondCommitModeShifts",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -21605,7 +21631,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2545,
+      "line": 2559,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.division.required",
@@ -21618,7 +21644,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2545,
+      "line": 2559,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.shift.required",
@@ -21631,7 +21657,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2545,
+      "line": 2559,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.array.operations.supplied",
@@ -21644,7 +21670,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2546,
+      "line": 2560,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -21657,7 +21683,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2546,
+      "line": 2560,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.unknown.rejected",
@@ -21670,7 +21696,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2546,
+      "line": 2560,
       "symbol": "ccRejectExtentConflicts",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -21683,7 +21709,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2592,
+      "line": 2606,
       "symbol": "ccRejectFailedBounds",
       "kind": "ImplRule",
       "target": "rule.index.required",
@@ -21696,7 +21722,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2592,
+      "line": 2606,
       "symbol": "ccRejectFailedBounds",
       "kind": "ImplRule",
       "target": "rule.enforcement.static.unknown.rejected",
@@ -21709,7 +21735,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2592,
+      "line": 2606,
       "symbol": "ccRejectFailedBounds",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -21722,7 +21748,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2624,
+      "line": 2638,
       "symbol": "ccMatchCallOrigin",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",
@@ -21735,7 +21761,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2624,
+      "line": 2638,
       "symbol": "ccMatchCallOrigin",
       "kind": "ImplRule",
       "target": "rule.scope.fixed-where-written",
@@ -21748,7 +21774,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2646,
+      "line": 2660,
       "symbol": "ccDisjointCtor",
       "kind": "ImplRule",
       "target": "rule.premise.only-what-holds",
@@ -21761,7 +21787,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2657,
+      "line": 2671,
       "symbol": "ccAssumeMatchCallEnsure",
       "kind": "ImplRule",
       "target": "rule.saturation.projection",
@@ -21774,7 +21800,7 @@
     {
       "repo": "clef",
       "file": "clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef",
-      "line": 2657,
+      "line": 2671,
       "symbol": "ccAssumeMatchCallEnsure",
       "kind": "ImplRule",
       "target": "rule.saturation.identity",

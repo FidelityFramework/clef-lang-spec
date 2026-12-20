@@ -11,7 +11,7 @@
 | Rules linked to conformance tests | 250 |
 | Active `CLEF` diagnostics in registry | 210 |
 | Diagnostics linked to compiler emitters | 174 |
-| Total verified source annotations | 3953 |
+| Total verified source annotations | 3955 |
 | **Stale / impacted annotations (`pin < latest`)** | **0** |
 
 ## Linked Compiler Functions & Tests
@@ -609,9 +609,10 @@
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1207` | `PHG_INDEX_MAX` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2006` | `allocationCountOperand` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3572` | `phgProducerCall` |
-| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2078` | `ccArenaJoin` |
-| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2135` | `ccArenaEndsInReset` |
-| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2160` | `ccArenaRegion` |
+| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1959` | `ccArenaAffine` |
+| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2079` | `ccArenaJoin` |
+| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2136` | `ccArenaEndsInReset` |
+| `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2161` | `ccArenaRegion` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:647` | `ccAllocationCursor` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:506` | `CC_INDEX_MAX_ROWS` |
 | `rule.arena.alloc-capacity-required` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:493` | `ccArenaUpper` |
@@ -629,8 +630,8 @@
 | `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:3599` | `phgArenaDemand` |
 | `rule.arena.backing-alignment` | `ImplRule` | 0167 | 0167 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:64` | `Arena` |
 | `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `Composer/src/BackEnd/JSIR/JsirEmitter.clef:5536` | `emitJsirWave2cShims` |
-| `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2135` | `ccArenaEndsInReset` |
-| `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2160` | `ccArenaRegion` |
+| `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2136` | `ccArenaEndsInReset` |
+| `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2161` | `ccArenaRegion` |
 | `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:75` | `<module:Arena>` |
 | `rule.arena.floor-sentinel` | `ImplRule` | 0223 | 0223 | current | `clef/src/Clef.Core/ViewsAndMemory.clef:150` | `<module:Arena>` |
 | `rule.arena.reset-invalidates-views` | `ImplRule` | 0223 | 0223 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgSoaLayout.clef:1923` | `phgMarkCursor` |
@@ -702,7 +703,7 @@
 | `rule.array.operations.supplied` | `ImplRule` | 0216 | 0216 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2006` | `allocationCountOperand` |
 | `rule.array.operations.supplied` | `ImplRule` | 0216 | 0216 | current | `Fidelity.PHG/src/Fidelity.PHG/PhgTypes.clef:2015` | `arrayCallbackOperand` |
 | `rule.array.operations.supplied` | `TestRef` | 0216 | 0216 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:518` | `boundsCommit` |
-| `rule.array.operations.supplied` | `ImplRule` | 0216 | 0216 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2545` | `ccRejectExtentConflicts` |
+| `rule.array.operations.supplied` | `ImplRule` | 0216 | 0216 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2559` | `ccRejectExtentConflicts` |
 | `rule.array.operations.supplied` | `ImplRule` | 0216 | 0216 | current | `clef/src/Clef.Core/Collections.clef:6` | `Array` |
 | `rule.array.operations.supplied` | `ImplRule` | 0216 | 0216 | current | `clef/src/Clef.Core/Wave4APrelude.clef:529` | `Array` |
 | `rule.array.operations.supplied` | `TestRef` | 0216 | 0216 | current | `clef/tests/bracket_arrays_and_views/BAV_02g_Neg_BlitIntoRo.clef:1` | `BAV_02g_Neg_BlitIntoRo` |
@@ -1308,7 +1309,7 @@
 | `rule.division.required` | `TestRef` | 0044 | 0044 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:518` | `boundsCommit` |
 | `rule.division.required` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AlgebraAndDivisor.clef:49` | `ccAllDivisorsNonZero` |
 | `rule.division.required` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1688` | `ccFloatEnvelope` |
-| `rule.division.required` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2545` | `ccRejectExtentConflicts` |
+| `rule.division.required` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2559` | `ccRejectExtentConflicts` |
 | `rule.division.required` | `ImplRule` | 0044 | 0044 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:519` | `ccCheckExpr` |
 | `rule.doc-comment.attachment` | `ImplRule` | 0212 | 0212 | current | `clef/src/Clef.Arena/ClefParser.clef:5046` | `parseDeclList` |
 | `rule.doc-comment.attachment` | `ImplRule` | 0212 | 0212 | current | `clef/src/Clef.Compiler.Service/Diagnostics/SourceDocs.clef:215` | `docFindAttachedTargetOff` |
@@ -1449,8 +1450,8 @@
 | `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:40` | `dossierAdmissionCode` |
 | `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Dossier.clef:50` | `dossier_verdict_fail_closed` |
 | `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/AnfUnfold.clef:1679` | `checkContractsSlow` |
-| `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2546` | `ccRejectExtentConflicts` |
-| `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2592` | `ccRejectFailedBounds` |
+| `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2560` | `ccRejectExtentConflicts` |
+| `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2606` | `ccRejectFailedBounds` |
 | `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:96` | `ccSettleCoverage` |
 | `rule.enforcement.static.unknown.rejected` | `ImplRule` | 0013 | 0013 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:2920` | `ccEvalPred` |
 | `rule.ensure.in-function-preamble` | `ImplRule` | 0038 | 0038 | current | `clef/src/Clef.Arena/ClefParser.clef:3973` | `parseTrailingContracts` |
@@ -1757,9 +1758,9 @@
 | `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:863` | `ccCloseConditionalBounds` |
 | `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1261` | `ccFromEndDistance` |
 | `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1873` | `ccCallerFieldBounds` |
-| `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2268` | `ccCloseExtents` |
-| `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2546` | `ccRejectExtentConflicts` |
-| `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2592` | `ccRejectFailedBounds` |
+| `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2282` | `ccCloseExtents` |
+| `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2560` | `ccRejectExtentConflicts` |
+| `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2606` | `ccRejectFailedBounds` |
 | `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:519` | `ccCheckExpr` |
 | `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.Core/Wave4APrelude.clef:707` | `concat` |
 | `rule.index.required` | `ImplRule` | 0062 | 0062 | current | `clef/src/Clef.LSP/Protocol.clef:138` | `jsonDecodeStringAt` |
@@ -2084,7 +2085,7 @@
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `Alex/src/Alex/MlirCguEmitter.clef:527` | `emitTailResult` |
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `Alex/src/Alex/MlirWitnesses.clef:896` | `emitExpr` |
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3847` | `anIsPureSelectExpr` |
-| `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2078` | `ccArenaJoin` |
+| `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2079` | `ccArenaJoin` |
 | `rule.match.other-arms-not-evaluated` | `ImplRule` | 0030 | 0030 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:518` | `ccCheckExpr` |
 | `rule.match.other-arms-not-evaluated` | `TestRef` | 0030 | 0030 | current | `clef/tests/loop_placement/SelfTail.clef:7` | `swap` |
 | `rule.match.partial-unless-exhaustive` | `ImplRule` | 0043 | 0043 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1087` | `checkExpr` |
@@ -2661,7 +2662,7 @@
 | `rule.premise.definition` | `ImplRule` | 0035 | 0035 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:519` | `ccCheckExpr` |
 | `rule.premise.definition` | `TestRef` | 0035 | 0035 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T3_10_ConstructiveWitness.clef:1` | `existsEvenAbove` |
 | `rule.premise.only-what-holds` | `TestRef` | 0033 | 0033 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:1749` | `premiseOrders` |
-| `rule.premise.only-what-holds` | `ImplRule` | 0033 | 0033 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2646` | `ccDisjointCtor` |
+| `rule.premise.only-what-holds` | `ImplRule` | 0033 | 0033 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2660` | `ccDisjointCtor` |
 | `rule.premise.only-what-holds` | `ImplRule` | 0033 | 0033 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:3141` | `ccWhileProgressStep` |
 | `rule.premise.only-what-holds` | `ImplRule` | 0033 | 0033 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:3182` | `ccWhileMonotoneDir` |
 | `rule.premise.only-what-holds` | `ImplRule` | 0033 | 0033 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EMatchAndAuto.clef:272` | `ccOnProgression` |
@@ -2950,7 +2951,7 @@
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2731` | `phgIndexUses` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/TypeResolution.clef:2289` | `tcRequirePure` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:104` | `ccCondScanEscapes` |
-| `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2268` | `ccCloseExtents` |
+| `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2282` | `ccCloseExtents` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:1420` | `ccProofReference` |
 | `rule.saturation.authority` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:3438` | `ccWrittenFormal` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `Farscape/clef/JsirSaturation.clef:108` | `saturateJsir` |
@@ -2996,8 +2997,8 @@
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1117` | `ccCounterLoop` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1800` | `ccRefineBranchExtents` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1872` | `ccCallerFieldBounds` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2160` | `ccArenaRegion` |
-| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2536` | `ccCondCommitModeShifts` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2161` | `ccArenaRegion` |
+| `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2550` | `ccCondCommitModeShifts` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:34` | `ccCoverageRow` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:2788` | `ccMinRelDelta` |
 | `rule.saturation.closure` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:2814` | `ccSnapMutVarsStateAt` |
@@ -3053,7 +3054,7 @@
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1701` | `ccExtentCompute` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1800` | `ccRefineBranchExtents` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1845` | `ccExternalExtents` |
-| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2268` | `ccCloseExtents` |
+| `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2282` | `ccCloseExtents` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:2814` | `ccSnapMutVarsStateAt` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:1578` | `feBoundChanged` |
 | `rule.saturation.delta` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:1966` | `CcIndexNodes` |
@@ -3243,10 +3244,11 @@
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1276` | `ccExtentInputs` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1489` | `ccExtentMember` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1872` | `ccCallerFieldBounds` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2078` | `ccArenaJoin` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2135` | `ccArenaEndsInReset` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2624` | `ccMatchCallOrigin` |
-| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2657` | `ccAssumeMatchCallEnsure` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:1959` | `ccArenaAffine` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2079` | `ccArenaJoin` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2136` | `ccArenaEndsInReset` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2638` | `ccMatchCallOrigin` |
+| `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2671` | `ccAssumeMatchCallEnsure` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:34` | `ccCoverageRow` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:1923` | `ccInputDistance` |
 | `rule.saturation.identity` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/DefinednessAndEnsures.clef:1928` | `ccSquaredWithin` |
@@ -3335,10 +3337,10 @@
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:3818` | `anTryPureConstInt` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4201` | `anIsScanRhs` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Diagnostics/Analysis.clef:4338` | `anStampLoopPlan` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2536` | `ccCondCommitModeShifts` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2546` | `ccRejectExtentConflicts` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2592` | `ccRejectFailedBounds` |
-| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2657` | `ccAssumeMatchCallEnsure` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2550` | `ccCondCommitModeShifts` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2560` | `ccRejectExtentConflicts` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2606` | `ccRejectFailedBounds` |
+| `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2671` | `ccAssumeMatchCallEnsure` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:3702` | `ccHavocWrittenFields` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/EnvAndState.clef:3710` | `ccHavocCalleeByEff` |
 | `rule.saturation.projection` | `ImplRule` | 0239 | 0239 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/IncrementalCache.clef:858` | `ccIncCallTarget` |
@@ -3491,7 +3493,7 @@
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Baker/PhgBuilder.clef:2683` | `phgScopedDefinition` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:990` | `tcRecordShadow` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Frontend/TypeChecker/ExprChecker.clef:1087` | `checkExpr` |
-| `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2624` | `ccMatchCallOrigin` |
+| `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2638` | `ccMatchCallOrigin` |
 | `rule.scope.fixed-where-written` | `ImplRule` | 0046 | 0046 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/KernelCore.clef:87` | `pkTokenKey` |
 | `rule.scope.fixed-where-written` | `TestRef` | 0046 | 0046 | current | `clef/tests/computation_expressions/CE_25_Neg_NestedOpenLeak.clef:1` | `CE_25_Neg_NestedOpenLeak` |
 | `rule.scope.fixed-where-written` | `TestRef` | 0046 | 0046 | current | `clef/tests/computation_expressions/CE_ResolvedBuilderBindings.clef:14` | `run` |
@@ -3593,7 +3595,7 @@
 | `rule.shift.left-value` | `TestRef` | 0050 | 0050 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T2_04_BitvectorPackRoundtrip.clef:1` | `bitvectorPackRoundtrip` |
 | `rule.shift.left-value` | `TestRef` | 0050 | 0050 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T3_12_BareWireRoundtripInduction.clef:1` | `DecodeRes` |
 | `rule.shift.required` | `TestRef` | 0050 | 0050 | current | `clef-lang-spec/tests/phg-saturation/Gates.fs:518` | `boundsCommit` |
-| `rule.shift.required` | `ImplRule` | 0050 | 0050 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2545` | `ccRejectExtentConflicts` |
+| `rule.shift.required` | `ImplRule` | 0050 | 0050 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/BoundsModeShift.clef:2559` | `ccRejectExtentConflicts` |
 | `rule.shift.required` | `ImplRule` | 0050 | 0050 | current | `clef/src/Clef.Compiler.Service/Verification/Contracts/ExprAndPredChecker.clef:519` | `ccCheckExpr` |
 | `rule.shift.right-value` | `ImplRule` | 0050 | 0050 | current | `clef/src/Clef.Compiler.Service/Verification/ProofKernel/LiaAndTnum.clef:843` | `pkTnumEvalVal` |
 | `rule.shift.right-value` | `TestRef` | 0050 | 0050 | current | `clef/tests/t2_t3_t4_red_to_green/R2G_T2_04_BitvectorPackRoundtrip.clef:1` | `bitvectorPackRoundtrip` |
