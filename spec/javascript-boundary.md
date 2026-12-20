@@ -5,20 +5,13 @@ category: Platform
 status: normative
 ---
 
->
-> **Profile**: This chapter is assigned to the **JavaScript Substrate** profile ([Conformance §7](conformance.md)). Its requirements bind an implementation when, and only when, the implementation claims that profile by providing the JSIR target pathway ([Backend Lowering Architecture](backend-lowering-architecture.md)). An implementation with no JavaScript pathway is unaffected by this chapter in every respect.
-
-This chapter defines the boundary between Clef code and the JavaScript host: the values that cross it, the two foreign types that carry what the crossing cannot convert, the narrowing discipline that is the sole path inward, the coeffect that makes foreign contact visible in signatures, the treatment of absence, the interception of host exceptions, and the normative requirements for binding generation tools like Xantham.
-
-It is the JavaScript counterpart of [FFI Boundary Semantics](ffi-boundary.md). The two chapters instantiate one family invariant, stated in §1.1: each foreign boundary confines its own absence sentinels to its boundary conversions and admits values inward only through declared conversions. The C boundary's sentinel is `NULL` and its opaque carrier is `CHandle<'T>`; the JavaScript boundary's absence alphabet has three states (§5) and its carriers are the foreign pair of §2.
+The JavaScript host boundary applies if and only if an implementation claims the **JavaScript Substrate** profile ([Conformance §7](conformance.md)) by providing the [JSIR target pathway](backend-lowering-architecture.md). This boundary governs foreign values and their conversions, the coeffect of foreign contact, absence, host exceptions and binding generation.
 
 ## 1. The Boundary Model
 
 ### 1.1 Core Invariant
 
-> **A JavaScript value enters Clef only through a declared boundary function, is carried inland only by a foreign type, and leaves a foreign type only by narrowing. Within Clef code, no value is `null` or `undefined`.**
-
-This is the JavaScript instance of the family invariant shared with [FFI Boundary Semantics §1.1](ffi-boundary.md): a foreign boundary's sentinels exist only at that boundary. Interior Clef has no `null` (the Nullness rules of [Types and Type Constraints](types-and-type-constraints.md)) and no `undefined`; absence is structure, an `Option` case or a union case. In the emitted JavaScript artifact, `null` and `undefined` occur only at the sites §8 enumerates.
+A JavaScript value shall enter Clef only through a declared boundary function. An unconverted host value shall be carried only by a foreign type. Narrowing is the sole means of converting a dynamic foreign value into a declared interior type. As at the [C boundary](ffi-boundary.md#11-core-invariant), absence sentinels are confined to boundary conversions. Interior Clef has neither [`null`](types-and-type-constraints.md) nor `undefined`. Absence is an `Option` or union case. Section 8 limits occurrences of both sentinels in the emitted artifact.
 
 ### 1.2 The Two Worlds
 
@@ -43,17 +36,17 @@ This is the JavaScript instance of the family invariant shared with [FFI Boundar
 └─────────────────────────────────────────────────────────┘
 ```
 
-### 1.3 Rationale
+<a id="13-rationale"></a>
 
-The C boundary of [FFI Boundary Semantics](ffi-boundary.md) converts values whose shapes both sides fix at compile time; its hazard is the null sentinel, and `Option` marshalling retires it. The JavaScript boundary carries a second hazard the C boundary does not: many of the values that cross it originate outside the compiled program (a request body, a database row, a model response, an argument delivered to a callback), and the host erases declared types at runtime, so no declaration constrains what actually arrives. A property this specification requires an implementation to establish at design time cannot be established for such a value by analysis, because the value does not exist at design time.
+### 1.3 Inbound Checks
 
-The [preservation obligation](conformance.md) names the discharge for this situation: a property that cannot be preserved through a step is re-checked at the step that could perturb it. The boundary is that step. The premises a declared type states about an inbound value are discharged by a compiler-constructed check at the boundary, and the check's failure is a typed exit, a `Result` error naming the failed premise; a value of the wrong shape is never admitted inland. The mechanism, narrowing, is specified in §3.
+The JavaScript host erases type declarations at run time. Under the [preservation obligation](conformance.md), a generated check shall establish the declared premises of an inbound value at the boundary. Narrowing (§3) returns a `Result` error identifying any failed premise and admits no value of the wrong shape.
 
 Behavior arising entirely within foreign JavaScript or within the host runtime is beyond the reach of the language's guarantees and is a named residual of [Behavior Classification §4](behavior-classification.md).
 
 ## 2. The Foreign Pair
 
-Two foreign types carry what the boundary cannot convert. They are the only types this chapter adds to the language surface.
+The [foreign pair](/docs/design/javascript-targeting/the-foreign-pair/) comprises `JsValue` for a value of undetermined shape and `JsRef<'T>` for an opaque reference. The latter has a read-only form (§2.2).
 
 ### 2.1 JsValue
 
@@ -68,7 +61,7 @@ Two foreign types carry what the boundary cannot convert. They are the only type
 
 ### 2.2 JsRef
 
-`JsRef<'T>` is an opaque reference to a host object: held, stored, and passed back across the boundary, never opened. It is the JavaScript analog of `CHandle<'T>` ([FFI Boundary Semantics §2.1](ffi-boundary.md)). The parameter `'T` records the host type the reference designates; it gives distinct handles distinct types, and it grants no operations.
+`JsRef<'T>` designates a host object of type `'T`. It can be held, stored and passed back across the boundary. The type parameter distinguishes references to different host types and grants no operations on the referent. The analogous C carrier is [`CHandle<'T>`](ffi-boundary.md#21-non-nullable-handles).
 
 | Property | Rule |
 |---|---|
@@ -77,7 +70,7 @@ Two foreign types carry what the boundary cannot convert. They are the only type
 | Elimination | None in Clef code; its only use is as an argument to a declared boundary function |
 | Operations | None |
 
-**Read-only handles (`ReadOnlyJsRef<'T>`).** A boundary function that only reads through a host reference declares the parameter as `ReadOnlyJsRef<'T>`, the `ReadOnly` (`01`) companion of `JsRef<'T>` (`ReadWrite`, `11`) under the [Access Lattice](access-kinds.md#access-and-passing-types). It replaces the former `[<ReadOnly>]` parameter attribute ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)); declaration-level `[<ReadOnly>]` on a `val` is omitted because bindings are read-only by default. `ReadOnlyJsRef<'T>` obeys every rule in the table above. Converting `JsRef<'T>` to `ReadOnlyJsRef<'T>` is an explicit permission-narrowing node in the hypergraph, not a subtyping edge; the reverse widening is rejected with `CCS8022`, and a boundary function that writes through a `ReadOnlyJsRef<'T>` is rejected with `CCS8020`.
+**Read-only handles (`ReadOnlyJsRef<'T>`).** A boundary function that only reads through a host reference declares the parameter as `ReadOnlyJsRef<'T>`, the `ReadOnly` (`01`) companion of `JsRef<'T>` (`ReadWrite`, `11`) under the [Access Lattice](access-kinds.md#access-and-passing-types). The parameter type expresses the permission. A `val` binding is read-only by default and omits `[<ReadOnly>]`. `ReadOnlyJsRef<'T>` obeys every rule in the table above. Converting `JsRef<'T>` to `ReadOnlyJsRef<'T>` is an explicit permission-narrowing node in the hypergraph, not a subtyping edge; the reverse widening is rejected with `CLEF4031`, and a boundary function that writes through a `ReadOnlyJsRef<'T>` is rejected with `CLEF4029`.
 
 ```clef
 [<JsExtern("Request", "url")>]
@@ -86,7 +79,7 @@ val url (self: ReadOnlyJsRef<RequestTag>) : string
 
 ### 2.3 Roles and Dispositions
 
-The pair, together with the binding generator's own constructs, covers the dynamic positions a JavaScript host surface presents. No universal type is required and none is introduced: [Native Type Mappings](native-type-mappings.md) continues to reject `obj` unconditionally wherever this chapter is in force. The hazard of a universal type is subsumption, the unmarked conversion that lets any value become the universal type silently; the foreign pair admits no subsumption edge, so every contact is marked in the source by a boundary declaration and in the types by the grade of §4.
+[Native Type Mappings](native-type-mappings.md) excludes `obj` unconditionally. Neither member of the foreign pair admits implicit subsumption. Boundary declarations identify each contact in source and the grade of §4 records it in the type.
 
 | Host surface position | Clef disposition |
 |---|---|
@@ -102,7 +95,7 @@ The pair, together with the binding generator's own constructs, covers the dynam
 
 A **boundary function** is a function a binding declares whose signature carries a foreign type or performs a foreign conversion. Boundary functions are the only injection sites: interior code cannot produce a `JsValue` or a `JsRef<'T>` except by calling one.
 
-Generated bindings (§7) declare the boundary functions for a host surface. The set of boundary functions in a program is therefore closed and enumerable, which is what makes the grade of §4 computable.
+Generated bindings (§7) declare the complete, enumerable set of boundary functions for a host surface.
 
 ### 3.2 Narrowing
 
@@ -121,7 +114,7 @@ type User = { Id: int; Name: string; Email: Option<string> }
 val narrowUser : JsValue -> Result<User, NarrowingError>
 ```
 
-> **Clef Note**: Narrowing is the boundary instance of the [preservation obligation](conformance.md): premises the closed world discharges by analysis are discharged at the open boundary by a constructed check, with a typed exit on failure. The failure is a value, not a diagnostic. A malformed inbound payload is a runtime condition of the program, handled through `Result` like any other failure ([Error Handling](error-handling.md)).
+A malformed inbound payload is a runtime failure handled through [`Result`](error-handling.md). It does not constitute a source diagnostic.
 
 ### 3.3 Higher-Order Crossings
 
@@ -135,9 +128,7 @@ Contact with the foreign pair is a capability coeffect, the **boundary grade**, 
 2. A function whose boundary grade is zero is thereby proven free of foreign contact, transitively through everything it calls.
 3. A project SHALL be able to require grade zero outside a designated interop layer, and a violation SHALL be diagnosable at the declaration that introduces the contact.
 
-The grade is what makes the pair's confinement structural. An escape hatch policed by convention is invisible in a signature; the boundary grade is computed by the compiler and visible in every type it touches, so the extent of the interop layer is a checked property of the program and a dependency's foreign contact is visible to its consumers.
-
-> **Clef Note**: The word *grade* in this section names the capability coeffect of foreign contact. It is unrelated to the algebraic grade of [Grade Discipline](grade-discipline.md); the two share only a solver family (the QF_BV lattice family of [Grade Discipline §4.1](grade-discipline.md), which already carries capability constraints).
+The boundary grade exposes the foreign contact of dependencies to their consumers. It shares the QF_BV lattice solver family of [Grade Discipline §4.1](grade-discipline.md) with capability constraints and is distinct from the algebraic grade.
 
 ## 5. Absence
 
@@ -169,24 +160,22 @@ The differences are declared where the host surface is typed: TypeScript disting
 
 ### 5.4 Interior Absence
 
-Away from the boundary, absence remains structure. The realization of `Option` inside the emitted artifact (erased or reified) is a pathway decision specified in [Option Operations Representation](option-operations-representation.md); it is a representation choice, not a boundary conversion, and is governed there.
+Interior absence is represented structurally. [Option Operations Representation](option-operations-representation.md) governs erasure or reification in the emitted artifact independently of boundary conversion.
 
 ## 6. Host Exceptions
 
-Clef has no exception control flow ([Error Handling](error-handling.md)). The host throws: synchronously from API calls, and asynchronously as rejected promises.
+Clef has no [exception control flow](error-handling.md). Host exceptions include synchronous throws and asynchronous promise rejections.
 
 1. A boundary function whose host operation can throw SHALL intercept the thrown value at the boundary. The interception SHALL be generated into the binding; user code SHALL NOT be required to guard a boundary call.
 2. An intercepted thrown value SHALL be surfaced as the error case of a `Result`, carried as `JsValue`, or narrowed to a declared error shape where the binding declares one.
 3. A rejection delivered at a suspension point that a boundary operation awaited SHALL be intercepted under the same rules as a synchronous throw.
 4. No host exception SHALL propagate into Clef code as nonlocal control flow.
 
-> **Clef Note**: This is the JavaScript instance of the discipline the C boundary applies to error returns: the foreign failure convention is converted at the boundary into the language's own failure structure, once, by generated code ([FFI Boundary Semantics §5](ffi-boundary.md)).
-
 ## 7. Binding Generation Contract
 
-This section defines normative requirements for tools that generate Clef bindings for the JavaScript Substrate profile, parallel to the Farscape contract of [FFI Boundary Semantics §5](ffi-boundary.md).
+The following contract applies to all binding generators for the JavaScript Substrate profile. Each integration shall map declarations according to §7.1 and check the declared surface against the witnesses of §7.2.
 
-> *Informative.* [Xantham](https://github.com/shayanhabibi/Xantham) generates F# bindings from TypeScript declarations using the TypeScript compiler's API server. Its `Xantham.TypeScript.Wire` package supplies the compiler protocol, and `Xantham.Generator` exposes the binding-generation pipeline. This is useful groundwork for a Clef binding path. A Clef integration must establish how the declaration information reaches Clef and satisfies the requirements below. The contract applies to the resulting Clef bindings regardless of the generator's internal architecture.
+**NOTE** [Xantham](https://github.com/shayanhabibi/Xantham) uses `Xantham.TypeScript.Wire` for the TypeScript compiler protocol and `Xantham.Generator` for [binding generation](/docs/design/interop/typescript-binding-via-xantham/#multi-consumer-architecture).
 
 ### 7.1 Declared-Surface Mapping
 
@@ -214,13 +203,13 @@ An **erased union** is a binding-layer construct: its introduction and eliminati
    - **Absence & nullability propagation** (`undefined`, `null`, and `'k' in o` / `Object.hasOwn` presence branching),
    - **Shape & `AccessLattice` mutation tracking** (read-only vs mutating host receivers), and
    - **Dynamic-escape detection** (`eval`, `new Function`, `Proxy`, `Reflect`, `with`, opaque external callees).
-2. Every boundary position SHALL receive a generation-time **witness tier** (serialized in BAREWire descriptor form alongside the generated `.clef` bindings) and cross-checked against `.d.ts` declarations (e.g., via pure-Clef `Xantham.TypeScript.Wire`):
+2. Every boundary position SHALL receive a generation-time **witness tier** (serialized in BAREWire descriptor form alongside the generated `.clef` bindings) and SHALL be cross-checked against `.d.ts` declarations:
    - **Tier 0 (Proven Elision):** JSIR saturation proves a failure mode or `undefined` branch unreachable; redundant runtime guard or outer `undefined` arm MAY be elided.
    - **Tier 1 (Guarded Boundary):** Declared surface and JSIR implementation agree; standard schema narrowing and `jshir.try_statement` interception are emitted.
    - **Tier 2 (Contradiction Trap):** JSIR implementation contradicts the `.d.ts` declaration (e.g., implementation throws or returns `null`/`undefined` where `.d.ts` declares non-throwing or non-nullable `T`). The generator SHALL diagnose the disagreement at generation time and SHALL emit a safe trap/guard rather than trusting the unsound `.d.ts` claim.
    - **Tier 3 (`HostOpaque`):** Host implementation is absent, dynamically escaped, or native/C++ built-in; the position SHALL be treated conservatively with full narrowing and exception interception (`JsValue` / `Result`).
 3. A generator SHOULD support a per-position override mechanism for audited sites and SHALL document each override it applies.
-4. On the outbound compilation pathway (`--target jsir`), Clef/Alex SHALL emit genuine `jsir`/`jshir` MLIR dialect operations and unparse mechanically to ES2022 JavaScript via `jsir_gen --passes=jsir2ast,ast2source` with **zero opaque optimization passes** ([Backend Lowering Architecture §2.0](backend-lowering-architecture.md)). In particular:
+4. On the outbound compilation pathway (`--target jsir`), Clef/Alex SHALL emit `jsir`/`jshir` MLIR dialect operations and unparse mechanically to ES2022 JavaScript via `jsir_gen --passes=jsir2ast,ast2source` with **zero opaque optimization passes** ([Backend Lowering Architecture §2.0](backend-lowering-architecture.md)). In particular:
    - Signed 64-bit `int` literals, arithmetic, bitwise, and shift operations SHALL preserve bit-exact `i64` parity with native CPU lowering via the normalized SMI/`BigInt` carrier documented in [Width Inference §8](width-inference.md#8-target-lowering).
    - `ignore e` SHALL lower as an expression (`void (e)`) so side effects execute identically in ternary `if`, `match`, single-expression lambdas, and `let` bindings.
    - An `[<EntryPoint>]` wrapper (`__clef_run_entry`) executed directly under Node.js SHALL propagate any non-zero numeric return status to `process.exitCode` while leaving ESM `import` harnesses unaffected.
@@ -233,7 +222,7 @@ An **erased union** is a binding-layer construct: its introduction and eliminati
 
 ### 7.4 Regeneration
 
-Bindings SHOULD be regenerated against each release of the host surface they bind. A generated binding is made current by regeneration; a hand-maintained binding for a moving surface accumulates silent divergence from it.
+Bindings should be regenerated against each release of the host surface they bind.
 
 ## 8. Emitted-Artifact Confinement
 
@@ -244,7 +233,7 @@ Within the JavaScript artifact the JSIR pathway emits, `null` and `undefined` SH
 3. at `Option` erasure sites the pathway selected under the proof discipline of [Option Operations Representation](option-operations-representation.md); and
 4. within foreign code itself, which this specification does not govern.
 
-No other emitted site SHALL produce or test `null` or `undefined`. This is the artifact-level form of the §1.1 invariant: interior Clef code compiles to JavaScript that neither manufactures nor inspects the host's absence values outside the sites above.
+No other emitted site shall produce or test `null` or `undefined`.
 
 ## 9. Normative Requirements
 
@@ -257,15 +246,13 @@ No other emitted site SHALL produce or test `null` or `undefined`. This is the a
 7. **Boundary grade**: An implementation SHALL compute the boundary grade of every function; a project SHALL be able to require grade zero outside a designated interop layer, with violations diagnosable.
 8. **Inbound absence**: Inbound `Option<'T>` SHALL map absent/`undefined` to `None` and present values to `Some`; `T | null` positions SHALL map to nested `Option<Option<'T>>` (`None` ↔ absent/`undefined`, `Some None` ↔ `null`, `Some (Some v)` ↔ `v`) unless a Tier-0 JSIR witness proves `undefined` unreachable, and `'k' in o` / `Object.hasOwn` presence-branching sites SHALL preserve the three-case presence distinction.
 9. **Outbound absence**: Each outbound optional position SHALL have one representation (omitted, `null`, or `undefined`) selected at generation time from the declared surface and JSIR analysis.
-10. **Exception interception**: Host throws and rejections SHALL be intercepted at the boundary via `jshir.try_statement` and surfaced as `Result` errors; no host exception SHALL propagate into Clef code.
+10. **Exception interception.** For host operations that can throw or reject (§6), the binding SHALL intercept exceptions at the boundary via `jshir.try_statement` and surface them as `Result` errors. It MAY elide an interception proved redundant by a Tier-0 witness (§7.2). No host exception SHALL propagate into Clef code.
 11. **Implementation-first JSIR analysis & tiered witnessing**: A binding generator SHALL apply the mapping of §7.1 cross-checked against `jsir_gen` (`source2ast,ast2jsir`) saturation (§7.2), assign Tier 0–3 witnesses, trap `.d.ts` contradictions (Tier 2), and unparse emitted `jsir`/`jshir` MLIR mechanically via `jsir_gen --passes=jsir2ast,ast2source` with zero opaque optimizers.
 12. **Erased-union confinement**: An erased union SHALL NOT enter the native type universe; its introduction and elimination SHALL be generated binding constructs.
 13. **Artifact confinement**: `null` and `undefined` SHALL occur in the emitted artifact only at the sites §8 enumerates.
 14. **Profile scope**: The requirements of this chapter bind only implementations claiming the JavaScript Substrate profile ([Conformance §7](conformance.md)).
 
 ## 10. References
-
-> *Informative.* The design lineage of the foreign pair, per [Conformance §2](conformance.md), imposes no requirement.
 
 - Abadi, M., Cardelli, L., Pierce, B., Plotkin, G. (1991). Dynamic typing in a statically typed language. *TOPLAS 13(2)*. The founding form of a dynamic type without subsumption: explicit injection, `typecase` elimination.
 - Matthews, J., Findler, R. B. (2007). Operational semantics for multi-language programs. *POPL*. The lump embedding (`JsRef<'T>`) and the natural embedding (narrowing) as the two disciplined crossings.

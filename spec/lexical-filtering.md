@@ -7,29 +7,16 @@ status: normative
 
 ## Lightweight Syntax
 
-F# supports lightweight syntax, in which whitespace makes indentation significant.
-
-The lightweight syntax option is a conservative extension of the explicit language syntax, in the sense
-that it simply lets you leave out certain tokens such as `in` and `;;` because the parser takes
-indentation into account. Indentation can make a surprising difference in the readability of code.
-Compiling your code with the indentation-aware syntax option is useful even if you continue to use
-explicit tokens, because the compiler reports many indentation problems with your code and
-ensures a regular, clear formatting style.
-
-In the processing of lightweight syntax, comments are considered pure whitespace. This means that
-the compiler ignores the indentation position of comments. Comments act as if they were replaced
-by whitespace characters. Tab characters cannot be used in F# files.
+Indentation determines block boundaries and permits omission of certain
+delimiters, including `in` and `;;`. Lexical filtering shall treat comments as
+whitespace and ignore their indentation. Source files shall not contain tabs.
 
 ### Basic Lightweight Syntax Rules by Example
 
-The basic rules that the F# compiler applies when it processes lightweight syntax are shown below,
-illustrated by example.
-
 #### ;; delimiter
 
-When the lightweight syntax option is enabled, top level expressions do not require the `;;` delimiter
-because every construct that starts in the first column is implicitly a new declaration.
-The token remains part of explicit source syntax.
+A construct starting in the first column begins a new top-level declaration.
+The `;;` delimiter is optional.
 
 Lightweight Syntax
 
@@ -38,7 +25,7 @@ printf "Hello"
 printf "World"
 ```
 
-Normal Syntax
+Explicit Delimiters
 
 ```fsharp
 printf "Hello";;
@@ -47,9 +34,9 @@ printf "World";;
 
 #### in keyword
 
-When the lightweight syntax option is enabled, the `in` keyword is optional. The token after the `=` in
-a `let` definition begins a new block, and the pre-parser inserts an implicit separating `in` token
-between each definition that begins at the same column as that token.
+The first token after `=` in a `let` definition starts a block. The pre-parser
+shall insert an implicit `in` between definitions starting at that column
+when the delimiter is omitted.
 
 Lightweight Syntax
 
@@ -73,8 +60,8 @@ let SimpleSample() =
 
 #### done keyword
 
-When the lightweight syntax option is enabled, the `done` keyword is optional. Indentation establishes
-the scope of structured constructs such as `match`, `for`, `while` and `if`/`then`/`else`.
+Indentation determines the scope of `match`, `for`, `while` and
+`if`/`then`/`else`. The loop delimiter `done` is optional.
 
 Lightweight Syntax
 
@@ -105,15 +92,14 @@ let FunctionSample() =
 
 #### if / then / else Scope
 
-When indentation-aware syntax is used, the scope of `if`/`then`/`else` is implicit from
-indentation; explicit `begin`/`end` or parentheses may also delimit such constructs.
+An `if`/`then`/`else` branch may also be delimited by `begin` and `end` or by parentheses.
 
 Lightweight Syntax
 
 ```clef
 let ArraySample() =
     let numLetters = 26
-    let results = Array.create numLetters 0
+    let results = mutable [ for _ in 1 .. numLetters -> 0 ]
     let data = "The quick brown fox"
     for c in data do
         let c = Char.toUpper c
@@ -128,7 +114,7 @@ Explicit Delimiters
 ```clef
 let ArraySample() =
     let numLetters = 26 in
-    let results = Array.create numLetters 0 in
+    let results = mutable [ for _ in 1 .. numLetters -> 0 ] in
     let data = "The quick brown fox" in
     for c in data do
         let c = Char.toUpper c in
@@ -142,7 +128,7 @@ let ArraySample() =
 
 ### Inserted Tokens
 
-Lexical filtering inserts the following hidden tokens :
+Lexical filtering inserts the following hidden tokens.
 
 ```fsother
 token $in       // Note: also called ODECLEND
@@ -161,9 +147,9 @@ Additional grammar rules take into account the token transformations performed b
 
 ```fsgrammar
 expr +:=
-    | let function-defn $ in expr
-    | let value-defn $ in expr
-    | let rec function-or-value-defns $ in expr
+    | let function-defn $in expr
+    | let value-defn $in expr
+    | let rec function-or-value-defns $in expr
     | while expr do expr $done
     | if expr then $begin expr $end
     | for pat in expr do expr $done
@@ -197,20 +183,19 @@ module-signature +:=
 
 ### Offside Lines
 
-Lightweight syntax is sometimes called the “offside rule”. In F# code, offside lines occur at column
-positions. For example, an `=` token associated with `let` introduces an offside line at the column of
-the first non-whitespace token after the `=` token.
-
-Other structured constructs also introduce offside lines at the following places:
+An _offside line_ is a column position used to determine the extent of a
+construct. In a `let` binding, `=` introduces an offside line at the column
+of the first non-whitespace token after `=`. Other offside lines occur at
+the following positions.
 
 - The column of the first token after `then` in an `if`/`then`/`else` construct.
 - The column of the first token after `else`, `->`, `with` (in a `match`/`with`), or `with` (in a
     type extension).
 - The column of the first token of a `(`, `{` or `begin` token.
-- The start of a `let`, if or `module` token.
+- The start of a `let`, `if` or `module` token.
 
-Here are some examples of how the offside rule applies to F# code. In the first example, `let` and
-`type` declarations are not properly aligned, which causes F# to generate a warning.
+Module-level `let` and `type` declarations shall align. The example illustrates
+the warning for a misaligned declaration.
 
 ```fsharp
 // "let" and "type" declarations in
@@ -223,23 +208,20 @@ let z = 3    // warning CCS0058: possible
  
 ```
 
-In the second example, the `|` markers in the match patterns do not align properly:
+The `|` markers of match clauses shall align.
 
 ```fsharp
-// The "|" markers in patterns must align.
-// The first "|" should always be inserted.
 let f () =
     match 1+1 with
     | 2 -> printf "ok"
-  | _ -> failwith "no!"     // syntax error
+  | _ -> printf "no"            // syntax error
  
 ```
 
 ### The Pre-Parse Stack
 
-F# implements the lightweight syntax option by preparsing the token stream that results from a
-lexical analysis of the input text according to the lexical rules in [§](lexical-filtering.md#grammar-rules-including-inserted-tokens). Pre-parsing for lightweight
-syntax uses a stack of _contexts_.
+The pre-parser shall process the [token stream](lexical-analysis.md) with
+a stack of _contexts_ and apply the [inserted-token rules](#grammar-rules-including-inserted-tokens).
 
 - When a column position becomes an offside line, a context is pushed.
 - The closing bracketing tokens `)`, `}`, and `end` terminate offside contexts up to and including the
@@ -247,10 +229,10 @@ syntax uses a stack of _contexts_.
 
 ### Full List of Offside Contexts
 
-This section describes the full list of offside contexts that is kept on the pre-parse stack.
+The pre-parse stack contains the following offside contexts.
 
-The _SeqBlock_ context is the primary context of the analysis.It indicates a sequence of items that
-must be column-aligned. Where necessary for parsing, the compiler automatically inserts a delimiter
+The _SeqBlock_ context is the primary context of the analysis. It indicates a sequence of items that
+shall be column-aligned. Where necessary for parsing, the compiler automatically inserts a delimiter
 that replaces the regular `in` and `;` tokens between the syntax elements. The _SeqBlock_ context is
 pushed at the following times:
 
@@ -277,7 +259,7 @@ X <- printfn "hello"
     2 + 2
 ```
 
-To start a SeqBlock on the right, either parentheses or a new line should be used:
+Parentheses or a newline introduce a SeqBlock on the right.
 
 ```fsharp
 // The subsequent token does not occur on the same line, so a SeqBlock is pushed.
@@ -389,8 +371,9 @@ pushed immediately after the start of the file, at the first token in the file, 
 column 0. The `let` token pushes a _Let_ context. The `=` token in a _Let_ context pushes a _SeqBlock_
 context and inserts a `$begin` token. The `1` pushes a _Vanilla_ context. The final token, `x`, is offside
 from the _Vanilla_ context, which pops that context. It is also offside from the _SeqBlock_ context,
-which pops the context and inserts `$end`. It is also offside from the _Let_ context, which inserts
-another `$end` token. It is directly aligned with the _SeqBlock_ context, so a `$seq` token is inserted.
+which pops the context and inserts `$end`. The final `x` aligns with the _Let_ context inside
+an enclosing _SeqBlock_, so the `$in` rule applies. The separator for successive expressions
+aligned directly in a _SeqBlock_ is `$sep`.
 
 ### Exceptions to the Offside Rules
 
@@ -426,18 +409,14 @@ operators.
         |> List.map (fun x -> x + 1)
     ```
 
-    In the example below, the first `)` token does
-not indicate a new element in a
-sequence of items, even though it
-aligns precisely with the sequence
-block that starts at the beginning of
-the argument list.
+    The first `)` below aligns with the start of the argument list. It
+    does not introduce another item in the sequence.
 
     ```fsharp
-    new MenuItem("&Open...",
-      new EventHandler(fun _ _ ->
-                               // ...
-                 ))
+    menuItem("Open",
+             onClick(fun () ->
+                 openFile ()
+             ))
     ```
 
 - In a _Let_ context, the `and` token may align precisely with the `let` keyword.
@@ -519,19 +498,17 @@ the case. However, undentation is permitted for the following constructs:
 
 #### Undentation of Bodies of Function Expressions
 
-The bodies of functions may be undented from the `fun` or `function` symbol. As a result, the compiler
-ignores the symbol when determining whether the body of the function satisfies the incremental
-indentation rule. For example, the `printf` expression in the following example is undented from the
-fun symbol that delimits the function definition:
+The incremental indentation check ignores `fun` and `function` when checking
+the indentation of the body. The `printfn` call below starts to the left of `fun`.
 
 ```fsharp
-let HashSample(tab: Collections.HashTable<_,_>) =
-    tab.Iterate (fun c v ->
-        printfn "Entry (%O,%O)" c v)
+let printEntries entries =
+    Array.iter (fun (k, v) ->
+        printfn "Entry (%d,%d)" k v) entries
 ```
 
-However, the block must not undent past other offside lines. The following is not permitted because
-the second line breaks the offside line established by the `=` in the first line:
+A block shall not extend to the left of any other offside line. The second
+line below violates the offside line established by `=`.
 
 ```fsharp
 let x = (function (s, n) ->
@@ -544,22 +521,21 @@ Constructs enclosed in brackets may be undented.
 #### Undentation of Branches of If/Then/Else Expressions
 
 The body of a `(` ... `)` or `begin` ... `end` block in an `if`/`then`/`else` expression may be undented when the
-body of the block follows the `then` or `else` keyword but may not undent further than the `if`
+body of the block follows the `then` or `else` keyword but shall not undent further than the `if`
 keyword. In this example, the parenthesized block follows `then`, so the body can be undented to the
 offside line established by `if`:
 
 ```fsharp
-let IfSample(day: System.DayOfWeek) =
-    if day = System.DayOfWeek.Monday then (
-        printf "I don't like Mondays"
+let ifSample day =
+    if day = "Monday" then (
+        printf "Monday"
     )
 ```
 
 #### Undentation of Bodies of Modules and Module Types
 
-The bodies of modules and module types that are delimited by `begin` and `end` may be undented. For
-example, in the following example the two let statements that comprise the module body are
-undented from the `=`.
+The bodies of modules and module types delimited by `begin` and `end`
+may be undented from `=`.
 
 ```fsharp
 module MyNestedModule = begin
@@ -581,93 +557,60 @@ type Point : struct = {
 
 The bodies of collection and computation expressions delimited by `[` ... `]`,  `[|` ... `|]`, `seq {` ... `}`, `anyBuilder {` ... `}` may be undented to the offside line established by the enclosing expression, specifically ignoring the _SeqBlock_ introduced by `(` or `=`.
 
-```fsharp
-Class.Method(seq {
-    ...
+```clef
+consume(seq {
+    yield 1
 })
 
-Class.Method(Array.ofSeq (seq {
-    ...
+consume(Array.ofSeq (seq {
+    yield 1
 }))
 
-Class.Method(arg1=expr1, arg2=expr2, seq {
-    ...
-})
-
-Class.Method [
-    ...
+consume [
+    1
 ]
 
-Class.Method([|
-    ...
+consume([|
+    1
 |])
 
-Class.Method(Array.ofList [
-    ...
-])
-
-Class.Method(arg1=expr1, arg2=expr2, [
-    ...
+consume(arg1, arg2, [
+    1
 ])
 ```
 
-In each of these cases the offside line of `Class.Method` defines the undentation permitted after `seq {`, `[`, and `[|`.
+In each example, the offside line of `consume` determines the permitted undentation.
 
 ## High Precedence Application
 
-The entry `f x` in the precedence table in [§](basic-grammar-elements.md#precedence-of-symbolic-operators-and-patternexpression-constructs) refers to a function application in which the function
-and argument are separated by spaces. The entry `"f(x)"` indicates that in expressions and patterns,
-identifiers that are followed immediately by a left parenthesis without intervening whitespace form
-a “high precedence” application. Such expressions are parsed with higher precedence than prefix
-and dot-notation operators. Conceptually this means that
+In the [precedence table](basic-grammar-elements.md#precedence-of-symbolic-operators-and-patternexpression-constructs),
+`f x` denotes application with whitespace separating the function and argument.
+In expressions and patterns, an identifier immediately followed by `(` forms
+a high-precedence application. It binds more tightly than prefix and
+dot-notation operators. Lexical filtering inserts `$app` between the identifier
+and the opening parenthesis. The source notation elsewhere omits this token.
 
-```fsharp
-B(e)
-```
+| Source | Parse |
+|---|---|
+| `B(e).C` | `(B(e)).C` |
+| `B (e).C` | `B ((e).C)` |
 
-is analyzed lexically as
-
-```fsgrammar
-B $app (e)
-```
-
-where `$app` is an internal symbol inserted by lexical analysis. We do not show this symbol in the
-remainder of this specification and simply show the original source text.
-
-This means that the following two statements
-
-```fsharp
-B(e).C
-B (e).C
-```
-
-are parsed as
-
-```fsgrammar
-(B(e)).C
-B ((e).C)
-```
-
-respectively.
-
-Furthermore, arbitrary chains of method applications, property lookups, indexer lookups (`.[]`), field
-lookups, and function applications can be used in sequence if the arguments of method applications
-are parenthesized and immediately follow the method name, with no intervening spaces. For
-example:
+A chain may contain method applications, property, indexer (`.[]`) and field
+lookups, and function applications. Each method argument list shall be
+parenthesized and immediately follow the method name without whitespace.
 
 ```fsharp
 e.Meth1(arg1,arg2).Prop1.[3].Prop2.Meth2()
 ```
 
-Although the grammar and these precedence rules technically allow the use of high-precedence
-application expressions as direct arguments, an additional check prevents such use. Instead, such
-expressions must be surrounded by parentheses. For example,
+A high-precedence application used directly as an argument shall be
+parenthesized. The first expression below is invalid.
 
 ```fsharp
 f e.Meth1(arg1,arg2) e.Meth2(arg1,arg2)
 ```
 
-must be written
+The parenthesized form is valid.
 
 ```fsharp
 f (e.Meth1(arg1,arg2)) (e.Meth2(arg1,arg2))
@@ -695,31 +638,15 @@ treated as a series of individual `>` tokens. Likewise, any token composed only 
 followed by a period (such as `>.`, `>>.`, or `>>>.`) is treated as a series of individual > tokens followed by
 a period.
 
-If such a sequence of tokens follows an identifier, lexical analysis marks the construct as a _high
-precedence type application_ and subsequent grammar rules ensure that the enclosed text is parsed
-as a type. Conceptually this means that
+Lexical filtering shall mark such a sequence as a _high-precedence type
+application_ using the hidden token `$tyapp`. The parser shall interpret
+the enclosed text as a type.
 
-```fsharp
-B<int>.C<int>(e).C
-```
-
-is returned as the following stream of tokens:
+**EXAMPLE**  The token stream for `B<int>.C<int>(e).C` includes the application markers shown below.
 
 ```fsgrammar
-B $app <int> .C $app <int>(e).C
+B $tyapp <int> .C $tyapp <int> $app (e).C
 ```
 
-where `$app` is an internal symbol inserted by lexical analysis. We do not show this symbol elsewhere
-in this specification and simply show the original source text.
-
-The lexical analysis of type applications does not apply to the character sequence “`<>`”. A character
-sequence such as “`< >`” with intervening whitespace should be used to indicate an empty list of
-generic arguments.
-
-```fsharp
-type Foo() =
-    member this.Value = 1
-let b = new Foo< >() // valid
-let c = new Foo<>() // invalid
- 
-```
+The sequence `<>` does not denote a type application. An empty generic
+argument list is written `< >` with intervening whitespace.

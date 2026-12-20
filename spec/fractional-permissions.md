@@ -7,7 +7,10 @@ status: normative
 
 Fractional permissions govern ownership of `use` and `use!` resources and `Owner`-backed buffers shared by concurrent `and!` arms. The [Program Hypergraph](program-hypergraph.md) records the shares and their recombination at compile time. The [access kind](access-kinds.md) and [lifetime of the backing region](memory-regions.md) constrain the use of each share.
 
-## 1. Concurrency-First Design Principle
+**NOTE** [Access and ownership](/docs/internals/verification/memory-coeffect-algebra/#a-sister-sheaf-access-as-coeffect)
+illustrates the interaction of sharing, permissions and lifetime.
+
+## 1. Execution lane selection
 
 The dependencies and fractional ownership proofs of each saturated computation-expression region determine its execution lane.
 
@@ -17,7 +20,7 @@ The dependencies and fractional ownership proofs of each saturated computation-e
 | **`Tensor` (dense parallel)** | Regular data parallelism over indexed arrays | Pure indexed work with statically bounded ranges, disjoint write targets and fractional read-only inputs |
 | **`Inet` (irregular parallel)** | Higher-order graph reduction | Pure parallel `and!` arms whose shared captures conserve ownership ($\sum \pi_i = 1$) and have no mutable aliases |
 
-The imperative forms `while`, `while!` and `for` and writes to `mutable` storage anchor the enclosing region to `DCont`, including at Layer 1 FFI and runtime boundaries. A region constrained to `Tensor` or `Inet` shall not contain a sequential anchor or a conflicting mutable alias (`CCS8473`). The words `break`, `continue` and `tailcall` are reserved ([Lexical Analysis](lexical-analysis.md)).
+The imperative forms `while`, `while!` and `for` and writes to `mutable` storage anchor the enclosing region to `DCont`, including at Layer 1 FFI and runtime boundaries. A region constrained to `Tensor` or `Inet` shall not contain any of the sequential anchors listed in the `DCont` row or a conflicting mutable alias (`CCS8473`). The words `break`, `continue` and `tailcall` are reserved ([Lexical Analysis](lexical-analysis.md)).
 
 ## 2. Fractional Permission Coeffect (`QF_LRA`)
 
@@ -25,12 +28,12 @@ The implementation shall record an exact rational share $\pi \in (0, 1]$ on the 
 
 1. **Exclusive ownership ($\pi = 1$)** grants `ReadWrite` (`11`) access subject to the resource's intrinsic access kind and grants exclusive disposal authority at the lexical scope boundary.
 2. **A fractional share ($0 < \pi < 1$)** restricts effective access to `ReadOnly` (`01`) and confers no disposal authority. The implementation shall reject a write or premature disposal through this share (`CCS8470`).
-3. **Splitting at `and!`** occurs when $k \ge 2$ independent arms read a resource with share $\pi$. The implementation shall divide the share equally, $\pi \mapsto (\frac{\pi}{k}, \dots, \frac{\pi}{k})$, without a source annotation. It shall reject a split of a `WriteOnly` (`10`) resource without disjoint `MemView` sub-slices (`CCS8472`).
+3. **Splitting at `and!`** occurs when $k \ge 2$ independent arms read a resource with share $\pi$. The implementation shall divide the share equally, $\pi \mapsto (\frac{\pi}{k}, \dots, \frac{\pi}{k})$, without a source annotation. It shall reject a split of a `WriteOnly` (`10`) resource without disjoint `MemView` sub-slices (`CCS8472`). A write to a disjoint sub-slice requires an exclusive share ($\pi = 1$) of that sub-slice and an access kind that permits writing.
 4. **A structured join** recombines the returned shares after all $k$ sibling arms of the same split have terminated. The join hyperedge restores the original share $\sum_{i=1}^k \pi_i = \pi$. When the shares recombine to $1$, exclusive access and disposal authority are restored, with no live aliases and no runtime locks.
-5. **The `AccessLattice` conversion rules** apply independently of the share. A program shall not widen `ReadOnly` to `ReadWrite` by a cast (`CCS8022`). Only balanced recombination at a structured join restores exclusive ownership.
+5. **The `AccessLattice` conversion rules** apply independently of the share. A program shall not widen `ReadOnly` to `ReadWrite` by a cast (`CLEF4031`, `CCS8022`). Only balanced recombination at a structured join restores exclusive ownership.
 6. **Scope exit** requires $\pi = 1$ for each resource owned by a `use` or `use!` scope. The implementation shall reject a share that escapes or fails to recombine (`CCS8471`). The resource is reclaimed once, without reference counting or garbage collection.
 
-**Actor payloads**. Within one actor a message payload may be borrowed with share $0 < \pi < 1$ across the cuts of a turn. The corresponding obligation is discharged in `QF_LRA`. A payload sent to another actor or returned in `RpcOwnedFault<'Req>` shall move with full ownership ($\pi = 1$). The `VC-ABORT-DROP` drop map releases each live standalone region with $\pi = 1$ at an abort site or cut ([DCont Representation §6](dcont-representation.md), [Prospero Supervision §7](prospero-supervision.md)).
+**Actor payloads**. Within one actor a message payload may be borrowed with share $0 < \pi < 1$ across the cuts of a turn. The corresponding obligation shall be discharged in `QF_LRA`. A payload sent to another actor or returned in `RpcOwnedFault<'Req>` shall move with full ownership ($\pi = 1$). The `VC-ABORT-DROP` drop map releases each live standalone region with $\pi = 1$ at an abort site or cut ([DCont Representation §6](dcont-representation.md), [Prospero Supervision §7](prospero-supervision.md)).
 
 ## 3. Separate Solver Discharge
 
@@ -47,13 +50,13 @@ For a split of the full share, the conservation obligation is $\sum_{i=1}^k \pi_
 
 ## 5. Normative Requirements
 
-1. For a compilation unit without `use`, `use!` or `and!` fractional splits, the implementation shall issue no fractional-permission solver queries.
+1. The implementation shall issue no fractional-permission solver queries for a compilation unit with no `use` or `use!` resources, `Owner`-scoped allocations, fractional `and!` splits or borrowed actor payloads (§2).
 2. Each `and!` split shall conserve the total share ($\sum_{i=1}^k \pi_i = \pi$).
 3. An arm holding $0 < \pi < 1$ shall have neither write nor disposal authority (`CCS8470`).
-4. The value of `canConvert ReadOnly ReadWrite` shall remain `false`. Only a balanced sibling join restores exclusive ownership.
+4. The predicate `canConvert source target` denotes permission for an [explicit access conversion](access-kinds.md#explicit-permission-conversions-for-binding-and-forwarding). The value of `canConvert ReadOnly ReadWrite` shall remain `false`. Only a balanced sibling join restores exclusive ownership.
 5. A `use` or `use!` scope shall regain $\pi = 1$ and reclaim its owned resource deterministically at exit. A failure to recover the full share is an error (`CCS8471`).
 6. The implementation shall discharge fractional conservation in `QF_LRA` independently of `QF_BV` access queries.
 
 ## 6. Mechanized Verification
 
-For $0 < \pi \le 1$ and $k \ge 2$, each share $\pi_i = \pi/k$ satisfies $0 < \pi_i < 1$. Hence no arm has write or disposal authority. The sum of all returned shares is $k(\pi/k) = \pi$. A proper subset of these shares sums to less than $\pi$. Recombination therefore restores exclusive ownership only when the original share was $1$ and every share has returned. This result leaves `canConvert ReadOnly ReadWrite = false` unchanged.
+**NOTE**  For $0 < \pi \le 1$ and $k \ge 2$, each share $\pi_i = \pi/k$ satisfies $0 < \pi_i < 1$. Hence no arm has write or disposal authority. The sum of all returned shares is $k(\pi/k) = \pi$. A proper subset of these shares sums to less than $\pi$. Recombination therefore restores exclusive ownership only when the original share was $1$ and every share has returned. This result leaves `canConvert ReadOnly ReadWrite = false` unchanged.

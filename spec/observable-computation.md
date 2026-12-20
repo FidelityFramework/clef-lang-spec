@@ -5,11 +5,9 @@ category: Semantics
 status: normative
 ---
 
-> **Normative specification for the `Observable<'T>` intrinsic type, push-based reactive observation, and its fusion into demand-driven computation in Clef compilation.**
-
 ## 1. Overview
 
-Clef specifies `Observable<'T>` as a compiler-known intrinsic type for push-based, producer-driven reactive observation. Its subscription and delivery plan is preserved in the [Program Hypergraph](program-hypergraph.md) through lowering. Active subscriptions, observer closures and dynamically created sources remain runtime instances with owned state. The compiler can specialize their representation and fuse an observable into the demand-driven computation it feeds; intrinsic status does not eliminate that runtime state or require a separate reactive package.
+`Observable<'T>` is an intrinsic type for producer-driven observation. The [Program Hypergraph](program-hypergraph.md) shall preserve the subscription and delivery plan through lowering. Active subscriptions, observer closures and dynamically created sources retain their owned state under specialization and fusion.
 
 `Observable<'T>` specifies producer-driven delivery within the independent
 activation, delivery and reuse contracts also listed in
@@ -31,14 +29,11 @@ force an otherwise undemanded producer expression or activate a deferred `unit -
 Cutoff can reduce recomputation; it does not establish a fixed work or time
 bound for an arbitrary graph.
 
-An `Observable<'T>` is **opaque**: the producer decides when values arrive, and the compiler must assume every emission matters. It carries none of the structure (cache, dependency graph, cutoff) that makes `Incremental<'T>` transparent. This opacity is definitional, not a deficiency: an event source — user input, a sensor, a network packet — genuinely produces on its own clock, and there is nothing for the compiler to memoize or elide.
+An `Observable<'T>` is **opaque**. The producer determines when values arrive. The compiler shall preserve each emission unless an explicit operator changes delivery (§5). The intrinsic defines no cache, dependency graph or cutoff.
 
 ### 1.1 Relationship to Incremental
 
-`Observable<'T>` supplies producer-driven delivery; `Incremental<'T>` supplies
-demand-gated cache validation and recomputation. Incremental invalidation itself
-propagates from changed inputs, so “push” and “pull” are not exclusive labels for
-an entire system. The contracts are not interchangeable and **compose**:
+`Observable<'T>` supplies producer-driven delivery. [`Incremental<'T>`](incremental-computation.md) propagates invalidation from changed inputs and gates cache validation and recomputation on demand.
 
 ```fsharp
 // An event source (push) driving a cached derivation (demand)
@@ -50,19 +45,17 @@ let fused        : Incremental<Decision> =
     }
 ```
 
-Because both are intrinsic, the compiler can fuse the observable subscription directly into the incremental node's invalidation trigger, avoiding a separate bridge representation where the semantics permit (see [Incremental + Observable](incremental-computation.md#113-incremental--observable)). The observable supplies change events; the incremental supplies dependency-tracked, demand-gated cached recomputation. Neither intrinsic status nor cutoff establishes a fixed work or time bound. Fusion must preserve required event delivery and effects; merely marking a cache stale does not establish that multiple emissions may be discarded.
+A compiler may [fuse the subscription](incremental-computation.md#113-incremental--observable) into an incremental node's invalidation trigger without a separate bridge. Fusion shall preserve required event delivery and effects. Marking a cache stale does not authorize discarding emissions. Neither fusion nor cutoff establishes a fixed work or time bound.
 
-The developer-facing `Signal`/`Memo`/`Effect` surface (see [Reactive Signals](reactive-signals.md)) is built on this pair: a `Signal` is a settable source, a `Memo` is an `Incremental`, and an `Effect` is a demanded sink.
+In [Reactive Signals](reactive-signals.md), a `Signal` is a settable source, a `Memo` is an `Incremental` and an `Effect` is a demanded sink.
 
 ### 1.2 Relationship to Continuations
 
-An observer is a **continuation**. Subscribing installs the consumer's continuation with the producer; emitting invokes it. In continuation-passing terms the producer holds the consumer's continuation and applies it on each emission — the inverse of demand-driven evaluation, where the consumer holds and forces the producer's suspended continuation. The registered observer is represented as a flat closure (see [Closure Representation](closure-representation.md)); its captured environment is the consumer state the continuation resumes into.
-
-The delimited-continuation substrate underlying `MailboxProcessor<'Msg>` and `Incremental<'T>` is the same substrate beneath `Observable<'T>`: the named intrinsic provides compositional identity that enables compiler-directed optimization, while the capture/resume mechanics exist at a lower level.
+An observer is a continuation. Subscription installs the consumer's continuation with the producer. Each emission invokes the continuation. The registered observer is a [flat closure](closure-representation.md) whose captured environment holds the resumed consumer state. `Observable<'T>`, `MailboxProcessor<'Msg>` and `Incremental<'T>` share the same [delimited-continuation model](/docs/design/concurrency/delimited-continuations/#integration-across-the-framework).
 
 ### 1.3 Relationship to Actors
 
-The following structural correspondence can inform integration with the Olivier/Prospero actor system. It is not a one-to-one runtime mapping:
+The table relates observation to the Olivier/Prospero actor model. The correspondence imposes no one-to-one mapping at run time.
 
 | Observable Concept | Actor Concept |
 |---|---|
@@ -79,9 +72,7 @@ Local delivery follows §4.2. Actor message admission adds a delivery boundary; 
 
 ### 1.4 Rationale for Intrinsic Status
 
-The ingredients for reactive observation exist at the library level: a callback is a function, a subscriber list is a collection, and `MailboxProcessor<'Msg>` provides message delivery. These could be composed without compiler knowledge.
-
-Library composition alone does not establish compiler-visible subscription, lifetime or fusion semantics. It does not inherently require a managed heap. Intrinsic status gives the compiler a stable semantic contract under which it can:
+The intrinsic contract permits the compiler to perform the following operations.
 
 1. Place native observer storage in an inferred or explicit owning region.
 2. Fuse an observable into an `Incremental<'T>` invalidation trigger when event and effect semantics are preserved.
@@ -96,11 +87,11 @@ Library composition alone does not establish compiler-visible subscription, life
 type Observable<'T> = intrinsic
 ```
 
-Unlike `Incremental<'T>`, `Observable<'T>` imposes **no `equality` constraint**: an observable does not perform cutoff and never compares emissions. Suppression of duplicate values (the push-side analogue of cutoff) is an explicit operator, not an implicit property of the type (see [§5](#5-operators)).
+`Observable<'T>` imposes no `equality` constraint. It performs no implicit comparison or cutoff. Duplicate suppression requires an explicit [operator](#5-operators).
 
 ### 2.2 Hardware Targeting
 
-`Observable<'T>` does **not** carry a hardware-target measure the way `Incremental<'T>` does. Because an observable is opaque — the compiler cannot bound its emissions or statically schedule them — it has no standalone accelerator lowering. Reactive event sources are lowered at the CPU/event boundary; accelerator computation is reached by *fusing* an observable into an `Incremental<'T>`, which carries the target measure and the bounded schedule (see [§7](#7-target-specific-lowering)).
+`Observable<'T>` carries no hardware-target measure or static emission schedule. Event sources lower at the CPU or event boundary. Accelerator computation requires fusion into an `Incremental<'T>` that carries the target measure and bounded schedule ([§7](#7-target-specific-lowering)).
 
 ### 2.3 NativeType Representation
 
@@ -121,19 +112,19 @@ Each `Observable<'T>` node in the PHG describes the following logical roles. The
 | `source` | producer reference | The origin of emissions (event source, upstream operator, or actor) |
 | `observers` | continuation list | Registered observer closures, invoked on each emission |
 
-An observable node carries **no** `value`, `stale`, `height`, or `cutoff` field. The absence of these is the structural expression of its position on the spectrum (§1): there is nothing to cache, no dependency DAG, and no change detection.
+An observable node carries no `value`, `stale`, `height` or `cutoff` field. The intrinsic has no result cache, dependency graph or cutoff (§1).
 
 ### 3.2 Arena Allocation
 
-An observer's logical lifetime is bounded by its subscription owner. Native closure storage follows the lifetime inference model of [Memory Regions](memory-regions.md); it must outlive every permitted invocation and cannot remain registered after release:
+A subscription owner bounds the observer's logical lifetime. Under [Memory Regions](memory-regions.md), native closure storage shall outlive every permitted invocation. Registration shall end no later than release.
 
 - **Level 1 (inferred):** An observer that escapes the `subscribe` call requires storage beyond that call frame; inference determines an admissible owning region.
-- **Level 2 (bounded):** The developer establishes a subscription within an actor or other owner; the compiler infers placement within that lifetime bound.
-- **Level 3 (explicit):** The developer specifies the native subscription's region directly.
+- **Level 2 (bounded)**. The enclosing actor or other owner bounds the inferred placement of a subscription.
+- **Level 3 (explicit)**. The declaration specifies the native subscription's region.
 
 On JavaScript targets, closures may reside in host-managed storage. Logical unsubscribe and owned resource cleanup remain deterministic and do not wait for host garbage collection. On native targets, removing a subscription does not imply that an individual allocation can immediately be reclaimed from a longer-lived bump arena.
 
-Physical reclamation must account for pending invocations and shared captured resources, including when subscription changes or retirement occur during an active emission.
+Physical reclamation shall account for pending invocations and shared captured resources, including when subscription changes or retirement occur during an active emission.
 
 ### 3.3 Memory Layout on CPU Target
 
@@ -156,7 +147,7 @@ A `ptr` here is the platform word: `sizeof(ptr)` is 4 bytes on thumbv8m/M33 and 
 
 ### 4.1 Subscription
 
-`subscribe` installs an observer continuation with the producer and returns a subscription handle:
+`subscribe` installs an observer continuation with the producer and returns a subscription handle. The [owner](/docs/design/user-interfaces/#ownership-and-execution) bounds its lifetime (§3.2).
 
 ```fsharp
 val subscribe : ('T -> unit) -> Observable<'T> -> Subscription
@@ -267,10 +258,7 @@ recomputed input once both are validated for the required dependency context.
 
 These rules refine composition rather than prescribe new source syntax or a
 generic task carrier. Existing direct subscriptions retain §4.2 delivery.
-Implementations of joins must make their selection and lifetime behavior
-explicit in the operator contract and its PHG realization; these obligations
-do not require additional programmer annotations. No particular join operator
-is introduced by this chapter.
+The operator contract and its PHG realization shall specify selection and lifetime behavior for each join. These obligations require no additional source annotations. No particular join operator is prescribed.
 
 ## 6. SemanticKind in the PHG
 
@@ -301,9 +289,7 @@ occurrence, using portable `scf`, `memref` and `func` operations.
 
 For composition under §5.1, CCS preserves the chosen operator contract and Baker
 settles its correlation, result selection and ownership obligations in that
-plan. Target lowering SHALL preserve them through draining. This is a language
-semantics obligation; Baker's own nanopass fan-out and fold-in is a compiler
-implementation strategy and does not introduce an observable operator.
+plan. Target lowering shall preserve these obligations through draining. Baker's nanopass fan-out and fold-in do not introduce an observable operator.
 
 Each actual observer is the distinct function value and environment specified
 by [Closure Representation §6.3](closure-representation.md#63-middle-end-encoding-and-lowering).
@@ -313,17 +299,11 @@ no dummy environment. A stored callback requires admitted storage for both
 components and their identities; an untyped `!closure` value or function address
 inside the environment is not a substitute.
 
-The portable indirect call already has a standard `func.call_indirect` form.
-Backend conversion realizes it and its storage according to the chosen target;
-LLVM pointer calls are one such realization, not an exception to middle-end
-portability. CIRCT circuit structure and JSIR closure objects likewise follow
-their backend contracts. Source delivery and effects must correspond through the
-settled graph, admitted witness and transformed artifact; this text does not
-assert that every target pathway has been validated.
+The portable indirect call uses `func.call_indirect`. Backend conversion realizes the call and its storage under the target contract, including LLVM pointer calls, CIRCT circuits and JSIR closure objects. The settled graph, admitted witness and transformed artifact shall preserve source delivery and effects.
 
 ### 7.2 Fusion into Incremental (Accelerator Path)
 
-An `Observable<'T>` has no standalone NPU or GPU lowering, because its opacity gives the compiler nothing to schedule statically. When an observable feeds an `Incremental<'T>`, fusion can realize the subscription as an invalidation trigger, subject to preservation of event delivery and effects. The incremental node's lowering (CPU inline, AIE tile activation, or HSA dispatch, per [Incremental Computation §8](incremental-computation.md)) then carries the computation schedule. The observable contributes the event; the incremental contributes dependency-tracked, demand-gated recomputation. Neither fusion nor cutoff alone supplies a fixed resource or execution-time bound.
+An `Observable<'T>` has no standalone NPU or GPU lowering. When an observable feeds an `Incremental<'T>`, fusion can realize the subscription as an invalidation trigger, subject to preservation of event delivery and effects. The incremental node's lowering (CPU inline, AIE tile activation, or HSA dispatch, per [Incremental Computation §8](incremental-computation.md)) then carries the computation schedule. Neither fusion nor cutoff alone supplies a fixed resource or execution-time bound.
 
 ## 8. Interaction with Other Intrinsics
 
@@ -344,7 +324,7 @@ Emissions delivered to an observer on a different hardware target or address spa
 
 ### 8.4 Observable + Lifetime Inference
 
-An observer closure can outlive the `subscribe` call frame because it is invoked on later emissions. Lifetime inference must assign storage and ownership that cover those invocations. Logical unsubscribe is deterministic; target-specific physical reclamation follows §3.2.
+An observer closure can outlive the `subscribe` call frame because it is invoked on later emissions. Lifetime inference shall assign storage and ownership that cover those invocations. Logical unsubscribe is deterministic. Target-specific physical reclamation follows §3.2.
 
 ## 9. Coeffect Model
 
@@ -360,7 +340,7 @@ Operators compose coeffects as in §5. These are resolved by the standard coeffe
 
 ## 10. Inference Levels
 
-Following the Fidelity convention, `Observable<'T>` supports three levels of developer involvement:
+`Observable<'T>` supports explicit, bounded and inferred subscriptions.
 
 ### 10.1 Level 3: Explicit
 
@@ -376,7 +356,7 @@ install an observer.
 
 ### 10.2 Level 2: Bounded
 
-The developer establishes a reactive derivation; the compiler infers subscription placement and lifetime, and can fuse into a consuming `Incremental<'T>` where event and effect semantics permit.
+An explicit reactive derivation permits the compiler to infer subscription placement and lifetime and to fuse a consuming `Incremental<'T>` where event and effect semantics permit.
 
 ### 10.3 Level 1: Inferred
 
@@ -384,14 +364,14 @@ The compiler recognizes that an actor emits on each receive and exposes its outp
 
 ## 11. What Disappears
 
-When `Observable<'T>` is intrinsic, the following library-level constructs are subsumed by compiler behavior:
+The following operations are compiler responsibilities.
 
 | Library Construct | Compiler Equivalent |
 |---|---|
 | `IObservable<'T>` / `IObserver<'T>` interfaces | Intrinsic type; emission is flat-closure dispatch |
-| `Subject` producer plumbing | Intrinsic source and subscription plan; retained current state belongs to the Signal/Incremental surface |
+| `Subject` producer state | Intrinsic source and subscription plan; retained current state belongs to the Signal/Incremental surface |
 | `IDisposable` / manual `Dispose` on subscriptions | Region-scoped `Subscription`; deterministic unsubscribe |
-| `ObserveOn` / `SubscribeOn` scheduler ceremony | Thread coeffect on the delivery context |
+| `ObserveOn` / `SubscribeOn` scheduling | Thread coeffect on the delivery context |
 | Manual bridge from events to derived state | Fusion of `Observable<'T>` into `Incremental<'T>` |
 
 ## 12. Normative Requirements

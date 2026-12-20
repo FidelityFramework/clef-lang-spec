@@ -5,22 +5,21 @@ category: Semantics
 status: normative
 ---
 
-> **Normative specification for how a rounding discipline is chosen, carried, and enforced once representation is not necessarily fixed by the platform. Rounding is the third panel of the numeric triptych: [Width Inference](width-inference.md) sizes an integer from its range, [Numeric Selection](numeric-selection.md) chooses a real's representation from its range, and this chapter specifies the rounding that representation applies — both when a value crosses a representation boundary and when an operation must commit a rounding direction for soundness.**
-
 ## 1. Overview
 
-Rounding is a property of an operation or representation boundary. IEEE arithmetic already supports several directions; a selected format alone does not fix every instruction's rounding, intermediate precision, or exceptional behavior. This chapter specifies how the required discipline is established, carried, and preserved for IEEE, posit, fixed-point, and interval constructions.
+[Width inference](width-inference.md) and [numeric selection](numeric-selection.md)
+determine representations. Rounding applies at representation boundaries
+and within operations. A selected format alone does not determine rounding
+direction, intermediate precision or exceptional behavior.
 
-Rounding enters the framework in **two distinct cases**, and the distinction is consequential because the two cases carry differently (§3):
+- **Rounding at a representation boundary.** Accumulator finalization, fixed-point rescaling, or a cross-target transfer can discard information. The boundary SHALL establish exact representability or carry the permitted rounding and fidelity obligation. A transfer of an interval endpoint shall also preserve its enclosure.
+- **Rounding within an operation.** An arithmetic operation can round even when its operands and result share one representation. Its rounding contributes to the numerical contract. An interval construction SHALL preserve an outward enclosure through every contributing operation (§4.3).
 
-- **Rounding at a representation boundary.** Accumulator finalization, fixed-point rescaling, or a cross-target transfer may discard information. The boundary SHALL establish exact representability or carry the permitted rounding and fidelity obligation. A transfer of an interval endpoint also has to preserve its enclosure.
-- **Rounding within an operation.** An arithmetic operation may round even when its operands and result share one representation. Its rounding contributes to the numerical contract. An interval construction SHALL preserve an outward enclosure through every contributing operation (§4.3).
-
-Neither location makes rounding inherently harmless. Capacity, error, exactness, and reproducibility remain separate obligations under [Numeric Selection §10.5](numeric-selection.md#105-capacity-error-and-decomposition-obligations). These requirements introduce no source conversion or seal syntax (§6).
+Capacity, error, exactness, and reproducibility remain separate obligations under [Numeric Selection §10.5](numeric-selection.md#105-capacity-error-and-decomposition-obligations). These requirements introduce no source conversion or seal syntax (§6).
 
 ## 2. The Rounding Modes
 
-The available rounding modes are a property of the representation family, and the families differ sharply in what they offer. This asymmetry is the reason rounding cannot be assumed.
+The representation family determines the available rounding modes.
 
 - **IEEE-754** (per IEEE 754-2019) defines five rounding-direction attributes: *roundTiesToEven* (the default), *roundTiesToAway*, *roundTowardPositive* (toward `+∞`), *roundTowardNegative* (toward `−∞`), and *roundTowardZero* (truncation). The two directed modes (toward `±∞`) are what sound interval arithmetic requires.
 - **Posit** (per the Posit Standard 2022) defines one format-specific rounding algorithm, including its encoding thresholds and extreme-value behavior, rather than selectable directed modes. A construction SHALL follow the complete declared rule; a nearest-even summary SHALL NOT replace that rule at tapered boundaries. Sound outward rounding over posit endpoints requires an additional construction (§4.2).
@@ -60,7 +59,7 @@ Exact accumulation preserves cancellation among the represented terms without in
 
 ### 4.1 The quire is a coeffect, not an identity
 
-The scalar quire's rounding discipline is carried under §3.2. A construction producing an interval must additionally satisfy §3.1. If no permitted realization can provide required exact accumulation, the capability failure of [Numeric Selection §10.2](numeric-selection.md) applies; per-step rounding is not a silent fallback.
+The scalar quire's rounding discipline follows §3.2. A construction producing an interval shall also satisfy §3.1. If no permitted realization supplies the required exact accumulation, the capability failure of [Numeric Selection §10.2](numeric-selection.md) applies. The implementation shall not substitute per-step rounding.
 
 ### 4.2 Interval over posit: synthesis, not native directed rounding
 
@@ -81,7 +80,7 @@ and which product wins depends on whether each operand straddles zero. The sign-
 
 A construction using rounded corner products SHALL establish a downward bound for every product feeding `lo` and an upward bound for every product feeding `hi` before selecting the extrema. An alternative using exact corner products and outward rounding of the exact extrema MAY be used when its intermediate exactness and final enclosure are established. Selecting among nearest-rounded products and changing the rounding mode afterward SHALL NOT be treated as recovery of the discarded information.
 
-> **Dependency note.** Because the corners are evaluated as if the operands were independent, an operation where a variable recurs over-estimates: `r·r` over `[a, b]` yields `[min(a², ab, b²), max(...)]`, which includes negatives when `[a, b]` straddles zero, where the true range of `r²` is `[0, max(a², b²)]`. This is the dependency problem named in [Numeric Selection §4](numeric-selection.md); a dedicated squaring operation, not generic multiplication, is the sound treatment for `r²`. The over-estimate is *sound* (it only ever widens the enclosure), but it bears on tightness.
+**NOTE** Generic interval multiplication treats its operands independently. When `[a, b]` straddles zero, `r·r` yields `[min(a², ab, b²), max(a², ab, b²)]`. This is a sound enclosure that includes negative values. A dedicated squaring operation gives the tighter range `[0, max(a², b²)]` ([Numeric Selection §4](numeric-selection.md)).
 
 ## 5. Saturation and Wrap
 
@@ -124,18 +123,25 @@ A target's support for a required rounding mode is **three-valued** — *native*
 
 Capability SHALL be determined for the actual operation, instruction or circuit, and target configuration. CPU implementations may use execution-context rounding state or instruction-specific controls. FPGA implementations may fix a direction in the datapath or provide selectable modes; required rounding logic still consumes resources. Neither a CPU label nor an FPGA label establishes capability or cost. State changes SHALL preserve the required environment across calls, suspension, and resumption; scheduling SHALL NOT change the arithmetic contract. Cost and support evidence are governed by [Numeric Selection §10.4](numeric-selection.md#104-target-eligibility-and-realization-cost).
 
-The per-target realization of each rounding mode — how an FPGA bakes a direction into the datapath, how a CPU manages its mode register, how fixed-point rounding lowers, and the cost notes for each — is informative and is documented in the companion docs page, [Rounding on Real Hardware](/docs/design/types/rounding-on-real-hardware/), which this chapter forward-links rather than restates.
+**NOTE** [Rounding on Real Hardware](/docs/design/types/rounding-on-real-hardware/)
+describes target implementations of rounding modes.
 
-Numeric selection's diagnostic family (per [Numeric Selection §11](numeric-selection.md)) is extended with rounding codes: **rounding-unavailable** (a required mode the target cannot realize soundly), **rounding-emulated** (the chosen mode is realized at a cost worth surfacing), and **interval-over-non-directed-representation** (a sound enclosure synthesized by ULP widening, §4.2, rather than by native directed rounding).
+Numeric selection's diagnostic family (per [Numeric Selection §11](numeric-selection.md)) is extended with rounding codes: **rounding-unavailable** (a required mode the target cannot realize soundly), **rounding-emulated** (the chosen mode is emulated and its cost triggers a diagnostic under the applicable emulation policy), and **interval-over-non-directed-representation** (a sound enclosure synthesized by ULP widening, §4.2, rather than by native directed rounding).
 
 ## 8. Relationship to Other Features
 
 - **Width Inference** — integer intermediate capacity supports fixed-point carriers; rounding and rescaling add the obligations of §6.1 to [Width Inference §7.1](width-inference.md#71-encoding-intermediate-capacity-and-modular-arithmetic).
 - **Numeric Selection** — this chapter supplies operation and boundary rounding requirements for [Numeric Selection §10.5](numeric-selection.md#105-capacity-error-and-decomposition-obligations), alongside separate capacity, error, and decomposition evidence.
 - **Native Type Universe** — the directed-rounding requirement on `Interval<r>` (§3.1) is a constraint on a representation parameter, formed in the type machinery of [Native Type Universe](native-type-universe.md); it is not a new kind of type, but an intrinsic constraint authored on an existing one.
-- **Negative types and reversibility** — the [Negative and Fractional Types paper](https://arxiv.org/abs/2606.04352) separates structural reversal from its numerical realization; the [companion design](/docs/design/types/negative-fractional-types/) develops that distinction. A structural inverse alone does not establish bitwise recovery after rounding, and quire finalization (§4) does not restore discarded input information. [Rein and Tamayo's JANUS](https://arxiv.org/abs/1704.07715) is a concrete numerical comparison: its exact reversal comes from a specially constructed integer-state integrator, even though force calculations use floating-point arithmetic. That construction is separate evidence from a type-level inverse or an accumulation bound.
+- **Reversibility.** A structural inverse does not establish bitwise recovery
+  after rounding. Quire finalization (§4) does not restore discarded input
+  information. See [Negative and Fractional Types](https://arxiv.org/abs/2606.04352),
+  [bidirectional composition](/docs/design/types/negative-fractional-types/#bidirectional-composition-and-reversal)
+  and [JANUS](https://arxiv.org/abs/1704.07715).
 
 ## 9. The Two Cases, Restated
+
+**NOTE** The following table summarizes the cases specified in §§1–6.
 
 | | Boundary rounding (§1, §4, §5, §6) | Operation rounding (§1, §3.1) |
 |---|---|---|

@@ -5,16 +5,10 @@ category: Compiler
 status: normative
 ---
 
-This chapter describes how Clef resolves application expressions, including function and method applications. This is a component of the overall [Inference Procedures](inference-procedures.md).
-
 ## Resolving Application Expressions
 
-Application expressions that use dot notation - such as `x.Y<int>.Z(g).H.I.j` - are resolved
-according to a set of rules that take into account the many possible shapes and forms of these
-expressions and the ambiguities that may occur during their resolution. This section specifies the
-exact algorithmic process that is used to resolve these expressions.
-
-Resolution of application expressions proceeds as follows:
+The implementation shall resolve an application, including a chain of
+dot lookups such as `x.Y<int>.Z(g).H.I.j`, by decomposition and lookup.
 
 1. Repeatedly decompose the application expression into a leading expression `expr` and a list of
     projections `projs`. Each projection has the following form:
@@ -27,10 +21,9 @@ Resolution of application expressions proceeds as follows:
     - `x.M<int>(g)` decomposes into `x.M` and projections `<int>`, `(g)`.
     - `f x` decomposes into `f` and projection `x`.
 
-    > Note: In this specification we write sequences of projections by juxtaposition; for
-    example, `(expr).long-ident<types>(expr)`. We also write ( `.rest` + `projs` ) to refer to
-    adding a residue long identifier to the front of a list of projections, which results in `projs`
-    if `rest` is empty and `.rest projs` otherwise.
+    Juxtaposition denotes a sequence of projections, as in
+    `(expr).long-ident<types>(expr)`. The notation `.rest + projs` denotes
+    `projs` when `rest` is empty and `.rest projs` otherwise.
 
 2. After decomposition:
     - If `expr` is a long identifier expression `long-ident`, apply _Unqualified Lookup_ ([§](inference-application-resolution.md#unqualified-lookup)) on `long-ident` with projections `projs`.
@@ -40,16 +33,9 @@ Resolution of application expressions proceeds as follows:
 
 ### Unqualified Lookup
 
-Given an input `long-ident` and projections `projs`, _Unqualified Lookup_ computes the result of
-“looking up” `long-ident.projs` in an environment `env`. The first part of this process resolves a prefix
-of the information in `long-ident.projs`, and recursive resolutions typically use _Expression-Qualified
-Resolution_ to resolve the remainder.
-
-For example, _Unqualified Lookup_ is used to resolve the vast majority of identifier references in F#
-code, from simple identifiers such as `sin`, to complex accesses such as
-`Array.init 10 id |> Array.length`.
-
-_Unqualified Lookup_ proceeds through the following steps:
+Unqualified lookup resolves a prefix of `long-ident.projs` in the
+environment `env`. The remaining projections are resolved recursively.
+Examples range from `sin` to `Array.init 10 id |> Array.length`.
 
 1. Resolve `long-ident` by using _Name Resolution in Expressions_ ([§](inference-name-resolution.md)). This returns a _name resolution item_ `item` and a _residue long identifier_ `rest`.
 
@@ -66,38 +52,33 @@ is invoked with an unknown number of type arguments.
 
 ### Item-Qualified Lookup
 
-Given an input item `item` and projections `projs`, _Item-Qualified Lookup_ computes the projection
-`item.projs`. This computation is often a recursive process: the first resolution uses a prefix of the
-information in `item.projs`, and recursive resolutions resolve any remaining projections.
-
-_Item-Qualified Lookup_ proceeds as follows:
+Item-qualified lookup resolves `item.projs`, recursively applying lookup
+to the projections remaining after each prefix.
 
 1. If `item` is not one of the following, return an error:
     - A named value
     - A unique type
-    - A union case
+    - A union case or an active pattern result element tag
     - A group of named types
     - A group of methods
     - A group of indexer getter properties
     - A single non-indexer getter property
-    - A static F# field
     - A static field
     - An implicitly resolved symbolic operator name
-2. If the first projection is `<types>`, then we say the resolution has a type application `<types>` with
-    remaining projections.
-3. Otherwise, checking proceeds as follows.
-    - If `item` is a value reference `v` then first
-    Instantiate the type scheme of `v`, which results in a type `ty`. Apply these rules:
+2. A leading `<types>` denotes a type application followed by the remaining projections.
+3. Apply the rule for the resolved item.
+    - For a value reference `v`, instantiate its type scheme to obtain
+      `ty` as follows.
 
         - If the first projection is `<types>`, process the types and use the results as the
         arguments to instantiate the type scheme.
         - If the first projection is not `<types>`, the type scheme is _freshly instantiated_.
-        - If the value has the `RequiresExplicitTypeArguments` attribute, the first
-        projection must be `<types>`.
+        - A program shall not apply `RequiresExplicitTypeArguments`
+          ([`CLEF6003`](special-attributes-and-types.md#pruned-vestigial-attributes)).
         - If the value has type `byref<ty2>`, add a byref dereference to the elaborated
         expression.
 
-        Then Apply _Expression-Qualified Lookup_ for type `ty` and any remaining projections.
+        Apply _Expression-Qualified Lookup_ to `ty` and any remaining projections.
 
     - If `item` is a type name, where `projs` begins with `<types>.long-ident`
 
@@ -109,13 +90,15 @@ _Item-Qualified Lookup_ proceeds as follows:
 
     - If `item` is a group of type names where `projs` begins with `<types>` or `expr` or `projs` is empty
 
-        - Process the types and use the results as the arguments to instantiate the named
-        type reference, thus generating a type `ty`.
-        - Process the object construction `ty(expr)` as an object constructor call in the same
-        way as `new ty(expr)`. If `projs` is empty then process the object construction `ty` as
-        an object constructor call in the same way as `(fun arg -> new ty(arg))`, i.e.
-        resolve the object constructor call with no arguments.
-        - Apply _Expression-Qualified Lookup_ to `item` and any remaining projections.
+        - Instantiate the named type reference with the types in `<types>`,
+          if supplied. Otherwise instantiate it freshly. Let `ty` be the
+          resulting type.
+        - For an admitted constructor, resolve `ty(expr)` with argument
+          `expr`. With no projections, resolve the constructor as a
+          function value on a fresh argument. The lexical token `new`
+          is an [ordinary identifier](lexical-analysis.md#identifiers-and-keywords).
+        - Apply _Expression-Qualified Lookup_ to the type of the resulting
+          expression and any remaining projections.
 
     - If `item` is a group of method references
 
@@ -126,18 +109,15 @@ _Item-Qualified Lookup_ proceeds as follows:
                expression argument.
             - `expr`, then use `expr` as the expression argument.
             - anything else, use no expression argument or type arguments.
-        - If the result of _Method Application Resolution_ is labeled with the
-            `RequiresExplicitTypeArguments` attribute, then explicit type arguments are
-            required.
         - Let `fty` be the actual return type that results from _Method Application Resolution_.
             Apply _Expression-Qualified Lookup_ to `fty` and any remaining projections.
 
     - If `item` is a group of property indexer references
 
-        - Apply _Method Application Resolution_, and use the underlying getter indexer
-        methods for the method group.
-        2. Determine the arguments to _Method Application Resolution_ as described for a
-        group of methods.
+        - Determine the arguments as for a group of methods.
+        - Apply _Method Application Resolution_ to the underlying indexer
+          getter methods. Let `fty` be the actual return type.
+        - Apply _Expression-Qualified Lookup_ to `fty` and any remaining projections.
 
     - If `item` is a static field reference
         - Check the field for accessibility and attributes.
@@ -145,7 +125,7 @@ _Item-Qualified Lookup_ proceeds as follows:
           field was accessed in the case where this is a field in a generic type.
         - Apply _Expression-Qualified Lookup_ to `fty` and `projs`.
 
-    - If `item` is a [union case tag](discriminated-union-representation.md), exception tag, or active pattern result element tag
+    - If `item` is a [union case tag](discriminated-union-representation.md) or active pattern result element tag
         - Check the tag for accessibility and attributes.
         - If `projs` begins with `expr`, use `expr` as the expression argument.
         - Otherwise, use no expression argument or type arguments. In this case, build a
@@ -155,7 +135,8 @@ _Item-Qualified Lookup_ proceeds as follows:
 
     - If `item` is a unique type name `C` where `projs` is empty
         - Check the type for accessibility and attributes.
-        - Process the types using a new instantiation for `C`, thus generating a type `ty`, and process the object construction `fun v -> new ty(v)` as an object constructor call.
+        - Instantiate `C` freshly to obtain a type `ty` and resolve its
+          constructor, if admitted, as a function on a fresh argument.
 
     - If `item` is an event reference
 
@@ -190,14 +171,13 @@ Expression-Qualified Lookup proceeds through the following steps:
     | --- | --- | --- |
     | Empty | Assert that the type of the overall, original application expression is `ty`. | Checking is complete.|
     | Starts with `(expr2)` | Apply _Function Application Resolution_ ([§](inference-application-resolution.md#function-application-resolution)). | Checking is complete when _Function Application Resolution_ returns. |
-    | Starts with `<types>` | Fail. | Type instantiations may not be applied to arbitrary expressions; they can apply only to generic types, generic methods, and generic values. |
-    | Starts with `.long-ident` | Resolve `long-ident` using _Name Resolution for Members_ ([§](inference-name-resolution.md#name-resolution-in-expressions))_. Return a name resolution item `item` and a residue long identifier `rest`. Continue processing at step 2. | For example, for `ty = string` and `long-ident = Length`, _Name Resolution for Members_ returns a property reference to the `Length` property of the string type. |
+    | Starts with `<types>` | Fail. | A type instantiation shall apply only to a generic type, method or value. |
+    | Starts with `.long-ident` | Resolve `long-ident` using _Name Resolution for Members_ ([§](inference-name-resolution.md#name-resolution-for-members)). Return a name resolution item `item` and a residue long identifier `rest`. Continue processing at step 2. | For example, for `ty = string` and `long-ident = Length`, _Name Resolution for Members_ returns a property reference to the `Length` property of the string type. |
 
 2. If Step 1 returned an `item` and `rest`, report an error if `item` is not one of the following:
     - A group of methods.
     - A group of instance getter property indexers.
     - A single instance, non-indexer getter property.
-    - A single instance F# field.
     - A single instance field.
 3. Proceed based on `item` as follows:
 
@@ -211,19 +191,22 @@ Expression-Qualified Lookup proceeds through the following steps:
         - Let `fty` be the actual return type resulting from _Method Application Resolution_. Apply _Expression-Qualified Lookup_ to `fty` and any remaining projections.
 
     - If `item` is a group of indexer properties
-        - Apply _Method Application Resolution_ and use the underlying getter indexer methods for the method group.
-        - Determine the arguments to _Method Application Resolution_ as described for a group of methods.
+        - Determine the arguments as for a group of methods.
+        - Apply _Method Application Resolution_ to the underlying indexer
+          getter methods. Let `fty` be the actual return type.
+        - Apply _Expression-Qualified Lookup_ to `fty` and any remaining projections.
 
     - If `item` is a non-indexer getter property
-        - Apply _Method Application Resolution_ for the method group that contains
-            only the getter method for the property, with no type arguments and one `()` argument.
+        - Apply _Method Application Resolution_ to the getter alone, with no
+          type arguments and one `()` argument. Let `fty` be the actual return type.
+        - Apply _Expression-Qualified Lookup_ to `fty` and any remaining projections.
 
-    - If `item` is an instance intermediate language (IL) or F# field `F`
+    - If `item` is an instance field `F`
 
         - Check the field for accessibility and attributes.
         - Let `fty` be the actual type of the field (taking into account the type `ty`
           by which the field was accessed).
-        - Assert that `ty` is a subtype of the actual containing type of the field.
+        - Verify that `ty` is the containing type of the field after instantiation.
         - Produce an elaborated form for `expr.F`. If `F` is a field in a value type
           then take the address of `expr` by using the _AddressOf_(`expr, NeverMutates`) operation [§](expressions.md#taking-the-address-of-an-elaborated-expression).
         - Apply _Expression-Qualified Lookup_ to `fty` and `projs`.
@@ -245,11 +228,14 @@ Application Resolution_ does the following:
 
 ## Method Application Resolution
 
-Given a member `M` (each member on a type has a distinct name; Clef has no method overloading), optional type arguments `<ActualTypeArgs>`, an optional syntactic argument
-`obj`, an optional syntactic argument `arg`, and overall initial type `ty`, _Method Application Resolution_ checks the invocation and:
-
-- Resolves optional (`?`) and named arguments.
-- Verifies explicit `&x` borrows for `byref`, `inref`, and `outref` parameters (no implicit conversions).
+Method application resolution checks a member `M` against initial type `ty`.
+Its optional inputs are the type arguments `<ActualTypeArgs>`, receiver
+`obj` and argument `arg`. The rules apply only to admitted
+[member declarations and calls](type-definitions.md#no-implicit-member-conversions-or-overloading).
+The implementation shall resolve named and optional arguments and require an
+explicit borrow or reference expression for `byref`, `inref` and `outref`.
+Candidate construction shall not introduce an implicit borrow, an unsupported
+attribute or a runtime subtype conversion.
 
 If no syntactic argument is supplied, _Method Application Resolution_ resolves the use of the
 member as a first-class function value, such as in the following example:
@@ -273,11 +259,10 @@ _Method Application Resolution_ proceeds through the following steps:
         - If `arg` is a binary expression of the form `name=expr`, it is a named actual argument.
         - Otherwise, `arg` is an unnamed actual argument.
 
-    If there are no named actual arguments, and `M` has only one candidate method, which accepts
-    only one required argument, ignore the decomposition of `arg` to tuple form. Instead, `arg` itself is
-    the only named actual argument.
+    If there are no named arguments and the sole candidate has one
+    required argument, `arg` itself is the single unnamed argument.
 
-    All named arguments must appear after all unnamed arguments.
+    All named arguments shall follow all unnamed arguments.
 
     Examples:
     - `x.M(1, 2)` has two unnamed actual arguments.
@@ -321,7 +306,7 @@ _Method Application Resolution_ proceeds through the following steps:
 
     - If the candidate method is generic and has been generalized, generate fresh type inference
     variables for its generic parameters. This results in the `FormalTypeArgs` for `M~possible`.
-    - Determine the named and unnamed formal parameters , called `NamedFormalArgs` and
+    - Determine the named and unnamed formal parameters, called `NamedFormalArgs` and
     `UnnamedFormalArgs` respectively, by splitting the formal parameters for `M` into parameters
     that have a matching argument in `NamedActualArgs` and parameters that do not.
     - If the number of `UnnamedFormalArgs` exceeds the number of `UnnamedActualArgs`, then modify
@@ -361,8 +346,7 @@ _Method Application Resolution_ proceeds through the following steps:
     - No prospective method call is generated if any of the following are true:
 
         - A named argument cannot be associated with a target.
-        - The number of `UnnamedActualArgs` is less than the number of `UnnamedFormalArgs` after
-            steps 4 a-e.
+        - After the preceding adjustments in step 4, there are fewer `UnnamedActualArgs` than `UnnamedFormalArgs`.
         - The number of `ActualTypeArgs`, if any actual type arguments are present, does not
             precisely equal the number of `FormalTypeArgs` for `M`.
         - The candidate method is static and the optional syntactic argument `obj` is present, or
@@ -372,7 +356,7 @@ _Method Application Resolution_ proceeds through the following steps:
 `M~possible` exists, _assert_ `M~possible` by performing the following steps:
 
     - Verify that each `ActualTypeArgi` is equal to its corresponding `FormalTypeArgi`.
-    - Verify that the type of `obj` is a subtype of the containing type of the method `M`.
+    - Verify that the receiver type matches the instantiated containing type of `M`.
     - For each `UnnamedActualArgi` and `UnnamedFormalArgi`, verify that the corresponding
     `ActualArgType` coerces to the type of the corresponding argument of `M`.
     - If `M~possible` uses ParamArray conversion with type `pty`, then for each `ParamArrayActualArgi`,
@@ -396,7 +380,7 @@ _Method Application Resolution_ proceeds through the following steps:
     type in `ActualArgTypes` as the initial type.
 7. Choose a unique `M~possible` according to the following rules:
     - For each `M~possible`, determine whether the method is _applicable_ by attempting to assert
-    `M~possible` as described in step 4a). If the actions in step 4a detect an inconsistent constraint set
+    `M~possible` as described in step 5. If the checks in step 5 detect an inconsistent constraint set
     ([§](inference-constraint-solving.md#constraint-solving)), the method is not applicable. Regardless, the overall constraint set is left unchanged
     as a result of determining the applicability of each `M~possible`.
     - If a unique applicable `M~possible` exists, choose that method. Otherwise, choose the unique _best_
@@ -414,8 +398,7 @@ _Method Application Resolution_ proceeds through the following steps:
         6) Prefer candidates that are not extension members over candidates that are.
         7) To choose between two extension members, prefer the one that results from the most
         recent use of open.
-        8) Prefer candidates that are not generic over candidates that are generic - that is, prefer
-        candidates that have empty `ActualArgTypes`.
+        8) Prefer non-generic candidates, for which `FormalTypeArgs` is empty.
 
     Report an error if steps 1) through 8) do not result in the selection of a unique better method.
 
@@ -425,7 +408,7 @@ _Method Application Resolution_ proceeds through the following steps:
     - If the type of `obj` is a variable type or a value type, take the address of `obj` by using the
     _AddressOf_`(obj , PossiblyMutates)` operation ([§](expressions.md#taking-the-address-of-an-elaborated-expression)).
     - Build the argument list by:
-        - Passing each argument corresponding to an `UnamedFormalArgs` where the argument is an
+        - Passing each argument corresponding to an entry in `UnnamedFormalArgs` where the argument is an
             optional argument as a `Some` value.
         - Passing a `None` value for each argument that corresponds to an `ImplicitlySuppliedFormalArgs`.
         - Applying coercion to arguments.
@@ -437,23 +420,15 @@ _Method Application Resolution_ proceeds through the following steps:
     the property.
     - If `arg` is not present, return a function expression that represents a first class function value.
 
-Clef performs no implicit type-directed argument conversions at member invocations:
-
-- Clef has no delegates, no implicit `ref<ty>` -> `byref<ty>` conversion, and no implicit `inref<ty>` borrowing. Every `byref<'T>`, `inref<'T>`, and `outref<'T>` parameter SHALL receive an explicit `&x` borrow or reference expression ([Access Kinds](access-kinds.md)).
-- Optional parameters declared with `?` are passed explicitly or omitted as described in [§](type-definitions.md#optional-arguments-to-method-members).
-- Every member on a single type has a distinct name (no method overloading; see [Type Definitions](type-definitions.md#members)).
+A member call shall not convert a delegate, implicitly borrow an `inref<ty>`
+or implicitly convert `ref<ty>` to `byref<ty>`. Each member on a type has
+a distinct name. [Optional parameters](type-definitions.md#optional-arguments-to-method-members)
+may be supplied explicitly or omitted.
 
 ### Conditional Compilation of Member Calls
 
-If a member definition has the `Conditional` attribute, then any application of
-the member is adjusted as follows:
-
-- The `Conditional("symbol")` attribute may apply to methods only.
-- Methods that have the `Conditional` attribute must have return type `unit`. The return type may
-    be checked either on use of the method or definition of the method.
-- If `symbol` is not in the current set of conditional compilation symbols, the compiler eliminates
-    application expressions that resolve to calls to members that have the `Conditional` attribute and
-    ensures that arguments are not evaluated. Elimination of such expressions proceeds first with
-    static members and then with instance members, as follows:
-  - Static members: `Type.M(args)` => `()`
-  - Instance members: `expr.M(args)` => `()`
+The implementation shall reject `[<Conditional("symbol")>]`, including
+on methods returning `unit`, with [`CLEF6003`](special-attributes-and-types.md#pruned-vestigial-attributes).
+This attribute does not remove a static or instance call or suppress
+evaluation of its arguments. [Conditional compilation](lexical-analysis.md#conditional-compilation)
+uses `#if`, `#else` and `#endif`.

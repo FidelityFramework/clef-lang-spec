@@ -5,11 +5,10 @@ category: Process
 status: normative
 ---
 
-> **The external standards this specification binds to.** A conforming implementation must satisfy these references where this specification invokes them.
-
-The following documents are referred to in the text in such a way that some or all of their content constitutes requirements of this specification. For dated references, only the cited edition applies; the edition is named because the requirement depends on it. For undated references, the latest edition of the referenced document applies.
-
-These are **normative** references: where a chapter of this specification requires conformance to one of them, an implementation SHALL satisfy the referenced standard for that requirement. Academic works, prior-art citations, and lineage sources that *explain* a design without imposing a requirement are **not** listed here; they appear as informative References within the chapters that cite them.
+Where this specification invokes a provision of a referenced document,
+the implementation shall satisfy that provision. For dated references,
+only the cited edition applies. For undated references, the latest edition
+of the referenced document applies.
 
 ## Numeric representation and arithmetic
 
@@ -22,12 +21,17 @@ These are **normative** references: where a chapter of this specification requir
 
 - **FIPS 180-4** — *Secure Hash Standard.* Governs the SHA-1 digest required of the `Cryptography.sha1` intrinsic ([Cryptography and Bits Intrinsic Modules](intrinsics-cryptography-bits.md)).
 - **RFC 4648** — *The Base16, Base32, and Base64 Data Encodings.* Governs the Base64 encoding and decoding required of the `Cryptography.base64Encode` / `Cryptography.base64Decode` intrinsics.
-- **RFC 6455** — *The WebSocket Protocol.* The protocol whose handshake motivates the SHA-1 and Base64 intrinsics and the byte-order operations of the Bits module.
 
 ## Text
 
 - **The Unicode Standard** — Governs character classification, identifiers, and string semantics throughout [Lexical Analysis](lexical-analysis.md) and the text-handling chapters. The undated reference applies: the latest edition of The Unicode Standard governs unless a specific chapter cites a fixed version.
+- **[RFC 3629](https://www.rfc-editor.org/rfc/rfc3629.html#section-3)** — *UTF-8, a transformation format of ISO 10646.* Sections 3 and 4 define well-formed UTF-8 for [byte-unit conversions](native-type-mappings.md#integer-byte-unit-conversions).
 
-## Note on the relationship to this specification
+<a id="note-on-the-relationship-to-this-specification"></a>
 
-Where this specification restates a figure or rule from a normative reference (for example, the posit quire width, or an IEEE-754 error bound), the restatement is for the reader's convenience and the normative reference governs in case of conflict. An implementation that satisfies this specification's requirements while violating a normative reference it invokes is **not** conforming.
+## Precedence of normative references
+
+If a restatement conflicts with a provision of a normative reference
+invoked by this specification, the referenced provision governs.
+
+**NOTE** The opening handshake in RFC 6455, *The WebSocket Protocol*, uses SHA-1 and Base64. Its framing applies network byte order.

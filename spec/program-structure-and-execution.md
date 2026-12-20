@@ -5,9 +5,10 @@ category: Semantics
 status: normative
 ---
 
-> **Clef Note**: Clef programs do not use CLI assemblies. The native AOT pathway compiles source to native binaries, with dependencies resolved at compile time from source packages or pre-compiled native libraries. Native interactive execution follows the same semantic and lowering contracts before LLVM JIT invocation; see [Interactive Development](interactive-development.md).
-
-A Clef project comprises implementation files (`.clef`) and library dependencies specified in the project file (`.fidproj`). Implementation files compile in strict project `sources` order, and declarations within each file are checked top-to-bottom (see [§](program-structure.md#compilation-pipeline) and [Namespaces and Modules](namespaces-and-modules.md)). There are no separate signature files, including F# `.fsi` files; module signatures, when present, are declared inline (see [§](namespace-and-module-signatures.md)).
+The [compilation pipeline](program-structure.md#compilation-pipeline) applies
+to the implementation files (`.clef`) and dependencies of a project (`.fidproj`).
+[Module signatures](namespace-and-module-signatures.md) occur within
+implementation files.
 
 ```fsgrammar
 implementation-file :=
@@ -21,28 +22,22 @@ anonymous-module :=
     module-elems
 ```
 
-Module signatures may appear inline using the form:
+The compiler shall include the native standard library, which supplies
+the [native types](native-type-mappings.md), and form an initial environment
+`env0` by adding the top-level types and modules of dependencies in project
+order. Imports shall be additive. A library module's accessible contents are
+available by qualified name or, after an explicit `open` declaration, by
+unqualified name in the consuming scope. The compiler shall reject `[<AutoOpen>]`.
 
-```fsgrammar
-signature-decl :=
-    signature long-ident? = module-signature-body
-    -- inline module signature (placed before the module it describes)
-```
-
-The set of implementation files is checked as follows.
-
-1. **Initial environment**. Form an initial environment `env0` by adding all library dependencies in the order specified in the project file. For each dependency, add its top-level types and modules to the environment.
-
-   > **NORMATIVE**: Library imports SHALL be additive only. Clef rejects `[<AutoOpen>]` rather than using it to inject names. A library module's accessible contents become available by unqualified name through an explicit `open` declaration in the consuming lexical scope; they can also be referenced by a qualified path without an `open`.
-
-   > **Clef Note**: The native standard library is automatically included and provides the core types (`string`, `option`, `int`, etc.) with native semantics. See [Native Type Mappings](native-type-mappings.md).
-
-2. **Type checking in strict `sources` order**. For each implementation file, in the order listed in the project `sources` array:
-    - Check the file top-to-bottom against the current environment `env_{i-1}`, including any inline signatures, to produce the elaborated module declarations `Impl_i` and inferred signature `Sig_i`.
-    - If the file declares an inline `signature ... end` block for a module, check the implementation against the signature ([§](namespace-and-module-signatures.md#signature-conformance)).
-    - Add `Impl_i` (constrained by `Sig_i` if present) to `env_{i-1}` to produce `env_i`, which becomes the environment for the next file.
-
-> **NORMATIVE**: Source files SHALL be compiled in strict project `sources` order, and declarations within each file SHALL be checked top-to-bottom. Mutually recursive functions, types, and sibling modules are grouped explicitly with `let rec ... and ...`, `type ... and ...`, and `module ... and ...` ([Namespaces and Modules](namespaces-and-modules.md)).
+For each implementation file `i` in project `sources` order, the compiler
+shall check declarations from top to bottom against `env_{i-1}`. The result
+is a set of elaborated declarations `Impl_i` and an inferred signature
+`Sig_i`. The compiler shall check any declared signature for
+[conformance](namespace-and-module-signatures.md#signature-conformance)
+and add `Impl_i`, constrained by its resulting signature, to `env_{i-1}`.
+The resulting `env_i` is the environment for the next file.
+[Namespaces and Modules](namespaces-and-modules.md) specifies recursive
+declaration groups.
 
 ### Differential Interface Cutoff
 
@@ -82,68 +77,79 @@ placed in a module whose name is generated from the name of the source file by
 capitalizing the first letter and removing the filename extension. If the filename contains characters
 that are not valid in a Clef identifier, the resulting module name is unusable and a warning occurs.
 
-Given an initial environment `env0`, an implementation file is checked as follows:
+The implementation shall create a new constraint-solving context for
+each file. After checking its declarations it shall apply permitted
+default solutions to local type and measure variables and check signature
+conformance. It shall reject a non-generalizable module-level `let`
+binding that leaves an unfixed type or measure variable after checking the
+enclosing module. Such a binding requires an explicit type annotation.
 
-- Create a new constraint solving context.
-- Check the module declarations in the file top-to-bottom against the existing environment `env_{i-1}` and
-    add them to the environment ([Namespaces and Modules](namespaces-and-modules.md)) to create a new environment `env_i`.
-- Apply default solutions to any remaining local type or measure inference variables where permitted.
-- Check the inferred signature of the implementation file against any inline signature by using
-    _Signature Conformance_ ([§](namespace-and-module-signatures.md#signature-conformance)). The resulting signature of an implementation file is the declared
-    signature, if it is present; otherwise it is the inferred signature.
-- Refuse any non-generalizable module-level `let` binding that leaves an unfixed type or measure
-    variable after checking the enclosing module (value restriction; requires an explicit type annotation).
-- Default any remaining unconstrained local type inference variables to `unit` and any remaining
-    unconstrained local measure inference variables to `1`.
-
-The result of checking an implementation file is a set of elaborated module declarations.
+Remaining unconstrained local type variables shall default to `unit` and
+remaining unconstrained local measure variables to `1`.
 
 ## Inline Module Signatures
 
-Clef has no separate signature files (see [§](namespace-and-module-signatures.md)). A module's public
-surface, when constrained, is given by an inline `signature ... end` block placed immediately before
-the `module` declaration it describes. The block belongs to the same implementation file and is
-checked together with that file; its grammar is given in
-[§](namespace-and-module-signatures.md#signature-elements).
-
-When a compilation unit contains an inline signature for a module, the implementation is checked
-against it by _Signature Conformance_
-([§](namespace-and-module-signatures.md#signature-conformance)): the resulting signature of the module
-is the declared signature when one is present, and otherwise the signature inferred from the
-implementation. A type exposed by name only in the signature is abstract to other modules; a type
-exposed with its representation reveals that representation (see
-[§](namespace-and-module-signatures.md#abstract-type-signatures)).
+A module may have an immediately preceding `signature ... end` or refer to
+a named signature in its header, as specified in
+[Signature Placement and Module Traits](namespace-and-module-signatures.md#signature-placement-and-module-traits).
+Its public signature is the declared signature, if present, and otherwise
+the inferred signature. A type exposed by name alone is
+[abstract](namespace-and-module-signatures.md#abstract-type-signatures)
+to other modules.
 
 ## Script Files
 
 Clef script files use the `.clefx` extension and are processed by `clefx`, as
 specified in [Interactive Development](interactive-development.md#script-files).
 
-The Composer compiler defines the `FIDELITY` compilation symbol for native compilation. The `COMPILED` symbol is also defined for compatibility.
+[Conditional compilation](lexical-analysis.md#conditional-compilation)
+defines the values of `FIDELITY` and `COMPILED` for project files and scripts.
 
 ## Compiler Directives
 
-_Compiler directives_ are declarations in top-level modules in the following form:
+A compiler directive is a top-level module declaration. A directive with
+string arguments has the following form.
 
 ```fsgrammar
 # id string ... string
 ```
 
-The lexical preprocessor directives `#if`, `#else`, `#endif` are similar to compiler directives. For details, see [§](lexical-analysis.md#conditional-compilation).
-
-The following directive applies to implementation files:
+[Lexical Analysis](lexical-analysis.md#nowarn) defines the syntax of
+`#nowarn`, including quoted and unquoted arguments. The directives
+`#if`, `#else` and `#endif` are processed during
+[conditional compilation](lexical-analysis.md#conditional-compilation).
 
 | Directive | Example | Short Description |
 | --- | --- | --- |
 | `#nowarn` | `#nowarn 2003` | Suppresses the specified active warning from this point to the end of the file. See [Warning suppression](lexical-analysis.md#nowarn). |
 
-> **Clef Note**: The F# `#r` directive references assemblies and is not a Clef dependency mechanism. Project dependencies are specified in `.fidproj`.
+Project dependencies shall be specified in `.fidproj`. The directive `#r`
+does not declare a dependency.
 
 ## Program Execution
 
-> **Clef Note**: The native AOT pathway executes Clef as a standalone native binary. Native interactive execution uses LLVM JIT code through the same semantic and lowering contracts; neither pathway executes Clef as CLI assemblies or gives its values CLR garbage-collection semantics. The compiler host may itself run on .NET. Memory management is deterministic and controlled by the compiler: each value's storage is chosen at compile time by its lifetime class under the four-point lifetime lattice (scope-bounded to the stack, region-bounded to a region, program-lifetime to static storage, genuinely-dynamic to the heap), specified in [Closure Representation §3.3](closure-representation.md) and given its region-storage form in [Memory Regions](memory-regions.md). On a target without a heap, only the scope-bounded and program-lifetime classes have a home, and a value that classifies as dynamic is a compile-time lifetime error rather than a silent allocation.
->
-> On the JSIR pathway ([Backend Lowering Architecture](backend-lowering-architecture.md)), the artifact is a JavaScript module executed by a host runtime that supplies JIT compilation and garbage collection. The lifetime lattice still classifies every value at design time; the host collector realizes reclamation. The clauses of this chapter that presume a native binary are scoped to the native pathways; the JSIR-pathway entry contract is the module-export mode below.
+Ahead-of-time compilation produces a standalone native binary.
+[Native interactive execution](interactive-development.md) uses LLVM JIT
+code with the same semantic and lowering requirements. Neither mode uses
+CLI assemblies or managed garbage collection for Clef values. The compiler
+host may run on .NET.
+
+The compiler shall determine storage at compile time by
+[lifetime class](closure-representation.md#33-escape-analysis).
+Scope-bounded values use the stack. Program-lifetime values use static storage.
+A [region](memory-regions.md#arena) may retain a value beyond its defining scope
+within the region's lifetime. On a heap-free target the implementation shall
+back regions with stack or static storage. If the target provides neither a
+heap nor a region mechanism, only scope-bounded and program-lifetime placements
+are available. A genuinely dynamic lifetime requires a heap. On a target
+without a heap, the compiler shall diagnose such a lifetime at compile time.
+
+On the [JSIR pathway](backend-lowering-architecture.md), a host runtime
+executes a JavaScript module and supplies JIT compilation and garbage
+collection. The same design-time lifetime classification applies and the
+host collector reclaims storage. Clauses that require a native binary
+apply only to native pathways. JSIR uses the
+[module-export entry contract](#module-export-entry-jsir-pathway).
 
 Execution begins through the entry selected by the target's startup contract,
 whether the target uses an operating-system loader or freestanding bring-up.
@@ -167,9 +173,7 @@ In Clef, static initialization of explicit eager frontiers is deterministic and 
 - For executables with an explicit entry point function, the static initializers (explicit `let x = eager expr` and top-level `do` frontiers) of all active implementation units execute in compilation order before the entry point function is called.
 - For executables with an implicit entry point, the static initializer for the last file is the body of the implicit entry point function.
 
-> **Clef Note**: Module-level bindings are **call-by-need by default** and do not run at startup unless explicitly marked `eager` (or written as top-level `do`). Explicit startup frontiers remain deterministic and run in compilation order before the entry point, preserving predictable startup behavior for embedded and real-time systems without forcing unused or deferred module values.
-
-At startup, the static initializer evaluates, in compilation order, only the explicit eager startup frontiers in each active file (including those in nested modules). Ordinary module-level `let x = expr` bindings without `eager` are deferred until first demand and memoized on first demand.
+The startup order includes explicit initializers in nested modules of active files.
 
 The executable's own implementation files are active units. Importing library
 declarations into the checking environment does not alone activate their runtime
@@ -215,7 +219,7 @@ The following definitions in modules never require runtime memoization or startu
   - A compile-time layout observation whose required type and platform facts have settled.
   - A let expression where the constituent expressions are initialization constant expressions.
   - A match expression where the input is an initialization constant expression, each case is a test against a constant, and each target is an initialization constant expression.
-  - A use of one of the unary or binary operators `=`, `<>`, `<`, `>`, `<=`, `>=`, `+`, `-`, `*`, `<<<`, `>>>`, `|||`, `&&&`, `^^^`, `~~~`, `enum<_>`, `not`, `compare`, prefix `-`, and prefix `+` on one or two arguments, respectively. The arguments themselves must be initialization constant expressions, but cannot be operations on decimals or strings.
+  - A use of one of the unary or binary operators `=`, `<>`, `<`, `>`, `<=`, `>=`, `+`, `-`, `*`, `<<<`, `>>>`, `|||`, `&&&`, `^^^`, `~~~`, `enum<_>`, `not`, `compare`, prefix `-`, and prefix `+` on one or two arguments, respectively. The arguments shall be initialization constant expressions and shall not be operations on decimals or strings.
   - A use of a `let literal` value.
   - A use of a case from an enumeration type.
   - A `ReadOnly` scalar integer-backed array literal `[ c1; ...; cn ]` whose elements are initialization constant integer/bool/char/enum expressions, empty `[]`, or the built-in `list<'T>` `Empty` sentinel (`Flash`, zero call-by-need memo cell; dynamic `[ ... ]`, `mutable [ ... ]`, and non-scalar module-level arrays use call-by-need by default unless marked `eager`).
@@ -228,7 +232,12 @@ AOT; once per module instantiation on JSIR). Worker launch or hardware access
 during startup or first-demand initialization requires its own ordering,
 capability and lifetime obligations.
 
-> **Clef Note (JSIR pathway)**: On the JSIR pathway, explicit eager static initializers (`let x = eager expr` / top-level `do`) and `[<JsExportDefault>]` values evaluate at module evaluation, once per host instantiation of the module. Ordinary module-level `let x = expr` bindings are emitted as call-by-need memoized thunks whose cache is scoped to that host instantiation. An isolate host MAY instantiate the module many times over a deployment's life and MAY restrict what module-evaluation code is permitted to do. "Once at program startup" and "once per process" therefore read as "once per instantiation" on this pathway, in compilation order as on every other pathway, and a program SHALL NOT rely on an initializer executing exactly once per logical deployment.
+On the JSIR pathway, module evaluation shall execute explicit eager initializers
+and evaluate `[<JsExportDefault>]` values in compilation order, once per host
+instantiation. Each instantiation has its own cache for ordinary module-level
+bindings. An isolate host may instantiate a module repeatedly and restrict its
+module-evaluation code. A program shall not rely on an initializer executing
+exactly once per deployment.
 
 For example, in this module:
 
@@ -238,11 +247,12 @@ let eagerBanner = eager (printfn "startup"; 1)
 let deferredData = (printfn "demanded"; 42)
 ```
 
-If an active executable references `LibraryModule`, `eagerBanner` runs during startup before the entry point and prints `"startup"` once; `deferredData` does **not** run until first demanded, prints `"demanded"` on its first access, and returns the cached `42` on subsequent accesses without printing again.
+In an active executable referencing `LibraryModule`, `eagerBanner` prints `"startup"` once before entry. The first demand for `deferredData` prints `"demanded"` and returns `42`. Later demands return the cached value without printing.
 
-All of the following represent definitions that do not require runtime memoization because they are initialization constant expressions:
+**EXAMPLE** The following definitions illustrate initialization constant expressions. Each `let` binding illustrates a separate case.
 
-```fsharp
+```clef
+type DayOfWeek = Friday = 0 | Saturday = 1
 let x = DayOfWeek.Friday
 let x = 1.0
 let x = "two"
@@ -255,8 +265,6 @@ let x = compare 1 1
 let x = match true with true -> 1 | false -> 2
 let x = true && true
 let x = 42 >>> 2
-let x = Unchecked.defaultof<int>
-let x = Unchecked.defaultof<string>
 let x = sizeof<int>
 ```
 
@@ -264,18 +272,20 @@ let x = sizeof<int>
 
 The last file that is specified in the compilation order for an executable file may contain an explicit entry point. The entry point is indicated by annotating a function in a module with `EntryPoint` attribute:
 
-- The `EntryPoint` attribute applies only to a "let"-bound function in a module. The function cannot be a member.
-- This attribute can apply to only one function, and the function must be the last declaration in the last file processed. The function may be in a nested module.
-- The function is asserted to have type `array<string> -> int` before type checking. If the assertion fails, an error occurs.
-- At startup, the entry point is passed one argument: an array that contains the command-line arguments passed to the program (excluding the program name).
+- `EntryPoint` shall apply only to a `let`-bound function in a module. The function shall not be a member.
+- At most one function may carry the attribute. The function shall be the last declaration in the last file processed. It may belong to a nested module.
+- Before type checking, the compiler shall constrain the function to type `array<string> -> int` and shall report an error if it does not have that type.
+- At startup, the implementation shall pass the function an array of command-line arguments excluding the program name.
 
 The function becomes the entry point to the program. At startup, Clef executes all explicit eager static initializers in compilation order, then evaluates the body of the entry point function.
 
-> **Clef Note**: The entry point function's return value becomes the process exit code. A return value of 0 indicates success; non-zero values indicate errors. For freestanding (no-OS) targets, the return value may be ignored or handled by the runtime stub.
+The return value supplies the process exit code. Zero indicates success and a non-zero value indicates an error. On a freestanding target, the runtime stub may ignore or handle the return value.
 
 #### Entry Point Modes
 
-Clef supports four entry conventions, determined by the platform description that the project selects (no separate `output_kind` entry setting is needed): the symbol the platform hands control to, and the way the program terminates, are fixed by the selected platform's ABI, not by a single universal freestanding form.
+The platform description determines the entry symbol and termination
+convention. The `output_kind` setting identifies the output mode. It does not supply the entry symbol.
+The table also includes libraries, which have no entry symbol.
 
 | Mode | Entry Symbol | libc Required | Description |
 |------|-------------|---------------|-------------|
@@ -287,7 +297,8 @@ Clef supports four entry conventions, determined by the platform description tha
 
 #### Freestanding Entry Point Generation
 
-Freestanding targets (selected by the project's platform description) run without libc, so the compiler supplies the entry itself. What that entry looks like is fixed by the target: a hosted OS that loads an ELF image and services syscalls hands control to a `_start` symbol and expects an exit syscall to terminate; a bare-metal target has neither. The two cases below are the ends of that range.
+Freestanding targets run without libc. The compiler shall generate
+the entry required by the target's platform description.
 
 **Hosted ELF (Linux/ELF freestanding).** For an ELF image loaded without
 libc, the compiler shall generate an entry function `_start` of type
@@ -309,16 +320,17 @@ call is `unit`. Control does not return to `_start`.
 
 ```
 reset : unit -> unit                  // reset-vector entry; address recorded in the vector table
-    result ← main()                   // Call F# main (no argv on bare metal)
+    result ← main()                   // No argv on bare metal
     halt(result)                      // No exit syscall: park the core (idle/wfi) or reset
  
 ```
 
-> **Implementation Note**: `main`'s return value is the process exit code only where the platform has a process to exit. On a bare-metal target the return value has no OS recipient; a target descriptor MAY map it to a status register, an indicator, or nothing, and the entry does not return to any caller.
+A target descriptor may map the result on bare metal to a status register
+or indicator or discard it. The entry does not return to a caller.
 
 #### Module-Export Entry (JSIR Pathway)
 
-> This subsection binds implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
+This subsection applies to implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
 
 The JSIR pathway's artifact is a module, and its entry contract is the export convention of the host environment named by the managed-substrate descriptor ([Platform Bindings](platform-bindings.md)). The pathway SHALL emit the export glue, the analog of `_start` on this pathway: exported handler functions and exported classes derived from the program's declared entry surface. Control arrives when the host invokes an export, and each invocation is an entry; there is no single entry function, no `argc`/`argv`, and no exit code, since termination belongs to the host.
 
@@ -343,6 +355,7 @@ For console builds (`output_kind = "console"`), the platform's libc provides `_s
 2. Converts argc/argv from the stack
 3. Calls the user's `main` symbol
 
-The compiler generates `main` with a signature compatible with the platform's C ABI. The F# type `array<string> -> int` maps to the platform-appropriate C signature.
+The compiler shall map `array<string> -> int` to a `main` signature
+compatible with the platform's C ABI.
 
 See [Platform Bindings](platform-bindings.md) for platform descriptor conventions.

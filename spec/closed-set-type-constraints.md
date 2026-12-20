@@ -74,14 +74,14 @@ instantiation of one or more such parameters.
 3. Closed-set membership and type-match arm selection shall depend on
    nominal Clef type identity.
    - **Unobservable Coeffects (`CCS8503`):** Compiler-selected numeric width and representation (`i16` vs `i64`, `f32` vs `f64`), interior escape-analysis allocation placement (stack promotion `PLC_STACK` vs heap), and `AccessLattice` permissions (`ReadOnly` vs `WriteOnly` vs `ReadWrite`) are PHG coeffects beside the type ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)) and shall not be observable as `match 'T with` discriminants (**`CCS8503 [CoeffectNotObservableInTypeMatch]`**).
-   - **Width-Named Numeric Spellings:** Spellings such as `int8`, `int16`, `int32`, `int64`, `float32`, `float64` are not Clef types; CCS shall reject them with **`CCS8706`** inside closed-set constraints and `match 'T with` arms ([NTU Types](ntu-types.md)).
+   - **Width-Named Numeric Spellings:** The implementation shall reject spellings such as `int8`, `int16`, `int32`, `int64`, `float32`, `float64` inside closed-set constraints and `match 'T with` arms with `CLEF3024` (`CCS8706`). See [NTU Types](ntu-types.md).
    - **Dimensional Identity Components:** Units of measure, memory spaces, and regions are dimensional identity components rather than coeffects ([§7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)) and are governed explicitly by §3.3.2.
-   - **Dimensions and Measures (RFC 0011):** `dimension` and `measure` arguments ([Units of Measure](units-of-measure.md)) are Tier-1 dimensional identity components settled by `QF_LIA` unification, so `float<m>` and `float<km>` are distinct nominal types; their admissibility as closed-set members remains governed by §3.3.2. Baker-selected physical widths and representations, settled `Measure.convert` scale factors, and Phase-2 opt-in scale-centering choices are Tier-2 PHG coeffects settled after Tier-1 checking: they are inherited without widening or erasure in every specialized arm and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
-   - **Frames and Algebras (RFC 0012):** `frame` and `algebra` identities ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) are Tier-1 nominal dimensional identity components settled in `QF_UF` and are admissible in closed-set constraints and `match 'T with` arms under §3.3.2. Baker's signed-permutation fusion for `Frame.reorient` / `Frame.reflect` and component width selections are Tier-2 PHG coeffects retained through saturation and lowering, inherited intact by every specialized arm, and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
-   - **Static-Basis Tensor Symmetry and Sparsity (RFC 0013):** The element-support mask and symmetry quotient $(\beta, \sim)$ of a static-basis rank-2 tensor ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)), its $\lvert \beta / {\sim} \rvert$ packed slot layout, and its per-slot width selections are Tier-2 PHG coeffects retained through saturation and lowering, inherited without widening or erasure by every specialized arm, and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
-   - **Signal and Named Tensor Axes (RFC 0014):** Signal axes and logical named-tensor axis lists ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) are Tier-1 nominal dimensional identity components settled in `QF_UF` and are admissible in `match 'T with` arms under §3.3.2. Axis extents, Baker-selected physical strides, tiling factors, and hardware-axis pins are Tier-2 PHG coeffects retained through saturation and lowering, inherited intact by every specialized arm, and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
+   - **Dimensions and Measures:** `dimension` and `measure` arguments ([Units of Measure](units-of-measure.md)) are Tier-1 dimensional identity components settled by `QF_LIA` unification, so `float<m>` and `float<km>` are distinct nominal types; their admissibility as closed-set members remains governed by §3.3.2. Baker-selected physical widths and representations, settled `Measure.convert` scale factors, and optional scale-centering choices are Tier-2 PHG coeffects settled after Tier-1 checking: they are inherited without widening or erasure in every specialized arm and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
+   - **Frames and Algebras:** `frame` and `algebra` identities ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) are Tier-1 nominal dimensional identity components settled in `QF_UF` and are admissible in closed-set constraints and `match 'T with` arms under §3.3.2. Baker's signed-permutation fusion for `Frame.reorient` / `Frame.reflect` and component width selections are Tier-2 PHG coeffects retained through saturation and lowering, inherited intact by every specialized arm, and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
+   - **Static-Basis Tensor Symmetry and Sparsity:** The element-support mask and symmetry quotient $(\beta, \sim)$ of a static-basis rank-2 tensor ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)), its $\lvert \beta / {\sim} \rvert$ packed slot layout, and its per-slot width selections are Tier-2 PHG coeffects retained through saturation and lowering, inherited without widening or erasure by every specialized arm, and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
+   - **Signal and Named Tensor Axes:** Signal axes and logical named-tensor axis lists ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) are Tier-1 nominal dimensional identity components settled in `QF_UF` and are admissible in `match 'T with` arms under §3.3.2. Axis extents, Baker-selected physical strides, tiling factors, and hardware-axis pins are Tier-2 PHG coeffects retained through saturation and lowering, inherited intact by every specialized arm, and shall not be branched on as `match 'T with` discriminants (**`CCS8503`**).
    - **Wait Classes and Turn Fuel:** The `WaitClass` of a synchronous RPC site ([Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md)) and the logical turn-fuel bounds of [Scheduler Contract §4](scheduler-contract.md) are Tier-2 PHG coeffects retained through saturation and lowering. They are not nominal type identity and shall not be branched on as `match 'T with` discriminants or in `when` guards (**`CCS8503`**).
-   - **Mailbox Protocols and Reactor Coeffects (Phase B):** The `prove let` ghost protocol state of a count-bounded Pat mailbox protocol ([Prospero Supervision §8.2](prospero-supervision.md)) and the APG level and fractional port permissions of a deterministic reactor ([Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b)) are Tier-2 PHG coeffects settled in `QF_LIA` and `QF_LRA` respectively. They are not nominal type identity and shall not be branched on as `match 'T with` discriminants or in `when` guards (**`CCS8503`**).
+   - **Mailbox Protocols and Reactor Coeffects:** The `prove let` ghost protocol state of a count-bounded Pat mailbox protocol ([Prospero Supervision §8.2](prospero-supervision.md)) and the APG level and fractional port permissions of a deterministic reactor ([Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b)) are Tier-2 PHG coeffects settled in `QF_LIA` and `QF_LRA` respectively. They are not nominal type identity and shall not be branched on as `match 'T with` discriminants or in `when` guards (**`CCS8503`**).
    - **Coeffect Inheritance:** Any refined binding inside an arm shall inherit its exact PHG-computed range, width, length, escape, and `AccessLattice` coeffects at every specialization without widening or erasure.
 4. The implementation shall declare configurable limits on the
    instantiation space, specialization capacity and solver steps in
@@ -146,7 +146,7 @@ witness-op :=
 
 **Syntactic & Well-Formedness Rules:**
 1. **Not a Value Type Form:** `(T_1 | T_2)` shall appear only inside a `when` constraint clause or a `type-pat` of `match 'T with` (§2.2). CCS shall reject `(T_1 | T_2)` in any value-type position (parameter, return, array element, record field, DU payload, or type argument) with **`CCS8501 [ClosedSetNotAType]`**.
-2. **Standard Constrained Type Abbreviations:** Authors may factor reusable closed-set constraints using standard Clef constrained type abbreviations (with zero new keywords or declaration forms):
+2. **Constrained type abbreviations.** A program may express a reusable closed-set constraint as a constrained type abbreviation.
    ```fsharp
    type FormControlTag<'T when 'T : (ButtonTag | InputTag | SelectTag | TextareaTag | FieldsetTag)> = 'T
    type StrAttr<'Inst, 'V when 'V : (string | Option<string> | ('Inst -> string) | Signal<string>)> = 'V
@@ -154,9 +154,16 @@ witness-op :=
    Instantiation and header-first promotion rules are specified in §3.3.1.
 3. **Acyclic Constraint Dependency DAG, Rigid Outer Type Parameters, & Exact Non-Unifiability:** After expanding all type abbreviations, every `closed-set-members` and `rel-typar-members` constraint in scope shall satisfy all of the following (otherwise CCS shall reject with **`CCS8511 [InvalidClosedSetMember]`**):
    - **Acyclic Constraint Dependency DAG:** Define the constraint dependency graph over all constrained typars in scope with a directed edge `'A -> 'T` whenever constrained typar `'A` occurs anywhere in `'T`'s `closed-set-members` (e.g. `Option<'A>`) or `rel-typar-members` (bare `'A` or constructed `Option<'A>`). This graph shall be strictly acyclic (a DAG), rejecting self-references (`'A : ('A | int)`) and mutual cycles (`'A : ('B | int) and 'B : ('A | string)`, `'A : (Option<'B> | int) and 'B : (Option<'A> | string)`) with **`CCS8511`**. For any constrained typar (or set of typars/patterns), let $\mathcal{I}_{\text{outer}}$ denote the finite joint instantiation space over all in-scope constrained parameters reachable as transitive predecessors in this DAG (both enclosing-declaration and same-header predecessors), evaluated inductively in topological order.
-   - **Rigid Outer Parameters & Bare-Typar Rule:** Every type variable `'U` appearing in any `closed-member` $M_i$ shall be a rigid `named-typar` bound in an enclosing or same-declaration `<...>` list (never the constrained typar `'T` itself, never an anonymous wildcard `_`, never an SRTP `^ident`, and never a fresh unbound pattern variable); `'U` shall not appear bare (unwrapped by a type constructor) as a `closed-member` (use `rel-typar-members` when `'U` is a constrained typar in the same declaration scope).
+   - **Rigid Outer Parameters & Bare-Typar Rule:** Every type variable `'U` appearing in any `closed-member` $M_i$ shall be a rigid `named-typar` bound in an enclosing or same-declaration `<...>` list (never the constrained typar `'T` itself, never an anonymous wildcard `_`, never an SRTP `^ident`, and never a fresh unbound pattern variable); `'U` shall not appear bare (unwrapped by a type constructor) as a `closed-member`. A bare constrained type parameter in the same declaration scope belongs to `rel-typar-members`.
    - **Pairwise Non-Unifiability of `closed-set-members`:** Every pair of syntactic entries $M_i, M_j$ ($i \neq j$) in `closed-set-members` shall remain pairwise distinct and non-colliding across all valid outer instantiations: no joint assignment $\rho \in \mathcal{I}_{\text{outer}}$ and substitution $\theta$ for unconstrained rigid outer parameters satisfies $\theta(\rho(M_i)) = \theta(\rho(M_j))$.
-     *(Fast path: if $M_i$ and $M_j$ do not unify when all rigid outer parameters are treated as metavariables, they are unconditionally disjoint; otherwise CCS checks image disjointness across $\rho \in \mathcal{I}_{\text{outer}}$ via `PhgBitset`, rejecting any collision — including post-expansion alias duplicates such as `Option<'U> | OptAlias<'U>` or nested collisions such as `Option<'A> | Option<Option<'B>>` where `'A : (int | Option<int>)` — with `CCS8511`.)*
+     The implementation shall reject a collision with `CCS8511`. This includes
+     post-expansion duplicates such as `Option<'U> | OptAlias<'U>` and
+     nested collisions such as `Option<'A> | Option<Option<'B>>` where
+     `'A : (int | Option<int>)`. If the entries unify when all rigid outer
+     parameters are treated as metavariables, the implementation shall check
+     image disjointness across $\rho \in \mathcal{I}_{\text{outer}}$ using `PhgBitset`.
+
+     **NOTE** Failure to unify even with metavariables establishes unconditional disjointness.
 4. **Admissibility on Generic Declarations:** Closed-set constraints are admissible on generic `let` functions, `val` signature declarations, `prove` theorems, `member` methods, constrained type abbreviations, and generic `record`, `struct`, and `DU` type declarations (checked at every instantiation site with `CCS8502`). Non-generic `enum` declarations remain non-generic per [Type Definitions](type-definitions.md).
 5. **Balanced `<...>` Type-Parameter Parsing:** Parsers shall parse `<... when ...>` headers using contextual grammatical scoping (§0.3): splitting `>>` / `>>>` whenever closing open `<type-args>` or the enclosing `<...>` header in type positions (regardless of `(...)` depth), while disabling angle-bracket tracking and `>>` / `>>>` splitting inside `law-witness-args`.
 
@@ -194,7 +201,7 @@ type-pat-tuple :=
     type-pat-and ( ',' type-pat-and )*           -- comma tuple pattern for multi-typar scrutinee
 
 type-pat-and :=
-    type-pat-atom ( '&' type-pat-atom )*         -- highest precedence: conjunctive intersection (RFC 0002)
+    type-pat-atom ( '&' type-pat-atom )*         -- highest precedence: conjunctive intersection
 
 type-pat-atom :=
     '_'                                          -- complement wildcard (remaining uncovered region)
@@ -230,7 +237,12 @@ type-pat-postfix :=
 
 ## 3. Static Semantics: Closed-Set Constraint Lattice (Tier 1)
 
-### 3.1 Unary Closed Sets (RFC 0001)
+<a id="31-unary-closed-sets-rfc-0001"></a>
+### 3.1 Unary Closed Sets
+
+**NOTE** Identifiers in parentheses such as `sat_decidable` and `meet_sat`
+label properties of the equations and checks in this chapter. The equations
+and checks state the requirements independently of any proof script.
 
 Let $\mathcal{M}$ denote the set of admissible nominal member types (ground nominal types and non-colliding rigid-outer constructed types in the active scope, post alias expansion). A unary closed-set constraint `'T : S` assigns to `'T` a finite non-empty set $S \subseteq \mathcal{M}$.
 
@@ -243,7 +255,8 @@ Let $\mathcal{M}$ denote the set of admissible nominal member types (ground nomi
 4. **Uniform Operations Without `match 'T with` (`shared_operation`):** Outside a refining arm, any operation/witness used on a value of type `'T : S` shall have a valid witness at every instantiated member $\tau \in S_{\text{inst}} = \bigcup_{\rho \in \mathcal{I}_{\text{outer}}} \rho(S)$, checked at the definition site (`derived_satisfaction`, `check_complete`).
 5. **Distinct Nominal Types:** Distinct nominal declarations (`int`, `bool`, `string`, user-defined records/structs/DUs such as `ButtonTag` vs `InputTag`) are distinct elements of $S$.
 
-### 3.2 Relational Multi-Variable Constraints (RFC 0002)
+<a id="32-relational-multi-variable-constraints-rfc-0002"></a>
+### 3.2 Relational Multi-Variable Constraints
 
 A relational constraint `'T : (R_1 | ... | R_k)` where one or more $R_i$ is a constrained typar in the same declaration scope constrains `'T` to equal one of the instantiated types $R_i$.
 
@@ -264,9 +277,18 @@ A relational constraint `'T : (R_1 | ... | R_k)` where one or more $R_i$ is a co
        - **Unsolved inference metavariable (`?u` in expression position):** For unary constraints, CCS shall intersect `?u` with $S$ via `meet` (`CCS8502` on empty intersection), subject to §4.3.1 strict untouchability (`CCS8505`), and attach carried laws $L$ to `?u` for discharge upon resolution (or verification on the generalized constraint set, `CCS8510` on failure); relational constraints involving `?u` on either side are rejected with **`CCS8504`** above.
        - **Non-typar type ($A_i$ concrete $\tau$ or constructed type such as `('Inst -> string)`, `Option<'U>`, or `Option<'A>`):** CCS shall verify unary nominal membership $\forall \rho \in \hat{R}_{\text{active}},\, \rho(A_i) \in \rho(S)$ (treating unconstrained rigid outer parameters as rigid distinct symbols), verify relational satisfaction $\forall \rho \in \hat{R}_{\text{active}},\, \rho(A_i) \in \{\rho(R'_1), \dots, \rho(R'_k)\}$ (`CCS8502` on failure), and discharge $L$ at every $\rho(A_i)$ immediately (`CCS8510` on failure).
    - **Inside `closed-member`:** Expanding a constrained type abbreviation inside a `closed-member` shall not attach or mutate constraints on an enclosing or same-header rigid outer parameter `'U`, and shall instead verify row-wise entailment over $\hat{R}_{\text{active}}$ against `'U`'s active (possibly `match 'U with`-narrowed) header/enclosing constraint ($\forall \rho \in \hat{R}_{\text{active}},\, \rho('U) \in \rho(S)$ and relational/law obligations at every $\rho('U)$: **`CCS8502`** if `'U` is unconstrained or entailment fails; **`CCS8510`** if carried laws fail; **`CCS8504`** if an instantiated relational constraint references an unsolved `?u`). Post-expansion bare unconstrained `'U` (and any bare `'U` not admissible as a `rel-member` in `rel-typar-members`) shall be rejected with **`CCS8511`**, whereas post-expansion bare constrained `'U` in the same declaration scope is classified as a `rel-member` subject to §2.1.3 and §3.2.2.
-2. **Dimensional Identity Components (Measures, Memory Spaces, Regions):**
-   - Units of measure, memory spaces (`Stack`/`Flash`/`Global`/`Arena`), and regions are dimensional identity components ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)).
-   - Until measure-parameter specialization (`RFC 0003`) is integrated into CCS specialization keys, all members of a closed set shall carry dimensionless (or identical rigid) measures and identical default memory space/region; violations (including concrete measured members such as `float<m> | int` or attempting to distinguish nominal types solely by measure, memory space, or region) shall be rejected with **`CCS8511`**.
+2. **Dimensional identity components.**
+   - Units of measure, memory spaces (`Stack`, `Flash`, `Global`, `Arena`) and
+     regions contribute to [dimensional identity](ntu-dimensional-architecture.md#72-dimensional-type-identity).
+   - All members of a closed set shall carry dimensionless or identical
+     rigid measures and the same default memory space and region. The
+     implementation shall reject violations with `CCS8511`. These include
+     `float<m> | int` and distinctions based solely on measure, memory
+     space or region.
+   - As specified in §1, frame and algebra identities are admissible in
+     closed-set constraints and type-match arms. Signal axes and logical
+     named-tensor axis lists are admissible in type-match arms. Physical
+     layout and representation choices remain unobservable (`CCS8503`).
 
 ### 3.4 Bidirectional Head-Directed Checking Against Closed Sets
 
@@ -285,7 +307,7 @@ To check unannotated lambdas and polymorphic constructors against closed-set par
    - CCS shall support finite cross-member recursion (e.g. `f<int>` calling `f<string>`) by memoizing `(tmpl, concreteArgs)` prior to body specialization and verifying `decreases` termination across the specialized call graph.
    - CCS shall reject type-growing polymorphic recursion (where a recursive call instantiates an unconstrained outer parameter `'U` to a strictly larger constructed type containing `'U`, e.g. `'U ↦ Option<'U>`) with **`CCS8513 [UnboundedPolymorphicRecursion]`**.
 2. **Uninstantiated Escaping Closed-Set Function Values:** CCS shall reject passing or storing a closed-set-constrained function as a first-class value without resolving its closed-set type parameters (e.g. `let g = id` with unsolved `'V`) with **`CCS8506`**.
-3. **Pure-Value Generalization & No Silent `TY_INT` Defaulting (Companion Amendment to `inference-constraint-solving.md`):**
+3. **Pure-value generalization and `TY_INT` defaulting.**
    - CCS shall not silently default unsolved closed-set type parameters to `int`.
    - For a pure `let` binding with no escaping mutable storage, CCS shall generalize all free type parameters eligible under [Generalization](inference-constraint-solving.md#generalization). This includes closed-set parameters such as `'Tag : (ButtonTag | InputTag | SelectTag | TextareaTag)` and unconstrained phantom parameters such as `'Inst`. Pure `ReadOnly` array literals and pure constructor applications satisfy this condition.
    - If value restriction prevents generalization of a mutable binding leaving an unsolved closed-set typar, CCS shall reject with **`CCS8506`**.
@@ -303,7 +325,7 @@ To check unannotated lambdas and polymorphic constructors against closed-set par
    - **No Anonymous/SRTP Type Arguments:** Pattern atoms shall not contain anonymous `_` or SRTP `^ident` inside `<type-args>` or `'(' type ')'` (e.g. `| Option<_> ->`).
 3. **Equation Reading (`equation_refines`, `checked_match_runs`):** At instantiation row $\rho \in \mathcal{I}$:
    - `| C ->` succeeds iff $\rho('T) = \rho(C)$.
-   - `| 'A ->` succeeds iff $\rho('T) = \rho('A)$ (**equation reading**; implementations shall not use the set-membership reading, per `membership_binding_falsified`).
+   - `| 'A ->` succeeds iff $\rho('T) = \rho('A)$. The implementation shall use equality of the instantiated types and shall not substitute set membership (`membership_binding_falsified`).
    - `| P_1 | P_2 ->` succeeds iff $P_1$ or $P_2$ succeeds; `| P_1 & P_2 ->` iff both succeed; `| _ ->` on every reaching $\rho$; tuple patterns componentwise.
 
 ### 4.2 Scoped Whole-Environment Refinement (Zero Value Re-Binding)
@@ -328,7 +350,7 @@ Entering arm $r$ with active guarded checking region $\hat{R}_r$ (and passing $\
 
 ### 4.4 Exhaustiveness, Dead Arms, and Guard-Aware Priority-Kept Gluing (`npglued`)
 
-For every `match 'T with` (including nested matches checked over their exact reachable region $\hat{R}_{\text{in}}$, inherited from the enclosing arm's $\hat{R}_r$ per §4.2 and `reach_is_where_the_arm_is_selected`), define each arm's **effective guarded domain** over static environments $\sigma$ as:
+For every `match 'T with` (including nested matches checked over their exact reachable region $\hat{R}_{\text{in}}$, inherited from the enclosing arm's $\hat{R}_r$ as specified in §4.2 (`reach_is_where_the_arm_is_selected`)), define each arm's **effective guarded domain** over static environments $\sigma$ as:
 $$\hat{M}(r) = \{(\rho, \sigma) \in \hat{R}_{\text{in}} \mid \rho \in M(r) \land P_r(\rho, \sigma)\}$$
 (where $P_r \equiv \text{true}$ for unguarded arms, so $\hat{M}(r)$ collapses to the nominal bitset mask $M(r) \cap R_{\text{in}}$ when no guards are present):
 
@@ -337,7 +359,7 @@ $$\hat{M}(r) = \{(\rho, \sigma) \in \hat{R}_{\text{in}} \mid \rho \in M(r) \land
 3. **Guard-Aware Priority-Kept Gluing (`npglued`, `priority_kept_body_means_the_same_reordered`):** For any two distinct arms $r_1$ written before $r_2$ whose nominal masks intersect ($M(r_1) \cap M(r_2) \cap R_{\text{in}} \neq \emptyset$):
    - **Disjoint ($\hat{M}(r_1) \cap \hat{M}(r_2) = \emptyset$):** Accepted (e.g. `| int when P -> a | int when not P -> b`).
    - **Strict Priority ($\hat{M}(r_1) \subsetneq \hat{M}(r_2)$):** CCS shall accept the overlap ($r_1$ takes priority — e.g. `| int when Platform.is64Bit -> fast64 | int -> fallback`).
-   - **Misordered Shadowing ($\hat{M}(r_2) \subsetneq \hat{M}(r_1)$):** CCS shall reject with **`CCS8509 [AmbiguousOrMisorderedTypeMatchOverlap]`** (which also triggers `CCS8508` since $r_2$ is completely shadowed).
+   - **Misordered Shadowing ($\hat{M}(r_2) \subsetneq \hat{M}(r_1)$):** The implementation shall report `CCS8509 [AmbiguousOrMisorderedTypeMatchOverlap]` for the ordering and `CCS8508 [UnreachableTypeMatchArm]` for the completely shadowed arm $r_2$.
    - **Identical ($\hat{M}(r_1) = \hat{M}(r_2)$):** CCS shall reject $r_2$ with **`CCS8508`**.
    - **Incomparable Overlap ($\hat{M}(r_1) \not\subseteq \hat{M}(r_2)$ and $\hat{M}(r_2) \not\subseteq \hat{M}(r_1)$):** Let $\Delta = \Delta(r_1, r_2) = (\hat{M}(r_1) \cap \hat{M}(r_2)) \setminus \big(\bigcup_{i < r_1} \hat{M}(i) \cup \bigcup_{m < r_2,\; \hat{M}(m) \subsetneq \hat{M}(r_2)} \hat{M}(m)\big)$ denote the overlap not already covered prior to $r_1$ or preempted by a strict-priority predecessor of $r_2$ (§4.2). CCS shall accept iff $\Delta = \emptyset$ OR $r_1$ and $r_2$ agree on $\Delta$ via **Tier 1 structural identity** (or shared `| 'A | 'B ->`) OR **Tier 4 ProofKernel relational equivalence** (fail-closed on unsettled/refuted → **`CCS8509`**).
 
@@ -349,7 +371,7 @@ $$\hat{M}(r) = \{(\rho, \sigma) \in \hat{R}_{\text{in}} \mid \rho \in M(r) \land
 
 1. **Single-Node Preservation:** `x: 'T` retains one PHG node across all arms (no re-binding alias).
 2. **NTU Width & Range Inheritance:** Inside `| int -> ...`, `x` shall inherit its exact call-site justified range `[lo, hi]` and select target widths via [Width Inference](width-inference.md) without artificial widening.
-3. **Per-Arm Tier 2 Coeffects & `AccessLattice`:** Escape analysis (`PLC_STACK` vs heap, interprocedural closure escape), ProofKernel bounds/contract obligations, and `AccessLattice` `used` bitmasks shall be aggregated strictly over the **surviving specialized arm** (not eliminated dead arms), preserving all explicit permission-conversion nodes (`CCS8020`–`CCS8022`).
+3. **Per-Arm Tier 2 Coeffects & `AccessLattice`:** Escape analysis (`PLC_STACK` vs heap, interprocedural closure escape), ProofKernel bounds/contract obligations, and `AccessLattice` `used` bitmasks shall be aggregated strictly over the **surviving specialized arm** (not eliminated dead arms), preserving all explicit permission-conversion nodes (`CLEF4029`–`CLEF4031`, aliases `CCS8020`–`CCS8022`).
 
 ### 5.2 Carried Laws, Library Theorems, and Erased Contracts (Tiers 2 and 3)
 
@@ -361,7 +383,12 @@ $$\hat{M}(r) = \{(\rho, \sigma) \in \hat{R}_{\text{in}} \mid \rho \in M(r) \land
 ### 5.3 Static Guarded Arms (`when` — Tier 2)
 
 An arm `| T when P -> body` may attach a **specialization-invariant static predicate** `P` (over `PlatformPredicate`s, `let literal` constants, static type/const parameters, or a nested `match 'U with` over another constrained typar returning a static `bool`), checked with `'T` already refined to `T`:
-- `P` shall not depend on runtime parameter values or call-site value ranges (use an ordinary value `if`/`match` inside the selected nominal arm instead, where ProofKernel dead-branch elision still applies). CCS shall reject impure or runtime-dependent `when` guards with **`CCS8503`**.
+- `P` shall not depend on runtime parameter values or call-site value
+  ranges. The implementation shall reject impure or runtime-dependent
+  `when` guards with `CCS8503`.
+
+  **NOTE** An ordinary `if` or `match` within the selected nominal arm can
+  depend on runtime values. Dead-branch elimination still applies.
 - **Row-Restricted Guard-Aware Remainder Tracking:** For each active nominal row $u \in R_{\text{in}}$, define its row-restricted input domain $\hat{R}_{\text{in}}|_u = \{\sigma \mid (u, \sigma) \in \hat{R}_{\text{in}}\}$ (instantiating typars to row $u$ and conditioning on row $u$'s enclosing path condition from $\hat{R}_{\text{in}}$, with $R_{\text{in}} = \{u \mid \hat{R}_{\text{in}}|_u \neq \emptyset\}$). When a guarded arm matches active bit $u \in R_{\text{in}}$ with static predicate $P$, CCS shall not clear bit $u$ from the uncovered remainder bitset `R_rem` unless $P$ is proved valid on $\hat{R}_{\text{in}}|_u$; instead, CCS shall accumulate per-member guard disjunction $G[u] \leftarrow G[u] \lor P$ and clear bit $u$ from `R_rem` only once the Tier 2 ProofKernel proves $G[u]$ valid on $\hat{R}_{\text{in}}|_u$.
 - Per-row coverage ($\forall u \in R_{\text{in}},\, \bigvee_{i:\, u \in M(i)} P_i$ valid on $\hat{R}_{\text{in}}|_u$), dead-arm reachability (arm $j$ live iff $\exists u \in M(j) \cap R_{\text{in}}$ with $P_j \land \bigwedge_{i < j,\, u \in M(i)} \neg P_i$ satisfiable on $\hat{R}_{\text{in}}|_u$), overlap ($\hat{M}(i) \cap \hat{M}(j) \neq \emptyset$ iff $\exists u \in M(i) \cap M(j) \cap R_{\text{in}}$ with $P_i \land P_j$ satisfiable on $\hat{R}_{\text{in}}|_u$), and priority ($\hat{M}(i) \subseteq \hat{M}(j)$ iff $\forall u \in M(i) \cap R_{\text{in}}$, either $u \in M(j)$ with $P_i \implies P_j$ valid on $\hat{R}_{\text{in}}|_u$ or $u \notin M(j)$ with $\neg P_i$ valid on $\hat{R}_{\text{in}}|_u$; strictness $\hat{M}(i) \subsetneq \hat{M}(j)$ additionally requiring $\exists u \in M(j) \cap R_{\text{in}}$ where $P_j \land (\text{if } u \in M(i) \text{ then } \neg P_i \text{ else } \text{true})$ is satisfiable on $\hat{R}_{\text{in}}|_u$) shall be discharged at Tier 2 by the ProofKernel under §4.4, fail-closed (`CCS8507` / `CCS8508` / `CCS8509`).
 
@@ -385,7 +412,7 @@ In accordance with [Program Hypergraph §7.4](program-hypergraph.md#74-vectorize
    - **Published Immutable PHG (`PHG001`–`PHG003`):** Each distinct admissible member type in a compilation unit's closed-set universe shall be assigned a dense SoA universe index $u \in [0, U)$ in immutable columnar arrays (canonical fully-qualified type hash, rigid-outer parameter bitmap, arity, and structural fingerprint). Every declared unary constraint `'T : S` and settled relational space $\mathcal{I}$ shall be stored as an immutable SIMD-padded **`PhgBitset`** (`phgBitsetWords n % 4 = 0`, `phgBitsetWords n * 64 >= n`).
    - **Relational Hyperedges (Analysis-Time Only):** Relational multi-variable constraints `'T : (R_1 | ... | R_k)` shall be encoded as directed multi-source PHG hyperedges ($I_f = (\alpha_1, \dots, \alpha_k)$, target $t_f = 'T$). In compliance with [Program Hypergraph §8.11](program-hypergraph.md#8-normative-requirements-and-invariants), these hyperedges are strictly analysis-time relations and shall not be queried during Alex / MLIR / JSIR emission.
    - **Factorization of Independent Parameters:** In the published `PhgClosedSetStore`, constrained parameters uncoupled by any constraint dependency DAG edge (neither relational hyperedge nor dependent `closed-member` occurrence such as `Option<'A>`) shall remain stored as factorized per-parameter `PhgBitset`s rather than materializing a Cartesian bitset product. During `match 'T with` analysis, CCS shall form an ephemeral coupled `PhgBitset` product strictly over the minimal set of parameters coupled to that match — via constraint dependency DAG edges, joint tuple scrutinees (`match 'T, 'U with`), cross-typar arm patterns (`| 'A ->`, `| Option<'A> ->`, or nominal patterns matching a dependent member), or cross-typar static `when` guards — leaving all remaining independent parameters (such as phantom `'Tag` in `disabled<'Tag, 'Inst, 'V>`) factorized without Cartesian materialization. For coupled parameters $(S_1, \dots, S_k)$, row index $\rho$ maps via mixed-radix stride indexing within the declared resource budget (`CCS8514`).
-   - **Ephemeral Scratch Bitsets (`EDITOR-PLAIN-SNAPSHOT`):** Working masks mutated during region checking (`R_rem`, `selected`, `scratch`, `overlap`) shall reside in ephemeral elaboration scratch buffers distinct from the immutable published PHG and shall be released at rest per [Program Hypergraph §5.2](program-hypergraph.md).
+   - **Ephemeral Scratch Bitsets:** Working masks mutated during region checking (`R_rem`, `selected`, `scratch`, `overlap`) shall reside in ephemeral elaboration scratch buffers distinct from the immutable published PHG and shall be released at rest per [Program Hypergraph §5.2](program-hypergraph.md).
 3. **Vectorized Set & Region Operations (Exact 2-Array In-Place Buffer Semantics):**
    All bulk bitset operations operate over 4-word (`256`-bit) aligned buffers (`wc = phgBitsetWords n`, `wc % 4 = 0`) using the canonical `PhgBitset` helpers (`phgBitsetTest`, `phgBitsetCopy dst src wc`, `phgBitsetOr4 dst src wc`, `phgBitsetAnd4 dst src wc`, `phgBitsetAndNot4 dst src wc`, `phgBitsetPopcount bits wc`, and whole-bitset `phgBitsetAnyNonZero4 bits wc` iterating 4-word blocks via `Simd.anyNonZero4`) with zero scalar dense scans:
    - **Membership (`sat`):** O(1) `phgBitsetTest mask u`.
@@ -404,7 +431,7 @@ In accordance with [Program Hypergraph §7.4](program-hypergraph.md#74-vectorize
 1. **Saturation Erasure (`specialization_preserves_meaning`, `nested_specialization_preserves_meaning`):** CCS shall reduce every `match 'T with` (to arbitrary nesting depth, in both value and contract positions) to its unique selected arm during saturation, and shall not emit any `NK_TYPE_MATCH` node to `Alex`, MLIR, LLVM, or JSIR.
 2. **Specialization Keys, Factorized Checking, & Fail-Closed Capacity:**
    - Declared `<...>` parameter order (including phantom closed-set parameters such as `'Tag`) is authoritative for explicit type applications and specialization keys.
-   - Specialization keys shall support arbitrary parameter arity (and shall not truncate to 3 type arguments).
+   - Specialization keys shall support arbitrary parameter arity without truncation.
    - Exceeding any specialization table, instantiation-space, or substitution-stack capacity shall fail closed with **`CCS8514 [ClosedSetResourceBudgetExceeded]`** and shall not return an unspecialized template function.
    - **Factorized Definition-Site Checking:** Definition-site verification shall iterate via sparse 4-wide `Simd.anyNonZero4` + `Bits.ctz` only over coupled or scrutinized closed-set components (independent unscrutinized phantom parameters such as `'Tag` in `disabled<'Tag, 'Inst, 'V>` require only constraint/witness checks, not Cartesian expansion across all tags), paired with rigid opaque witnesses for unconstrained outer parameters.
 3. **Incremental Digests (`CLEFCAC1` / `program-hypergraph.md §5.1` / `conformance.md §6.1`):**
@@ -412,13 +439,13 @@ In accordance with [Program Hypergraph §7.4](program-hypergraph.md#74-vectorize
    - **`SemanticRealizationDigest`** shall include per-specialization `ValueRepresentation`, `PassBy`, and escape summaries for exported specialized callables.
    - **`CanonicalProofSupportDigest`** shall mix per-member carried-law and Tier 4 gluing witness hashes so unrelated changes preserve cached evidence (`evidence_survives_unrelated_change`).
 4. **Signatures and Encapsulation (`namespace-and-module-signatures.md`):**
-   - **Conformance (`CCS8460`):** A module implementing `val f<'T when 'T : S_sig with L_sig>` shall satisfy signature conformance iff its implementation admits every valid signature instantiation ($\mathcal{I}_{\text{sig}} \subseteq \mathcal{I}_{\text{impl}}$, reducing to contravariant widening $S_{\text{sig}} \subseteq S_{\text{impl}}$ for independent unary constraints) and discharges at least $L_{\text{sig}}$ across $S_{\text{sig,inst}}$. Constrained type abbreviations in a `signature` follow transparent type-abbreviation conformance.
+   - **Conformance (`CLEF6012`, alias `CCS8460`):** A module implementing `val f<'T when 'T : S_sig with L_sig>` shall satisfy signature conformance iff its implementation admits every valid signature instantiation ($\mathcal{I}_{\text{sig}} \subseteq \mathcal{I}_{\text{impl}}$, reducing to contravariant widening $S_{\text{sig}} \subseteq S_{\text{impl}}$ for independent unary constraints) and discharges at least $L_{\text{sig}}$ across $S_{\text{sig,inst}}$. Constrained type abbreviations in a `signature` follow transparent type-abbreviation conformance.
    - **Abstract Type Opacity (`CCS8461`):** An abstract type `type Handle` exported by a sealed `signature ... end` has distinct nominal identity from all other types and shall remain opaque inside caller `| M.Handle ->` arms.
-   - **Sealed-Module Specialization:** A sealed module shall eagerly specialize ground closed-set exported `val`s across its finite $\mathcal{I}$ behind the signature boundary without exposing private helpers (`CCS8460`). Exported `val`s carrying both closed-set parameters and unconstrained outer parameters (`'Inst`) shall preserve signature opacity without inlining private bodies across the boundary.
+   - **Sealed-Module Specialization:** A sealed module shall eagerly specialize ground closed-set exported `val`s across its finite $\mathcal{I}$ behind the signature boundary without exposing private helpers (`CLEF6012`). Exported `val`s carrying both closed-set parameters and unconstrained outer parameters (`'Inst`) shall preserve signature opacity without inlining private bodies across the boundary.
 
 ---
 
-## 7. Interaction with Computation Expressions (Ranvier UI Pattern)
+## 7. Interaction with Computation Expressions
 
 ### 7.1 Overload resolution for builder operations
 
@@ -460,10 +487,12 @@ if any of the following conditions holds.
 CCS shall saturate and inline the retained call during monomorphization
 in accordance with §6.
 
-### 7.2 Reference Pure-NTU Ranvier Usage
+### 7.2 Example of closed sets in a builder
+
+**EXAMPLE** The following declarations restrict the admissible element tags
+and attribute values. The two tag constraints intersect at `fieldAttrs`.
 
 ```fsharp
-// Reusable closed-set constraints expressed as standard constrained type abbreviations (zero new syntax!)
 type FormControlTag<'T when 'T : (ButtonTag | InputTag | SelectTag | TextareaTag | FieldsetTag)> = 'T
 type NamedTag<'T       when 'T : (ButtonTag | InputTag | SelectTag | TextareaTag | FormTag | MetaTag)> = 'T
 type StrAttr<'Inst, 'V when 'V : (string | Option<string> | ('Inst -> string) | Signal<string>)> = 'V

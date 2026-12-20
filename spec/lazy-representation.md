@@ -5,25 +5,21 @@ category: Representation
 status: normative
 ---
 
-> **Normative specification for lazy value memory layout and thunk semantics in Clef compilation.**
-
 ## 1. Overview
 
-Clef implements `Lazy<'T>` as an extension of the flat closure architecture. Lazy values are thunks that defer computation until forced. This chapter specifies the memory representation, capture semantics, thunk calling convention, and memoization behavior.
+A value of type `Lazy<'T>` defers computation until its first force and retains the result for subsequent forces. This chapter specifies its representation, captures, calling convention and memoization.
 
 For the research connection to stateful services, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §4.4. It distinguishes deferred work from a suspended invocation and states the value, effect, sharing, storage, lifetime and termination conditions needed to justify early evaluation or thunk elimination.
 
 ## 2. Relationship to Closures
 
-Lazy values build directly on the flat closure representation specified in [Closure Representation](closure-representation.md). A lazy value is a flat closure with additional fields for memoization state.
-
-**Key Insight**: The `lazy` keyword creates a thunk, which is a nullary closure (a function of unit) with embedded state tracking whether evaluation has occurred.
+The `lazy` keyword creates a thunk, a nullary closure with a source function of type `unit -> 'T`. The environment extends the [flat closure](closure-representation.md) with a computed flag and a slot for the result.
 
 ## 3. Memory Layout Specification
 
 ### 3.1 Lazy Structure
 
-A lazy value in Clef is the two-value pair `(thunk, env)` of [Closure Representation §6.3](closure-representation.md): the thunk is a function value (`func.constant @thunk`), and the environment is a flat struct containing:
+The pair `(thunk, env)` follows [Closure Representation §6.3](closure-representation.md#63-middle-end-encoding-and-lowering). Its function value is `func.constant @thunk`. The environment has the following layout.
 
 ```
 Lazy<T> with captures [c₁: T₁, ..., cₘ: Tₘ]
@@ -45,7 +41,7 @@ Field Indices:
   [2..N+1] = captured values
 ```
 
-The thunk symbol is never stored in the environment as data: it travels as the function-value half of the pair, and where the force site knows the thunk (a lazy value that does not escape) it is elided altogether and force is a direct call.
+The thunk symbol occupies no field in the environment. Where the force site knows the thunk, the implementation elides the function operand and calls the thunk directly.
 
 ### 3.2 Field Semantics
 
@@ -57,14 +53,13 @@ The thunk symbol is never stored in the environment as data: it travels as the f
 
 ### 3.3 Size Formula
 
-For a lazy value with element type `T` and `N` captures with types `T₁, ..., Tₙ`:
+For result type `T` and `N` captures of types `T₁, ..., Tₙ`, `padding` is the sum of all inter-field padding and the trailing padding required for alignment of the complete environment.
 
 ```
-size(Lazy<T, [T₁...Tₙ]>) = align(1) + sizeof(T) + Σᵢ sizeof(Tᵢ)
-                         = 1 + padding + sizeof(T) + Σᵢ sizeof(Tᵢ)
+size(Lazy<T, [T₁...Tₙ]>) = 1 + padding + sizeof(T) + Σᵢ sizeof(Tᵢ)
 ```
 
-No platform word is spent on a code pointer; the thunk is the other half of the pair, not a field. The byte totals below are worked for two targets. Taking `int` as a 64-bit value for the x86-64 column:
+**EXAMPLE** The following layouts assume a settled 8-byte `int` carrier on x86-64 and a 4-byte carrier on thumbv8m (M33). The byte totals exclude the separately carried thunk.
 
 - `lazy 42` (no captures):
   - x86-64: 1 + 7 + 8 = 16 bytes
@@ -75,69 +70,57 @@ No platform word is spent on a code pointer; the thunk is the other half of the 
 
 ## 4. Thunk Calling Convention
 
-### 4.1 Struct Pointer Passing
+<a id="41-struct-pointer-passing"></a>
+### 4.1 Environment passing
 
-Clef uses the **environment passing** convention for thunks. The thunk receives its environment — the lazy struct of §3.1 — as its sole environment parameter and extracts captures itself.
+The thunk receives the environment of §3.1 as its sole parameter. The capture layout determines the extent `E`. The parameter count is independent of the number of captures.
 
-**Thunk Signature**:
 ```
 thunk_fn: (memref<Exi8>) -> T      // E = the environment extent of §3.3, a literal at saturation
 ```
 
-**Rationale**:
-- Uniform signature for all thunks regardless of capture count
-- Force is one call: `func.call_indirect %thunk(%env)`, or `func.call @thunk(%env)` where the force site knows the thunk
-- Thunk extracts its own captures at known offsets
+A force requiring evaluation invokes `func.call_indirect %thunk(%env)` or, at a site with a known thunk, `func.call @thunk(%env)`.
+
+**NOTE**  [The thunk calling convention](/docs/design/structure-and-performance/why-lazy-is-hard/#the-thunk-calling-convention) illustrates the two paths through a force operation.
 
 ### 4.2 Thunk Implementation
 
-The thunk body:
-1. Receives the lazy struct's environment as `%arg0`
-2. Extracts captures from indices `[2..N+1]`
-3. Executes the deferred computation
-4. Returns the result
+The thunk receives the environment as its first argument, extracts captures from logical indices `[2..N+1]`, executes the deferred computation and returns its result. The middle end emits a portable `func.func` with `memref` accesses ([Function Values in the Interior](backend-lowering-architecture.md#4-function-values-in-the-interior)).
 
-The middle end emits the thunk as a portable `func.func` and reads captures through a `memref`, exactly as the flat closure does (see [Function Values in the Interior](backend-lowering-architecture.md#4-function-values-in-the-interior)). Nothing in the middle-end form names a target:
+**EXAMPLE** The 32-byte environment of §3.3 holds two `i64` captures at byte offsets 16 and 24. The arithmetic in this example has a settled `i64` result.
 
 ```mlir
-// Middle end — portable dialects only.
-func.func private @thunk_example(%env: memref<?xi64>) -> i64 {
-    // Extract capture at index 2 — portable memref access, no ABI committed.
-    %c2 = arith.constant 2 : index
-    %a = memref.load %env[%c2] : memref<?xi64>
-
-    // Extract capture at index 3.
-    %c3 = arith.constant 3 : index
-    %b = memref.load %env[%c3] : memref<?xi64>
-
-    // Compute result.
+func.func private @thunk_lazyAdd_body(%env: memref<32xi8>) -> i64 {
+    %zero = arith.constant 0 : index
+    %offA = arith.constant 16 : index
+    %offB = arith.constant 24 : index
+    %slotA = memref.view %env[%offA][] : memref<32xi8> to memref<1xi64>
+    %slotB = memref.view %env[%offB][] : memref<32xi8> to memref<1xi64>
+    %a = memref.load %slotA[%zero] : memref<1xi64>
+    %b = memref.load %slotB[%zero] : memref<1xi64>
     %result = arith.addi %a, %b : i64
     func.return %result : i64
 }
 ```
 
-A thunk with no captures (e.g., `lazy 42`) is still a `func.func`; its body reads nothing from the environment. The thunk is the function-value half of the lazy pair — `func.constant @thunk` — and is never stored as data; no cast exists in the middle end ([Backend Lowering Architecture §4](backend-lowering-architecture.md)).
+A thunk without captures, such as `lazy 42`, has the same function form and reads no captures from the environment. Its symbol is a function value. No cast is involved ([Backend Lowering Architecture §4](backend-lowering-architecture.md)).
 
-The `llvm.func` / `llvm.mlir.addressof` form is one target pathway's realization of this thunk, not what the middle end emits. On the LLVM pathway the standard lowerings do all of it: `func.constant` becomes `llvm.mlir.addressof`, and the `memref` capture read becomes a `getelementptr` + `load` in the target ABI. No cast-resolution pass runs. A different pathway (CIRCT, SPIR-V, WebAssembly) realizes the same middle-end IR its own way.
+On the LLVM pathway, the function lowers to `llvm.func`, `func.constant` to `llvm.mlir.addressof` and a capture read to `getelementptr` followed by `load` under the target ABI. No cast-resolution pass runs. CIRCT, SPIR-V and WebAssembly pathways realize the same portable form.
 
-### 4.3 Alternative Considered: Parameter Passing
+<a id="43-alternative-considered-parameter-passing"></a>
+### 4.3 Excluded parameter form
 
-An alternative convention passes captures as function parameters:
+The following signature would make the force site depend on the number and types of captures. It violates §4.1.
 
 ```
 thunk_fn: (cap₁, cap₂, ..., capₙ) -> T
 ```
 
-This was rejected because:
-- Force implementation must know capture types at each call site
-- Different thunks have different signatures
-- Type complexity at forcing increases with capture count
-
 ## 5. Capture Analysis
 
 ### 5.1 Binding Classification
 
-Capture analysis for lazy values must distinguish:
+Capture analysis shall distinguish the following binding classes.
 
 | Binding Kind | Location | Capture? | Reference Mode |
 |--------------|----------|----------|----------------|
@@ -146,11 +129,11 @@ Capture analysis for lazy values must distinguish:
 | Module-level binding | Global | **No** | Direct address reference |
 | Intrinsic | Compiler | **No** | Inline expansion |
 
-**Critical Rule**: Module-level bindings are NOT captured. They have stable addresses and are referenced directly in the generated code.
+Generated code shall refer directly to the stable addresses of module-level bindings and shall not capture those bindings.
 
 ### 5.2 IsModuleLevel Tracking
 
-CCS (Clef Compiler Service) tracks binding scope in `ResolvedBinding`:
+**EXAMPLE** The `IsModuleLevel` field of `ResolvedBinding` records binding scope in CCS (Clef Compiler Service).
 
 ```fsharp
 type ResolvedBinding = {
@@ -163,7 +146,7 @@ type ResolvedBinding = {
 }
 ```
 
-During capture analysis:
+The capture analysis uses this field to exclude module-level bindings.
 
 ```fsharp
 let computeCaptures env bodyNodeId excludeNames =
@@ -188,11 +171,7 @@ let sideEffect msg = Console.writeln msg
 let lazyAdd a b = lazy (sideEffect "Computing..."; a + b)
 ```
 
-**Correct captures for `lazyAdd`'s lazy body**: `[a, b]`
-
-**Incorrect (bug)**: `[a, b, sideEffect]`
-
-The `sideEffect` function is module-level; it should be called via its global address, not captured.
+The captures of `lazyAdd` are `[a, b]`. The list `[a, b, sideEffect]` is invalid because `sideEffect` is a module-level function called through its global address.
 
 ## 6. LazyExpr in the PHG
 
@@ -257,7 +236,7 @@ force site may elide the thunk operand under §8's convention.
 
 There is no language-level SSA cost formula. Emission bookkeeping, temporary
 operands and selected physical operations do not establish layout or lifetime
-facts. Missing semantic premises must be settled by their owning graph pass.
+facts. Missing semantic premises shall be settled by their owning graph pass.
 
 ### 7.3 Thunk and force obligations
 
@@ -275,73 +254,53 @@ ownership premise invalidate the dependent conclusions before renewed witnessing
 
 ## 8. MLIR Generation
 
-The middle end emits lazy construction as the pair of a thunk function value and a `memref` of the lazy environment. The thunk is created with `func.constant`; environment field writes use `memref.store` at the fixed indices. Nothing here commits a target ABI.
+The middle end emits the thunk with `func.constant` and the environment as a `memref`. It initializes the fields at their settled offsets with `memref.store`. The target pathway supplies the ABI.
 
 ### 8.1 Lazy Value Creation
 
+**EXAMPLE** The following fragment creates a scope-bounded `lazy (a + b)` with the layout and thunk of §4.2.
+
 ```mlir
-// lazy (a + b) where a, b are captured int values.
-// Middle end — portable dialects only.
-
-// Step 1: Allocate the lazy struct's storage per its lifetime class (§9).
-//         Scope-bounded here, so memref.alloca; a program-lifetime lazy
-//         would be a memref.global instead.
-%lazy = memref.alloca() : memref<4xi64>
-
-// Step 2: Write computed flag = false at [0].
+%lazy = memref.alloca() {alignment = 8 : i64} : memref<32xi8>
 %c0 = arith.constant 0 : index
-%false = arith.constant 0 : i64
-memref.store %false, %lazy[%c0] : memref<4xi64>
-
-// Step 3: Write captures at [2], [3], ...
-%c2 = arith.constant 2 : index
-memref.store %a, %lazy[%c2] : memref<4xi64>
-%c3 = arith.constant 3 : index
-memref.store %b, %lazy[%c3] : memref<4xi64>
-
-// Step 4: The thunk is the other half of the pair — a function value, not data.
-%thunk = func.constant @thunk_lazyAdd_body : (memref<4xi64>) -> i64
-
-// (%thunk, %lazy) is the complete lazy value.
+%c16 = arith.constant 16 : index
+%c24 = arith.constant 24 : index
+%flagSlot = memref.view %lazy[%c0][] : memref<32xi8> to memref<1xi1>
+%aSlot = memref.view %lazy[%c16][] : memref<32xi8> to memref<1xi64>
+%bSlot = memref.view %lazy[%c24][] : memref<32xi8> to memref<1xi64>
+%false = arith.constant 0 : i1
+memref.store %false, %flagSlot[%c0] : memref<1xi1>
+memref.store %a, %aSlot[%c0] : memref<1xi64>
+memref.store %b, %bSlot[%c0] : memref<1xi64>
+%thunk = func.constant @thunk_lazyAdd_body : (memref<32xi8>) -> i64
+// (%thunk, %lazy) is the lazy value.
 ```
 
-The target pathway commits this to its ABI through its standard lowerings: on the LLVM pathway the `memref` becomes a pointer with `store` at the same indices and `func.constant` becomes `llvm.mlir.addressof`. That committed form is one pathway's realization, not middle-end output, and no cast is involved.
+The LLVM pathway lowers the buffer to target storage and the field writes to stores at the same offsets. The function constant lowers to `llvm.mlir.addressof` without a cast.
 
 ### 8.2 Force Operation
 
-Force reads the `computed` flag, and either returns the cached value or calls the thunk — the function-value half of the pair — with the environment. The middle end emits this over `func`, `memref`, and `scf`. Nothing here commits a target ABI.
+Force reads `computed`. If set, force returns the cached value. Otherwise it calls the thunk with the environment, stores the result, sets the flag and returns the result.
+
+**EXAMPLE** The following sequential force continues the fragment in §8.1. The result occupies byte offset 8.
 
 ```mlir
-// Lazy.force lazy_val, where the value is (%thunk, %lazy) and %lazy is memref<4xi64> (§8.1).
-// Middle end — portable dialects only.
-
-// Read computed flag at [0].
-%c0 = arith.constant 0 : index
-%flag = memref.load %lazy[%c0] : memref<4xi64>
-%zero = arith.constant 0 : i64
-%computed = arith.cmpi ne, %flag, %zero : i64
-
-%value = scf.if %computed -> i64 {
-    // Already computed: return the cached value at [1].
-    %c1 = arith.constant 1 : index
-    %cached = memref.load %lazy[%c1] : memref<4xi64>
+%c8 = arith.constant 8 : index
+%valueSlot = memref.view %lazy[%c8][] : memref<32xi8> to memref<1xi64>
+%computed = memref.load %flagSlot[%c0] : memref<1xi1>
+%value = scf.if %computed -> (i64) {
+    %cached = memref.load %valueSlot[%c0] : memref<1xi64>
     scf.yield %cached : i64
 } else {
-    // Environment-passing convention: call the thunk with its environment.
-    // Where the force site knows the thunk this is func.call @thunk_lazyAdd_body(%lazy).
-    %result = func.call_indirect %thunk(%lazy) : (memref<4xi64>) -> i64
-
-    // Store the memoized result at [1] and set the computed flag at [0].
-    %c1 = arith.constant 1 : index
-    memref.store %result, %lazy[%c1] : memref<4xi64>
-    %true = arith.constant 1 : i64
-    memref.store %true, %lazy[%c0] : memref<4xi64>
+    %result = func.call_indirect %thunk(%lazy) : (memref<32xi8>) -> i64
+    memref.store %result, %valueSlot[%c0] : memref<1xi64>
+    %true = arith.constant 1 : i1
+    memref.store %true, %flagSlot[%c0] : memref<1xi1>
     scf.yield %result : i64
 }
-// %value is the forced result.
 ```
 
-The target pathway commits this through its standard lowerings: on the LLVM pathway the `memref` reads become `load`s and `func.call_indirect` becomes an `llvm.call` through the function value. A different pathway realizes the same middle-end IR its own way.
+A site with a known thunk uses `func.call @thunk_lazyAdd_body(%lazy)`. On the LLVM pathway a buffer read lowers to a load and `func.call_indirect` lowers to an indirect `llvm.call`.
 
 ## 9. Memoization Strategy
 
@@ -363,25 +322,22 @@ A lazy value is a flat closure, so its storage is placed by the same four-point 
 
 1. **Scope-bounded**: on the stack (`memref.alloca`), reclaimed when the enclosing scope exits.
 2. **Region-bounded**: in a [region](memory-regions.md) whose lifetime covers it, when it escapes the scope but lives within a region's lifetime.
-3. **Program-lifetime**: in static storage, emitted as a `memref.global`, when it is constructed once and held for the life of the program with no free: the platform's declared mutable program-lifetime space for a mutable lazy value, or its declared immutable program-lifetime space for one that is never written (on an MCU the [`Sram`](memory-regions.md) and [`Flash`](memory-regions.md) regions; the data and rodata sections on an ELF target; constant memory on a GPU).
+3. **Program-lifetime**: in static storage, emitted as a `memref.global`, when it is constructed once and held for the life of the program with no free: the platform's declared mutable program-lifetime space for a mutable lazy value, or its declared immutable program-lifetime space only for one proved never to require a write, including a memoization write on first force (on an MCU the [`Sram`](memory-regions.md) and [`Flash`](memory-regions.md) regions; the data and rodata sections on an ELF target; constant memory on a GPU).
 4. **Dynamic**: on the heap, when its extent is genuinely dynamic.
 
-Escaping the defining scope does not imply the heap. A lazy value returned from a function and held for the program's life has a statically knowable, program-long lifetime and belongs in static storage, in the same sense a fixed-address register or a linker-carved buffer is a global. On a target with no allocator, only the scope-bounded and program-lifetime placements have a home; a lazy value that classifies as dynamic there is a compile-time lifetime error, not a silent heap allocation.
+A lazy value returned from a function and retained for the life of the program has static placement. On a target without an allocator or declared region mechanism, only scope-bounded and program-lifetime placements are available. A dynamic classification on a target without a heap gives a compile-time lifetime error.
 
-Memoization is a mutation-in-place property that interacts with this placement, because in-place update of the `computed` flag and the `value` slot requires a stable address:
-
-- A **scope-bounded** or **program-lifetime** lazy value already has a stable address (its `alloca` slot or its `memref.global`), so memoization writes directly to `value` at index `[1]` and sets `computed` at `[0]`.
-- Under concurrent access to a program-lifetime lazy value, the write-once obligation is discharged at compile time by the single-forcer discipline of §11: ownership establishes one semantic forcer, so the race is resolved in the proof before it is resolved in the code. Beneath that discharged proof, the target realization is a compare-and-swap on the `computed` flag (one force wins) and a memory barrier that makes the memoized `value` visible across threads.
+In-place memoization requires a stable, writable address for the result and computed flag. For example, the `alloca` slot of a scope-bounded value and the mutable `memref.global` of a program-lifetime value provide such addresses. Force writes `value` at logical index `[1]` before setting `computed` at `[0]`.
 
 ### 9.3 Thread Safety Considerations
 
-For memoizing lazy values with concurrent access:
+For concurrent access to a program-lifetime lazy value, the implementation shall establish the single semantic forcer at compile time under §11. The compare-and-swap (CAS) and visibility barrier in the table realize that protocol. They do not discharge the ownership obligation.
 
 | Scenario | Behavior |
 |----------|----------|
 | Single force, single thread | Simple memoization |
 | Multiple forces, single thread | Return cached value |
-| Concurrent forces, multiple threads | CAS on computed flag, one wins |
+| Concurrent forces, multiple threads | The single semantic forcer stores the result and publishes it by CAS on `computed` (§11, item 8) |
 | Concurrent reads after memo | Memory barrier ensures visibility |
 
 ## 10. Type System Integration
@@ -399,7 +355,7 @@ At the source level:
 let x: Lazy<int> = lazy 42
 ```
 
-At the native level, the actual struct type includes captures:
+For a settled `i64` carrier the following logical environment types illustrate the capture fields.
 ```fsharp
 // No captures
 TStruct [TInt I1; TInt I64]

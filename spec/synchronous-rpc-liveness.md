@@ -5,13 +5,13 @@ category: Semantics
 status: normative
 ---
 
-Clef classifies every synchronous request-and-reply call between actors by its contribution to the program's wait-for graph. The classification is computed at compile time, governs whether deadlock freedom is statically guaranteed for that call, and is surfaced to the developer through diagnostics and typed RPC call forms. The design rationale and its relationship to the session-types literature are developed in the [Deadlock Freedom design note](https://clef-lang.com/docs/design/concurrency/deadlock-freedom-as-an-obligation/). This section specifies the normative behavior.
+The implementation shall classify each synchronous inter-actor call at compile time by its contribution to the wait-for graph. The classification determines the static guarantee against circular waits at that site. The typed call forms and diagnostics expose the classification.
 
-The research account in [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.1–5.3 and 8.2, supplies a finite communication-summary construction and a rank argument excluding represented wait cycles. Its finite-batch completion lemma separately requires whole-continuation termination, request-selection fairness, delivery and terminal cleanup. These are manuscript results under stated premises; this chapter remains the normative owner of wait classification.
+The [wait-for relation](/docs/design/concurrency/deadlock-freedom-as-an-obligation/#the-wait-for-relation-is-already-in-the-graph) represents the blocking dependencies of the program. The rank argument in [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.1–5.3 and 8.2, excludes cycles in a finite communication summary. Its finite-batch completion result also assumes whole-continuation termination, request-selection fairness, delivery and terminal cleanup.
 
 ## Scope
 
-This section governs synchronous inter-actor calls: a call that suspends the caller's continuation until the callee replies on a reply channel. Asynchronous sends (`Tell`) do not suspend the caller, contribute no edge to the wait-for graph, and are outside this section.
+A synchronous inter-actor call suspends the caller's continuation pending resolution of the reply ([Reply Semantics](#reply-semantics)). An asynchronous send (`Tell`) does not suspend the caller or contribute a wait-for edge.
 
 | Construct | Suspends caller | Wait-for edge | Classified |
 |-----------|-----------------|---------------|------------|
@@ -23,9 +23,9 @@ This section governs synchronous inter-actor calls: a call that suspends the cal
 
 Let \(W\) be a directed relation over actor behaviors. An edge `caller → callee` is in \(W\) whenever the caller issues a synchronous RPC to the callee and suspends until the reply. \(W\) is a may-wait over-approximation: a call site whose callee is selected from several candidates by control flow contributes an edge to each candidate.
 
-Acyclicity of a sound may-wait relation is sufficient to exclude circular synchronous waits represented by that relation. A cycle in the over-approximation is a candidate: its edges may come from paths that cannot be taken together. A diagnostic asserting a feasible synchronous deadlock SHALL have evidence that the participating waits can be reached simultaneously. Without such evidence or a proved ordering that excludes the candidate, the static guarantee remains unresolved.
+Acyclicity of a sound may-wait relation is sufficient to exclude circular synchronous waits represented by that relation. A cycle in the over-approximation is a candidate: its edges can come from paths that cannot be taken together. A diagnostic asserting a feasible synchronous deadlock SHALL have evidence that the participating waits can be reached simultaneously. Without such evidence or a proved ordering that excludes the candidate, the static guarantee remains unresolved.
 
-A finite sound summary can resolve the possible callees of a value-carried reference. Classification SHALL use the established dependency information rather than treating value carriage itself as a proof of undecidability. The analysis must account for all possible blocking dependencies within the region for which it claims the static guarantee.
+A finite sound summary can establish the possible callees of a value-carried reference. Classification SHALL use established dependency information and account for every possible blocking dependency in the region covered by the static guarantee. Value carriage alone does not establish undecidability.
 
 The relation is carried on the joint-constraint axis of the [Program Hypergraph](program-hypergraph.md): each synchronous RPC node contributes a blocking-wait hyperedge whose source is the caller's suspended continuation and whose target is the callee's reply obligation.
 
@@ -70,7 +70,7 @@ A sound summary covers the possible callees, and the strongly-connected-componen
 
 The possible callees are covered by a sound summary and the site lies on a connection cycle, while the justified action-dependency graph admits a topological order. A connection cycle records references between actors. A blocking cycle records actions waiting on one another. A strictly increasing priority along every possible blocking chain excludes the latter. The priority is inferred from checked dependencies. No annotation is written.
 
-A developer may propose a priority with `Actor.postAndReplyWithPriority priority` or select among valid orders. The priority argument supplies an ordering obligation. The implementation SHALL check it against the possible blocking actions and the premises used to exclude candidate edges. Labeling actions with priorities cannot remove a blocking dependency. An explicit priority that contradicts a required ordering, or whose required justification cannot be established, is a compile error.
+A caller may propose a priority with `Actor.postAndReplyWithPriority priority` or select among valid orders. The priority argument supplies an ordering obligation. The implementation SHALL check it against the possible blocking actions and the premises used to exclude candidate edges. Labeling actions with priorities cannot remove a blocking dependency. An explicit priority that contradicts a required ordering, or whose required justification cannot be established, is a compile error.
 
 ### Unresolved
 
@@ -88,7 +88,7 @@ Classification is sound and conservative. `AcyclicStatic` and `OrderedCyclic` ex
 
 ## Typed RPC Surface
 
-Synchronous calls are ordinary typed functions of the `Actor` module. Priority and supervision are arguments, not attributes; the timeout is an RFC 0011 duration ([Units of Measure](units-of-measure.md)), never a bare integer.
+Synchronous calls are ordinary typed functions of the `Actor` module. Priority and supervision are arguments, not attributes; the timeout is a duration ([Units of Measure](units-of-measure.md)), never a bare integer.
 
 ```clef
 Actor.postAndReply :
@@ -111,7 +111,7 @@ Actor.tryPostAndReplyOwned :
 
 `RpcFault` and `RpcOwnedFault<'Req>` are the closed unions of [Prospero Supervision §2](prospero-supervision.md). `Actor.tryPostAndReplyOwned` returns the unconsumed request in every fault case, so a caller holding a linear or `pi = 1` request never loses it to a failed call.
 
-The pre-RFC-0008 attribute forms `[<RpcPriority(n)>]` and `[<SupervisedRpc(timeoutMs = ...)>]` are retired. They are not CCS attributes and SHALL be rejected with `CCS0040` (`RemovedAttribute`), whose replacements are `Actor.postAndReplyWithPriority` and `Actor.postAndReplySupervised` respectively.
+The attribute forms `[<RpcPriority(n)>]` and `[<SupervisedRpc(timeoutMs = ...)>]` are retired. They are not CCS attributes and SHALL be rejected with `CLEF6003` (`RemovedAttribute`), whose replacements are `Actor.postAndReplyWithPriority` and `Actor.postAndReplySupervised` respectively.
 
 ### Reply Semantics
 
@@ -125,7 +125,7 @@ Every outstanding synchronous call has one entry in a global, epoch-keyed `reply
 
 ## Developer Override
 
-The classification is visible and steerable at the call site. Three resolutions are available when a site is flagged:
+A flagged call site admits three resolutions.
 
 ```clef
 // 1. Propose a priority whose ordering obligations the compiler checks.
@@ -138,11 +138,13 @@ inventory <! Query (item, replyTo)
 let response = Actor.postAndReplySupervised 5000<ms> router (Route msg)
 ```
 
-A call through `Actor.postAndReplySupervised` or `Actor.tryPostAndReplyOwned` is classified `Unresolved RequestedSupervision` regardless of its callee resolvability, which lets a developer accept the runtime discipline deliberately for a call that would otherwise be statically guaranteed. A timeout that is not provably positive is rejected with `CCS8363`.
+A call through `Actor.postAndReplySupervised` or `Actor.tryPostAndReplyOwned` has classification `Unresolved RequestedSupervision` even when the callee is statically resolvable. The implementation SHALL reject a timeout that is not provably positive (`CCS8363`).
 
 ## Compiler Intrinsics
 
-CCS (Clef Compiler Service) SHALL perform wait classification during graph resolution and record it on the RPC node. The following annotation and diagnostic forms specify the required association:
+CCS shall classify each wait during graph resolution and record its `WaitClass` on the RPC node. An unresolved call shall produce an informational diagnostic for explicit supervision and a warning otherwise.
+
+**EXAMPLE** The following pseudocode associates an unresolved wait with its diagnostic.
 
 ```fsharp
 // In CCS graph annotation
@@ -152,18 +154,20 @@ type NodeAnnotation =
 
 // Diagnostic emission for the Unresolved case
 | Unresolved reason ->
-    diagnostic CCS8360 node.Span
+    let severity = if reason = RequestedSupervision then Info else Warning
+    diagnostic CCS8360 severity node.Span
         (sprintf "synchronous RPC uses supervised timeout: %s"
                  (describeWaitReason reason))
 ```
 
-A cycle diagnostic SHALL report the candidate chain and whether simultaneous blocking has been established. CCS8361 reports an error for a feasible blocking cycle in the statically guaranteed path. For an unresolved candidate, the conservative finding is explained alongside CCS8360 and the supervised classification, without CCS8361:
+A cycle diagnostic SHALL report the candidate chain and whether simultaneous blocking has been established. CCS8361 reports an error for a feasible blocking cycle in the statically guaranteed path. For an unresolved candidate, the conservative finding is explained alongside CCS8360 and the supervised classification, without CCS8361.
+
+**EXAMPLE** The following pseudocode applies to the statically guaranteed path.
 
 ```fsharp
-| WaitCycle (path, feasibility) ->
+| WaitCycle (path, feasibility) when simultaneousBlockingEstablished feasibility ->
     reportWaitCycle CCS8361 node.Span feasibility
         (renderWaitPath path)   // e.g. "A.handleFoo → B.query → A.handleBar"
- 
 ```
 
 CCS/Baker SHALL settle the checked wait semantics and callee reply obligations
@@ -177,7 +181,7 @@ Static ordering classification alone does not establish those runtime properties
 
 ## Diagnostics
 
-The RPC diagnostics occupy `CCS8360`–`CCS8363`. They were previously listed as `CCS8030`–`CCS8033`, which collided with the platform-intrinsic block of [Platform Bindings](platform-bindings.md); those codes belong to Platform Bindings alone.
+The RPC diagnostics occupy `CCS8360`–`CCS8363`. The codes `CCS8030`–`CCS8033` are reserved for [Platform Bindings](platform-bindings.md).
 
 | Code | Severity | Name | Message |
 |------|----------|------|---------|
@@ -190,6 +194,8 @@ Reply-token linearity is diagnosed with `CCS8368` and `CCS8369` ([Prospero Super
 
 ## Grammar
 
+The `rpc-call` forms are applications of ordinary `Actor` module functions. `wait-class`, `wait-reason` and `routing-kind` describe PHG coeffects and have no source syntax.
+
 ```fsgrammar
 rpc-call :=
     Actor.postAndReply actor-ref expr
@@ -200,8 +206,8 @@ rpc-call :=
 
 wait-class :=
     AcyclicStatic
-    OrderedCyclic
-    Unresolved
+    OrderedCyclic of priority: int
+    Unresolved of reason: wait-reason
 
 wait-reason :=
     UnresolvedRouting of routing-kind

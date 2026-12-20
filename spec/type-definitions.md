@@ -12,7 +12,6 @@ type-defn :=
     abbrev-type-defn
     record-type-defn
     union-type-defn
-    struct-type-defn
     enum-type-defn
     type-extension
 
@@ -87,16 +86,14 @@ field-mods :=
 field-mod :=
     'offset' '(' int-literal ')'
 
-as-defn := as ident
-
 enum-type-defn :=
     type-name type-traits~opt '=' enum-type-cases
 
-enum-type-cases =
+enum-type-cases :=
     '|'~opt enum-type-case '|' ... '|' enum-type-case
 
 enum-type-case :=
-    ident '=' const -- enum constant definition
+    ident ('=' const)~opt -- omission only under the enumeration header rule
 
 type-extension :=
     type-name type-extension-elements
@@ -110,18 +107,10 @@ type-defn-elements := type-defn-element ... type-defn-element
 
 member-defn :=
     attributes~opt static~opt member access~opt method-or-prop-defn -- concrete member
-    attributes~opt static~opt val mutable~opt access~opt ident : type -- value member
-
 method-or-prop-defn :=
     ident.~opt function-defn -- method definition
     ident.~opt value-defn -- property definition
     ident.~opt ident with function-or-value-defns -- property definition via get/set methods
-    member ident = exp -- auto-implemented property definition
-    member ident = exp with get -- auto-implemented property definition
-    member ident = exp with set -- auto-implemented property definition
-    member ident = exp with get,set -- auto-implemented property definition
-    member ident = exp with set,get -- auto-implemented property definition
-
 member-sig :=
     ident typar-defns~opt : curried-sig -- method or property signature
     ident typar-defns~opt : curried-sig with get -- property signature
@@ -199,7 +188,7 @@ type Response = JsRef<ResponseTag>
 
 ## Type Definition Group Checking and Elaboration
 
-CCS checks a dependency-ordered strongly connected component of type definitions by determining the basic shape of the definitions and then filling in the details. In overview, a type definition group is checked as follows:
+CCS checks each dependency-ordered strongly connected component of type definitions as a group. The following overview identifies the order of checking.
 
 1. For each type definition:
     - Determine the generic arguments, accessibility, and kind of the type definition.
@@ -225,10 +214,7 @@ the following paragraphs.
 First, check the individual type definitions. For each type definition:
 
 1. Determine the number, names, and sorts of generic arguments of the type definition.
-    - For each generic argument, if it is introduced by the contextual sort keyword `measure`
-       (`<measure 'U>` or `<measure 'U : D>`), mark it as a measure parameter and record its dimension
-       bound; if it is introduced by `dimension` (`<dimension 'D>`), mark it as a dimension parameter. The generic arguments are initially inference parameters, and
-       additional constraints may be inferred for these parameters.
+    - Assign each parameter the sort indicated by `typar-defn`. An ordinary parameter has sort Type. The contextual keywords `dimension`, `measure`, `basis`, `frame` and `axis` introduce the corresponding sorts. Record any dimension bound, including that in `<measure 'U : D>`. Generic arguments start as inference parameters. Step 6 governs generalization.
     - For each type definition `T`, the subsequent steps use an environment `envT` that is produced
        by adding the type definitions themselves and the generic arguments for `T` to `env`.
 2. Determine the accessibility of the type definition.
@@ -298,7 +284,7 @@ Generic type parameters and `when` constraints precede the trait list: `type Map
 | `noComparison` | Any type | No structural comparison is generated ([Comparison Traits](#comparison-traits)). |
 | `customEquality` | Structural types | The type supplies its own `static member (=)` equality witness. |
 | `customComparison` | Structural types | The type supplies its own `static member CompareTo` comparison witness returning `Comparison`. |
-| `requireQualifiedAccess` | Records, unions, enumerations | Union cases and enum constants must be qualified with the type name; on a record, bare field names alone never select the record (once the record type is known from an annotation, typed value, or one qualified field `Point.X`, remaining fields may be written bare). |
+| `requireQualifiedAccess` | Records, unions, enumerations | A reference to a union case or enumeration constant shall include the type name. Bare field names alone shall not select a record type. Once an annotation, typed value or qualified field such as `Point.X` identifies the record type, the remaining fields may be unqualified. |
 
 A program shall not declare `structOfArrays` unless the type is a record
 with at least two fields, all immutable and each of view or array type
@@ -370,16 +356,13 @@ type UartRegs : struct(layout = Explicit) = {
 }
 ```
 
-**EXAMPLE 2** In the following wire header, the tag occupies one byte.
-The payload has a natural alignment of four bytes. At offset 1 its
-established alignment is one byte. Reading `header.Payload` by value uses
-an unaligned load. The borrow `&header.Payload` is rejected with `CLEF7044`.
+**EXAMPLE 2** On a target where the tag occupies one byte and the payload has natural alignment four, placing the payload at offset 1 gives it an established alignment of one byte. Reading `header.Payload` by value uses an unaligned load. The borrow `&header.Payload` is rejected with `CLEF7044`.
 
 ```clef
 type WireHdr : struct(layout = Explicit) = {
     Tag     : int with offset(0)
     Payload : int with offset(1)
-}
+} invariant (0 <= Tag && Tag <= 255 && 0 <= Payload && Payload <= 4294967295)
 ```
 
 ## Type Abbreviations
@@ -393,8 +376,9 @@ type PairOfInt = int * int
 Type abbreviations are expanded and erased during compilation and do not appear in the
 elaborated form of Clef declarations, nor can they be referred to or accessed at runtime.
 
-The process of repeatedly eliminating type abbreviations in favor of their equivalent types must not
-result in an infinite type derivation. For example, the following are not valid type definitions:
+Expansion of type abbreviations shall terminate after a finite number of substitutions.
+
+**EXAMPLE** The following type definitions are invalid.
 
 ```fsharp
 type X = option<X>
@@ -403,8 +387,7 @@ type Identity<'T> = 'T
 type Y = Identity<Y>
 ```
 
-The constraints on a type abbreviation must satisfy any constraints that the abbreviated type
-requires.
+The constraints on a type abbreviation shall satisfy all constraints of the abbreviated type.
 
 For example, assuming the following declaration:
 
@@ -430,9 +413,7 @@ Type abbreviations can define additional constraints, so the following is permit
 type OrderedKeyed<'T when 'T : comparison> = Keyed<'T>
 ```
 
-The right side of a type abbreviation must use all the declared type variables that appear on the left
-side, **except** when a declared type variable is referenced by a `when` constraint clause on the
-abbreviation (for example `type StrAttr<'Inst, 'V when 'V : (string | ('Inst -> string))> = 'V`,
+The right-hand side of a type abbreviation shall use each type variable declared on the left-hand side unless a `when` clause on the abbreviation refers to that variable (for example `type StrAttr<'Inst, 'V when 'V : (string | ('Inst -> string))> = 'V`,
 see [Closed-Set Type Constraints and Static Type Matching §3.3.1](closed-set-type-constraints.md)).
 For this purpose, the order of type variables that are used on the right-hand side of a type
 definition is determined by their left-to-right occurrence in the type.
@@ -443,12 +424,9 @@ For example, the following is not a valid type abbreviation.
 type Drop<'T,'U> = 'T * 'T // invalid: dropped type variable
 ```
 
-> Note: This restriction simplifies the process of guaranteeing a stable and consistent compilation to generic native code.
-
 Type abbreviations may be declared `internal` or `private`.
 
-> Note: Private type abbreviations are still, for all purposes, considered equivalent to the
-abbreviated types.
+A private type abbreviation is equivalent to the abbreviated type for all purposes.
 
 ## Record Type Definitions
 
@@ -483,8 +461,7 @@ Record types are reference types unless declared with the `struct` trait (see [�
 
 ### Members in Record Types
 
-Record types may declare members ([§](type-definitions.md#members)), overrides, and interface implementations. Like all types
-with overrides and interface implementations, they are subject to _Dispatch Slot Checking_ ([§](inference-supplementary.md#dispatch-slot-checking)).
+Record types may declare instance and static [members](#members).
 
 ### Name Resolution and Record Field Labels
 
@@ -520,9 +497,7 @@ type R1 =
     end
 ```
 
-The `with`/`end` tokens can be omitted if the type-defn-elements vertically align with the `{` in the
-`record-fields`. The semicolon (`;`) tokens can be omitted if the next `record-field` vertically aligns
-with the previous `record-field`.
+In a record type, `with` and `end` may be omitted if `type-defn-elements` align vertically with the `{` in `record-fields`. The semicolon may be omitted between two successive `record-field` elements that align vertically.
 
 ## Union Type Definitions
 
@@ -535,7 +510,7 @@ type Message =
     member x.Name = match x with Result(nm) -> nm | Request(_,nm) -> nm
 ```
 
-Union case names must begin with an uppercase letter, which is defined to mean any Unicode character in the "Lu" (uppercase letter) category.
+A union case name shall begin with an uppercase letter (Unicode general category `Lu`).
 
 The union cases `Case1` ... `CaseN` have module scope and are added to the _ExprItems_ and _PatItems_
 tables in the name resolution environment. This means that their unqualified names can be used to
@@ -589,24 +564,20 @@ Union types implicitly receive compiler-generated structural equality and compar
 
 ### With/End in Union Type Definitions
 
-Union type definitions can include `with`/`end` tokens, as the following shows:
+A union type definition may include `with` and `end`.
 
 ```fsharp
-type R1 =
-    { x : int;
-      y : int }
+type Message =
+    | Result of string
+    | Request of int * string
     with
-        member this.Sum = this.x + this.y
+        member x.Name = match x with Result(nm) -> nm | Request(_,nm) -> nm
     end
 ```
 
-The `with`/`end` tokens can be omitted if the type-defn-elements vertically align with the `{` in the
-record-fields. The semicolon (`;`) tokens can be omitted if the next _record-field_ vertically aligns
-with the previous _record-field_.
+In a union type, `with` and `end` may be omitted if the `type-defn-elements` align vertically with the first `|` in `union-type-cases`. If the `|` tokens align with `type`, both `with` and `end` shall be present.
 
-For union types, the `with`/`end` tokens can be omitted if the type-defn-elements vertically alignwith
-the first `|` in the union-type-cases. However, `with`/`end` must be present if the `|` tokens align with the
-`type` token. For example:
+**EXAMPLE**
 
 ```fsharp
 /// Note: this layout is permitted
@@ -682,7 +653,7 @@ fields see [Field Modifiers](#field-modifiers).
 type PacketHeader : struct(layout = Sequential, pack = 1) = {
     Tag    : int
     Length : int
-}
+} invariant (0 <= Tag && Tag <= 255)
 ```
 
 ## Enum Type Definitions
@@ -707,7 +678,7 @@ The example defines the enum type `Color`, which has the values `Red`, `Green`, 
 the constants `0`, `1`, and `2` respectively. The values are accessed by their qualified names: `Color.Red`,
 `Color.Green`, and `Color.Blue`.
 
-Each case SHALL evaluate to a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). An integer enumeration MAY declare a pure header function (such as `fun idx -> idx` or `fun idx -> 1 <<< idx`) computing each case's value from its zero-based index until an explicit value is written (after which every subsequent case writes its own constant expression). Constant expressions may use literals, operators, `if`/`match` branches, earlier cases of the same enumeration, and `let literal` definitions, provided every integer expression is total (e.g., no division by zero); duplicate integer values across cases are permitted. For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CCS8012`).
+Each case SHALL evaluate to a compile-time constant integer (`int`) or `char` value (all cases sharing the same kind). An integer enumeration MAY declare a pure header function (such as `fun idx -> idx` or `fun idx -> 1 <<< idx`) computing each case's value from its zero-based index until an explicit value is written (after which every subsequent case writes its own constant expression). Constant expressions may use literals, operators, `if`/`match` branches, earlier cases of the same enumeration, and `let literal` definitions, provided every integer expression is total (e.g., no division by zero); duplicate integer values across cases are permitted. For integral enums, the underlying bit-width and signedness are determined statically from the declared value range $[\min v_i, \max v_i]$ per [Width Inference §3](width-inference.md) and settled to the covering target carrier per [Width Inference §8](width-inference.md), with `enum<E>(n)` statically checked for carrier coverage (`CLEF3064`).
 
 The declaration of an enumeration type in an implementation file has the following effects on the
 typing environment:
@@ -726,7 +697,7 @@ type Color =
     | Green = 1
     | Blue = 2
 
-let red = Red // not accepted, must use Color.Red
+let red = Red // rejected, the qualified name is Color.Red
 ```
 
 Unlike unions, enumeration types are open: any integer of the underlying representation can be converted to an enumeration value via `enum<E>`, so a match over an enumeration SHALL include a catch-all arm (`_`) unless path premises establish the value lies within the matched cases (enumerations do not admit type-attached `invariant`, `CCS8489`):
@@ -768,7 +739,7 @@ definition, it is called an _intrinsic extension_. Members that are defined in i
 the same name resolution and other language rules as members that are defined as part of the
 original type definition.
 
-If the type extension is not intrinsic, it must be in a module, and it is called an _optional extension member_.
+A non-intrinsic extension member is an _optional extension member_ and shall be declared in a module.
 Opening a module that contains an optional extension member extends the name resolution of the dot
 syntax for the extended type. That is, optional extension members are accessible only if the module that
 contains the extension is open.
@@ -813,10 +784,9 @@ Extensions are checked as follows:
 
 - Checking applies to the member definitions in an extension together with the members and
     other definitions in the group of type definitions of which the extension is a part.
-- Two intrinsic extensions may not contain conflicting members because intrinsic extensions are
-    considered part of the definition of the type.
-- Extensions may not define fields.
-- Extension members must be in modules.
+- Intrinsic extensions form part of the type definition. Two intrinsic extensions shall not contain conflicting members.
+- Extensions shall not define fields.
+- Extension members shall be declared in modules.
 - Extension members are compiled as static members with encoded names.
   - The elaborated form of an application of a static extension member `C.M(arg1, ..., argn)` is a call
        to this static member with arguments `arg1, ..., argn`.
@@ -826,7 +796,7 @@ Extensions are checked as follows:
 
 ### Extension Member Examples
 
-Extension members can be combined with the `inline` feature of F# to define generic, constrained extension members:
+An `inline` extension member may be generic and constrained.
 
 ```fsharp
 module SeqExtensions =
@@ -834,13 +804,14 @@ module SeqExtensions =
         member inline xs.Sum() = Seq.sum xs
 ```
 
-Such an extension member can be used as follows:
+The following applications supply sequences of integers and floating-point numbers.
 
 ```fsharp
-let listOfIntegers = [ 1 .. 100 ]
-let listOfBigIntegers = [ 1I .. 100I ]
-listOfIntegers.Sum()
-listOfBigIntegers.Sum()
+open SeqExtensions
+let integers = seq { 1 .. 100 }
+let reals = seq { 1.0; 2.0; 3.0 }
+let integerTotal = integers.Sum()
+let realTotal = reals.Sum()
 ```
 
 ## Members
@@ -902,7 +873,10 @@ Named arguments may appear in member signatures inside inline `signature ... end
 
 Trailing tupled parameters of a method member may be marked optional with `?` (`?arg2`). Inside the member body, an optional parameter has type `Option<argType>`. Callers may omit optional arguments, supply them by position or name (`arg2 = 1`), or propagate an existing `Option` via `?arg2 = optVal`.
 
-Optional arguments may not be used in member constraints. The `?x` parameter syntax is the only way to declare an optional argument; caller-side default values and the former CLR optional-parameter attributes (`[<OptionalArgument>]`, `[<Optional>]`, `[<DefaultParameterValue(...)>]`) are pruned (`CCS0040`).
+A member constraint shall not contain optional arguments. An optional
+parameter shall use `?x` syntax. The language does not provide caller-side
+default values. The implementation shall reject `[<OptionalArgument>]`,
+`[<Optional>]` and `[<DefaultParameterValue(...)>]` with `CCS0040`.
 
 ### No Implicit Member Conversions or Overloading
 
@@ -912,9 +886,7 @@ Optional arguments may not be used in member constraints. The `?x` parameter syn
 
 ## Equality and Comparison
 
-Functional programming in Clef frequently involves the use of structural equality and structural
-comparison. For example, the following expression evaluates to `true`, because tuple types support
-structural equality:
+**EXAMPLE** Tuple equality compares corresponding elements. The following expression evaluates to `true`.
 
 ```clef
 (1, 1 + 1) = (1, 2)
@@ -950,7 +922,7 @@ R (1, 2) < R (2, 1)
 R (1, 2) > R (1, 0)
 ```
 
-To facilitate this, by default, record, union, and struct type definitions, called _structural types_,
+By default, record, union, and struct type definitions, called _structural types_,
 implicitly receive compiler-generated structural equality and comparison witnesses resolved
 statically at compile time.
 

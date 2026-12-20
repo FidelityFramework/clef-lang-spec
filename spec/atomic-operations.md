@@ -7,7 +7,7 @@ status: normative
 
 An atomic operation is a hardware-synchronized load, store, read-modify-write operation or memory fence supplied by the `Atomic` module.
 
-## Design Philosophy
+## Concurrency interfaces
 
 The following interfaces apply at each level of concurrency.
 
@@ -74,7 +74,7 @@ The implementation shall supply the following operations. It shall reject an ope
 
 | Ordering | Operations |
 |----------|------------|
-| `SeqCst` (default), `Relaxed` | `load`, `store`, `exchange`, `compareExchange`, `fetchAdd`, `fetchSub`, `fetchAnd`, `fetchOr`, `fetchXor` |
+| `SeqCst`, `Relaxed` | `load`, `store`, `exchange`, `compareExchange`, `fetchAdd`, `fetchSub`, `fetchAnd`, `fetchOr`, `fetchXor` |
 | `Acquire` | `load`, `compareExchange` |
 | `Release` | `store`, `compareExchange` |
 | `AcquireRelease` | `exchange`, `compareExchange`, `fetchAdd`, `fetchSub`, `fetchAnd`, `fetchOr`, `fetchXor` |
@@ -107,7 +107,8 @@ let bump (counter: byref<int>) =
 
 ### Atomic.SeqCst (Default)
 
-Sequential consistency is the default and recommended ordering.
+A program should select `Atomic.SeqCst` as its default ordering.
+The [atomic operation grammar](#grammar) requires an explicit ordering.
 
 ```fsharp
 module Atomic.SeqCst =
@@ -204,7 +205,7 @@ module Atomic =
 
 ### x86-64
 
-The following mappings apply to x86-64 total store order (TSO).
+**EXAMPLE** Instruction mappings for x86-64 total store order (TSO) include the following.
 
 | Clef | x86-64 |
 |-----------|--------|
@@ -219,7 +220,7 @@ The following mappings apply to x86-64 total store order (TSO).
 
 ### ARM64
 
-The following mappings apply to ARM64.
+**EXAMPLE** The following ARM64 instruction mappings depend on the available instruction set.
 
 | Clef | ARM64 |
 |-----------|-------|
@@ -230,7 +231,7 @@ The following mappings apply to ARM64.
 | SeqCst load | `ldar` |
 | SeqCst store | `stlr` |
 | compareExchange | `ldaxr`/`stlxr` loop |
-| fetchAdd | `ldaddal` |
+| fetchAdd | `ldaddal` when the target supports this instruction |
 
 ## Type Constraints
 
@@ -316,6 +317,9 @@ The actor model provides sequentially consistent message passing without shared 
 **`Split32Seqlock` telemetry carrier.** On a 32-bit target, the per-carrier SPSC telemetry rings of [Scheduler Contract §9](scheduler-contract.md) shall use `Split32Seqlock` for entries and sequence numbers exceeding one atomic word. The single writer shall store an odd sequence with `Release`, write the payload words and store the next even sequence with `Release`. The writer shall not wait, including in Handler mode. The reader shall load the sequence with `Acquire` before and after reading the payload and discard the slot if either sequence is odd or the two differ.
 
 The first-claim words of [Prospero Supervision §2](prospero-supervision.md) (`IncarnationFate`) and [DCont Representation §6](dcont-representation.md) (`cutClaim`) shall use single-word `SeqCst` compare-and-swap.
+
+**NOTE** [Scheduler telemetry](/docs/design/concurrency/ariel-under-prospero/#accountability-replaces-meta-supervision)
+describes the role of the per-carrier rings.
 
 ## Compiler Intrinsics
 

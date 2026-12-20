@@ -11,7 +11,7 @@ This chapter specifies predicates for static device access.
 
 A Clef predicate preserves a proposition, its declaration dependencies and its
 standing until a concrete use requires a decision. CCS owns that decision.
-Composer consumes the resulting evidence; it SHALL NOT reinterpret quotations
+Composer consumes the resulting evidence. It shall not reinterpret quotations
 or infer hardware capabilities from architecture names.
 
 ## 2. Source declaration
@@ -40,9 +40,7 @@ let pwmTicks: ClefPredicate = {
 }
 ```
 
-The identifiers in this example must be declared in scope. The condition checks
-the relationship between those declarations. It does not measure a clock or
-prove the correctness of the code that establishes it.
+In this example both identifiers refer to declarations in scope. The condition checks their relationship. It neither measures a clock nor proves the correctness of the code establishing it.
 
 ## 3. Expression fragment
 
@@ -53,7 +51,7 @@ fragment is mathematical, with no host-width truncation.
 
 Explicit fixed-width arithmetic, conversions, general function calls, mutable
 bindings and records accessible by runtime code are outside the fragment.
-Division by zero is undecided. A source type error in a dependency SHALL prevent
+A condition involving division by zero remains `Pending`. A source type error in a dependency SHALL prevent
 a used condition from establishing access, even when the quotation is erased
 from executable reachability.
 
@@ -72,15 +70,15 @@ be established. A runtime guard SHALL NOT substitute for the required evidence.
 
 ## 4. Device access consumer
 
-Contracts separates `DeviceRegion`, `DeviceRegister`, `DeviceMapping`,
+`Fidelity.Platform.Contracts` distinguishes `DeviceRegion`, `DeviceRegister`, `DeviceMapping`,
 `DeviceGrant` and `DeviceAccessPlan`. Regions reference the actual BAREWire
-`MemorySpace` declarations in the selected platform. Availability of a register
-SHALL NOT imply a workload grant.
+`MemorySpace` declarations in the selected platform. Register availability shall not imply permission to use the register. A workload requires a `DeviceGrant`.
+
+**NOTE** [Reaching the device](/docs/internals/hardware/bring-up-beyond-the-cpu/#reaching-the-device) illustrates the boundary between a device and the work granted to it.
 
 A selected plan closes raw-address MMIO construction for that workload.
 `Mmio.bind8/16/32 grantName registerName` selects a register within a named grant.
-The names SHALL be immutable static strings; they are erased from executable
-storage. The existing read/write accessors consume the resulting opaque handle.
+The names shall be immutable static strings erased from executable storage. Read and write accessors consume the resulting opaque handle.
 
 Before lowering, CCS SHALL establish:
 
@@ -117,7 +115,7 @@ memory attributes, DMA visibility or lifetime of an external mapping. Grants
 also do not themselves establish MPU/MMU/TrustZone isolation. Assembly and
 foreign code remain explicit trust boundaries.
 
-Closed-expression checks are compiler evidence, not an SMT solver certificate.
+Closed-expression checks supply compiler evidence without an SMT solver certificate.
 Typed `ObligationBody` families and their proof dispatch are separate mechanisms.
 
 ## 6. Capability declarations
@@ -137,11 +135,11 @@ under [width inference](width-inference.md) and
 | Code | Meaning |
 | --- | --- |
 | CCS8209 | Malformed, inconsistent or ambiguous device-access declaration/selection |
-| CCS8210 | A used MMIO operation lacks established access evidence, including a required false/pending predicate |
+| CLEF7024 | A used MMIO operation lacks established access evidence, including a required false/pending predicate |
 
-Ordinary source type errors retain their original diagnostics. CCS8210 may also
+Ordinary source type errors retain their original diagnostics. CLEF7024 may also
 identify a source declaration error that would otherwise be hidden by erased
-reachability. CCS8066 continues to reject quotations used as runtime values.
+reachability. CLEF7022 continues to reject quotations used as runtime values.
 The diagnostic registry is [error handling](error-handling.md).
 
 ## 8. Related chapters
@@ -149,4 +147,4 @@ The diagnostic registry is [error handling](error-handling.md).
 - [Platform Bindings](platform-bindings.md) — `PlatformDescriptor`, platform package ownership, and device-access bindings.
 - [Access Kinds](access-kinds.md) — compile-time read/write permission lattice for MMIO grants and memory regions.
 - [NTU Types](ntu-types.md) — parameterized target widths and dimensions.
-- [Error Handling](error-handling.md) — `CCS8209` and `CCS8210` diagnostic definitions.
+- [Error Handling](error-handling.md) — `CCS8209` and `CLEF7024` diagnostic definitions.

@@ -9,16 +9,13 @@ This chapter defines how Clef source types map to native representations.
 
 ## Overview
 
-Clef uses familiar F# syntax with native semantics. The compiler (CCS) resolves types to native representations at compile time, not to BCL types.
-
-**Principle**: Source types follow the [NTU kind and dimension model](ntu-types.md).
-Familiar syntax does not import managed types or width-named numeric types.
+The Clef Compiler Service (CCS) shall resolve source types to native representations at compile time according to the [NTU kind and dimension model](ntu-types.md).
 
 ## The Universal Base Type `obj` Is Not Available
 
-**Clef has no universal base type (`obj` / `System.Object`).** There is no implicit boxing, runtime type hierarchy, or dynamic dispatch. The compiler SHALL reject any code that references `obj` or `System.Object`.
+The compiler shall reject any reference to `obj` or `System.Object`. Clef has no universal base type, implicit boxing, runtime type hierarchy or dynamic dispatch.
 
-The foreign pair of [JavaScript Boundary Semantics](javascript-boundary.md) (`JsValue`, `JsRef<'T>`) does not reintroduce a universal type, and this section's prohibition stands unchanged wherever that chapter is in force. The universal type's hazard is subsumption, the unmarked conversion that lets any value become the universal type silently; the pair participates in no subtyping relationship, its injection is explicit at declared boundary functions, and its only elimination is narrowing.
+The foreign types `JsValue` and `JsRef<'T>` of [JavaScript Boundary Semantics](javascript-boundary.md) participate in no subtyping relationship. Injection into either type shall be explicit at a declared boundary function. Narrowing is the only elimination operation.
 
 ### Native Replacements for Universal-Type Patterns
 
@@ -29,26 +26,20 @@ The foreign pair of [JavaScript Boundary Semantics](javascript-boundary.md) (`Js
 | Branching on value variant | Exhaustive pattern matching on discriminated unions |
 | Static polymorphism | Monomorphized generics and SRTP member witnesses |
 
-### Why `obj` Cannot Exist in Native Compilation
+<a id="why-obj-cannot-exist-in-native-compilation"></a>
+### Static resolution
 
-1. **No runtime type information**: Native binaries do not carry type metadata. There is no mechanism to inspect a value's type at runtime.
+Generic type parameters are monomorphized at their call sites. Statically resolved type parameters (SRTPs) support compile-time method resolution, including formatted output. A native binary carries no metadata for runtime type inspection. Lifetimes are deterministic and scope-based.
 
-2. **No garbage collector**: The `obj` type implies heap allocation with GC-managed lifetime. Clef uses deterministic, scope-based memory management.
-
-3. **Full static resolution**: All types are resolved at compile time. Generic type parameters are monomorphized (specialized at each call site). Type erasure to `obj` is unnecessary and would lose type safety.
-
-4. **SRTP replaces runtime dispatch**: Where managed F# uses `obj` and runtime dispatch (like `printf "%A"`), Clef uses statically resolved type parameters with compile-time method resolution.
-
-### Migrating Code That Uses `obj`
-
-Code using `obj` must be refactored to use type-safe alternatives:
+<a id="migrating-code-that-uses-obj"></a>
+### Examples of static typing
 
 **Heterogeneous collections:**
 ```fsharp
-// DOES NOT COMPILE in Clef
+// Rejected: reference to obj
 let values : obj list = [box 1; box "hello"; box 3.14]
 
-// Use discriminated union instead
+// Explicit variants
 type Value = 
     | Int of int 
     | Str of string 
@@ -58,10 +49,10 @@ let values : array<Value> = [ Int 1; Str "hello"; Float 3.14 ]
 
 **Polymorphic formatting:**
 ```clef
-// DOES NOT COMPILE in Clef (no obj)
+// Rejected: reference to obj
 let show (x: obj) = sprintf "%A" x
 
-// Use a closed-set constraint or member constraint on ordinary 'T (no member overloading)
+// Closed-set constraint on 'T
 let show<'T when 'T : (int | string)> (x: 'T) : string =
     match 'T with
     | int -> intToString x
@@ -70,14 +61,14 @@ let show<'T when 'T : (int | string)> (x: 'T) : string =
 
 **Type-based dispatch:**
 ```fsharp
-// DOES NOT COMPILE in Clef
+// Rejected: reference to obj
 let process (x: obj) =
     match x with
     | :? int as i -> handleInt i
     | :? string as s -> handleString s
     | _ -> handleOther ()
 
-// Use discriminated union with exhaustive matching
+// Exhaustive matching over a discriminated union
 type Input = IntInput of int | StringInput of string
 let process (x: Input) =
     match x with
@@ -87,30 +78,20 @@ let process (x: Input) =
 
 ## Compile-Time Metaprogramming
 
-The absence of `obj` and `System.Reflection` does not leave Clef without metaprogramming capabilities. Three F# features provide **typed, compile-time metaprogramming** that surpasses what reflection-based approaches can offer:
+| Construct | Compile-time role |
+|---|---|
+| Quotations (`Expr<'T>`) | Encode typed program fragments as inspectable data |
+| Active patterns | Compose structural recognition operations |
+| Computation expressions | Express continuation capture |
 
-| Feature | Role | Reflection Equivalent |
-|---------|------|----------------------|
-| **Quotations** (`Expr<'T>`) | Encode program fragments as inspectable data | `MethodInfo`, `Expression<T>` |
-| **Active Patterns** | Compositional structural recognition | `GetType()`, type discrimination |
-| **Computation Expressions** | Continuation capture as notation | Callback-based async, monadic patterns |
+<a id="why-this-matters"></a>
+### Type information
 
-### Why This Matters
-
-Other native-compiled ML-family languages lack typed metaprogramming:
-
-| Capability | OCaml | Rust | Clef |
-|------------|-------|------|-----------|
-| Typed quotations | No | No | Yes |
-| Pattern-based recognition | Match only | Match only | Active patterns |
-| Continuation notation | No | No | Computation expressions |
-| Metaprogramming | PPX (string-based) | proc_macro (token-based) | Quotations (typed) |
-
-F# quotations carry full type information through transformations. OCaml's PPX system and Rust's procedural macros operate on strings or token streams - they lack the type safety that quotations provide.
+A typed quotation carries the type information of its program fragment through transformations.
 
 ### Quotations as Semantic Carriers
 
-Quotations encode constraints and metadata as compile-time data that the compiler can inspect:
+A quotation can encode constraints and metadata for inspection at compile time.
 
 ```fsharp
 // Device-access predicate carried as a compile-time typed quotation
@@ -121,11 +102,11 @@ let pwmTicks: ClefPredicate = {
 }
 ```
 
-The compiler extracts semantic information from quotations during [PHG construction](program-hypergraph.md). No runtime reflection is needed - the information is available at compile time and can guide code generation (e.g., emitting volatile loads for peripheral access).
+During [PHG construction](program-hypergraph.md), the compiler extracts semantic information from quotations. A peripheral-access predicate, for example, can determine whether a load is volatile.
 
 ### Active Patterns for Structural Recognition
 
-Active patterns enable compositional matching without type discrimination hierarchies:
+An active pattern can recognize a resolved operation in the graph.
 
 ```fsharp
 // Recognize SRTP dispatch in PHG nodes
@@ -141,11 +122,11 @@ match currentNode with
 | _ -> emitDefault node
 ```
 
-Active patterns compose with `&` and `|`, can be tested in isolation, and encapsulate recognition logic - capabilities that runtime type inspection cannot match.
+Active patterns compose with `&` and `|`.
 
 ### Computation Expressions as Continuation Capture
 
-Every `let!` in a computation expression captures a continuation:
+Each `let!` in a computation expression captures the remaining computation as a continuation.
 
 ```fsharp
 maybe {
@@ -155,7 +136,7 @@ maybe {
 }
 ```
 
-This desugaring to nested lambdas provides continuation semantics as notation. The compilation strategy depends on the computation pattern:
+The translation to nested lambdas depends on the computation pattern.
 
 | Pattern | Compilation Strategy |
 |---------|---------------------|
@@ -164,11 +145,11 @@ This desugaring to nested lambdas provides continuation semantics as notation. T
 
 ### Normative Requirements
 
-NORMATIVE: `System.Reflection` and all reflection-based APIs SHALL NOT be available in Clef. The compiler SHALL reject any code that references reflection types or methods.
+The implementation shall not provide `System.Reflection` or reflection-based APIs. The compiler shall reject references to reflection types or methods.
 
-NORMATIVE: Quotations, active patterns, and computation expressions SHALL be fully supported. These features operate at compile time and impose no runtime overhead.
+The implementation shall support quotations, active patterns and computation expressions. The compiler shall resolve these constructs at compile time without introducing run-time reflection, quotation evaluation or implicit boxing.
 
-NORMATIVE: Quotation-based metaprogramming SHALL NOT require runtime evaluation. All quotation inspection and transformation occurs during compilation.
+The compiler shall inspect and transform quotations during compilation. Quotation-based metaprogramming shall not require runtime evaluation.
 
 ## Primitive Types
 
@@ -182,9 +163,10 @@ NORMATIVE: Quotation-based metaprogramming SHALL NOT require runtime evaluation.
 
 Signedness and width are storage facts. `byte`, `uint8`, `uint`, `int64`,
 `nativeint` and the other width-named spellings are not Clef source types.
-A byte-unit buffer is `array<int>`; its encoding or boundary contract supplies
-the cell range and representation evidence. An ordinary integer is not an
-address; addresses use the semantic types in [NTU Types §2.3](ntu-types.md#23-pointer-and-semantic-types).
+A byte-unit buffer has type `array<int>`. Its encoding or boundary contract supplies
+the cell range and representation evidence. Addresses use the semantic types
+in [NTU Types §2.3](ntu-types.md#23-pointer-and-semantic-types). An ordinary
+integer cannot serve as an address.
 
 ### Floating Point Types
 
@@ -197,7 +179,7 @@ source types. The numeric selection rules govern any unobservable-range case.
 
 ### Character and String Types
 
-| F# Syntax | Native Representation | Size | Notes |
+| Clef source | Native Representation | Size | Notes |
 |-----------|----------------------|------|-------|
 | `char` | `i32` | 4 bytes | UTF-32 codepoint (Unicode scalar value) |
 | `string` | `memref<?xi8>` | Byte length is the memref's dimension | UTF-8 buffer; the buffer is the value (see [Strings](#strings)) |
@@ -206,7 +188,9 @@ source types. The numeric selection rules govern any unobservable-range case.
 
 ### Tuples
 
-Tuples are laid out as contiguous structs with natural alignment:
+Tuples are laid out as contiguous structs with natural alignment.
+
+**EXAMPLE** The following layout assumes settled `i64` and `f64` carriers for `int` and `float`.
 
 ```fsharp
 let pair : int * float = (42, 3.14)
@@ -238,7 +222,7 @@ A discriminated-union value is a `memref<Exi8>` view of its `{tag, payload}` sto
 type Option<'T> = None | Some of 'T
 ```
 
-**Layout**:
+The following layout shows the minimum-width tag.
 ```
 ┌──────────┬────────────────────────┐
 │ Tag (i8) │ Payload (size of 'T)   │
@@ -247,7 +231,7 @@ type Option<'T> = None | Some of 'T
 
 | Property | Value |
 |----------|-------|
-| Tag size | `i8` for ≤256 variants |
+| Tag size | Minimum `i8` for up to 256 variants, subject to [platform tag width policy](discriminated-union-representation.md#221-platform-aware-tag-width-policy) |
 | Tag values | 0, 1, 2... in declaration order |
 | Payload | Size of largest variant; an arena-resident payload is an `index` link carrying VC-LINK (`0 <= i < extent(arena)`), never an address |
 
@@ -275,27 +259,21 @@ Structs use natural alignment based on their largest field:
 | `i64`, `u64`, `f64` | 8 bytes |
 | `index` (arena link), `memref` descriptor word | Platform word alignment: 8 bytes on 64-bit, 4 bytes on thumbv8m/32-bit |
 
-Word alignment follows the `Pointer` width dimension of [NTU Types §2.3](ntu-types.md); it is the platform word, not a fixed 8 bytes.
+Word alignment follows the `Pointer` width dimension of [NTU Types §2.3](ntu-types.md#23-pointer-and-semantic-types).
 
 ### Explicit Alignment
 
-The `[<Align(n)>]` attribute requests specific alignment:
+The compiler shall resolve the [alignment qualifier](ntu-dimensional-architecture.md#24-alignment-dimension) against the target platform description. It shall honour a requested alignment that is a power of two, at least the natural alignment and at most the platform page size. It shall issue a compile-time error if it cannot satisfy a request.
 
-```fsharp
-[<Align(64)>]
-type CacheAligned : struct = { Value: int }   // settled 64-bit i64 carrier on 64-bit targets
+**EXAMPLE** On a target with 64-byte cache lines, the following declaration requests 64-byte alignment. The field in this example has a settled `i64` carrier.
+
+```clef
+type CacheAligned : struct(alignment = CacheLine) = { Value: int }
 ```
-
-NORMATIVE: The compiler SHALL respect alignment requests that are:
-- Powers of two
-- Greater than or equal to natural alignment
-- Less than or equal to platform page size (typically 4096)
-
-NORMATIVE: Alignment requests that cannot be satisfied SHALL produce a compile-time error.
 
 ### Alignment and SIMD
 
-For SIMD operations, alignment affects performance significantly:
+The following table gives recommended alignments for SIMD vectors.
 
 | Vector Width | Recommended Alignment |
 |--------------|----------------------|
@@ -303,24 +281,22 @@ For SIMD operations, alignment affects performance significantly:
 | 256-bit (AVX2) | 32 bytes |
 | 512-bit (AVX-512) | 64 bytes |
 
-Misaligned vector loads may incur penalties or faults depending on the instruction.
+Depending on the instruction, a misaligned vector load can incur a performance penalty or fault.
 
 ### Stack and Arena Allocation
 
-NORMATIVE: Stack-allocated aligned types SHALL be placed at appropriately aligned addresses.
+The implementation shall place each stack-allocated value at an address that satisfies the alignment of its type.
 
-NORMATIVE: Arena allocators SHALL provide an alignment-aware allocation function returning a bounded writable view:
+Arena allocators shall provide the following alignment-aware allocation function returning a bounded writable view.
 ```fsharp
 Arena.allocAligned<'T> : Arena<'lifetime> byref -> alignment:int -> count:int -> View<'T>
 ```
 
 ## Intrinsic Operations
 
-Certain bit-level and multi-word operations map directly to portable MLIR operations whose bit widths `i<W>` are informed by settled hypergraph ranges, and are mechanically realized by each target pathway without backend rewriting.
+The middle end shall lower the following bit-level and multi-word operations at the width `W` settled by range analysis in the hypergraph. Each target pathway realizes the resulting portable MLIR operations without backend rewriting.
 
 ### Bit Manipulation Intrinsics
-
-The middle end emits each intrinsic as a portable MLIR operation parameterized by the settled hypergraph integer width `i<W>`:
 
 | Function | Portable Middle-End MLIR | Description |
 |----------|--------------------------|-------------|
@@ -329,7 +305,7 @@ The middle end emits each intrinsic as a portable MLIR operation parameterized b
 | `popcount : int -> int` | `math.ctpop : i<W>` | Population count at settled width `W` |
 | `bswap : int -> int` | Portable `arith` byte-lane shift/or at settled width `W` | Byte swap |
 
-NORMATIVE: These functions SHALL lower to thin portable MLIR operations at the hypergraph-settled width `W`, which each target pathway mechanically realizes using its native bit-manipulation instructions where supported.
+Each target pathway shall use native bit-manipulation instructions where supported.
 
 ### Arithmetic Intrinsics
 
@@ -338,7 +314,7 @@ NORMATIVE: These functions SHALL lower to thin portable MLIR operations at the h
 | `mulhi : int -> int -> int` | `arith.mului_extended` / `arith.mulsi_extended` | High `W` bits of `2W`-bit product |
 | `addCarry : int -> int -> int -> struct(int * int)` | `arith.addui_extended` | Add with carry in/out |
 
-NORMATIVE: Multi-word arithmetic operations SHALL lower via portable extended-arithmetic ops (`arith.addui_extended`, `arith.mului_extended`, `arith.mulsi_extended`) at the settled width `W` so target pathways mechanically emit carry-propagating instructions where available.
+Multi-word arithmetic operations shall lower to the portable extended-arithmetic operations in the table at width `W`. The target pathway shall use carry-propagating instructions where available.
 
 ### Usage
 
@@ -352,11 +328,7 @@ let extractRegime (bits: int) =
 
 ### Fallback Behavior
 
-On targets without hardware support for specific intrinsics:
-
-NORMATIVE: The compiler SHALL emit efficient software fallbacks that match the semantic behavior.
-
-NORMATIVE: The compiler MAY emit warnings when intrinsics fall back to software implementation on performance-critical targets.
+For an intrinsic that lacks hardware support on the selected target, the compiler shall emit a software implementation with the same semantics. The compiler may warn about the fallback.
 
 ## Reference Types
 
@@ -365,7 +337,7 @@ NORMATIVE: The compiler MAY emit warnings when intrinsics fall back to software 
 An array is a `memref<?xT>` view: the element buffer is the value, and its length is the memref's dimension. There is no header struct and no separate length word.
 
 ```fsharp
-let numbers : array<int> = [| 1; 2; 3 |]
+let numbers : array<int> = [ 1; 2; 3 ]
 ```
 
 **Layout** (the buffer; `memref<?xT>` at saturation):
@@ -412,31 +384,31 @@ The view's descriptor is a lowering artifact of the target pathway, not a Clef v
 
 #### Integer byte-unit conversions
 
-The source signatures use dimensionless integers:
+The source signatures use dimensionless integers.
 
 ```fsharp
 String.fromBytes : array<int> -> string
 String.toBytes : string -> array<int>
 ```
 
-These array elements are encoded byte units, not Unicode scalar values. The
-string laws in [Native Type Universe §4.1](native-type-universe.md#41-string)
-remain authoritative: strings contain valid UTF-8, and character operations
-observe codepoints.
+The array elements encode byte units. Under [Native Type Universe §4.1](native-type-universe.md#41-string),
+strings contain valid UTF-8 and character operations observe codepoints.
+
+**NOTE**  [String encoding](/docs/design/types/bcl-to-ntu/#string-encoding) explains the distinction between byte counts and character counts.
 
 `String.fromBytes` requires evidence that its input elements fit the encoding's
 byte units and that the resulting sequence is valid UTF-8. An integer array's
 source type alone establishes neither property. Baker retains the particular
 allocation, aliases, slices, contributing writes and dependent reads in the PHG;
 representation selection applies to those buffer occurrences, never to every
-array with the same logical element type. The selected platform must offer the
-required unsigned byte representation.
+array with the same logical element type. The selected platform shall offer
+the required unsigned byte representation.
 
 The checked conversion is `String.tryFromBytes : array<int> -> option<string>`.
 Its input requires the same established byte-unit range and source-selected
 buffer representation. Missing range authority remains Pending; an incompatible
 known range is refused. Neither case is tested at runtime or yields `None`.
-Well-formed UTF-8 follows [RFC3629 sections3–4](https://www.rfc-editor.org/rfc/rfc3629.html#section-4),
+Well-formed UTF-8 follows [RFC 3629, sections 3–4](https://www.rfc-editor.org/rfc/rfc3629.html#section-4),
 including U+0000. Malformed sequences produce `None`; valid ones produce
 `Some` of an independent immutable snapshot. No replacement or encoding
 exception occurs. The copy uses the existing borrow, snapshot allocation and
@@ -458,37 +430,39 @@ graph before Alex witnesses them. Alex consumes the settled storage and width
 adaptations. Its internal byte/string view requires matching physical carriers
 and cannot repair a wider integer buffer by relabeling its return type.
 
-Byte-range evidence alone does not prove UTF-8 validity: a lone `255` or
-continuation unit `169` is not admitted as text.
-
 The internal byte view carries the encoding's eight-bit storage evidence. The public
 array's representation follows its complete write range, including subsequent
 ordinary integer writes above 255; it is not restricted to the view's carrier.
 The graph retains the selected representation declaration and copy dependencies,
 and normal range analysis settles the resulting reads and writes.
 
+**EXAMPLE** Neither a lone `255` nor a lone continuation unit `169` denotes valid UTF-8 text. Both satisfy the byte range.
+
 ## Parameterized Types
 
 ### Option
 
-[Option types](option-operations-representation.md) are stack-allocated inline value unions:
+On a pathway that realizes memory layouts, [option types](option-operations-representation.md) use inline tagged unions.
 
 ```fsharp
 let maybe : int option = Some 42
 ```
 
-**Layout**: Stack-allocated tagged union (see Discriminated Unions).
+A scope-bounded local option is eligible for stack storage. A returned, captured or cached
+option and its retained payload shall follow the containing value's lifetime
+and storage contract ([Option Operations Representation §6](option-operations-representation.md#6-normative-requirements)).
 
 | Property | Value |
 |----------|-------|
 | `None` tag | 0 |
 | `Some` tag | 1 |
-| Heap allocation | Never |
+| Tag width | Platform policy, minimum `i8` |
+| Separate heap allocation for the option wrapper | None |
 | Null | Not representable |
 
 ### Result
 
-Result types are stack-allocated tagged unions:
+A [result](native-type-universe.md#52-result) is a tagged union. On a pathway that realizes memory layouts, the implementation shall place the union and its retained payload in storage that covers their uses.
 
 ```fsharp
 let result : Result<int, string> = Ok 42
@@ -520,7 +494,7 @@ list<'T> node   memref<Exi8>
 | Link obligation | VC-LINK: `0 <= tail < extent(arena)`, quantifier-free over graph literals, discharged at saturation before witnessing; `0` is the sentinel |
 | Empty list | The sentinel node at offset 0 of the arena: `tag = Empty`, `tail = 0` (its own index), `head` zero-initialised and never read. `List.empty` is the index literal `0` and allocates nothing |
 | Sentinel image | Exactly one program-lifetime, immutable image per element type, copied to offset 0 of every arena that hosts the type; it resides in the platform's declared immutable program-lifetime space, cited by name from the platform description through a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. Every arena that hosts `list<'T>` nodes carries a copy at offset 0, initialised when the arena is created |
-| Sentinel immutability | The slot `[0, sizeof(node))` is `ReadOnly` ([Access Kinds](access-kinds.md)); a store through it is the compile-time diagnostic CCS8020. `cons` onto the sentinel places a fresh arena node whose tail is 0; the sentinel is never mutated in place |
+| Sentinel immutability | The slot `[0, sizeof(node))` is `ReadOnly` ([Access Kinds](access-kinds.md)); a store through it is the compile-time diagnostic CLEF4029. `cons` onto the sentinel places a fresh arena node whose tail is 0; the sentinel is never mutated in place |
 | `isEmpty` | The literal comparison `tag = Empty` (one load, one compare), equivalently `index = 0`; never a null check |
 | Guard obligation | VC-GUARD: the `tag = Cons` test dominates every read of `head` on the saturated graph; a dominance check, no quantifiers |
 | Structural sharing | Index aliasing within one arena |
@@ -569,7 +543,7 @@ The middle end emits these portable forms; a target pathway lowers them ([Backen
 | `char` | `i32` |
 | `string` | `memref<?xi8>`; byte length is the dimension |
 | `array<'T>` | `memref<?xT>`; length is the dimension |
-| `option<'T>` | `memref<Exi8>`: `{tag, payload}`, stack-placed ([Option Operations](option-operations-representation.md)) |
+| `option<'T>` | `memref<Exi8>` over the inline `{tag, payload}` block, placed under the [option storage rules](#option) |
 | `Result<'T, 'E>` | `memref<Exi8>`: `{tag, payload}` as a two-case union |
 | `list<'T>` | `index`: arena link to the first node, itself a `memref<Exi8>` ([List](#list); [List Operations Representation §5](list-operations-representation.md)) |
 | `Map<'K, 'V>` | `index`: arena link to the root node, itself a `memref<Exi8>` ([Map Representation §2](map-representation.md)) |
@@ -606,8 +580,8 @@ Composer backend
 
 Source analysis and semantic repair remain in CCS/Baker. Composer's backend
 realizes the settled contracts and preserves or rechecks affected properties
-through its admitted transformations. Custom MLIR plugins and their
-compatibility dependencies are retired.
+through its admitted transformations. The implementation shall not depend on
+custom MLIR plugins or their compatibility dependencies.
 
 ### Native Operation Lowering
 
@@ -624,11 +598,8 @@ required proof correspondence. It SHALL NOT infer missing source premises.
 
 ### Null Is Not Representable
 
-Clef has no null values. The `null` keyword and null checking operations are not available.
+Clef has no null values. Neither the `null` keyword nor null checking operations are available. An `option<'T>` represents absence explicitly. Pattern matching distinguishes the two cases.
 
-- Option types (`option<'T>`) represent absence explicitly without nullability
-- Pattern matching replaces null checks
-
-This is consistent with Clef's safety guarantees: no null dereference is possible because null cannot be expressed.
+**NOTE**  [Null-free by construction](/docs/design/language/null-free-by-construction/#exclusion-not-inspection) describes how this exclusion applies to data types.
 
 On the JSIR pathway, `null` and `undefined` appear in the emitted JavaScript artifact only as boundary representations selected by generated code and as the proven `Option` erasure of [Option Operations Representation §2.1](option-operations-representation.md), per the confinement rule of [JavaScript Boundary Semantics §8](javascript-boundary.md). No Clef-typed value is `null` or `undefined` on any pathway.

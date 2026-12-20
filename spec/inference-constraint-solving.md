@@ -5,17 +5,12 @@ category: Compiler
 status: normative
 ---
 
-This chapter describes constraint solving and the checking/elaborating of function, value, and member definitions. This is a component of the overall [Inference Procedures](inference-procedures.md).
-
 ## Constraint Solving
 
-Constraint solving involves processing (“solving”) non-primitive constraints to reduce them to
-primitive, normalized constraints on type variables. The F# compiler invokes constraint solving every
-time it adds a constraint to the set of current inference constraints at any point during type
-checking.
-
-Given a type inference environment, the _normalized form_ of constraints is a list of the following
-primitive constraints where `typar` is a type inference variable:
+Each time type checking adds a constraint, the implementation shall reduce
+non-primitive constraints to normalized primitive constraints on type
+variables. For a given inference environment, the _normalized form_ is a
+list of the following constraints, where `typar` is an inference variable.
 
 ```fsother
 ( type or ... or type ) : ( member-sig )
@@ -27,7 +22,8 @@ typar : not struct
 typar : enum< type >
 ```
 
-Null constraints are rejected with `CCS8010`; unsupported CLR OOP constraints (`delegate`, runtime subtype coercions) are rejected at compile time. Each newly introduced constraint is solved as described in the following sections.
+The implementation shall reject null constraints with `CCS8010`. It shall
+reject delegate constraints and runtime subtype coercions at compile time.
 
 ### Solving Equational Constraints
 
@@ -91,14 +87,15 @@ if all of the following are true:
 - The assertion of type inference constraints on the arguments and return types does not result in
     a type inference error.
 
-As mentioned in [§](types-and-type-constraints.md#member-constraints), a type variable may not be involved in the support set of more than one
-member constraint that has the same name, staticness, argument arity, and support set. If a type
-variable is in the support set of more than one such constraint, the argument and return types are
-themselves constrained to be equal.
+A type variable shall occur in the support set of at most one distinct
+[member constraint](types-and-type-constraints.md#member-constraints) with
+a given name, staticness, argument arity and support set. If several such
+constraints occur, their corresponding argument and return types are
+constrained to be equal.
 
 #### Simulation of Solutions for Member Constraints
 
-The intrinsic numeric kinds (`int`, `float`) and `string` provide built-in static operator witnesses resolved directly by CCS under [NTU Types](ntu-types.md) and [Width Inference](width-inference.md). There are no width-named numeric types (`CCS8706`) and no `op_Explicit` width conversions (`CCS8017` retired). The following table lists the intrinsic static operations resolved for each primitive kind:
+The intrinsic numeric kinds (`int`, `float`) and `string` provide built-in static operator witnesses resolved directly by CCS under [NTU Types](ntu-types.md) and [Width Inference](width-inference.md). There are no width-named numeric types (`CLEF3024`) and no `op_Explicit` width conversions (`CCS8017` retired). The following table lists the intrinsic static operations resolved for each primitive kind:
 
 | Kind | Intrinsic static operations |
 | --- | --- |
@@ -119,15 +116,9 @@ preferred over resolutions that do give such a warning.
 
 ## Checking and Elaborating Function, Value, and Member Definitions
 
-This section describes how function, value, and member definitions are checked, generalized, and
-elaborated. These definitions occur in the following contexts:
-
-- Module declarations
-- Expressions
-- Computation expressions
-
-Recursive definitions can also occur in each of these locations. In addition, member definitions in a
-mutually recursive group of type declarations are implicitly recursive.
+Function, value and member definitions occur in modules, expressions
+and computation expressions. Each context permits recursion. Members of
+a mutually recursive group of type declarations are implicitly recursive.
 
 Each definition is one of the following:
 
@@ -156,9 +147,7 @@ For a member definition on a record, union, or enumeration type:
 
 ### Ambiguities in Function and Value Definitions
 
-In one case, an ambiguity exists between the syntax for function and value definitions. In particular,
-`ident pat = expr` can be interpreted as either a function or value definition. For example, consider
-the following:
+The form `ident pat = expr` is ambiguous when `ident` also names a union case.
 
 ```fsharp
 type OneInteger = Id of int
@@ -166,13 +155,12 @@ type OneInteger = Id of int
 let Id x = x
 ```
 
-In this case, the ambiguity is whether `Id x` is a pattern that matches values of type `OneInteger` or is
-the function name and argument list of a function called `Id`. In F# this ambiguity is always resolved
-as a function definition. In this case, to make a value definition, use the following syntax in which the
-ambiguous pattern is enclosed in parentheses:
+The implementation shall interpret `let Id x = x` as a function definition.
+Parenthesizing the pattern gives a value definition, as in this alternative
+using the same union type.
 
 ```fsharp
-let v = if 3 = 4 then Id "yes" else Id "no"
+let v = if 3 = 4 then Id 1 else Id 0
 let (Id answer) = v
 ```
 
@@ -198,8 +186,8 @@ A value definition `pat = rhs-expr` with optional pattern type `type` is process
 2. The expression `rhs-expr` is checked against initial type `ty`, resulting in an elaborated form `expr`.
 3. Each `identi` (of type `tyi`) is then generalized ([§](inference-constraint-solving.md#generalization)) and yields generic parameters `<typarsj>`.
 4. The following rules are checked:
-    - All `identj` must be distinct.
-    - Value definitions may not be `inline`.
+    - All `identj` shall be distinct.
+    - Value definitions shall not be `inline`.
 5. If `pat` is a single value pattern, the resulting elaborated definition is:
 
     ```fsgrammar
@@ -228,13 +216,13 @@ A function definition `ident1 pat1 ... patn = rhs-expr` is processed as follows:
     does not specify it.
 3. The `ident1` (of type `ty1`) is then generalized ([§](inference-constraint-solving.md#generalization)) and yields generic parameters `<typars1>`.
 4. The following rules are checked:
-    - Function definitions may not be `mutable`. Mutable function values should be written as follows:
+    - Function definitions shall not be `mutable`. The following example binds a mutable value of function type.
 
     ```fsother
-    let mutable f = (fun args -> ...)`
+    let mutable f = (fun args -> ...)
     ```
 
-    - The patterns of functions may not include optional arguments ([§](type-definitions.md#optional-arguments-to-method-members)).
+    - Function patterns shall not include [optional arguments](type-definitions.md#optional-arguments-to-method-members).
 5. The resulting elaborated definition is:
 
     ```fsgrammar
@@ -279,8 +267,7 @@ let rec countDown count x =
         1
 ```
 
-In this example, the definition is not valid because the recursive uses of `f` result in inconsistent
-constraints on `x`.
+The recursive calls to `countDown` constrain `x` to both `int` and `string`. These constraints are inconsistent.
 
 If a definition has a full signature, early generalization applies and recursive calls at different types
 are permitted ([§](inference-constraint-solving.md#generalization)). For example:
@@ -301,11 +288,11 @@ recursive uses of `f` do not result in inconsistent constraints on `x`.
 A set of recursive definitions may include value definitions. For example:
 
 ```fsharp
-type Reactor = React of (int -> React) * int
+type Reactor = React of (int -> Reactor) * int
 
 let rec zero = React((fun c -> zero), 0)
 
-let const n =
+let constant n =
     let rec r = React((fun c -> r), n)
     r
 ```
@@ -316,9 +303,8 @@ Recursive value definitions may result in invalid recursive cycles, such as the 
 let rec x = x + 1
 ```
 
-The _Recursive Safety Analysis_ process partially checks the safety of these definitions and convert
-thems to a form that uses lazy initialization, where runtime checks are inserted to check
-initialization.
+Recursive safety analysis checks for definite cycles and introduces lazy
+initialization and runtime checks for dependencies that may be delayed.
 
 A right-hand side expression is _safe_ if it is any of the following:
 
@@ -330,45 +316,22 @@ A right-hand side expression is _safe_ if it is any of the following:
 - A value that is not being recursively bound.
 - A value that is being recursively bound and appears in one of the following positions:
   - As a field initializer for a field of a record type where the field is marked `mutable`.
-  - As a field initializer for an immutable field of a record type that is defined in the current
-       assembly.
-       If record fields contain recursive references to values being bound, the record fields must be
-       initialized in the same order as their declared type, as described later in this section.
+  - As the initializer of an immutable field of a record defined in the
+    current compilation unit. Fields containing references to recursively
+    bound values shall be initialized in declaration order.
 
 - Any expression that refers only to earlier variables defined by the sequence of recursive
     definitions.
 
-Other right-hand side expressions are elaborated by adding a new definition. If the original definition
-is
+For any other right-hand side `u = expr`, the implementation shall introduce
+a fresh binding `v = lazy expr`, replace references to `u` in the right-hand
+sides by `Lazy.force v` and append `u = Lazy.force v` to the definitions.
 
-```fsharp
-u = expr
-```
+These delayed computations form an initialization graph. The implementation
+shall warn when a recursive definition can require a runtime initialization
+check. A runtime check shall detect self-reference during initialization.
 
-then a fresh value (say v) is generated with the definition:
-
-```fsharp
-v = lazy expr
-```
-
-and occurrences of the original variable `u` on the right-hand side are replaced by `Lazy.force v`. The
-following definition is then added at the end of the definition list:
-
-```fsharp
-u = v .Force()
-```
-
-> Note: This specification implies that recursive value definitions are executed as an
-initialization graph of delayed computations. Some recursive references may be checked
-at runtime because the computations that are involved in evaluating the definitions
-might actually execute the delayed computations. The F# compiler gives a warning for
-recursive value definitions that might involve a runtime check. If runtime self-reference
-does occur then an exception will be raised.
-<br>Recursive value definitions that involve computation are useful when defining objects
-such as forms, controls, and services that respond to various inputs. For example, GUI
-elements that store and retrieve the state of the GUI elements as part of their
-specification typically involve recursive value definitions. A simple example is the
-following menu item, which prints out part of its state when invoked:
+**EXAMPLE**  The reference to `node` occurs inside a callback.
 
 ```fsharp
 let rec node : TreeNode =
@@ -377,61 +340,48 @@ let rec node : TreeNode =
       Children = [] }
 ```
 
-> This code results in a compiler warning because, in theory, the
-record construction might evaluate the `OnVisit` callback as part of initialization.
-In practice, function values in records are not evaluated during construction, so the
-warning can be suppressed or ignored by using compiler options.
+The callback may refer to `node` without forcing it during record
+construction. A possible call during initialization can require a warning.
 
-The Clef compiler performs a static analysis to determine whether immediate
-cyclic dependencies are certain to occur during the evaluation of a set of recursive value definitions.
-The compiler creates a graph of definite references and reports an error if such a dependency cycle
-exists. All references within function expressions or delayed expressions are
-assumed to be indefinite, which makes the analysis an under-approximation. As a result, this check
-catches naive and direct immediate recursion dependencies, such as the following:
+The implementation shall construct a graph of definite references and reject
+a cycle of immediate dependencies. References inside function expressions
+and delayed expressions are indefinite. This check excludes value definitions
+made generic by generalization. A generic value is represented by a generic
+function and is not executed at declaration time.
+
+**EXAMPLE 1**  The following immediate dependency cycle is an error.
 
 ```fsharp
 let rec A = B + 1
 and B = A + 1
 ```
 
-Here, a compile-time error is reported. This check is necessarily approximate because dependencies
-under function expressions are assumed to be delayed, and in this case the use of a lazy initialization
-means that runtime checks and forces are inserted.
-
-This check does not apply to value definitions that are generic through
-generalization because a generic value definition is not executed immediately, but is
-instead represented as a generic method. For example, the following value definitions
-are generic because each right-hand-side is generalizable:
+**EXAMPLE 2**  Both right-hand sides are generalizable.
 
 ```fsharp
 let rec a = b
 and b = a
 ```
 
-> In compiled code they are represented as a pair of generic methods, as if the code had
-been written as follows:
+The corresponding generic functions are equivalent to the following.
 
 ```fsharp
 let rec a<'T>() = b<'T>()
 and b<'T>() = a<'T>()
 ```
 
-> As a result, the definitions are not executed immediately unless the functions are called.
-Such definitions indicate a programmer error, because executing such generic,
-immediately recursive definitions results in an infinite loop or an exception. In practice
-these definitions only occur in pathological examples, because value definitions are
-generalizable only when the right-hand-side is very simple, such as a single value. Where
-this issue is a concern, type annotations can be added to existing value definitions to
-ensure they are not generic. For example:
+Calling either function recurses indefinitely. With explicit `int`
+annotations the definitions are monomorphic and subject to immediate
+dependency analysis.
 
 ```fsharp
 let rec a : int = b
 and b : int = a
 ```
 
-> In this case, the definitions are not generic. The compiler performs immediate
-dependency analysis and reports an error. In addition, record fields in recursive data
-expressions must be initialized in the order they are declared. For example:
+The cycle is now a compile-time error.
+
+**EXAMPLE**  The following recursive records initialize fields in declaration order.
 
 ```fsharp
 type Foo = {
@@ -442,12 +392,12 @@ type Foo = {
 }
 
 let rec parent = { x = 0; y = 0; parent = None; children = children }
-and children = [{ x = 1; y = 1; parent = Some parent; children = [] }]
+and children = { x = 1; y = 1; parent = Some parent; children = Empty } :: Empty
 
 printf "%A" parent
 ```
 
-> Here, if the order of the fields x and y is swapped, a type-checking error occurs.
+Interchanging the initializers for `x` and `y` is a type-checking error.
 
 ### Generalization
 

@@ -13,9 +13,15 @@ the representation, storage and alignment for each target section.
 
 ### Core Principles
 
-1. CCS resolves built-in names such as `string`, `option`, `int` and `array` to native types.
-2. Clef values are non-null. The cases of `option<'T>` are `Some` and `None`.
-3. APIs express absence and failure through `option<'T>` or `Result<'T, 'E>`. A [foreign boundary](platform-bindings.md#owned-nullable-return-contracts) can map a native null to `None`.
+CCS shall resolve built-in names, including `string`, `option`, `int` and
+`array`, directly to native types without a runtime type library or shadow
+types. Clef values are non-null. The cases of `option<'T>` are `Some` and
+`None`. APIs express absence with `option<'T>` and failure with
+`Result<'T, 'E>`. A [foreign boundary](platform-bindings.md#owned-nullable-return-contracts)
+may map a native null to `None`.
+
+**NOTE** [From BCL to NTU](/docs/design/types/bcl-to-ntu/#the-native-type-universe)
+explains the distinction between a type and its target representation.
 
 ---
 
@@ -23,13 +29,9 @@ the representation, storage and alignment for each target section.
 
 ### 1.1 Type Universe Axioms
 
-The native type universe is built on three primitive concepts from ML/OCaml:
-
-1. **Products** (tuples, records) - Combine multiple values into one
-2. **Sums** (discriminated unions) - Choose between alternatives
-3. **Functions** - Transform values
-
-Everything else is derived from these primitives.
+The type constructors for composite values are products, sums and functions.
+Tuples and records are products. A discriminated union is a sum.
+A function maps arguments to a result.
 
 ### 1.2 Memory Guarantees
 
@@ -41,7 +43,7 @@ Everything else is derived from these primitives.
 
 | Source Type | Underlying Native Representation | Notes |
 |-------------|----------------------------------|-------|
-| `option<'T>` | Inline tagged union (`None = 0`, `Some = 1`) | Stack-allocated, non-null |
+| `option<'T>` | Inline tagged union (`None = 0`, `Some = 1`) | Non-null, placed according to the containing value's lifetime (§5.1) |
 | `string` | UTF-8 `memref<?xi8>` | The buffer is the value; the byte length is the memref dimension |
 | `int` | Integer kind with width selected from the range | A declared boundary width applies only at the boundary |
 
@@ -49,15 +51,9 @@ Everything else is derived from these primitives.
 
 ## Part 2: Primitive Types
 
-> **CCS Resolution**: See the CCS specification for how CCS resolves these types at compile-time.
->
-> **OCaml Provenance**: Primitives follow OCaml's value-oriented representation (unboxed by default) while eliminating GC-oriented overhead. See [Appendix E](#appendix-e-ocaml-provenance-and-fidelity-extensions) for detailed provenance analysis.
-
 ### 2.1 Unit
 
-```fsharp
-type unit = ()
-```
+The sole value of `unit` is `()`.
 
 | Property | Value | Notes |
 |----------|-------|-------|
@@ -65,65 +61,50 @@ type unit = ()
 | **Alignment** | 1 byte | Trivially aligned |
 | **MLIR** | (elided) | Not materialized in generated code |
 
-**OCaml Provenance**: Identical to OCaml's `unit` - the canonical "no information" type. In OCaml, `()` shares representation with `[]` (empty list) as the integer 0. In Clef, `unit` is truly zero-sized - not even allocated.
-
-**Usage**:
-```fsharp
-let doSideEffect () : unit = printfn "Hello"
-let ignoredResult = ignore 42  // : unit
- 
-```
-
 ### 2.2 Boolean
 
-```fsharp
-type bool = true | false
-```
+The values of `bool` are `false` and `true`.
 
 | Property | Value | Notes |
 |----------|-------|-------|
-| **Memory** | 1 byte | Not 1 bit - for alignment |
+| **Memory** | 1 byte | Applies to stored values, including array elements |
 | **Representation** | `i8` | `false` = 0, `true` = 1 |
 | **Alignment** | 1 byte | Natural alignment |
 | **MLIR** | `i1` or `i8` | Context-dependent |
 
-**OCaml Provenance**: OCaml represents booleans as unboxed integers (`false` = 0, `true` = 1). Clef preserves this representation but uses a full byte for alignment efficiency in arrays and structs.
-
-Booleans occupy 1 byte rather than 1 bit because:
-1. Sub-byte addressing is inefficient on modern hardware
-2. Array indexing requires byte-addressable elements
-3. Cache line efficiency favors byte alignment
-
-**No Boolean Coercion**:
-```fsharp
-// ILLEGAL in Clef - no implicit int-to-bool
-let x = if 1 then "yes" else "no"  // Error: expected bool, got int
-
-// LEGAL - explicit comparison
-let x = if 1 <> 0 then "yes" else "no"
-```
+The implementation shall reject an implicit conversion from `int` to
+`bool`. In a conditional expression, `if 1 then ...` is ill-typed and
+`if 1 <> 0 then ...` has a Boolean condition.
 
 ### 2.3 Integer Kind
 
-There is one integer kind, `int`, with a dimension (`int<m>`, [Units of Measure](units-of-measure.md)). Its width is not a property of the type: it is derived from the value's analysed range and selected from the integer representations the platform declares ([Width Inference §3](width-inference.md), [NTU Types](ntu-types.md), [Platform Bindings](platform-bindings.md)). Signedness is a fact of the range: a non-negative range spends no sign bit.
+The integer kind is `int`, optionally dimensioned as `int<m>`
+([Units of Measure](units-of-measure.md)). The implementation shall select
+the width from the analysed range and the platform's declared representations
+([Width Inference §3](width-inference.md), [NTU Types](ntu-types.md),
+[Platform Bindings](platform-bindings.md)). A non-negative range requires
+no sign bit.
 
 | Kind | Clef | Width | MLIR type |
 |------|------|-------|-----------|
 | integer | `int`, `int<dim>` | Smallest declared integer representation covering the analysed range, with the exact required width on fabric. A declared width dimension applies only at a hardware, ABI or atomic-carrier boundary. | `i<w>` from the node, or `index` for an address held by a handle |
 
-**Representation rules**:
+1. **Source types.** `int8`, `int16`, `int32`, `int64`, their unsigned forms,
+   `byte`, `sbyte`, `uint`, `nativeint` and `unativeint` are not Clef types.
+   Width declarations occur in the platform description or at a boundary,
+   such as a wire field, an MMIO register, a C ABI parameter or an endpoint.
+   The binding descriptor carries the interoperation width. The corresponding
+   Clef signature uses `int`.
 
-1. **No width-named integer type.** `int8`, `int16`, `int32`, `int64`, their unsigned forms, `byte`, `sbyte`, `uint`, `nativeint` and `unativeint` are not Clef types. A width appears only in a declaration the compiler reads: the platform description and a boundary declaration (a wire-schema field, an MMIO register, a C ABI parameter in a binding descriptor, an endpoint contract). OCaml's `Int32.t` and `Int64.t` have no counterpart; interop widths belong to the descriptor, and the Clef signature beside it says `int`.
+2. **Precision.** The implementation shall use the full selected integer
+   width for the value. It shall reserve no bits for a runtime type tag.
 
-2. **No GC tagging overhead**: Unlike OCaml's 63-bit tagged integers (which reserve 1 bit for runtime GC discrimination), Clef integers use full precision. Compile-time type safety eliminates the need for runtime type tags.
-
-   | System | `int` precision | Tag overhead |
-   |--------|-----------------|--------------|
-   | OCaml (64-bit) | 63 bits | 1 bit for GC |
-   | F# (.NET) | 32 bits | None (boxed separately) |
-   | **Clef** | **Width selected from the range, with the ABI's declared width at the boundary** | **None** |
-
-3. **An address is not an integer.** `nativeint`-as-pointer is not denotable ([FFI Boundary §1](ffi-boundary.md)); addresses exist only inside opaque handles (`Mmio`, `CHandle<'T>`) and `memref`-backed views (`View<'T>`, `ReadOnlyView<'T>`), which realize as `index` or backend pointers strictly below the portable witness boundary. An integer of the platform's pointer width (a size, an offset handed across a C ABI) is `int` at a boundary whose declared representation is the description's `Pointer` width.
+3. **Addresses.** The source language does not admit `nativeint` as a pointer
+   ([FFI Boundary §1](ffi-boundary.md)). Addresses occur only in opaque handles
+   (`Mmio`, `CHandle<'T>`) and views (`View<'T>`, `ReadOnlyView<'T>`).
+   Their realization as `index` or backend pointers occurs below the portable
+   witness boundary. A pointer-sized integer, such as an ABI size or offset,
+   has type `int` and the boundary representation declared as `Pointer`.
 
 4. **Range coverage.** The representation selected for an arithmetic result
    covers its analysed range. Explicit arithmetic can reduce or saturate the
@@ -141,22 +122,29 @@ representation selected for the element range ([Numeric Selection §5](numeric-s
 
 ### 2.4 Real Kind
 
-There is one real kind, `float`, with a dimension (`float<m>`). Its representation, IEEE-754 binary32 or binary64, a posit, or a fixed-point format, is *selected* from the value's analysed range among the real representations the platform declares ([Numeric Selection §2](numeric-selection.md)); it is never fixed by a type name, and `float32`, `single`, `double` and `float64` are not Clef types.
+The real kind is `float`, optionally dimensioned as `float<m>`. Its
+representation depends on the analysed range and the platform declaration.
+The names `float32`, `single`, `double` and `float64` do not denote Clef types.
 
 | Kind | Clef | Representation | MLIR type |
 |------|------|----------------|-----------|
 | real | `float`, `float<dim>` | the argmin of [Numeric Selection §2](numeric-selection.md) over the declared real representations covering the range; unobservable ranges are refused uniformly at commitment ([Numeric Selection §6](numeric-selection.md)) | `f32`, `f64`, a posit or fixed-point format, from the node |
-
-**Representation rules**:
 
 1. **Range commitment.** Every reachable real value, whether `float` or
    `float<m>`, shall have a bounded, observable range enclosure at representation
    commitment. The implementation shall reject an unobservable range
    (`CLEF3067`) without substituting `f64` ([Numeric Selection §6](numeric-selection.md)).
 
-2. **Finite real semantics (no infinity, no NaN, one unsigned zero):** Clef's real kind `float` has no infinity, no NaN, and a single zero with no sign; division by zero is a partial operation with a required proof obligation (`divisor <> 0`) rather than producing infinity or NaN ([Numeric Selection §10](numeric-selection.md)).
+2. **Finite values.** The real kind excludes infinities and NaNs. It has
+   one unsigned zero. Division requires a proof of `divisor <> 0`
+   ([Numeric Selection §10](numeric-selection.md)).
 
-3. **No implicit real-integer change of kind**: `float x` takes an integer to a real, exactly where the selected real representation holds the range; `floor`, `ceiling`, `round` and `truncate` take a real to an integer, each with its range image ([Width Inference §7](width-inference.md)).
+3. **Conversions.** The implementation shall not implicitly convert between
+   integer and real kinds. The conversion `float x` is exact where the
+   selected representation holds the integer range. The conversions
+   `floor`, `ceiling`, `round` and `truncate` produce integers with the
+   corresponding range images ([Width Inference §7](width-inference.md)).
+
    ```clef
    let x : float = 42       // Error: expected float, got int
    let x : float = 42.0     // OK
@@ -165,9 +153,7 @@ There is one real kind, `float`, with a dimension (`float<m>`). Its representati
 
 ### 2.5 Character
 
-```fsharp
-type char = (* Unicode scalar value *)
-```
+A `char` denotes one Unicode scalar value.
 
 | Property | Value | Notes |
 |----------|-------|-------|
@@ -176,43 +162,25 @@ type char = (* Unicode scalar value *)
 | **Alignment** | 4 bytes | Natural alignment |
 | **MLIR** | `i32` | Direct mapping |
 
-Characters are UTF-32 codepoints (4 bytes), not UTF-16 code units.
-
-**Rationale**:
-1. **String encoding is UTF-8**: Clef strings are UTF-8 `memref<?xi8>` views (see Part 4.1)
-2. **Iteration yields codepoints**: When iterating over a UTF-8 string, each `char` is a decoded Unicode scalar value
-3. **No surrogate pairs**: Unlike UTF-16, a single `char` always represents a complete character
-4. **Consistency with Rust**: Rust's `char` is also a 32-bit Unicode scalar value
-
-**OCaml Divergence**: OCaml's `char` is a single byte (Latin-1 only, 0-255). Clef explicitly supports full Unicode.
-
-**String-Character Interaction**:
-
-```fsharp
-let s = "Hello, 世界!"  // UTF-8 string
-
-// Iteration yields Unicode codepoints
-for c in String.chars s do
-    printfn "U+%04X" (int c)  // U+0048, U+0065, ..., U+4E16, U+754C, U+0021
-
-// Indexing by codepoint (not byte offset)
-let c = String.charAt 7 s  // Some '世' (U+4E16)
-
-// Byte length vs character length
-String.byteLength s   // 15 bytes (UTF-8 encoded)
-String.charLength s   // 10 characters
- 
-```
-
-**Invalid Codepoints**: Surrogate codepoints (U+D800 to U+DFFF) are not valid `char` values. Attempting to construct such values results in a compile-time or runtime error.
+The implementation shall reject construction of a surrogate code point
+(U+D800 through U+DFFF) as a `char` at compile time or at run time.
+Iteration over a [string](#41-string) yields decoded scalar values.
+`String.charAt` takes a scalar index. `String.charLength` counts scalar
+values and `String.byteLength` counts UTF-8 bytes.
 
 ---
 
 ## Part 3: Structural Types
 
-> **Foundation**: All composite types are built from products (tuples, records) and sums (discriminated unions). This follows ML/OCaml tradition.
->
-> **OCaml Provenance**: OCaml's structural assembly semantics are preserved - products are contiguous, sums are tagged. However, OCaml's runtime block headers (for GC) are eliminated. See [Appendix E](#appendix-e-ocaml-provenance-and-fidelity-extensions).
+Products have contiguous fields with natural alignment unless an explicit
+layout applies. A product has no implicit object header. A sum uses a
+discriminant subject to the tag-elision rules of [§3.3](#33-discriminated-unions-named-sums).
+
+The implementation shall place a scope-bounded value on the stack, a
+region-bounded value in its arena and a program-lifetime value in the
+target's declared static storage. Heap placement requires both a dynamic
+lifetime and an available heap. Escape from a scope alone does not determine
+placement ([Closure Representation §3.3](closure-representation.md#33-escape-analysis)).
 
 ### 3.1 Tuples (Anonymous Products)
 
@@ -221,39 +189,20 @@ let pair : int * string = (42, "hello")
 let triple : int * string * float = (1, "x", 3.14)
 ```
 
-**Memory Layout**:
-```
-Tuple: int * string (64-bit platform)
-┌─────────────┬─────────────────────────────────────┐
-│ int (word)  │ string (memref<?xi8> view: 2 words) │
-└─────────────┴─────────────────────────────────────┘
-     8 bytes                 16 bytes                 = 24 bytes total
-```
+Tuple components occur in source order. The implementation shall store
+them unboxed, without an intervening reference to the product.
 
 | Property | Value |
 |----------|-------|
 | **Structural typing** | `int * string` ≡ `int * string` regardless of context |
-| **Allocation** | Chosen by lifetime class: stack when scope-bounded; arena when region-bounded; static when program-lifetime (the platform's declared program-lifetime space, cited by name from the platform description: rodata/data on an ELF target, flash/SRAM on an MCU, constant memory on a GPU, initialised BRAM on an FPGA); heap only where one exists and the lifetime is genuinely dynamic. Escaping the defining scope does not by itself imply heap or arena; a program-lifetime escape goes to static storage. See [Closure Representation §3.3](closure-representation.md#33-escape-analysis). |
+| **Allocation** | Subject to the lifetime rules in Part 3 |
 | **Alignment** | Natural alignment (largest field alignment) |
 | **Nesting** | `(a * b) * c` ≠ `a * (b * c)` (different memory layouts) |
-| **MLIR** | `tuple<index, memref<?xi8>>` |
+| **MLIR** | `tuple<i<w>, memref<?xi8>>` for `int * string` with settled width `w` |
 
-**OCaml Comparison**:
-
-| Aspect | OCaml | Clef |
-|--------|-------|----------|
-| **Header** | 8-byte block header (GC info) | **None** |
-| **Fields** | Word-sized slots | Naturally aligned |
-| **Boxing** | Floats often boxed | Never boxed |
-
-Tuples are **unboxed** - no heap allocation, no indirection, no headers. Fields are laid out contiguously with natural alignment.
-
-**Padding and Alignment Rules**:
-
-```fsharp
-// This tuple has internal padding when its fields settle to i8, i64, and i8
-let t : int * int * int = (1, 10000000000, 2)
-```
+**EXAMPLE** For a tuple with settled component widths `i8`, `i64`, `i8`
+and respective alignments of 1, 8 and 1 bytes, the second component starts
+at byte 8. The tuple occupies 24 bytes including trailing padding.
 
 ```
 Memory Layout (with settled field widths i8, i64, i8 and padding):
@@ -263,14 +212,6 @@ Memory Layout (with settled field widths i8, i64, i8 and padding):
   1 byte   7 bytes   8 bytes    1 byte   7 bytes  = 24 bytes
 ```
 
-**Cache Considerations**:
-
-| Tuple Size | Cache Lines (64 bytes) | Notes |
-|------------|------------------------|-------|
-| ≤ 64 bytes | 1 | Single cache line - optimal |
-| 65-128 bytes | 2 | May span two lines |
-| > 128 bytes | 3+ | Consider record with explicit layout |
-
 ### 3.2 Records (Named Products)
 
 ```fsharp
@@ -278,22 +219,13 @@ type Person = { Name: string; Age: int }
 type Point = { X: float; Y: float }
 ```
 
-**Memory Layout**:
-```
-Record: Person (64-bit platform)
-┌─────────────────────────────┬─────────────┐
-│ Name: string (2 words)      │ Age: int    │
-└─────────────────────────────┴─────────────┘
-           16 bytes               8 bytes    = 24 bytes total
-```
-
 | Property | Value |
 |----------|-------|
 | **Nominal typing** | `Person` ≠ `{ Name: string; Age: int }` (different types) |
 | **Field order** | Declaration order for sequential layout. Explicit layouts use the declared byte offsets. |
-| **Allocation** | Chosen by lifetime class: stack when scope-bounded; arena when region-bounded; static when program-lifetime (the platform's declared program-lifetime space, cited by name from the platform description: rodata/data on an ELF target, flash/SRAM on an MCU, constant memory on a GPU, initialised BRAM on an FPGA); heap only where one exists and the lifetime is genuinely dynamic. Escaping the defining scope does not by itself imply heap or arena; a program-lifetime escape goes to static storage. See [Closure Representation §3.3](closure-representation.md#33-escape-analysis). |
+| **Allocation** | Subject to the lifetime rules in Part 3 |
 | **Alignment** | Natural alignment by default. The default record alignment is the greatest field alignment. See [alignment qualifiers](ntu-dimensional-architecture.md#24-alignment-dimension) and [explicit field offsets](type-definitions.md#field-modifiers). |
-| **MLIR** | `memref<Exi8>` — record layout settled at saturation, fields at literal offsets (`name` a `memref<?xi8>` view, `age` an `index`) |
+| **MLIR** | `memref<Exi8>` with field offsets settled at saturation. In `Person`, `Name` is a `memref<?xi8>` view and `Age` has its selected integer width. |
 
 **Callable fields.** A function field or `FnPtr<'F>` field holds a
 [callable component](closure-representation.md#24-callable-components-in-aggregates),
@@ -304,56 +236,18 @@ Formation, contract and lifetime dependencies survive field selection and copies
 This is a Clef layout. A C structure crossing needs the separately admitted
 projection described by [FFI Boundary §3.6](ffi-boundary.md#36-interior-records-and-callable-components).
 
-**OCaml Comparison**:
+A field's mutability does not affect its offset or representation. The
+implementation shall reject assignment by `<-` to an immutable field.
+Concurrent mutation requires synchronization.
 
-| Aspect | OCaml | Clef |
-|--------|-------|----------|
-| **Header** | 8-byte block header | **None** |
-| **Field access** | Offset from header | Direct offset |
-| **Field order** | Declaration order | Declaration order for sequential layout |
-
-**Mutable Fields**:
-
-```fsharp
-type MutablePoint = { mutable X: float; mutable Y: float }
-```
-
-| Property | Mutable | Immutable |
-|----------|---------|-----------|
-| Memory layout | Identical | Identical |
-| Compile-time | Allows `<-` assignment | Disallows `<-` |
-| Thread safety | Requires synchronization | Naturally thread-safe |
-
-**Cache-Aware Record Design**:
-
-Field grouping can improve locality where an access profile justifies it. The
-following is an illustrative layout for a target with 64-byte cache lines and
-the displayed admitted field sizes; it is not a portable layout guarantee.
-Alignment, padding and actual field representations require target facts.
-
-```fsharp
-// HOT fields together - accessed frequently
-type OptimizedActor = {
-    // Hot path - first cache line (64 bytes; illustrative settled widths i64 / i32)
-    MessageCount: int            // settled i64, 8 bytes, offset 0
-    LastProcessed: int           // settled i64, 8 bytes, offset 8
-    State: ActorState            // 16 bytes, offset 16
-    mutable Flags: int           // settled i32, 4 bytes, offset 32
-    // padding: 28 bytes to fill cache line
-    
-    // Cold path - second cache line
-    Name: string                 // 16 bytes, offset 64
-    CreatedAt: int               // settled i64, 8 bytes, offset 80
-    Config: ActorConfig          // varies
-}
-```
-
-**False Sharing Prevention**:
+#### Cache-line separation
 
 The implementation shall apply `struct(alignment = CacheLine)` using the
 target's declared cache-line size. A claim of separation between independently
 written fields shall additionally establish object extent, separation of
 adjacent allocations, alias behaviour and ownership for the relevant accesses.
+[Appendix B](#appendix-b-cache-and-memory-hierarchy) specifies the conditions
+for target-dependent cache optimizations.
 
 **EXAMPLE** Each counter occupies a separate cache-line-aligned record.
 The enclosing record contains two such records by value.
@@ -379,7 +273,8 @@ type Shape =
  
 ```
 
-**Memory Layout**:
+**EXAMPLE** A target uses an `i8` tag and an eight-byte alignment for a 16-byte payload.
+
 ```
 Union: Shape (64-bit platform)
 ┌──────────┬─────────┬────────────────────────────────────┐
@@ -390,22 +285,14 @@ Union: Shape (64-bit platform)
 
 | Property | Value |
 |----------|-------|
-| **Tag size** | `i8` for ≤256 variants, `i16` for ≤65536 |
-| **Payload size** | Size of largest variant (all variants same size) |
+| **Minimum tag width** | `i8` through 256 cases and `i16` through 65 536 cases, subject to [platform tag policy](discriminated-union-representation.md#221-platform-aware-tag-width-policy) |
+| **Payload size** | Size of the largest case payload |
 | **Payload alignment** | Max alignment of any variant's fields |
 | **Total alignment** | Max(tag alignment, payload alignment) |
 | **MLIR** | `memref<Exi8>` — tag at `[0]`, payload at its literal offset ([Discriminated Union Representation](discriminated-union-representation.md)) |
 
-**OCaml Comparison**:
-
-| Aspect | OCaml | Clef |
-|--------|-------|----------|
-| **No-arg constructors** | Unboxed integer (0, 1, 2...) | Tag byte only |
-| **With-arg constructors** | Block with tag byte in header | Tag + payload |
-| **Tag range** | 0-245 (246-255 reserved) | 0-255 (full `i8`) |
-| **Block header** | 8 bytes (includes tag) | **None** |
-
-**Tag Assignment** (declaration order):
+A union has no block header. The implementation shall assign case indices
+in declaration order starting at zero.
 
 ```fsharp
 type Color = Red | Green | Blue
@@ -414,24 +301,6 @@ type Color = Red | Green | Blue
 type Result<'T, 'E> = Ok of 'T | Error of 'E
 // Ok = 0, Error = 1
  
-```
-
-**Variant-Specific Layouts**:
-
-```fsharp
-type Message =
-    | Ping                              // Tag only: 1 byte + padding
-    | Data of payload: array<int>       // Octet-ranged [0, 255] -> Tag + memref<?xi8> view: 24 bytes on x86-64 (1 tag + 7 pad + 2 platform words); 12 bytes on thumbv8m
-    | Error of code: int * msg: string  // Tag + int + string: 1 + 7 + 8 + 16 = 32 bytes
- 
-```
-
-```
-Union: Message (largest variant determines size)
-┌──────────┬─────────┬────────────────────────────────────┐
-│ Tag (i8) │ padding │ 32 bytes (Error variant size)      │
-└──────────┴─────────┴────────────────────────────────────┘
-= 40 bytes total (all variants padded to this size)
 ```
 
 **Single-Case Unions** (newtypes):
@@ -447,14 +316,6 @@ type Email = Email of string
 | **Runtime size** | `sizeof(int)` for `UserId`, `sizeof(string)` for `Email` |
 | **Type safety** | Compile-time distinction, zero runtime overhead |
 
-```
-UserId = int (no wrapping, no tag)
-┌─────────────┐
-│ int (word)  │
-└─────────────┘
-    8 bytes
-```
-
 **Recursive Unions**:
 
 ```fsharp
@@ -468,6 +329,8 @@ type Tree<'T> = Leaf of 'T | Node of left: Tree<'T> * value: 'T * right: Tree<'T
 | **Nil (nullary case)** | The zero-slot sentinel: exactly one program-lifetime, immutable node per element type, tag `Nil`, links indexing itself, payload zero-initialised static data that no operation reads. It resides in the platform's declared immutable program-lifetime space, cited by name from the platform description (a `Resides` edge): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. Never a null; the emptiness test is the literal comparison `tag = Nil` |
 | **Cons/Node/Leaf** | Ordinary tagged node, a flat aggregate with a settled layout, placed in an arena by the lifetime lattice of [Closure Representation §3.3](closure-representation.md#33-escape-analysis) |
 
+**EXAMPLE** The following layout assumes an eight-byte head and an eight-byte arena link.
+
 ```
 Cons cell: List<int>
 ┌──────────┬─────────┬──────────┬──────────────────────────┐
@@ -476,37 +339,20 @@ Cons cell: List<int>
    1 byte    7 bytes   8 bytes            8 bytes           = 24 bytes
 ```
 
-> **Layout obligations**: VC-LINK on every link word, VC-GUARD (the discriminant test, `tag = Cons` or `height ≠ 0`, dominates every read of a payload slot on the saturated graph), and the sentinel's residence and immutability are quantifier-free at saturation over the graph's literals: QF_LIA plus a dominance check, no quantifiers. The AVL balance invariant of [§5.4](#54-map) and [§5.5](#55-set) and the list algebra of [§5.3](#53-list) are schema lemmas proven once per recipe shape, never a per-program fixpoint. Every link is always a valid node, so no algorithm over a recursive union has an absence branch: recursion terminates at the sentinel, and a link load is one `memref.load` of an `index`.
+**Layout obligations**: VC-LINK on every link word, VC-GUARD (the discriminant test, `tag = Cons` or `height ≠ 0`, dominates every read of a payload slot on the saturated graph), and the sentinel's residence and immutability are quantifier-free at saturation over the graph's literals: QF_LIA plus a dominance check, no quantifiers. The AVL balance invariant of [§5.4](#54-map) and [§5.5](#55-set) and the list algebra of [§5.3](#53-list) are schema lemmas proven once per recipe shape, never a per-program fixpoint. Every link is always a valid node, so no algorithm over a recursive union has an absence branch: recursion terminates at the sentinel, and a link load is one `memref.load` of an `index`.
 
-**Pattern Matching Compilation**:
-
-Pattern matching on DUs compiles to efficient branch tables:
-
-```fsharp
-match shape with
-| Circle r -> computeCircleArea r
-| Rectangle (w, h) -> w * h
-| Point -> 0.0
-```
-
-Compiles to:
-```
-switch (shape.tag) {
-    case 0: goto circle_branch;   // Circle
-    case 1: goto rect_branch;     // Rectangle
-    case 2: goto point_branch;    // Point
-}
-```
-
-**Exhaustiveness**: Pattern matching is verified exhaustive at compile time. Missing cases produce warnings/errors.
+For a match on a discriminated union, the implementation shall establish
+exhaustiveness at compile time. Failure to prove coverage shall cause
+rejection under the [exhaustiveness rules](patterns.md#exhausted-match-rules).
+[Pattern match lowering](patterns.md#pattern-match-lowering) specifies
+selection and payload access.
 
 ---
 
 ## Part 4: Reference Types
 
-> **Principle**: Reference types are `memref` views: the buffer is the value and its length is the view's dimension. No null; empty is a view of dimension 0.
->
-> **CCS Resolution**: See the CCS specification for compiler-level type resolution.
+A reference value is a non-null `memref` view. Its dimension gives the
+buffer length. An empty value has dimension zero.
 
 ### 4.1 String
 
@@ -528,18 +374,12 @@ string = memref<?xi8>
 
 | Property | Value |
 |----------|-------|
-| **Encoding** | UTF-8 (NOT UTF-16) |
-| **Length semantics** | Byte count (the memref dimension), not character count |
+| **Encoding** | UTF-8 |
+| **Length semantics** | `String.byteLength` counts UTF-8 bytes (the memref dimension). `String.charLength` counts Unicode scalar values. |
 | **Empty string** | A view of dimension 0 over a valid buffer; never a null. `String.isEmpty` is the literal comparison `memref.dim = 0` |
 | **MLIR** | `memref<?xi8>` |
 
-**Why UTF-8?**
-1. **Native interop** - Rust, C, and most systems APIs use UTF-8
-2. **Compact** - 1 byte per ASCII character
-3. **Web/JSON native** - no transcoding overhead
-4. **Embedded-friendly** - no UTF-16 surrogate handling
-
-**Immutable `char` Array Semantics**: A `string` is treated uniformly as an immutable array of Unicode scalar values (`char`), so iteration (`for c in s do`), head/tail matching (`c :: rest`, where `c : char` and `rest : string`), indexing (`s.[i]`, with required bounds proof `0 <= i && i < s.Length`), and zero-copy slicing (`s.[lo..hi]`, returning `string`) apply to `string` by the same rules as `array<char>`. `String.chars s` remains available as an explicit codepoint view.
+**Immutable `char` Array Semantics**: A `string` is treated uniformly as an immutable array of Unicode scalar values (`char`), so iteration (`for c in s do`), head/tail matching (`c :: rest`, where `c : char` and `rest : string`), indexing (`s.[i]`, with required bounds proof `0 <= i && i < String.charLength s`), and zero-copy slicing (`s.[lo..hi]`, returning `string`) apply to `string` by the same rules as `array<char>`. The slice bounds count scalar values and are checked against `String.charLength s`. `String.chars s` remains available as an explicit codepoint view.
 
 ```clef
 // Iterating over Unicode scalar values
@@ -547,7 +387,7 @@ for c in s do
     printfn "%c" c  // c : char (UTF-32 codepoint, 4 bytes)
 ```
 
-**Zero-Copy Slicing**: A substring is a `memref.subview` of the same buffer with an adjusted offset and dimension; no bytes are copied.
+**Zero-Copy Slicing.** The scalar boundaries of a substring determine the byte offset and dimension of a `memref.subview` of the same UTF-8 buffer. No bytes are copied.
 
 **Byte-unit conversions**: `String.fromBytes : array<int> -> string` requires
 byte-range and UTF-8-validity evidence. It constructs an immutable snapshot;
@@ -557,23 +397,22 @@ storage. See the [conversion contract](native-type-mappings.md#integer-byte-unit
 
 `String.tryFromBytes : array<int> -> option<string>` is the checked conversion
 for byte sequences whose text validity is not established statically. Its byte
-range and snapshot authority must still be established. The trusted runtime
+range and snapshot authority shall still be established. The trusted runtime
 validator checks the private snapshot: malformed UTF-8 yields `None`, while
-valid UTF-8 yields `Some` of that immutable snapshot. `option<'T>` uses Clef's
-native typing and stack-allocated representation. Text validity supplies no memory-access or bounds authority. See the
-same conversion contract for snapshot lifetime and refusal rules.
+valid UTF-8 yields `Some` of that immutable snapshot. The result follows
+the [option storage rules](#51-option). Text validity supplies no
+memory-access or bounds authority. See the same conversion contract for
+snapshot lifetime and refusal rules.
 
-> **JSIR pathway** (JavaScript Substrate profile): `string` is realized as a host string, whose internal encoding is UTF-16 code units. The observable semantics of this section bind unchanged: `String.byteLength` SHALL return the UTF-8 byte count, `String.chars` SHALL yield Unicode scalar values, and indexing SHALL be by codepoint. The `memref<?xi8>` layout and its cost figures are properties of layout-realizing pathways and do not bind on this pathway ([Backend Lowering Architecture §4.5](backend-lowering-architecture.md)).
-
-> **See**: Appendix E for encoding comparison with OCaml (Latin-1) and .NET (UTF-16).
+**JSIR pathway** (JavaScript Substrate profile): `string` is realized as a host string, whose internal encoding is UTF-16 code units. The observable semantics of this section bind unchanged: `String.byteLength` SHALL return the UTF-8 byte count, `String.chars` SHALL yield Unicode scalar values, and indexing SHALL be by codepoint. The `memref<?xi8>` layout and its cost figures are properties of layout-realizing pathways and do not bind on this pathway ([Backend Lowering Architecture §4.5](backend-lowering-architecture.md)).
 
 **Null-Free String Operations**:
 
-| Operation | Clef Signature | Rationale |
+| Operation | Clef Signature | Result |
 |-----------|----------------|-----------|
-| Character search | `String.indexOf c s` → `option<int>` | No magic `-1` return values |
-| Checked slice | `String.slice i len s` → `option<string>` | No exceptions |
-| Indexed access | `String.tryItem i s` → `option<char>` | Bounds-safe |
+| Character search | `String.indexOf c s` → `option<int>` | `None` if absent |
+| Checked slice | `String.slice i len s` → `option<string>` | `None` for an invalid range |
+| Indexed access | `String.tryItem i s` → `option<char>` | `None` for an invalid index |
 | Split | `String.split ... s` → `array<string>` | Native array |
 | Emptiness test | `String.isEmpty s` | No null possible |
 
@@ -603,16 +442,14 @@ array<'T> = memref<?xT>
 | **Empty array** | A view of dimension 0 over a valid buffer; never a null. `Array.isEmpty` is the literal comparison `memref.dim = 0` |
 | **MLIR** | `memref<?xT>` |
 
-**Monomorphized Layout**: Unlike uniform representations that box generic elements, Clef arrays are monomorphized - `array<int>` stores unboxed integers contiguously at their settled element width. Sequential access is cache-optimal (8 `i64` or 16 `i32` values per 64-byte cache line).
+An array's length is fixed at creation. Its elements are unboxed and
+contiguous. Each element of an `array<int>` has the width selected for
+the element range.
 
-**Fixed Size After Creation**:
-```fsharp
-let arr = Array.create 10 0  // 10 elements, all 0
-// arr.Length is immutable - no resizing
- 
-```
+**NOTE** [Array bounds inference](/docs/internals/verification/proof-composition-and-tooling/#reading-an-array-bounds-proof)
+illustrates the proof required at an indexed read.
 
-**Null-Free Array Operations**:
+**Null-Free Array Operations**
 
 | Operation | Clef Signature |
 |-----------|----------------|
@@ -642,7 +479,7 @@ These operations are fundamental to the array type and are emitted directly by C
 
 ```fsharp
 let span : Span<int> = Span(arr, 2, 3)  // View into arr[2..4]
-let roSpan : ReadOnlySpan<byte> = ReadOnlySpan(bytes)
+let roSpan : ReadOnlySpan<int> = ReadOnlySpan(bytes)
 ```
 
 **Memory Layout** (borrowed view):
@@ -657,17 +494,18 @@ Span<'T> = memref<?xT> view with a dynamic offset
 | Property | Value |
 |----------|-------|
 | **Ownership** | Borrowed (does not own memory) |
-| **Lifetime** | Must not outlive source |
+| **Lifetime** | Shall not outlive source |
 | **Stack only** | Cannot be stored in heap structures |
 | **MLIR** | `memref<?xT>` with a dynamic offset, a `memref.subview` of the source (no ownership) |
 
-**Zero-Copy Views**: Spans provide borrowed views into arrays, strings, and memory regions without allocation. The stack-only constraint prevents lifetime escape (similar to Rust's slice borrowing). Maps directly to MLIR `memref` with dynamic offset.
+A span borrows its source array, string or region without allocation or copying.
+The implementation shall reject a span whose lifetime exceeds that of its source.
 
 ---
 
 ## Part 5: Parameterized Types
 
-> **CCS Resolution**: CCS resolves parameterized types to native inline representations at compile time with null-free guarantees.
+CCS shall resolve parameterized types to non-null native representations at compile time.
 
 ### 5.1 Option
 
@@ -676,46 +514,37 @@ let maybeValue : int option = Some 42
 let nothing : string option = None
 ```
 
-**Memory Layout** (stack-allocated tagged union):
+On a pathway that realizes memory layouts, an option is an inline tagged
+union. A scope-bounded local option is eligible for stack storage. The implementation
+shall place a retained option and its payload in storage that covers all
+uses under the containing value's lifetime and storage contract
+([Option Operations Representation §6](option-operations-representation.md#6-normative-requirements)).
+The option wrapper shall not require a separate heap allocation.
+
 ```
-option<'T>  (stack-allocated inline tagged union)
-┌──────────┬────────────────────┐
-│ Tag (i8) │ Payload: 'T        │
-└──────────┴────────────────────┘
-   1 byte     sizeof<'T>         + padding
+option<'T>  (inline tagged union)
+┌─────────────┬────────────────────┐
+│ Tag (≥ i8)  │ Payload: 'T        │
+└─────────────┴────────────────────┘
+   ≥1 byte       sizeof<'T>         + padding
 ```
 
 | Property | Value |
 |----------|-------|
 | **Tag values** | `None` = 0, `Some` = 1 |
-| **Stack allocated** | Always (never heap) |
-| **Null-freedom** | `None` is tag 0; never a null |
-| **MLIR** | `memref<Exi8>` — `{tag, payload}`, stack-placed ([Option Operations](option-operations-representation.md)) |
+| **Tag width** | Platform policy, minimum `i8` |
+| **Null-freedom** | `None` has tag 0 and carries no null pointer |
+| **MLIR** | `memref<Exi8>` over the inline `{tag, payload}` block |
 
-**Stack-Only Guarantee**: Unlike heap-allocated options (cf. OCaml blocks, .NET reference types), Clef options are always stack-allocated with no GC involvement. This enables predictable memory layout for embedded targets and eliminates heap fragmentation from frequent option use.
-
-> **JSIR pathway** (JavaScript Substrate profile): the stack layout above is a property of layout-realizing pathways. On the JSIR pathway, `option<'T>` is realized erased or reified under a proof discipline, specified in [Option Operations Representation §2.1](option-operations-representation.md).
-
-> **See**: Appendix E for detailed OCaml/Rust comparison.
-
-**CCS Resolution**:
-```fsharp
-let x : int option = Some 42
-let y : int option = None
-
-// CCS compiles option<'T> directly as a stack-allocated tagged union:
-// - Stack allocated
-// - Tag-based discrimination (None = 0, Some = 1)
-// - No null anywhere
-```
+The JSIR pathway (JavaScript Substrate profile) realizes `option<'T>` in
+erased or reified form under the proof conditions of
+[Option Operations Representation §2.1](option-operations-representation.md#21-jsir-pathway-realization).
 
 **Core Operations**:
 
 - Pattern matching (`match opt with Some x -> ... | None -> ...`)
 - `Option.isSome`, `Option.isNone`
 - `Option.defaultValue`, `Option.map`, `Option.bind`
-
-> **Note**: CCS provides native stack-allocated `option<'T>` directly at compile time.
 
 ### 5.2 Result
 
@@ -724,7 +553,8 @@ let success : Result<int, string> = Ok 42
 let failure : Result<int, string> = Error "not found"
 ```
 
-**Memory Layout** (tagged union):
+**EXAMPLE** A layout with a one-byte tag, omitting alignment padding.
+
 ```
 Result<'T, 'E>
 ┌──────────┬────────────────────────────────────┐
@@ -735,26 +565,13 @@ Result<'T, 'E>
 | Property | Value |
 |----------|-------|
 | **Tag values** | `Ok` = 0, `Error` = 1 |
-| **Stack allocated** | Always |
+| **Storage** | Placement shall cover the lifetime of the result and its retained payload under [Discriminated Union Representation §8.2](discriminated-union-representation.md#82-lifetime-constraints). |
 | **MLIR** | `memref<Exi8>` — `{tag, payload}` as a two-case union |
 
-**Stack Allocation**: Like `option`, Result is always stack-allocated with zero heap overhead.
-
-**Why Result Over Exceptions**: Result makes error handling explicit in type signatures, enables compile-time exhaustiveness checking, has zero runtime overhead, and can cross FFI boundaries via BAREWire. Exceptions are not supported for control flow in Clef.
-
-**Preferred Error Handling**: Result is the idiomatic error handling pattern in Clef. Exceptions are not supported for control flow.
-
-```fsharp
-// Idiomatic error handling
-let divide x y : Result<int, string> =
-    if y = 0 then Error "division by zero"
-    else Ok (x / y)
-
-// Chaining with Result.map, Result.bind
-divide 10 2
-|> Result.map (fun x -> x * 2)
-|> Result.defaultValue 0
-```
+Recoverable failure is represented by `Error`. The implementation shall
+reject exception-based control flow ([Error Handling](error-handling.md)).
+A `Result` crossing a foreign boundary is subject to the applicable
+[BAREWire representation](barewire-representation.md).
 
 ### 5.3 List
 
@@ -780,26 +597,20 @@ list<'T>  (tagged node: Empty | Cons)
 |----------|-------|
 | **Empty list** | Index `0`: the sentinel at offset 0 of every hosting arena, a copy of one program-lifetime, immutable sentinel image per element type, tag `Empty`, `tail` = 0, payload zero-initialised static data never read (VC-GUARD: `tag = Cons` dominates every read of `head` on the saturated graph). It resides in the platform's declared immutable program-lifetime space, cited by name from the platform description (a `Resides` edge): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. No allocation per use |
 | **isEmpty** | Literal comparison `tag = Empty`, one load + one compare; never a null check |
-| **Immutable** | Always; structural sharing between persistent values is index aliasing within one arena. The sentinel resides `ReadOnly`: a store through it is CCS8020 at compile time, and consing onto it produces a fresh arena node |
+| **Immutable** | Always; structural sharing between persistent values is index aliasing within one arena. The sentinel resides `ReadOnly`: a store through it is CLEF4029 at compile time, and consing onto it produces a fresh arena node |
 | **Allocation** | Arena or stack, or the platform's declared program-lifetime space for program-lifetime values (immutable or mutable, cited by name from the platform description as for the sentinel above); not GC heap |
 | **MLIR** | `index` — link to an arena-placed cons cell ([List Operations](list-operations-representation.md)) |
 
-**Arena Allocation**: List cons cells are allocated in arenas, or in the platform's declared program-lifetime space for program-lifetime values, cited by name from the platform description (rodata/data on an ELF target, flash/SRAM on an MCU, constant memory on a GPU, initialised BRAM on an FPGA; not GC heap), providing better cache locality and batch deallocation at scope end. The immutable structure enables structural sharing as in OCaml. On a heap-free target a cons cell whose lifetime classifies as genuinely dynamic is a compile-time lifetime error, not a silent heap allocation.
+On a heap-free target, the implementation shall issue a compile-time
+lifetime error for a cons cell with a dynamic lifetime.
 
-**When to Use**:
-- Pattern matching on head/tail
-- Recursive algorithms
-- Functional transformations (map, filter, fold)
-
-**When NOT to Use** (prefer array):
-- Random access by index
-- Performance-critical loops
-- Large collections with mutations
+**NOTE** [Structural sharing](/docs/design/language/collect-yourself/#structural-sharing-immutability-without-the-cost)
+illustrates how an update can reuse part of an immutable collection.
 
 ### 5.4 Map
 
 ```fsharp
-let lookup : Map<string, int> = Map.ofList [("a", 1); ("b", 2)]
+let lookup : Map<string, int> = Map.ofList (List.of [("a", 1); ("b", 2)])
 let empty : Map<int, string> = Map.empty
 ```
 
@@ -819,29 +630,17 @@ Map<'K, 'V>  (AVL tree node)
 | **Empty map** | Index `0`: the sentinel at offset 0 of every hosting arena, a copy of one program-lifetime, immutable sentinel image per instantiation `Map<'K, 'V>`, `height = 0`, `left` and `right` = 0, `key` and `value` zero-initialised static data that no operation reads (VC-GUARD: `height ≠ 0` dominates every read of `key`/`value` on the saturated graph). It resides in the platform's declared immutable program-lifetime space, cited by name from the platform description (a `Resides` edge): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. No allocation per use |
 | **isEmpty** | Literal comparison `height = 0`, one load + one compare; never a null check |
 | **Structure** | Self-balancing AVL tree. Every link is a valid node; insert, lookup, rotate and rebalance read `left`/`right` unconditionally and recursion terminates at the sentinel (`height = 0`), so no operation has an absence branch |
-| **Immutable** | Always; structural sharing on update is index aliasing within one arena. The sentinel resides `ReadOnly`: a store through it is CCS8020 at compile time, and `Map.add` on the sentinel produces a fresh arena node |
+| **Immutable** | Always; structural sharing on update is index aliasing within one arena. The sentinel resides `ReadOnly`: a store through it is CLEF4029 at compile time, and `Map.add` on the sentinel produces a fresh arena node |
 | **Allocation** | Arena or stack, or the platform's declared program-lifetime space for program-lifetime values (immutable or mutable, cited by name from the platform description as for the sentinel above); not GC heap |
 | **Key constraint** | `'K : comparison` |
 | **MLIR** | `index` — link to an arena-placed node ([Map Representation](map-representation.md)) |
 
 **AVL Balance Property**: Height difference between left and right subtrees is at most 1. Rebalancing occurs on `Map.add` when this property would be violated.
 
-**When to Use**:
-- Key-value associations with O(log n) lookup
-- Ordered iteration by key
-- Immutable dictionary semantics
-
-**When NOT to Use** (prefer Dictionary or array):
-- Frequent updates (mutable dictionary better)
-- Small fixed key sets (array with enum index)
-- Hash-based O(1) lookup needed
-
-> **See**: [Map Representation](map-representation.md) for detailed AVL algorithms and HOF specifications.
-
 ### 5.5 Set
 
 ```fsharp
-let numbers : Set<int> = Set.ofList [1; 2; 3]
+let numbers : Set<int> = Set.ofList (List.of [1; 2; 3])
 let empty : Set<string> = Set.empty
 ```
 
@@ -861,29 +660,19 @@ Set<'T>  (AVL tree node)
 | **Empty set** | Index `0`: the sentinel at offset 0 of every hosting arena, a copy of one program-lifetime, immutable sentinel image per element type, `height = 0`, `left` and `right` = 0, `value` zero-initialised static data that no operation reads (VC-GUARD: `height ≠ 0` dominates every read of `value` on the saturated graph). It resides in the platform's declared immutable program-lifetime space, cited by name from the platform description (a `Resides` edge): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. No allocation per use |
 | **isEmpty** | Literal comparison `height = 0`, one load + one compare; never a null check |
 | **Structure** | Self-balancing AVL tree. Every link is a valid node; insert, lookup, rotate and rebalance read `left`/`right` unconditionally and recursion terminates at the sentinel (`height = 0`), so no operation has an absence branch |
-| **Immutable** | Always; structural sharing on update is index aliasing within one arena. The sentinel resides `ReadOnly`: a store through it is CCS8020 at compile time, and `Set.add` on the sentinel produces a fresh arena node |
+| **Immutable** | Always; structural sharing on update is index aliasing within one arena. The sentinel resides `ReadOnly`: a store through it is CLEF4029 at compile time, and `Set.add` on the sentinel produces a fresh arena node |
 | **Allocation** | Arena or stack, or the platform's declared program-lifetime space for program-lifetime values (immutable or mutable, cited by name from the platform description as for the sentinel above); not GC heap |
 | **Element constraint** | `'T : comparison` |
 | **MLIR** | `index` — link to an arena-placed node ([Set Representation](set-representation.md)) |
 
 **Relationship to Map**: `Set<'T>` is structurally equivalent to `Map<'T, unit>` but with optimized layout (no value field).
 
-**When to Use**:
-- Membership testing with O(log n) lookup
-- Ordered unique elements
-- Set operations (union, intersect, difference)
-
-**When NOT to Use** (prefer HashSet or array):
-- Very frequent membership tests (hash-based O(1) better)
-- When order doesn't matter and hash is cheaper
-
-> **See**: [Set Representation](set-representation.md) for detailed AVL algorithms and HOF specifications.
-
 ---
 
 ## Part 6: Function Types
 
-> **Principle**: Functions are first-class values. Explicit `inline` lifts a scope-bounded buffer into the caller's frame so a returned view stays valid.
+Functions are first-class values. The rules for lifting a scope-bounded
+buffer into the caller's frame are specified in [§6.3](#63-inline-semantics).
 
 ### 6.1 Pure Functions
 
@@ -926,15 +715,21 @@ env: ┌─────────────────────┐
 | **Invocation** | `func.call_indirect %fn(%env, args...)`; `fn` and `env` are two SSA values, never packed ([Closure Representation §6.1](closure-representation.md)) |
 | **MLIR** | `(fn, env)`: a function value `(memref<Exi8>, args...) -> ret` and `memref<Exi8>` ([Closure Representation §6.3](closure-representation.md)) |
 
-**Closure Allocation**: The environment is allocated on stack or in an arena, or in the platform's declared program-lifetime space for program-lifetime values, cited by name from the platform description (rodata/data on an ELF target, flash/SRAM on an MCU, constant memory on a GPU, initialised BRAM on an FPGA; not GC heap); `fn` is a `func.constant` and is never stored as data. Small closures (<64 bytes) fit within one cache line for efficient invocation. On a heap-free target a closure whose lifetime classifies as genuinely dynamic is a compile-time lifetime error, not a silent heap allocation.
+**Closure Allocation**: The environment is allocated on stack or in an arena, or in the platform's declared program-lifetime space for program-lifetime values, cited by name from the platform description (rodata/data on an ELF target, flash/SRAM on an MCU, constant memory on a GPU, initialised BRAM on an FPGA; not GC heap); `fn` is a `func.constant` and is never stored as data. On a heap-free target a closure whose lifetime classifies as dynamic is a compile-time lifetime error, not a silent heap allocation.
 
 ### 6.3 Inline Semantics
 
-Functions are real functions unless marked `inline`, and `inline` is a semantic tool, not an optimization hint. CCS expands a body at its call sites only when the definition is explicitly marked `inline`. Because every generic type parameter `'T` is resolved statically at compile time, member constraints do not require `inline` or a separate `^` sigil ([Types and Type Constraints](types-and-type-constraints.md#member-constraints)). The `inline` keyword is mandatory when lifting a scope-bounded stack buffer into the caller's frame so a returned view does not dangle ([Special Attributes and Types](special-attributes-and-types.md), "Inline Functions and Escape Analysis").
+The implementation shall expand a function body during source elaboration
+only for an explicit `inline` definition. Member constraints require neither
+`inline` nor a separate `^` sigil ([Types and Type Constraints](types-and-type-constraints.md#member-constraints)).
+A function returning a view over its scope-bounded stack buffer shall use
+`inline` to lift that buffer into the caller's frame
+([Special Attributes and Types](special-attributes-and-types.md)).
 
-Because `inline` performs call-site expansion, recursive `inline` definitions (`let rec inline`) SHALL be refused at compile time.
-
-Everywhere else `inline` is discouraged, and platform-library code stays real functions: Clef targets many substrates through MLIR, and the optimizer decides inlining with whole-program context that a source-level `inline` binds away early.
+The implementation shall reject a recursive `inline` definition
+(`let rec inline`) at compile time. Other functions, including platform
+library functions, should omit `inline`. The optimizer may inline an
+ordinary call without changing its semantics.
 
 ```clef
 let dot<'V when 'V : (static member Dot : 'V * 'V -> float)> (a: 'V) (b: 'V) = 'V.Dot(a, b)
@@ -957,15 +752,15 @@ fn:  func.constant @add_impl
 env: { x = 5 } : memref<Exi8>
 ```
 
-**Currying Optimization**: Fully-applied curried calls compile to direct multi-argument calls (no intermediate closures). Partial application creates flat closures capturing applied arguments. Higher-order uses like `List.map f` are typically inlined at call sites.
-
-> **See**: [ClefExpr § 5.2 Curried Call Flattening](clef-expr.md#52-curried-call-flattening) for the normative specification of how the SemanticGraph represents curried applications.
+A fully applied curried call shall lower to a direct multi-argument call
+without intermediate closures. Partial application creates a flat closure
+capturing the supplied arguments ([ClefExpr §5.2](clef-expr.md#52-curried-call-flattening)).
 
 ---
 
 ## Part 7: Mutable State
 
-> **Principle**: Mutable state is explicit and controlled. All mutation is visible in the type system or syntax.
+Mutation is explicit in the type or the syntax of the operation.
 
 ### 7.1 Ref Cells
 
@@ -990,8 +785,6 @@ ref<'T>
 | **Representation** | Single-field mutable record |
 | **Allocation** | Stack, arena, or the platform's declared mutable program-lifetime space for program-lifetime values, cited by name from the platform description (data on an ELF target, SRAM on an MCU; not GC) |
 | **MLIR** | `memref<1xT>` |
-
-**Stack/Arena Allocation**: Refs are allocated on stack or in arenas, or in the platform's declared mutable program-lifetime space for program-lifetime values (data on an ELF target, SRAM on an MCU; not GC heap), eliminating allocation pressure in loops and providing predictable memory behavior for embedded targets. On a heap-free target a ref whose lifetime classifies as genuinely dynamic is a compile-time lifetime error, not a silent heap allocation.
 
 ### 7.2 Mutable Bindings
 
@@ -1056,16 +849,6 @@ The available regions depend on the [platform description](platform-bindings.md#
 | `Sram` | General RAM | No | Yes | Standard memory access |
 | `Flash` | Read-only program memory | No | Yes | Read-only access, link-time placement |
 
-```fsharp
-// These types guide memory layout decisions through compilation
-type Stack      // Thread-local, automatic lifetime
-type Arena      // Compiler-managed bulk allocation
-type Peripheral // Memory-mapped I/O (volatile semantics)
-type Sram       // General-purpose RAM
-type Flash      // Read-only storage
- 
-```
-
 CCS settles layout and its proof premises on the Program Hypergraph.
 A region mismatch is a type error. Allocation follows the selected region.
 The witness consumes the settled storage and access facts, including the
@@ -1089,7 +872,7 @@ Clef does not expose raw pointers or a `Ptr.*` arithmetic module in source or po
 
 ```fsharp
 // Program-lifetime immutable data lives in Flash with ReadOnly coeffect (ordinary int/array)
-let lookupTable = [| 0; 1; 4; 9; 16 |]
+let lookupTable = [ 0; 1; 4; 9; 16 ]
 let readFlash (i: int) : int = lookupTable.[i]  // OK: ReadOnly permits loads
 
 // Hardware register bound from a declared Peripheral DeviceGrant (volatile bus width)
@@ -1126,13 +909,13 @@ Arena<'lifetime>
      8 bytes           8 bytes           8 bytes       = 24 bytes (64-bit)
 ```
 
-> **Platform word**: Each field is one platform word, so the struct is 3 words. The 24-byte total is the x86-64 instance; on thumbv8m/M33 (4-byte word) the struct is 12 bytes. `Base` here is an internal compiler field, never user-denotable.
+**Platform word**: Each field is one platform word, so the struct is 3 words. The 24-byte total is the x86-64 instance; on thumbv8m/M33 (4-byte word) the struct is 12 bytes. `Base` here is an internal compiler field, never user-denotable.
 
 | Property | Value |
 |----------|-------|
 | **CCS Type** | Intrinsic with NTUCompound(3) |
 | **Lifetime identity** | Inferred coeffect with region and use-lifetime ordering obligations |
-| **Allocation** | Stack-backed, static-backed (the platform's declared program-lifetime space: data/rodata on an ELF target, SRAM/flash on an MCU), or heap-backed where a heap exists |
+| **Allocation** | Stack, writable static storage or a heap where the target provides one. A writable view requires [writable backing storage](memory-regions.md#arena). |
 | **MLIR** | Three-word struct over `memref` + `index` fields |
 
 **CCS Intrinsic Operations**:
@@ -1150,7 +933,7 @@ Arena<'lifetime>
 of the allocated view.
 
 ```clef
-// Arena backed by a bounded stack array
+// Arena backed by a bounded array
 let arenaMem : array<int> = Array.zeroCreate 4096
 let mutable arena = Arena.fromArray arenaMem
 
@@ -1188,23 +971,24 @@ contract. The interactive CLI is named `clefx`, matching the `.clefx` script ext
 
 ### 10.1 Interactive Session Types
 
-Session-local and dependency definitions must be checked by CCS under the same
-native type rules as project source. A session must retain the revision,
+CCS shall check session-local and dependency definitions under the same
+native type rules as project source. A session shall retain the revision,
 compiler-generation and target identities of those judgments.
 
 ### 10.2 Lifetimes in Interactive Mode
 
 The ordinary lifetime and memory-region contracts apply to retained interactive
-values. A session must establish storage and code lifetimes before admitting
-retained values, reset or unloading.
+values. A session shall establish storage and code lifetimes before
+admitting retained values, reset or unloading.
 
 ### 10.3 Native Execution and the Compiler Host
 
 Native interactive execution follows CCS/Baker construction, the versioned
 semantic graph, Alex witnessing, admitted MLIR and LLVM JIT invocation. There
-is no separate interpreter or hybrid execution mode. A
-.NET or FSI bootstrap host may execute the compiler implementation and inspect
-its data; FSI never supplies Clef evaluation or native value representation.
+is no separate interpreter or hybrid execution mode. A bootstrap host
+may execute the compiler and inspect compiler data. It shall not supply
+Clef evaluation or the representation of native values
+([Interactive Development](interactive-development.md)).
 
 ### 10.4 Script File Type Semantics
 
@@ -1231,7 +1015,7 @@ judgments and execution products.
 | `int` | `i<w>` (settled from range analysis; `index` for arena/dimension links) |
 | `float` | `f32`, `f64`, posit, or fixed-point (selected per `numeric-selection.md`) |
 | `string` | `memref<?xi8>` |
-| `option<'T>` | `memref<Exi8>` — `{tag, payload}`, stack-placed ([Option Operations](option-operations-representation.md)) |
+| `option<'T>` | `memref<Exi8>` over the inline `{tag, payload}` block, placed under [§5.1](#51-option) |
 | `'a * 'b` | `tuple<A, B>` |
 | Record | `memref<Exi8>` (settled layout) |
 | DU | `memref<Exi8>` (`{tag, payload}`) |
@@ -1239,135 +1023,12 @@ judgments and execution products.
 
 ---
 
-## Appendix B: OCaml Type System Reference
+## Appendix B: Cache and memory hierarchy
 
-> **Source**: [OCaml Basic Data Types](https://ocaml.org/docs/basic-data-types), [Memory Representation](https://ocaml.org/docs/memory-representation), [Real World OCaml](https://dev.realworldocaml.org/runtime-memory-layout.html)
+### Cache Hierarchy Awareness
 
-### B.1 OCaml Uniform Memory Representation
-
-OCaml uses a "uniform memory representation" where every variable is a single word containing either an immediate integer or a pointer. The runtime distinguishes them using the lowest bit:
-
-- **Bit = 1**: Integer value (unboxed)
-- **Bit = 0**: Pointer to heap-allocated data
-
-This tagging allows integers to remain "unboxed" (stored directly without heap allocation), making them fast and register-friendly. The tradeoff is **losing one bit of precision** in integer values.
-
-### B.2 OCaml Primitive Types
-
-| Type | OCaml Representation | Size | Notes |
-|------|---------------------|------|-------|
-| `int` | Tagged integer | 63-bit (64-bit platform) | One bit reserved for GC tag |
-| `float` | Boxed IEEE 754 double | 8 bytes + header | No single-precision built-in |
-| `bool` | Unboxed integer | 1 word | `true`=1, `false`=0 |
-| `char` | Unboxed integer | 1 byte value | Latin-1 only (0-255) |
-| `string` | Block with String_tag | Variable | Word-aligned, explicit length |
-| `unit` | Unboxed integer 0 | 0 | Same representation as `[]` |
-| `'a option` | Variant | 1 word or boxed | `None`=0, `Some x`=block |
-
-### B.3 OCaml Composite Types
-
-| Type | Representation | Tag |
-|------|---------------|-----|
-| Tuple | Block with fields | 0 |
-| Record | Block with fields | 0 |
-| Array | Block with variable fields | 0 |
-| Float array | Unboxed contiguous | 254 (Double_array_tag) |
-| Variant (no param) | Unboxed integer | N/A |
-| Variant (with param) | Block with tag + fields | 0-245 |
-
-### B.4 Key OCaml Design Decisions Clef Diverges From
-
-| OCaml Choice | Clef Choice | Rationale |
-|--------------|-----------------|-----------|
-| 63-bit tagged int | Range-inferred `int` | No GC tag needed (compile-time safety and width inference) |
-| Latin-1 char | UTF-32 codepoint | Modern Unicode support |
-| Byte-sequence string | UTF-8 `memref<?xi8>` view | Text correctness + native interop |
-| Boxed option (sometimes) | Stack-allocated `option<'T>` | Null-freedom guarantee |
-| Runtime type tagging | Compile-time only | No runtime overhead |
-
----
-
-## Appendix C: Comparison with OCaml/F#/Rust
-
-| Aspect | OCaml | F# (.NET) | Clef | Rust |
-|--------|-------|-----------|----------|------|
-| String encoding | Byte sequence | UTF-16 | **UTF-8** | UTF-8 |
-| Option | `'a option` (heap) | `'a option` (heap) | **`option<'T>` (stack)** | `Option<T>` (stack) |
-| Default int | 63-bit tagged | 32-bit | **Range-inferred `int`** | Platform word / fixed width |
-| Null | No null | Nullable refs | **No null** | No null |
-| Memory safety | Runtime GC | Runtime GC | **Compile-time** | Compile-time |
-| Type representation | Runtime tagged | Runtime boxed | **Compile-time** | Compile-time |
-
----
-
-## Appendix D: CCS Native Type Resolution
-
-CCS (Clef Compiler Service) resolves source types directly to native representations with no external runtime library or shadow types:
-
-- `string` → UTF-8 `memref<?xi8>` view
-- `option<'T>` → stack-allocated inline tagged union (`None = 0`, `Some = 1`)
-- `array<'T>` → `memref<?xT>` view with native element layout
-- `Span<'T>` → borrowed `memref<?xT>` subview with dynamic offset
-- `int` → bare integer kind whose physical width is resolved from range inference and platform word boundary
-
----
-
-## Appendix E: OCaml Provenance and Fidelity Extensions
-
-> **Design Philosophy**: Clef draws provenance from OCaml's direct memory layout idioms - concepts that F#/.NET lacks entirely because the CLR abstracts memory away. However, OCaml is desktop-centric and non-cache-aware. Fidelity extends OCaml's foundation with modern hardware realities while incorporating Rust's RAII principles.
-
-### E.1 What OCaml Provides
-
-OCaml contemplates direct memory layout in ways F#/.NET never does:
-
-| OCaml Concept | Value for Clef | Notes |
-|---------------|-------------------|-------|
-| **Products/Sums/Functions as primitives** | Foundation | Type universe axioms (Part 1) |
-| **Value-oriented structural assembly** | Core principle | Records/tuples laid out contiguously |
-| **Deterministic tag layout for DUs** | Directly usable | Tag = 0,1,2... in declaration order |
-| **Explicit-length string block** | Adapted | The length travels with the value: in OCaml's block header, in Clef as the dimension of the `memref<?xi8>` / `memref<?xT>` view |
-| **No null philosophy** | Core principle | Everything representable without null or magic values |
-| **Unboxed by default** | Core principle | No implicit heap allocation |
-
-These concepts form the bedrock of Clef's type universe. The structural assembly semantics, deterministic tag assignment, and explicit-length model are adopted with minimal modification.
-
-### E.2 What OCaml Lacks
-
-OCaml's desktop-centric, non-cache-aware limitations that Clef explicitly diverges from:
-
-| OCaml Limitation | Fidelity Requirement | Gap |
-|------------------|---------------------|-----|
-| **63-bit tagged integers** | Full-width integers | GC tag overhead eliminated - compile-time safety replaces runtime discrimination |
-| **No cache line awareness** | Target-declared line size and topology matter | Layout bounds, locality assessment and justified sharing separation |
-| **No memory region types** | Stack/Arena/Peripheral/Sram/Flash | Compile-time placement decisions |
-| **No access kinds** | ReadOnly/WriteOnly/ReadWrite | Hardware register semantics for embedded targets |
-| **Desktop "sufficient RAM" assumption** | Embedded/constrained targets | Memory-mapped peripherals, limited stack |
-| **No NUMA awareness** | Multi-socket topology | Actor placement strategies (Prospero) |
-| **Runtime type discrimination** | Compile-time only | No runtime overhead |
-| **No prefetch/cache bypass semantics** | Processor-specific strategies | Intel vs AMD vs ARM optimization |
-
-OCaml assumes a desktop environment with ample RAM and a garbage collector managing memory. Clef targets the full spectrum from microcontrollers to GPU clusters.
-
-### E.3 Rust RAII Guideposts
-
-Rust's ownership model provides valuable guideposts, adapted to F#'s functional idioms:
-
-| Rust Concept | Fidelity Adaptation | Implementation |
-|--------------|---------------------|----------------|
-| **Ownership** | Memory region types + coeffects | Views, arenas, and `Mmio` grants carry placement and access semantics |
-| **Borrow checker** | Type-guided analysis | Less invasive than Rust's explicit lifetimes |
-| **Drop semantics** | Continuation-bounded resources | RAII via delimited continuation completion |
-| **Deterministic cleanup** | Arena/scope-bounded lifetimes | Resources released at scope exit, not GC |
-
-Rust's insight that ownership can be tracked statically is preserved, but expressed through F#'s type system rather than explicit lifetime annotations.
-
-### E.4 Fidelity Extensions Beyond Both
-
-Fidelity's cache-aware compilation uses source demand, admitted layout and target
-topology together. Implementations SHALL satisfy the following realization and
-evidence obligations for the optimizations they apply:
-
-#### Cache Hierarchy Awareness
+An implementation that applies a cache optimization shall establish the
+following facts for the selected target.
 
 | Concern | Required facts and limits |
 |---------|---------------------------|
@@ -1377,59 +1038,20 @@ evidence obligations for the optimizations they apply:
 | Cache capacity and residency | Capacity fit is a necessary candidate assessment, not a residency proof. Associativity, address mapping, competing activity and reuse can change observed misses. |
 | Placement and scheduling | Region choice, thread/actor placement and batching require their own ownership, affinity and scheduling contracts; ordinary arenas do not reserve hardware cache tiers. |
 
-The spatial-target account in [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §4, groups buffer extents, placement domains, routes and synchronization under one target configuration. It explains why a candidate grouping needs joint validation, while the cache-residency and live-working-set conditions above remain distinct requirements.
+### Memory Hierarchy Management
 
-#### Memory Hierarchy Management
+An assessment shall distinguish an established layout or extent from a
+performance estimate. Capacity fit alone establishes neither residency nor
+authority to bypass a cache. Capacity and optimization thresholds are
+properties of the selected target profile.
 
-An assessment can compare a bounded active footprint with capacities declared by
-the selected CPU profile. It SHALL distinguish an established layout/extent fact
-from a profile-dependent performance estimate. A report such as “fits the
-declared L1 capacity under these live-instance assumptions” does not mean
-“L1-resident,” and exceeding a capacity does not by itself authorize cache-bypass
-instructions. Capacity constants and estimated strategies belong to the target
-profile and selected realization, not universal source-language thresholds.
+Eager evaluation, fusion, prefetching and batching shall preserve demand,
+effects and lifetimes. A claim of improved performance requires target-specific
+evidence. Advice should identify the profile and assumptions. The absence
+of an estimate is not a language error. A violation of an admission or
+correctness requirement retains its specified diagnostic.
 
-Call-by-need can reduce work and the active footprint by avoiding undemanded
-computations; sharing can also retain data longer. Eager evaluation, fusion,
-prefetch and batching require demand/effect/lifetime preservation, followed by
-target-specific evidence for the claimed performance improvement. Informational
-advice should identify the target/profile and assumptions. A missing performance
-estimate is not a language error; a violated admission or correctness obligation
-retains its required diagnostic.
-
-#### Processor-Specific Optimization
-
-| Feature | Purpose | OCaml/Rust |
-|---------|---------|------------|
-| **Prefetch distance calibration** | Intel vs AMD vs ARM strategies | No |
-| **Non-temporal moves** | Bypass cache for streaming data | Manual only |
-| **NUMA-aware placement** | Multi-socket actor placement | No |
-| **TLB/huge page selection** | Based on access density | OS-level only |
-
-#### Hardware Memory Regions
-
-Clef introduces memory regions unknown to both OCaml and Rust:
-
-| Region | Use Case | OCaml | Rust | Clef |
-|--------|----------|-------|------|----------|
-| `Stack` | Thread-local automatic | Implicit | Implicit | Explicit type |
-| `Arena` | Bulk allocation, batch free | No | Manual | First-class |
-| `Peripheral` | Memory-mapped I/O (volatile) | No | Manual unsafe | Type-safe |
-| `Sram` | General RAM | N/A | N/A | Explicit |
-| `Flash` | Read-only program memory | N/A | N/A | Explicit |
-
-### E.5 The Synthesis
-
-Clef's type universe represents a synthesis:
-
-1. **From OCaml**: Products, sums, functions as primitives; value-oriented assembly; explicit-length views; no null
-2. **Set Aside from OCaml**: GC tagging overhead; desktop assumptions; runtime discrimination
-3. **From Rust**: Deterministic cleanup; ownership tracking (adapted to coeffects); RAII semantics
-4. **Fidelity Original**: Memory regions; access kinds; cache hierarchy awareness; processor-specific optimization
-
-### E.6 References
-
-- OCaml Memory Representation: https://ocaml.org/docs/memory-representation
-- Real World OCaml, Runtime Memory Layout: https://dev.realworldocaml.org/runtime-memory-layout.html
-- Rust Ownership: https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html
-- Fidelity Cache-Aware Compilation: See SpeakEZ blog posts on cache-conscious memory management
+**NOTE** [Cache analysis on CPUs](/docs/internals/hardware/cache-aware-compilation-cpu/#compile-time-cache-behavior-analysis)
+illustrates the difference between the bytes used and the lines fetched.
+[*The Program Hypergraph*, §4](https://arxiv.org/abs/2603.17627) describes
+the joint constraints on buffer extents, placement, routing and synchronization.

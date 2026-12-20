@@ -22,7 +22,7 @@ ahead of time.
 | `clefx` | Clef interactive CLI. |
 
 Clef has no separate signature-file extension. Module signatures are declared
-inline; see [Namespace and Module Signatures](namespace-and-module-signatures.md).
+inline ([Namespace and Module Signatures](namespace-and-module-signatures.md)).
 
 ## Semantic Requirements
 
@@ -33,10 +33,10 @@ inline; see [Namespace and Module Signatures](namespace-and-module-signatures.md
    native code.
 3. **Versioned observations.** Types, graphs, proofs, artifacts and execution
    results retain their source, compiler-generation and target identities.
-4. **Shared authority.** Editors, agents and other clients consume the same
+4. **Shared authority.** Editors and other clients consume the same
    compiler-owned facts and session contract.
 5. **Comparable behavior.** For an admitted computation, interactive and AOT
-   execution must agree under equivalent inputs and initialization.
+   execution shall agree under equivalent inputs and initialization.
 
 ## Clef Interactive (clefx)
 
@@ -48,8 +48,8 @@ The interactive CLI is named `clefx`.
 
 A session identifies its source submissions, selected project and dependencies,
 target, compiler generation, checked definitions, evidence and native execution
-products. Session-visible results must distinguish checking from execution:
-a checked declaration alone establishes neither completed initialization nor
+products. Session-visible results shall distinguish checking from execution.
+A checked declaration alone establishes neither completed initialization nor
 the existence of a native value.
 
 - A submission and any derived result retain the revision and origin needed to
@@ -59,11 +59,11 @@ the existence of a native value.
   dependency.
 - Required unresolved premises remain explicit at the computation's commitment
   boundary. Native invocation requires those premises to be established.
-- Shared clients must select their session and target explicitly.
+- Shared clients shall select their session and target explicitly.
 
-A session must define the behavior of binding and type redefinition, references
+A session shall define the behavior of binding and type redefinition, references
 retained by earlier code, submission commitment, and recovery after partial
-execution failure for each operation it admits. It must reject an operation
+execution failure for each operation it admits. It shall reject an operation
 whose required session semantics it cannot provide.
 
 ### Execution Model
@@ -81,8 +81,7 @@ Clef source
 ```
 
 The [backend lowering contract](backend-lowering-architecture.md) applies at the
-same boundaries as in AOT compilation. Interactive execution uses native code;
-there is no separate interpreter or hybrid execution mode.
+same boundaries as in AOT compilation. The implementation shall use native code for interactive execution. It shall not substitute an interpreter or hybrid execution mode.
 
 A .NET or FSI host may execute the compiler implementation and inspect its data.
 The host's evaluation and value representations do not define Clef semantics.
@@ -98,14 +97,14 @@ semantics through the native compilation pipeline.
 ### Script Structure
 
 A script contains declarations and expressions. Script admission and execution
-must preserve source identity, dependency resolution and initialization order.
+shall preserve source identity, dependency resolution and initialization order.
 Repeated loading and effect replay are subject to the same checking, lifetime
 and invalidation requirements as other session operations.
 
 ### Script Directives
 
 Script directives are subject to the ordinary compiler, project and lifetime
-contracts. F# assembly-loading directives are not Clef dependency mechanisms.
+contracts. Assembly-loading directives do not resolve Clef dependencies.
 
 ### Shebang Support
 
@@ -120,9 +119,9 @@ Native interactive values follow the ordinary
 representation and target-admission requirements.
 
 Retained values require an explicit storage lifetime and an admitted host/native
-boundary. Reset, unloading or replacing code must account for live values,
+boundary. Reset, unloading or replacing code shall account for live values,
 closures and external references that depend on that code or storage. The
-session must not expose invalidated native storage as a valid value.
+session shall not expose invalidated native storage as a valid value.
 
 ## Platform Targeting
 
@@ -136,18 +135,16 @@ products.
 
 ## Value Display Without Runtime Reflection
 
-Native value presentation must use compiler-known type and layout information
+Native value presentation shall use compiler-known type and layout information
 and an admitted representation/lifetime boundary. Clef does not provide a
-universal `obj` container or runtime reflection. The ordinary
-[formatting contracts](native-type-mappings.md#the-universal-base-type-obj-is-not-available)
-apply.
+universal [`obj` container](native-type-mappings.md#the-universal-base-type-obj-is-not-available) or runtime reflection. The ordinary [formatting contracts](expressions.md#printf-formats) apply.
 
-Formatting must not require evaluating the user's computation a second time.
+Formatting shall not require repeated evaluation of the computation.
 
 ## Tooling Architecture
 
 Composer provides the compiler/execution service. CCS supplies semantic facts.
-Lattice and other clients present those facts through versioned projections
+Lattice and other clients present those facts through [versioned projections](/docs/tooling/clef-editor-integration/#versioned-editor-results)
 with the source, compiler-generation and target identities of the underlying
 observations.
 
@@ -167,17 +164,12 @@ revision $G_0$ to candidate revision $G_1$:
    replacements for `AffectedCone` and retire observations for `ExtinguishedNodes`
    under the revision identity of $G_1$.
 
-> **Note**: In the Fidelity toolchain, editor edits settled across a debounce
-> interval trigger the causal shadow pass (`PhgScopeDelta`) in CCS/Baker, update
-> design-time hover, live hypergraph [access-kind](access-kinds.md) permissions,
-> and proof projections over `AffectedCone`, and—when execution or hot module
-> replacement is demanded—witness only the affected scopes through Alex and link
-> them against retained realization segments in Composer.
+**NOTE**  In the Fidelity toolchain, edits settled across a debounce interval trigger `PhgScopeDelta` in CCS and Baker. Hover, [access-kind](access-kinds.md) permissions and proof projections update over `AffectedCone`. When execution or hot module replacement is demanded, Alex witnesses the affected scopes and Composer links them against retained realization segments.
 
 ### Editor Snapshot & Proof-View Protocol (`experimental.clefProofs.version = 1`)
 
 Any editor service or LSP adapter presenting Clef semantic facts and proof
-evidence SHALL obey the following normative protocol:
+evidence shall implement the following protocol.
 
 1. **Immutable Frozen Snapshots & Immediate Invalidation.** An edit to any open
    source file, `.fidproj` manifest, platform declaration, or transitive
@@ -185,11 +177,11 @@ evidence SHALL obey the following normative protocol:
    immediately invalidates the current snapshot and proof cache. Published
    snapshots SHALL freeze display values (UTF-16 positions, resolved ranges,
    inferred dimensions, settled access masks, and effective vs. original
-   diagnostic severities) and SHALL NEVER expose mutable compiler cells or
+   diagnostic severities) and SHALL NOT expose mutable compiler cells or
    invent source positions by parsing error text.
 2. **Stale-Generation Rejection (`ContentModified`).** Any request referencing a
    superseded `checkGeneration` SHALL be rejected with LSP `ContentModified`
-   (`-32801`) and SHALL NEVER overwrite a newer snapshot or update displayed
+   (`-32801`) and SHALL NOT overwrite a newer snapshot or update displayed
    proof evidence. Caller cancellation remains cancellation, never a verdict.
 3. **Single-Authority Proof Discharge.** Editor servers SHALL NOT invoke an
    independent SMT solver or synthesize verdicts. Every proof verdict SHALL come
@@ -202,7 +194,7 @@ evidence SHALL obey the following normative protocol:
    preservation).
 4. **Six-State Display Classification.** Editor clients SHALL classify CCS's
    typed discharge verdict strictly via the following total mapping (vacuous,
-   pending, undecided, or error-blocked obligations SHALL NEVER promote to
+   pending, undecided, or error-blocked obligations SHALL NOT promote to
    `proved`):
 
 | Display State | CCS Typed Verdict |
@@ -221,39 +213,34 @@ evidence SHALL obey the following normative protocol:
    - `clef/programInitialization`: read-only versioned query over startup graph projections, keeping declared storage intent and proved writable authority as distinct fields.
 6. **UTF-16 Positions, `Clef.Core` Documentation Projection, and Targeted Diagnostics.**
    - All LSP character offsets (`publishDiagnostics`, `hover`, `definition`, `documentSymbol`, `semanticTokens`, `signatureHelp`, `codeAction`) **SHALL** be encoded in UTF-16 code units (BMP = 1, supplementary UTF-8 scalar = 2).
-   - Standard prelude signatures and documentation from the installed `Clef.Core` package (`CoreIndex`) **SHALL** populate hover (`clefDoc` structured payload, forwarding only `@param`-tagged parameters), dot-completion, and `textDocument/signatureHelp` alongside user declarations; `let literal` hover displays constant values for `int`, `bool`, `char`, `float`, and `string`.
+   - The service shall include standard prelude signatures and documentation from the installed `Clef.Core` package alongside user declarations in hover, dot-completion and `textDocument/signatureHelp`. The structured hover payload `clefDoc` shall include parameter documentation only for parameters tagged `@param`. For `let literal`, hover shall display constant values of types `int`, `bool`, `char`, `float` and `string`.
    - Qualified access to a non-existent member of an in-scope module (`Mod.missing`) **SHALL** anchor a single `CCS0039` diagnostic on the missing member rather than cascading onto the module identifier.
 
 ### Mechanized Verification
 
-The snapshot invalidation, stale-generation rejection, and single-authority
-six-state verdict classification laws of this section are mechanized with zero
-axioms under `theories/` and verified via `./build.ps1 proofs verify`:
-
-- [EditorRevision.v](../theories/Phg/EditorRevision.v) (`ClefSpec.Phg.EditorRevision`): `on_edit_bumps_gen_and_invalidates`, `commit_check_preserves_wf`, `superseded_commit_rejected`, `stale_query_returns_content_modified`, `edit_invalidates_old_and_new_queries`, and `editor_proof_verdict_sound`.
-- [WorkspaceBridge.v](../theories/EndToEnd/WorkspaceBridge.v) (`ClefSpec.EndToEnd.WorkspaceBridge`): `editor_revision_and_proof_view_sound`.
+`ClefSpec.Phg.EditorRevision` relates snapshot invalidation to generation changes (`on_edit_bumps_gen_and_invalidates`, `edit_invalidates_old_and_new_queries`). Committing a check preserves well-formedness (`commit_check_preserves_wf`). A superseded commit is rejected (`superseded_commit_rejected`) and a stale query returns `ContentModified` (`stale_query_returns_content_modified`). The six-state display classification preserves the compiler's proof verdict (`editor_proof_verdict_sound`). `ClefSpec.EndToEnd.WorkspaceBridge` combines the revision and proof-view properties in `editor_revision_and_proof_view_sound`.
 
 ## Package Management Integration
 
-Interactive dependencies must participate in the ordinary project/dependency
-identity, checking and invalidation contracts. A package-loading directive must
+Interactive dependencies shall participate in the ordinary project/dependency
+identity, checking and invalidation contracts. A package-loading directive shall
 not bypass those contracts.
 
 ## Tooling Integration
 
 Editor evaluation and shared client observations use the same session
-authority. Clients must distinguish source diagnostics from execution results.
+authority. Clients shall distinguish source diagnostics from execution results.
 
 ## Interoperability
 
 Native interactive calls retain the ordinary
 [FFI boundary](ffi-boundary.md) requirements, including source declarations,
-target ABI, ownership and lifetime. JIT linking must preserve these requirements
+target ABI, ownership and lifetime. JIT linking shall preserve these requirements
 and the evidence on which admission depends.
 
 ## Diagnostics
 
-Interactive clients must distinguish source diagnostics, unresolved premises,
+Interactive clients shall distinguish source diagnostics, unresolved premises,
 unsupported session operations, stale observations, target incompatibility and
 execution failures.
 

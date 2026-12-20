@@ -14,15 +14,12 @@ The discipline is optional. A compilation unit that declares no algebra (see [Al
 
 > **Research context (informative):** [*The Program Hypergraph*](https://arxiv.org/abs/2603.17627), §3.3, develops geometric-product sparsity from sound support inference. Excluded components can be omitted from arithmetic and storage; an admitted component may still vanish by coefficient cancellation. This chapter specifies the parity and support disciplines on which that specialization depends.
 
-## 1. Why two disciplines and not one
+## 1. Parity and blade support
 
-The grade of a multivector is not a single quantity that composes under a single law. Three obstructions rule out a single integer-valued axis:
-
-1. The geometric product of a grade-$p$ and a grade-$q$ blade occupies grades $|p-q|$, $|p-q|+2$, through $\min(p+q, n)$. The output is a set.
-2. A general multivector is not homogeneous. A rotor is a sum of a grade-0 and a grade-2 part, and `v + B` is a legal expression with no single grade.
-3. Grade admits no additive inverse in the value algebra, so the axis is a monoid and not a group.
-
-Two quantities remain available as annotations.
+A multivector may contain components of more than one grade. For example,
+a rotor combines a scalar and a grade-2 component. Products of grade-$p$
+and grade-$q$ components can have grades from $|p-q|$ through $\min(p+q,n)$
+in steps of two. Grade has no additive inverse in the value algebra.
 
 **Parity** is $\mathbb{Z}_2$-valued, total on every multivector, and exact. It composes as a group under the geometric product. It is a measure generator and is specified in §2.
 
@@ -70,7 +67,7 @@ Addition is the only operation that constrains its operands, and the constraint 
 
 The parity annotation is not an approximation. Where §3 gives a containment for blade support, §2 gives an equality. The compiler reports a parity constraint violation as a type error at the point of violation, diagnosed as `CLEF9620`, and does not defer it to elaboration.
 
-In the majority of observed cases, the class of geometric-algebra error that produces a structurally meaningless result, as distinct from a numerically inaccurate one, is a parity error. The parity constraint is exact, and the check is one bit wide.
+The parity check uses one bit.
 
 ### 2.4 Erasure
 
@@ -109,7 +106,7 @@ The support is a bitvector of width $2^n$, one bit per basis blade, indexed so t
 
 #### 3.3.1 Which stage this width belongs to
 
-Four widths arise in connection with a multivector, at four nested stages. Conformance statements MUST distinguish them.
+The following table distinguishes the four widths associated with a multivector.
 
 | Stage | Quantity | Governed by |
 |---|---|---|
@@ -118,9 +115,9 @@ Four widths arise in connection with a multivector, at four nested stages. Confo
 | MLIR | $\lvert\beta\rvert$ values at portable dialect types, carrying inferred widths | [Width Inference](width-inference.md), §5.2 |
 | Target pathway | The physical realization of each width | The pathway, §5.5 |
 
-$\beta$ is present on the Program Hypergraph, is read by CCS during inference and by Alex during lowering, and is absent from the emitted MLIR. The boundary holds because §3.7 makes an unresolvable support an error and not a runtime fallback, so every $\beta$ is statically determined and nothing carries it past emission.
+CCS uses $\beta$ during inference. Baker settles the packed layout and arithmetic on the Program Hypergraph from that support (§§3.6 and 5.3). Alex witnesses the settled layout and arithmetic. Unresolvable support gives the diagnostic of §3.7. Neither emitted MLIR nor the generated program carries $\beta$.
 
-A specification statement about $\beta$ SHALL NOT be expressed in terms of a host type, an MLIR type, or a device resource.
+**NOTE**  The width of $\beta$ is independent of the host type, MLIR type and device resources.
 
 #### 3.3.2 Host representation
 
@@ -187,8 +184,6 @@ it computes neither support nor layout, width or product semantics.
 
 Where the analysis cannot bound a support, the compiler reports `CLEF9624` and requests an annotation. It does not fall back to the full support.
 
-A fallback to the full support would type-check and would produce correct code. It would also discard the sparsity the representation argument rests on.
-
 ## 4. Interaction of the two disciplines
 
 Parity is recoverable from a blade support whose members share a popcount parity, and is not recoverable otherwise. Carrying both is not redundant.
@@ -196,7 +191,7 @@ Parity is recoverable from a blade support whose members share a popcount parity
 - $\pi$ is exact. $\beta$ is an over-approximation, and cancellation widens the gap between $\beta$ and the true occupied set.
 - $\beta$ gives the component count. $\pi$ gives one bit.
 
-Where the two disagree, replace $\beta$ with $\{\, A \in \beta : |A| \equiv \pi \bmod 2 \,\}$. The narrowing is not diagnosed.
+Where the annotations disagree, the compiler shall narrow $\beta$ to $\{\, A \in \beta : |A| \equiv \pi \bmod 2 \,\}$. It shall not diagnose this narrowing.
 
 This narrowing occurs during propagation inside the compiler. Neither annotation appears in the other's constraint system, and no joint query is issued. See §4.1.
 
@@ -220,7 +215,7 @@ A multivector with blade support $\beta$ lowers to $|\beta|$ coefficients, one p
 
 The representation of each coefficient is selected independently by [Numeric Selection](numeric-selection.md) from that coefficient's analyzed range, under the discipline of [Width Inference](width-inference.md). Coefficients of one multivector are not required to share a representation, and an implementation SHALL NOT impose a common representation across a multivector's components in the absence of a range that justifies it.
 
-Grouping components that share an analyzed range is a permitted coarsening. A grade band is a reasonable grouping heuristic and is not a rule.
+An implementation may group components that share an analyzed range. A grade band is one possible grouping under that condition.
 
 Alex emits these as $\lvert\beta\rvert$ values at portable dialect types and commits to no target. A width at this level is a statement of what the computation requires, and not a claim about what any device provides.
 
@@ -242,9 +237,9 @@ The target pathway realizes the widths of §5.2. The same emitted MLIR is realiz
 | CIRCT (FPGA) | Exactly $w$ flip-flops. A multivector's coefficients may carry as many distinct widths as they have distinct ranges, each narrowing its own carry chain. Posit or fixed-point per range. |
 | JSIR (JavaScript) | Binary64 host numbers per [Width Inference §8](width-inference.md): exact at or below 53 bits, the documented wide-integer realization above. Posit and fixed-point are software realizations on this pathway, available only as documented library forms. |
 
-Arbitrary width is the intent on the pathways that realize layouts, achieved exactly on the CIRCT pathway and by rounding on the LLVM pathway; the JSIR pathway is binary64-bounded. Component count $\lvert\beta\rvert$ is invariant across pathways. Only the per-coefficient realization varies.
+The component count $\lvert\beta\rvert$ shall remain invariant across pathways. Per-coefficient widths follow the table. CIRCT realizes the inferred width exactly. LLVM rounds it up to a native arithmetic width.
 
-The quire is not a native capability of the JSIR pathway. An accumulation whose exactness obligation the quire pass targets (§5.3) is, on that pathway, a capability question under the gate of [Numeric Selection §7](numeric-selection.md): a documented software realization or a diagnosed capability failure, never a silent binary64 fallback.
+The JSIR pathway has no native quire. For an accumulation subject to the exactness obligation of §5.3, the implementation shall use a documented software realization or diagnose a capability failure under [Numeric Selection §7](numeric-selection.md). It shall not substitute binary64 for the required exact accumulation.
 
 ## 6. Negative grade
 
@@ -266,12 +261,14 @@ A formal negative grade SHALL cancel before elaboration completes. A residual ne
 10. **Parity precedence.** Where a parity annotation and a blade support are inconsistent, the support SHALL be narrowed to the parity-consistent subset and the narrowing SHALL NOT be diagnosed.
 11. **Separate discharge.** The group-family and lattice-family constraints SHALL be discharged as independent queries. An implementation SHALL NOT issue a single combined query over both variable sets.
 12. **Component width independence.** The representation of each coefficient of a multivector SHALL be selected from that coefficient's analyzed range. An implementation SHALL NOT impose a single representation across a multivector's components in the absence of a range that justifies it.
-13. **Stage separation.** The blade support SHALL NOT appear in emitted MLIR or in the generated program. A conformance requirement SHALL NOT be stated in terms of a host type, an MLIR type, or a device resource, and a figure belonging to one of the four stages of §3.3.1 SHALL NOT be presented as governing another.
+13. **Stage separation.** The implementation shall distinguish the widths of §3.3.1. It shall not use a host type, an MLIR type or a device resource to determine the specified width of the blade support. The blade support shall not appear in emitted MLIR or the generated program.
 14. **Pathway invariance.** The component count $\lvert\beta\rvert$ SHALL be identical across target pathways for a given program. Only the per-coefficient realization of §5.5 varies by pathway.
 
 ## 8. Basis Declarations, Dimensioned Algebras, and Coordinate Frames
 
-This section lands [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md). It is strictly additive: a compilation unit that declares no `basis`, no `frame`, and no dimensioned `algebra` is unaffected by it.
+The requirements of this section apply to declarations of `basis`, `frame`
+and dimensioned `algebra`. A compilation unit without those declarations
+is unaffected.
 
 ### 8.1 Declarations
 
@@ -371,7 +368,10 @@ val Frame.reflect<frame 'To, frame 'From, measure 'U> :
 ```
 
 3. **Non-reorientable or abstract frames.** `Frame.reorient` or `Frame.reflect` between frames that are not reorientable, or where either frame is abstract, is rejected with `CCS8542` (`FramesNotReorientable`).
-4. **Improper reorientation.** `Frame.reorient` between frames whose synthesized permutation has $\det(P) = -1$ is rejected with `CCS8543` (`ImproperFrameReorientation`); the caller SHALL use `Frame.reflect` or an axial-aware geometric-algebra transformation.
+4. **Improper reorientation.** The compiler shall reject `Frame.reorient` with `CCS8543` (`ImproperFrameReorientation`) when the synthesized permutation has $\det(P) = -1$.
+
+   **NOTE**  Explicit `Frame.reflect` and a geometric-algebra transformation that accounts for axial orientation are alternatives for this case.
+
 5. **Zero-FLOP elaboration.** Baker SHALL elaborate `Frame.reorient` and `Frame.reflect` on the PHG strictly into settled component-permutation and sign-negation operations: zero multiplications, zero additions, and zero ULP rounding error ([Rounding](rounding.md)). Alex passively witnesses these settled operations in portable MLIR; it computes no permutation and inspects no frame definition.
 6. **Fusion.** Baker MAY fuse adjacent reorientations by composing their signed permutations ($P_2 \circ P_1$); where the composite is the identity, Baker SHALL eliminate both nodes before PHG publication.
 7. **Scope.** Zero-FLOP reorientation applies only to constant orthogonal signed permutations. Polar, spherical, and curvilinear coordinate transforms are explicit library functions carrying their full range and rounding obligations.
@@ -407,15 +407,22 @@ Frame and algebra identities are Tier-1 nominal dimensional identity components 
 8. **Zero-FLOP lowering.** Frame reorientation and reflection SHALL lower to component permutations and sign negations only, with zero ULP rounding error.
 9. **Solver separation.** Identity (`QF_UF`), blade support (`QF_BV`), and per-blade dimension (`QF_LIA`) SHALL be discharged as independent queries.
 
-## 9. Static-Basis Tensor Symmetry and `QF_BV` Sparsity Packing (RFC 0013)
+<a id="9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013"></a>
 
-This section lands [RFC 0013](../rfcs/rfc-0013-static-basis-symmetry-and-sparsity-packing.md). It extends the support-coeffect and packed-slot discipline of §3 and §5 from multivectors to small, fixed-cardinality rank-2 tensors indexed by `frame` / `basis` spaces (§8). It is strictly additive and introduces no keyword and no attribute: a compilation unit declaring no static-basis structured tensor is unaffected by it.
+## 9. Static-Basis Tensor Symmetry and `QF_BV` Sparsity Packing
 
-### 9.1 Scope: static-basis spaces only (Regime 1)
+The support and packed-slot rules of §3 and §5 extend to fixed-cardinality
+rank-2 tensors indexed by `frame` or `basis` spaces (§8). These rules
+introduce no keyword or attribute and do not affect compilation units
+without static-basis structured tensors.
+
+<a id="91-scope-static-basis-spaces-only-regime-1"></a>
+
+### 9.1 Scope of static-basis packing
 
 1. **Static-basis tensors.** This section applies exclusively to rank-2 tensors whose two indices range over a `frame` or `basis` set of compile-time-fixed cardinality $k$, with dense entry count $K = k^2$.
 2. **Cardinality ceiling.** The element-level packing of this section is defined for $k \le 8$, that is $K \le K_{\max} = 64$, so that the element-support mask of §9.2 is a single 64-bit `QF_BV` bitvector. A request for element-level `QF_BV` packing on a space exceeding $K_{\max}$ SHALL be rejected with `CCS8554` (`StaticBasisCardinalityExceeded`). The host representation of the mask remains an implementation concern under §3.3.2.
-3. **Regime 2 excluded.** Large or runtime-extent $N \times N$ matrices, and tensors indexed by non-`frame` axes, are explicitly outside the core compiler. CCS and Baker SHALL NOT infer element-level symmetry or sparsity for them; such matrices use standard-library structured container types (`SymmetricMatrix`, `TriangularView`, `CsrMatrix`) with BAREWire descriptors.
+3. **Excluded matrices.** CCS and Baker shall not infer element-level symmetry or sparsity for $N \times N$ matrices above the cardinality ceiling, matrices of runtime extent or tensors with axes outside the `frame` and `basis` spaces of item 1. Such matrices use standard-library structured containers (`SymmetricMatrix`, `TriangularView`, `CsrMatrix`) with BAREWire descriptors.
 
 ### 9.2 The two-part coeffect $(\beta, \sim)$
 
@@ -486,7 +493,7 @@ Where a static-basis frame carries heterogeneous axis dimensions (§8.2; for exa
 ### 9.9 Normative requirements
 
 1. **Optionality.** A compilation unit declaring no static-basis structured tensor SHALL be unaffected by §9.
-2. **Scope.** Element-level `QF_BV` packing SHALL apply only to static-basis rank-2 tensors with $k \le 8$ ($K \le 64$); requests above the ceiling are `CCS8554`. Regime 2 matrices SHALL NOT participate.
+2. **Scope.** Element-level `QF_BV` packing shall apply only to static-basis rank-2 tensors with $k \le 8$ ($K \le 64$). The compiler shall reject a request above the ceiling with `CCS8554`. The matrices excluded by §9.1, item 3, shall not participate.
 3. **Soundness.** An inferred $\beta$ SHALL contain every entry that may be non-zero, and an inferred $\sim$ SHALL hold of every value the node may take.
 4. **Slot count.** A static-basis tensor SHALL lower to exactly $\lvert \beta / {\sim} \rvert$ slots, each equivalence class evaluated exactly once.
 5. **Immutability.** Single-cell writes breaking a packed equivalence invariant SHALL be rejected (`CCS8553`).

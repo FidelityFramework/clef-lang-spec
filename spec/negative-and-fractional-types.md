@@ -7,6 +7,8 @@ status: normative
 
 The optional compact-closed extension of the [Native Type Universe](native-type-universe.md) adds additive and multiplicative duals to the semiring of sums and products on the Program Hypergraph (PHG). A negative type `Neg<'A>` represents an additive adjoint. A fractional type `Frac<'A>` represents a multiplicative inverse indexed by a value. [Fractional permissions](fractional-permissions.md) govern ownership shares of storage.
 
+**NOTE** [Negative and fractional types](/docs/design/types/negative-fractional-types/#the-two-reference-constructions) describes the underlying calculi.
+
 ## 1. Optionality and Surface Syntax
 
 1. The extension shall have no effect on a compilation unit that references neither `Neg<'A>` nor `Frac<'A>`. For such a unit, it shall introduce no allocations, linearity passes or solver calls ([Grade Discipline §7.1](grade-discipline.md#7-normative-requirements)).

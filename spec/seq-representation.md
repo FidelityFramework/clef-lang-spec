@@ -8,29 +8,29 @@ status: normative
 ## 1. Overview
 
 A Clef `seq { }` expression creates a deferred computation that produces elements
-on demand. A successful pull yields one element and records where execution must
-resume. Exhaustion returns false. The PHG retains source types, evaluation order,
+on demand. A successful pull yields one element and records the resumption
+point. Exhaustion returns false. The PHG retains source types, evaluation order,
 ownership, storage and proof premises before the middle end witnesses operations.
 
 This chapter specifies the sequence callable, persistent frame, current-value
-admission and suspension contract. Sequential syntax is not an instruction for
-Alex to flatten or split expressions. Baker composes the graph's evaluation
-relations and constructs the resumed computation through its recipes.
+admission and suspension contract. Baker shall compose the graph's evaluation
+relations and construct the resumed computation. Alex shall consume those
+relationships without flattening or splitting source expressions.
 
 ## 2. Relationship to Closures and Lazy
 
-Sequences use the callable/environment model of
-[Closure Representation](closure-representation.md). Like
-[Lazy Representation](lazy-representation.md), construction forms captures without
-executing the deferred body. Unlike a lazy value, a sequence does not memoize one
-result for every consumer: each enumeration has its own iteration state.
+Sequences use the callable and environment model of
+[Closure Representation](closure-representation.md). Construction forms
+captures without executing the deferred body, as in
+[Lazy Representation](lazy-representation.md). Each sequence enumeration
+has independent iteration state.
 
 The canonical sequence value is the pair `(moveNext, env)`. The callable half is
 separate from the environment; no function address is stored as an environment
 data field. Where the exact callable is established for a use, compilation may
 elide that half and call the known function with its environment. This
 specialization does not replace the general pair contract. A consumer without
-that premise must retain both halves through an admitted typed representation.
+that premise shall retain both halves through an admitted typed representation.
 
 Storage follows the admitted lifetime classes in
 [Closure Representation §3.3](closure-representation.md). Stack residence needs a
@@ -71,9 +71,9 @@ repeat the completed body. A new enumeration starts again and may update the
 same captured external cell.
 
 The generator may retain a logical current identity and element type without
-allocating a current field. A certified consumer can omit an unattainable
-successful-current branch, but must preserve the pull and its effects. No
-uninitialized field is read, and no placeholder element is synthesized.
+allocating a current field. A certified consumer may omit an unattainable
+successful-current branch. It shall preserve the pull and its effects. It shall
+not read an uninitialized field or synthesize a placeholder element.
 
 ## 4. Memory Layout Specification
 
@@ -98,7 +98,7 @@ range obligations even when its physical storage is narrower than a source
 read's held representation. Explicit settled meets adapt those representations.
 
 The total environment extent is a literal before witnessing. Field placement
-must satisfy alignment, containment and non-overlap or an explicitly justified
+shall satisfy alignment, containment and non-overlap or an explicitly justified
 sharing contract. Interference coloring may reduce storage after the necessary
 liveness proof, but coloring is not mandatory and is not implied by the existence
 of a settled frame. The environment contains no function address field.
@@ -117,6 +117,9 @@ Both immutable and mutable bindings may be live across a suspension. A borrowed
 cell can need persistent storage even after its enclosing computation's last
 scalar read. Those requirements are established by the graph's liveness and
 residence contracts.
+
+**NOTE**  The section on [captures and internal state](/docs/internals/concepts/seqing-simplicity/#captures-vs-internal-state)
+illustrates which bindings survive a yield.
 
 Values needed only during one MoveNext activation may use distinct scratch
 storage, including explicit stores between generated control regions. Such
@@ -139,13 +142,13 @@ that local position is not an additional suspension state.
 
 Each reached yield establishes the current payload's shared value or deferred
 identity, stores it with the corresponding resume state, then returns true.
-Demanding the payload evaluates it once; merely observing a successful pull does
-not force an unused payload. The retained computation must remain valid after
+Demanding the payload evaluates it once. A successful pull alone does not
+force an unused payload. The retained computation shall remain valid after
 resumption under the same lifetime obligations as an established value.
 Completion records the completed state and returns
 false. A current read requires the successful-pull premise for the exact iterator
 and the applicable control path. Completion, construction and empty enumeration
-do not establish that premise. The compiler must reject an unadmitted read.
+do not establish that premise. The compiler shall reject an unadmitted read.
 
 ### 4.4 Typed views and owned storage
 
@@ -162,9 +165,9 @@ cell. Borrowing an inline scalar slot exposes the exact placed cell view.
 A buffer value does not acquire mutable-cell semantics without an explicit
 admitted access contract.
 
-A retained aggregate current value must preserve its selected case and payload
-semantics across later pulls. This is a value-preservation requirement, not a
-requirement to copy bytes at every observation. Direct destination construction,
+A retained aggregate current value shall preserve its selected case and payload
+semantics across later pulls. This does not require a byte copy on each
+observation. Direct destination construction,
 ownership transfer or a borrowed view may satisfy it when the graph establishes
 allocation identity, covering lifetime and absence of interfering overwrites
 for every retained use. Otherwise the retained value needs independent storage.
@@ -203,8 +206,8 @@ moveNext : memref<E x i8> -> i1
 Here `E` is the settled literal extent, not runtime type information. The function
 half identifies this operation; the environment descriptor identifies a specific
 allocation instance. Calls with a statically known origin may use the direct
-function symbol. Unknown origins may not be reconstructed from symbol spelling
-or a type-only guessed extent.
+function symbol. The implementation shall not infer an unknown origin from a
+symbol's spelling or an extent inferred solely from a type.
 
 ### 5.2 Structured machine and standard lowering
 
@@ -252,7 +255,7 @@ owns elaboration. It retains the following distinct contracts:
   successor. Untaken conditional paths do not create a yield. The persisted
   state labels come from this plan, not a source-order scan by Alex.
 - **Availability and storage:** Definite assignment and live-across equations
-  establish which values must survive each cut. Placement retains their exact
+  identify the values live across each cut. Placement retains their exact
   types, ranges and storage requirements. Values used only within a pull can
   occupy activation scratch; borrowed storage retains its own lifetime premise.
 - **Machine and evidence:** Recipe fan-out/fold-in creates typed state/frame
@@ -263,32 +266,32 @@ owns elaboration. It retains the following distinct contracts:
 
 When a finite loop bound justifies a retained cell's numeric enclosure, Baker
 shall retain the guard, induction and accumulator identities, initial values,
-step, update expressions and stores as joint premises. The enclosure must cover
+step, update expressions and stores as joint premises. The enclosure shall cover
 the initial state and every reachable update, including the final store before
 exhaustion. An unknown effect or an uncovered write cannot inherit a bound from
-the recognized updates alone. These are arbitrary-width numeric facts; physical
+the recognized updates alone. These facts have arbitrary width. Physical
 carrier selection subsequently uses the platform's declared representations.
 Such an enclosure establishes neither a general bound on sequence growth nor a
 storage-capacity or scheduler admission claim.
 
-A valid layout obligation is not proof of every lifetime or continuation law.
-Likewise, a recorded liveness relation is not a substitute for checking its
-control participants and equations. Unsettled prerequisites remain diagnostic
-at their owning layer. Alex consumes settled facts and representation meets; it
-does not infer missing semantic control, choose residence or discharge proofs.
+Layout, lifetime and continuation obligations require separate evidence.
+The implementation shall check the control participants and equations of
+each required liveness relation and diagnose unsettled prerequisites at
+their owning layer. Alex shall consume settled facts and representation
+meets without inferring control, choosing residence or discharging proofs.
 
 ## 7. SSA and Storage Accounting
 
-No fixed `5 + captures + 2 * locals` formula is specified. Required operations
+There is no fixed count of SSA results. Required operations
 and SSA results depend on settled field representations, adaptations, branch
 results, scratch requirements, capture descriptors, destinations and callable
 elision. Internal values are initialized only when source evaluation reaches
 their definitions. Current is written only by a successful yield.
 
-Target resource analysis must account for the actual admitted persistent frame,
-activation scratch and owned child regions. A descriptor cost does not stand in
-for the backing storage it denotes. Alex's deterministic SSA identities name
-witnessed operations; they do not constitute the frame or resource proof.
+Target resource analysis shall account for the actual persistent frame,
+activation scratch, owned child regions and storage backing each view.
+Alex's deterministic SSA identities name witnessed operations. They
+establish neither frame layout nor resource bounds.
 
 ## 8. Normative Requirements
 
@@ -321,7 +324,7 @@ witnessed operations; they do not constitute the frame or resource proof.
 
 ## 9. Behavioral Test Contracts
 
-These examples state required behavior, not completed test results.
+The following examples illustrate the observable behavior required by §8.
 
 ### 9.1 Pre-yield and post-yield effects
 
@@ -336,9 +339,7 @@ let triangularNumbers count = seq {
 }
 ```
 
-The pull yielding a value updates `sum` first. Resuming increments `i` before
-rechecking the guard. State and live values survive the cut; scratch evaluation
-must not repeat or skip either effect.
+The pull yielding a value updates `sum` first. Resuming increments `i` before rechecking the guard. Both values survive the cut. Each update occurs exactly once per completed iteration.
 
 ### 9.2 Local value after a yield
 
@@ -356,16 +357,14 @@ let fibonacci count = seq {
 }
 ```
 
-`temp` is computed at its actual resumed definition. It does not need persistent
-storage if its lifetime ends before the next cut, but it must remain available
-across any generated local control regions that use it.
+The resumed computation evaluates `temp` at its definition. It remains available to local control regions that use it. When its lifetime ends before the next cut it needs no persistent slot.
 
 ### 9.3 Independent iteration and shared captures
 
-Two enumerations start at the initial resume state and must not copy each other's
-current or internal progress. A mutable cell captured outside both remains the
-same cell. A no-yield effectful body still executes once per enumeration; a
-nested empty delegation continues the outer body within the current pull.
+Two enumerations start at the initial resume state with independent current
+values and progress. A mutable cell captured outside both remains the same cell.
+An effectful body without yields executes once per enumeration. An empty nested
+delegation continues the outer body within the current pull.
 
 ## 10. Related Chapters
 

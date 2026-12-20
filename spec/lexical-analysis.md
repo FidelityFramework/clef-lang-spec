@@ -36,7 +36,7 @@ token end-of-line-comment     = "//" [^'\n' '\r']*
 
 When the input stream matches `//` outside a string or character literal, longest-match dispatch selects `///{` (nestable doc block comment), `////` (ordinary line comment), `///` (doc line comment), `//{` (nestable block comment), or `//` (ordinary line comment). Inside an active block comment (`depth >= 1`), the lexer scans strictly for balanced `///{`, `//{`, `}///` (checked before `}//`), and `}//` delimiters without tokenizing embedded string or character literals; apostrophes and quotes inside block comments never trigger unclosed-string errors. Legacy `(* ... *)` and `(** ... *)` comments are retired, leaving `(*)` and `(**)` free as ordinary symbolic operators.
 
-For compilation, all comment tokens are discarded from the lexical stream with zero AST or PHG allocation. The single, closed exception is the Pass 1a-doc structured-tag scan ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)): for a doc block attached to a declaration, CCS reads only lines whose first non-space byte is `@` and matches only the five discovery/lifecycle prefixes `@group:`, `@deprecated:`, `@experimental:`, `@unlisted`, and `@advanced`, recording them as `DocAttr` metadata. Free-form documentation prose remains non-semantic trivia and never alters `SemanticRealizationDigest` or `CanonicalProofSupportDigest` ([Source Documentation §1](source-documentation.md#1-scope-and-design-principles)). For documentation attachment, Markdown content, `@`-tags, intra-doc symbol links, ProofKernel auto-projection, and `FileDocs` / `clef.doc.v1` extraction, see [Source Documentation, Unified Comments, and Proof Projection](source-documentation.md).
+For compilation, all comment tokens are discarded from the lexical stream with zero AST or PHG allocation. The single, closed exception is the Pass 1a-doc structured-tag scan ([Source Documentation](source-documentation.md)): for a doc block attached to a declaration, CCS reads only lines whose first non-space byte is `@` and matches only the five discovery/lifecycle prefixes `@group:`, `@deprecated:`, `@experimental:`, `@unlisted`, and `@advanced`, recording them as `DocAttr` metadata. Free-form documentation prose remains non-semantic trivia and never alters `SemanticRealizationDigest` or `CanonicalProofSupportDigest` ([Source Documentation §1](source-documentation.md#1-scope-and-design-principles)). For documentation attachment, Markdown content, `@`-tags, intra-doc symbol links, ProofKernel auto-projection, and `FileDocs` / `clef.doc.v1` extraction, see [Source Documentation, Unified Comments, and Proof Projection](source-documentation.md).
 
 ## Conditional Compilation
 
@@ -191,17 +191,17 @@ token ident =
 ```
 
 Any sequence of characters that is enclosed in double-backtick marks (` `` `` `), excluding newlines,
-tabs, and double-backtick pairs themselves, is treated as an identifier. Note that when an identifier is
-used for the name of a types, union type case, module, or namespace, the following characters are
-not allowed even inside double-backtick marks:
+tabs, and double-backtick pairs themselves, is treated as an identifier. An identifier naming a type,
+union type case, module or namespace shall not contain any of the following characters, even inside
+double-backtick marks.
 
 ```fsgrammar
-‘.', '+', '$', '&', '[', ']', '/', '\\', '*', '\"', '`'
+'.', '+', '$', '&', '[', ']', '/', '\\', '*', '\"', '`'
 ```
 
-All input files must be encoded as UTF-8. See the C# specification for a list of the
-Unicode characters that are accepted for the Unicode character classes \Lu, \Li, \Lt, \Lm, \Lo, \Nl,
-\Pc, \Mn, \Mc, and \Cf.
+Input files shall be encoded as UTF-8. The character classes `\Lu`, `\Ll`, `\Lt`,
+`\Lm`, `\Lo`, `\Nl`, `\Pc`, `\Mn`, `\Mc` and `\Cf` denote the corresponding
+Unicode general categories.
 
 The following identifiers are treated as keywords of the Clef language:
 
@@ -221,14 +221,15 @@ token reserved-ident-keyword =
     break continue finally tailcall try
 ```
 
-> **Clef Note**: `try` and `finally` are reserved and explicitly rejected with `CCS8300`
-> ([Error Handling](error-handling.md)). `break`, `continue`, and `tailcall` are reserved for
-> continuation constructs. `exception` (`CCS8300`) and `null` (`NullLiteralDisallowed`,
-> [FFI Boundary Semantics](ffi-boundary.md)) are not grammar keywords or reserved identifiers,
-> but remain explicitly banned constructs diagnosed by CCS. Former F#/CLR/OOP keywords
-> (`abstract`, `base`, `class`, `const`, `default`, `delegate`, `downcast`, `downto`,
-> `extern`, `fixed`, `global`, `inherit`, `interface`, `namespace`, `new`, `override`, `sig`,
-> `to`, `upcast`, `void`) are removed from the Clef grammar and treated as ordinary identifiers.
+CCS shall reject `try`, `finally` and `exception` with `CCS8300`
+([Error Handling](error-handling.md)) and `null` with `NullLiteralDisallowed`
+([FFI Boundary Semantics](ffi-boundary.md)). Neither `exception` nor `null` is a
+keyword or a reserved identifier. The identifiers `break`, `continue` and
+`tailcall` are reserved for continuation constructs.
+
+The implementation shall treat `abstract`, `base`, `class`, `const`, `default`,
+`delegate`, `downcast`, `downto`, `extern`, `fixed`, `global`, `inherit`, `interface`,
+`namespace`, `new`, `override`, `sig`, `to`, `upcast` and `void` as ordinary identifiers.
 
 The following identifiers are not reserved:
 
@@ -238,45 +239,41 @@ token ident =
     object recursive volatile
 ```
 
-> **Clef Note (contextual modifiers and traits, RFC 0008)**: The 47 keywords listed under
-> `ident-keyword` are frozen. RFC 0008 introduces no new keyword or reserved identifier. The
-> binding modifiers `literal` and `gradeZero` (between `let`/`val` and the bound name), the field
-> modifier `volatile` (after `mutable`), the trailing field modifier `offset`
-> (after `with` in a field declaration), the top-level declaration keyword `signature`
-> (`signature Name = ... end` or standalone `signature ... end`, [Namespace and Module Signatures](namespace-and-module-signatures.md)),
-> and every `camelCase` type or module trait name (after `:`
-> in a `type` or `module` header, for example `noCopy`, `ceBuilder`, `gradeZero`) are
-> **contextual** and remain ordinary identifiers everywhere else (`let literal = "ok"`,
-> `let offset = 4`, `let signature = 0`, and `let ceBuilder = true` are valid). The trait `struct` and the
-> inline parameter type form `inline 'A -> 'B` reuse the existing `struct` and `inline`
-> keywords. The symbolic keyword `[< >]` remains for the retained attribute set
-> ([Special Attributes and Types](special-attributes-and-types.md)).
+**Contextual modifiers and traits.** The 47 keywords in `ident-keyword`
+are unchanged. The binding modifiers `literal` and `gradeZero` (between `let`/`val` and the bound name), the field
+modifier `volatile` (after `mutable`), the trailing field modifier `offset`
+(after `with` in a field declaration), the top-level declaration keyword `signature`
+(`signature Name = ... end` or standalone `signature ... end`, [Namespace and Module Signatures](namespace-and-module-signatures.md)),
+and every `camelCase` type or module trait name (after `:`
+in a `type` or `module` header, for example `noCopy`, `ceBuilder`, `gradeZero`) are
+**contextual** and remain ordinary identifiers everywhere else (`let literal = "ok"`,
+`let offset = 4`, `let signature = 0`, and `let ceBuilder = true` are valid). The trait `struct` and the
+inline parameter type form `inline 'A -> 'B` reuse the existing `struct` and `inline`
+keywords. The symbolic keyword `[< >]` remains for the retained attribute set
+([Special Attributes and Types](special-attributes-and-types.md)).
 
-> **Clef Note (contextual `dimension` and `measure`, RFC 0011)**: [RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md)
-> likewise introduces **zero** additions to the frozen 47-entry `ident-keyword` table. `dimension` and
-> `measure` are contextual **declaration** keywords (at module or signature declaration head position:
-> `dimension Length`, `measure km : Length = 1000 * m`) and contextual **generic-parameter sort**
-> keywords (inside `<...>` immediately before a `typar`: `<dimension 'D>`, `<measure 'U : 'D>`). Both are
-> recognized with LL(2) lookahead and remain ordinary identifiers everywhere else
-> (`let measure = sensor.read ()` and a record field named `dimension` are valid). See
-> [Units of Measure](units-of-measure.md).
+**Dimensions and measures.** `dimension` and
+`measure` are contextual **declaration** keywords (at module or signature declaration head position:
+`dimension Length`, `measure km : Length = 1000 * m`) and contextual **generic-parameter sort**
+keywords (inside `<...>` immediately before a `typar`: `<dimension 'D>`, `<measure 'U : 'D>`). Both are
+recognized with LL(2) lookahead and remain ordinary identifiers everywhere else
+(`let measure = sensor.read ()` and a record field named `dimension` are valid). See
+[Units of Measure](units-of-measure.md).
 
-> **Clef Note (contextual `basis`, `frame`, and `algebra`, RFC 0012)**: [RFC 0012](../rfcs/rfc-0012-geometric-axes-and-frames.md)
-> likewise introduces **zero** additions to the frozen 47-entry `ident-keyword` table. `basis` and `frame`
-> are contextual **declaration** keywords (at module, `algebra`, and `signature ... end` declaration head
-> position: `basis North, East, Up : Length (+)`, `frame ENU = (East, North, Up)`) and contextual
-> **generic-parameter sort** keywords (inside `<...>` immediately before a `typar`: `<basis 'B>`,
-> `<frame 'F>`); `algebra` is likewise a contextual declaration keyword. All three are recognized with
-> LL(2) lookahead and remain ordinary identifiers everywhere else (`let frame = video.next ()` and a
-> record field named `basis` are valid). See [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
+**Basis and frame declarations.** `basis` and `frame`
+are contextual **declaration** keywords (at module, `algebra`, and `signature ... end` declaration head
+position: `basis North, East, Up : Length (+)`, `frame ENU = (East, North, Up)`) and contextual
+**generic-parameter sort** keywords (inside `<...>` immediately before a `typar`: `<basis 'B>`,
+`<frame 'F>`); `algebra` is likewise a contextual declaration keyword. All three are recognized with
+LL(2) lookahead and remain ordinary identifiers everywhere else (`let frame = video.next ()` and a
+record field named `basis` are valid). See [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames).
 
-> **Clef Note (contextual `axis`, RFC 0014)**: [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) likewise introduces
-> **zero** additions to the frozen 47-entry `ident-keyword` table. `axis` is a contextual **declaration**
-> keyword (at module and `signature ... end` declaration head position: `axis t : Time`,
-> `axis gx = basis North`) and a contextual **generic-parameter sort** keyword (inside `<...>` immediately
-> before a `typar`: `<axis 'A>`). It is recognized with LL(2) lookahead and remains an ordinary identifier
-> everywhere else (`let axis = -1` and a record field named `axis` are valid). See
-> [NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014).
+**Axis declarations.** `axis` is a contextual **declaration**
+keyword (at module and `signature ... end` declaration head position: `axis t : Time`,
+`axis gx = basis North`) and a contextual **generic-parameter sort** keyword (inside `<...>` immediately
+before a `typar`: `<axis 'A>`). It is recognized with LL(2) lookahead and remains an ordinary identifier
+everywhere else (`let axis = -1` and a record field named `axis` are valid). See
+[NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014).
 
 The following token forms are reserved, except when they are part of a symbolic keyword ([§](lexical-analysis.md#symbolic-keywords)).
 
@@ -285,8 +282,7 @@ token reserved-ident-formats =
     | ident-text ( '!' | '#')
 ```
 
-In the remainder of this specification, we refer to the token that is generated for a keyword simply
-by using the text of the keyword itself.
+In grammar productions, the spelling of a keyword denotes its token.
 
 ## Strings and Characters
 
@@ -295,13 +291,9 @@ String literals may be specified for two types:
 - Unicode strings, type `string` (a UTF-8 `memref<?xi8>` view per [Native Type Mappings](native-type-mappings.md))
 - Octet-ranged integer arrays, type `array<int>` with element range `[0, 255]` (settled to 8-bit `i8` storage per [NTU Types §4.1](ntu-types.md))
 
-Literals may also be specified by using C#-like verbatim forms that interpret `\` as a literal character
-rather than an escape sequence. In a UTF-8-encoded file, you can directly embed the following in a
-string in the same way as in C#:
-
-- Unicode characters, such as “`\u0041bc`”
-- Identifiers, as described in the previous section, such as “`abc`”
-- Trigraph specifications of Unicode characters, such as “`\067`” which represents “`C`”
+A verbatim string treats `\` as a literal character. An ordinary string may
+contain Unicode characters directly, including identifiers such as `abc`,
+or use escapes such as `\u0041bc` (`Abc`) and decimal trigraphs such as `\067` (`C`).
 
 ```fsgrammar
 regexp escape-char = '\' ["\'ntbrafv]
@@ -321,6 +313,8 @@ regexp char-char =
     | trigraph
     | unicodegraph-short
 
+regexp simple-string-char = any char except '\n', '\r', '\' and '"'
+
 regexp string-char =
     | simple-string-char
     | escape-char
@@ -332,10 +326,10 @@ regexp string-char =
 
 regexp string-elem =
     | string-char
-    | '\' newline whitespace * string-elem
+    | '\' newline whitespace *
 
 token char = ' char-char '
-token string = " string-char * "
+token string = " string-elem * "
 
 regexp verbatim-string-char =
     | simple-string-char
@@ -352,32 +346,31 @@ token verbatim-octetarray = @" verbatim-string-char * "B
 token simple-or-escape-char = escape-char | simple-char
 token simple-char = any char except newline,return,tab,backspace,',\,"
 
-token triple-quoted-string = """ simple-or-escape-char* """
+regexp triple-quoted-string-char = any char that does not start the delimiter """
+token triple-quoted-string = """ triple-quoted-string-char * """
 ```
 
-To translate a string token to a string value, the F# parser concatenates all the Unicode characters
-for the `string-char` elements within the string. Strings may include `\n` as a newline character.
-However, if a line ends with `\`, the newline character and any leading whitespace elements on the
-subsequent line are ignored. Thus, the following gives `s` the value `"abcdef"`:
+The value of a string token is the concatenation of the Unicode characters
+denoted by its `string-elem` elements. The escape `\n` denotes a newline.
+A backslash at the end of a line suppresses the newline and any leading
+whitespace on the next line. The following binding gives `s` the value `"abcdef"`.
 
 ```fsharp
 let s = "abc\
     def"
 ```
 
-Without the backslash, the resulting string includes the newline and whitespace characters. For
-example:
+Without the backslash, the newline and indentation are part of the string.
 
 ```fsharp
 let s = "abc
     def"
 ```
 
-In this case, s has the value `abc\010    def` where `\010` is the embedded control character for `\n`,
-which has Unicode UTF-16 value 10.
+Here `s` has the value `"abc\010    def"`, where `\010` denotes U+000A.
 
-Verbatim strings may be specified by using the `@` symbol preceding the string as in C#. For example,
-the following assigns the value `"abc\def"` to `s`.
+The prefix `@` introduces a verbatim string. In this example the backslash
+between `abc` and `def` is part of the value.
 
 ```fsharp
 let s = @"abc\def"
@@ -386,23 +379,14 @@ let s = @"abc\def"
 String-like and character-like literals can also be specified for octet-ranged `array<int>` (`[0, 255]`, settled to 8-bit `i8` elements per [NTU Types §4.1](ntu-types.md)).
 Direct characters in octet literals SHALL have codepoint `0`–`127`; octet values `128`–`255` are written exclusively using a decimal trigraph (`\128` through `\255`, e.g., `'\255'B` or `"\255\000"B`). Non-ASCII characters above 127 written directly in an octet literal are rejected.
 
-A triple-quoted string is specified by using three quotation marks (`"""`) to ensure that a string that
-includes one or more escaped strings is interpreted verbatim. For example, a triple-quoted string can
-be used to embed XML blobs:
+Triple quotation marks (`"""`) delimit a verbatim string that can contain
+embedded quotation marks, as in this XML fragment.
 
 ```fsharp
 let catalog = """
-<?xml version="1.0"?>
-<catalog>
-    <book id="book">
-        <author>Author</author>
-        <title>F#</title>
-        <genre>Computer</genre>
-        <price>44.95</price>
-        <publish_date>2012- 10 - 01</publish_date>
-        <description>An in-depth look at creating applications in F#</description>
-    </book>
-</catalog>
+<book id="book">
+    <title>Clef</title>
+</book>
 """
 ```
 
@@ -444,7 +428,7 @@ token symbolic-keyword =
     _? ?? <@ @> <@@ @@>
 ```
 
-> **Clef Note**: `:?>`, `:?`, and `:>` are retained in the lexer solely so legacy runtime type tests and casts are diagnosed (`CCS8500`, [Closed-Set Type Constraints](closed-set-type-constraints.md)); Clef has no subtyping or runtime type tests.
+The lexer recognizes `:?>`, `:?` and `:>` solely for diagnosis. The implementation shall diagnose runtime type tests and casts using these tokens (`CCS8500`, [Closed-Set Type Constraints](closed-set-type-constraints.md)). Clef has no subtyping or runtime type tests.
 
 The following symbols are reserved:
 
@@ -488,7 +472,7 @@ specifies operator precedence and associativity.
 
 ## Numeric Literals
 
-Numeric literals denote values of the bare integer kind (`int`) or bare real kind (`float`) at dimensionless measure `1` with point range `[v, v]`. Width and representation are derived from hypergraph range analysis and platform boundaries, never written as literal suffixes ([Width Inference §7](width-inference.md), [NTU Types §2.2](ntu-types.md)); width-bearing suffixes (`y`, `uy`, `s`, `us`, `l`, `ul`, `u`, `n`, `un`, `L`, `UL`, `uL`, `f`, `F`, `lf`, `LF`, `M`, `m`, `I`, `Q`, `R`, `Z`, `N`, `G`) are rejected with `CCS8018`.
+Numeric literals denote values of the bare integer kind (`int`) or bare real kind (`float`) at dimensionless measure `1` with point range `[v, v]`. Width and representation are derived from hypergraph range analysis and platform boundaries, never written as literal suffixes ([Width Inference §7](width-inference.md), [NTU Types §2.2](ntu-types.md)); width-bearing suffixes (`y`, `uy`, `s`, `us`, `l`, `ul`, `u`, `n`, `un`, `L`, `UL`, `uL`, `f`, `F`, `lf`, `LF`, `M`, `m`, `I`, `Q`, `R`, `Z`, `N`, `G`) are rejected with `CLEF2006`.
 
 The lexical specification of numeric literals is as follows:
 
@@ -528,8 +512,7 @@ token float-literal =
 
 ### Post-filtering of Adjacent Prefix Tokens
 
-Negative integers are specified using the `-` token; for example, `-3`. The token steam is post-filtered
-according to the following rules:
+The `-` token introduces a negative integer such as `-3`. The following rules apply to post-filtering of the token stream.
 
 - If the token stream contains the adjacent tokens `- token`:
 
@@ -603,8 +586,7 @@ by another line directive.
 
 ## Hidden Tokens
 
-Some hidden tokens are inserted by [lexical filtering](lexical-filtering.md) (§ 15 ) or are used to replace existing tokens. See
-§ 15 for a full specification and for the augmented grammar rules that take these into account.
+[Lexical filtering](lexical-filtering.md) specifies the insertion of hidden tokens, the replacement of existing tokens and the augmented grammar rules that account for these tokens.
 
 ## Identifier Replacements
 

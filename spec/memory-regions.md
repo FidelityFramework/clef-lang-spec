@@ -16,6 +16,8 @@ The implementation shall record a region coeffect on the [Program Hypergraph](pr
 - Lifetime constraints
 - Code generation decisions
 
+**NOTE** [Built-in memory regions](/docs/design/types/bcl-to-ntu/#built-in-memory-regions) illustrates the effect of placement on memory operations.
+
 ## Region Types
 
 The following memory regions are defined:
@@ -34,7 +36,7 @@ On targets that implement the Freestanding Substrate profile, [Modular Blob Stor
 
 ### Stack
 
-Stack-allocated values have automatic lifetime bounded by their lexical scope.
+Stack-allocated values have automatic lifetime bounded by their lexical scope. The following example assumes the array fits the target's stack budget.
 
 ```fsharp
 let example () =
@@ -93,22 +95,24 @@ Arena.reset &arena  // Position back to the arena's floor (0, or the sentinel sl
 |-----------|------|-------------|
 | `fromArray` | `array<'T> -> Arena<'lifetime>` | Create arena from a bounded backing array |
 | `alloc` | `byref<Arena<'lifetime>> -> int -> View<'T>` | Bump allocate a bounded writable view in the `Arena` region (requires `ZeroInhabited('T)`, else `CCS8530`) |
-| `allocFill` | `byref<Arena<'lifetime>> -> int -> 'T -> View<'T>` | Atomic bump allocation + single-word SIMD splat of validated `initVal` (admits non-`ZeroInhabited` types) |
+| `allocFill` | `byref<Arena<'lifetime>> -> int -> 'T -> View<'T>` | Atomic bump allocation and initialization of every element to the validated `initVal` (admits non-`ZeroInhabited` types) |
 | `allocInit` | `byref<Arena<'lifetime>> -> int -> (inline int -> 'T) -> View<'T>` | Atomic bump allocation + inlined element initializer (admits non-`ZeroInhabited` types) |
 | `allocAligned` | `byref<Arena<'lifetime>> -> int -> int -> View<'T>` | Aligned bump allocation returning a `View<'T>` |
 | `remaining` | `Arena<'lifetime> -> int` | Query remaining capacity |
 | `reset` | `byref<Arena<'lifetime>> -> unit` | Reset position to the arena's floor (see Floor below) |
 
-**Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` via single-pass bitwise OR over aligned allocations (`CLEF7026` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
+**NOTE** A target supporting a single-word SIMD splat can use it for `allocFill` when it reproduces every element's representation.
 
-Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`, or inferred through escape analysis; see [Inline Functions and Escape Analysis](special-attributes-and-types.md#inline-functions-and-escape-analysis).
+**Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` (`CLEF7026` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
+
+Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`. For inferred allocation, the implementation selects storage according to the [lifetime constraints](#lifetime-constraints) and [escape analysis](special-attributes-and-types.md#inline-functions-and-escape-analysis).
 
 **Properties**:
 - No individual deallocation
 - O(1) bump allocation
-- Cache-friendly locality
+- Allocation addresses follow `Position`, alignment and element stride. Locality depends on the [cache hierarchy conditions](native-type-universe.md#appendix-b-cache-and-memory-hierarchy).
 - Lifetime bounded by the admitted backing region and allocation/use obligations
-- Backing memory comes from the stack, from static storage (`Sram`/`Flash`), or, where the target has one, from the heap. A target without a heap backs arenas with stack or static storage only.
+- An arena that supplies writable views shall have writable backing storage. The implementation may use the stack, writable static storage such as `Sram`, or a heap where the target provides one. Read-only `Flash` shall not back a writable allocation.
 
 Each allocation shall advance `Position` by the aligned size. The implementation shall establish that `Position` never exceeds `Capacity` and preserve both properties through emission under [Conformance](conformance.md).
 
@@ -163,7 +167,7 @@ Storage regions and [access kinds](access-kinds.md) are tracked as compile-time 
 |-----------|-----------------|-------------------------------|
 | `Mmio.bind*` handle | `Peripheral` | Register & grant `AccessKind` (`ReadOnly` / `WriteOnly` / `ReadWrite`) |
 | Immutable program-lifetime value / table / `string` | `Flash` | `ReadOnly` (`01`, propagated transitively through projections) |
-| Scope-bounded value / array / `View<'T>` | `Stack` | `ReadWrite` (`11`; explicit conversion to `ReadOnly` at binding/forwarding) |
+| Stack-allocated value or array, or `View<'T>` over that storage | `Stack` | `ReadWrite` (`11`; explicit conversion to `ReadOnly` at binding/forwarding) |
 | Arena-allocated `View<'T>` | `Arena` | `ReadWrite` (`11`; floor sentinel slot is `ReadOnly`) |
 | Mutable program-lifetime state | `Sram` | `ReadWrite` (`11`) |
 
@@ -183,7 +187,13 @@ The implementation shall diagnose a view or storage handle that escapes the life
 
 ## Lifetime Constraints
 
-The implementation shall classify each value by escape analysis under the four-point lifetime lattice ([Closure Representation §3.3](closure-representation.md)), record that coeffect on the Program Hypergraph and select storage consistent with the classification. If the target supplies no such storage, the implementation shall issue a compile-time diagnostic. The preservation and introduction obligations of [Conformance §6](conformance.md) apply to the classification.
+The implementation shall infer the required lifetime of each value by [escape analysis](closure-representation.md#33-escape-analysis) under the four-point lifetime lattice and record that coeffect on the Program Hypergraph. It shall select storage that provides the required lifetime on the [selected target](#target-reachability). If the target supplies no such storage, the implementation shall issue a compile-time diagnostic. The preservation and introduction obligations of [Conformance §6](conformance.md) apply to the classification.
+
+A non-escaping buffer is eligible for stack placement only if its statically bounded extent fits the target's stack budget. The implementation can infer a scoped arena for allocations with a common lifetime. A target without a heap shall reject heap placement at compile time.
+
+On a hosted native target, the implementation shall reclaim a uniquely owned dynamic allocation (`pi = 1`) exactly once, on exit from the final owner's scope after all borrows have ended. A transfer of ownership shall transfer the reclamation obligation to the receiving owner. The former owner shall not reclaim the transferred allocation.
+
+**NOTE** [Escape classification and placement](/docs/internals/verification/memory-coeffect-algebra/#escape-classification) illustrates the lifetime of a borrowed slice and the effect of returning its owner.
 
 A region shall outlive every value placed in it. Each use of a value shall fall within the extent of its backing region. The implementation shall discharge these lifetime orderings as proof obligations on the [Program Hypergraph §7.1](program-hypergraph.md#71-standard-coeffect-analyses).
 
@@ -206,7 +216,7 @@ The reference returned by `choose` is usable only while both contributing inputs
 
 The region types of this chapter name storage a target provides, and the platform descriptor lists the regions each target has ([Platform Bindings](platform-bindings.md)). A construct whose region the selected target does not provide SHALL be diagnosed at compile time when compiled for that target; reachability is carried as a lattice-family coeffect alongside escape classification ([Grade Discipline §4.1](grade-discipline.md)).
 
-On the JSIR pathway, no region of this chapter exists: the host garbage collector owns placement, every lifetime class of the [lifetime lattice](closure-representation.md) has a home, and `Arena`, `Mmio`, and every region-typed storage construct SHALL be diagnosed as unavailable for the target (the CCS8030 pattern of [Platform Bindings](platform-bindings.md)). The lifetime lattice itself still classifies every value at design time on that pathway; only the storage classes of this chapter are absent.
+On the JSIR pathway, no region of this chapter exists: the host garbage collector owns placement, every lifetime class of the [lifetime lattice](closure-representation.md) has a home, and `Arena`, `Mmio`, and every region-typed storage construct SHALL be diagnosed as unavailable for the target (the CLEF7020 pattern of [Platform Bindings](platform-bindings.md)). The lifetime lattice itself still classifies every value at design time on that pathway; only the storage classes of this chapter are absent.
 
 **Actor arenas and supervision.** A Prospero restart resets the actor's `Arena` and its `DCont` frame ([Prospero Supervision §7](prospero-supervision.md)) after the `VC-ABORT-DROP` drop map has released every live standalone `pi = 1` region; foreign handles are finalized separately through the single-actor `TeardownLedger` (`CCS8371`), and the two sets are disjoint (`CCS8367`). Prospero's control plane is placed outside every actor arena, so an arena reset never touches supervision state. A reference that would survive its arena's reset is region escape, `CCS8102`.
 

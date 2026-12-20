@@ -29,8 +29,8 @@ elision in Alex (`SmtElisionGate`) and Composer (`ProofDispatch`).
    - `RealRangeBounds`
 
 2. **Unmodeled obligations.** For a kind without a faithful encoding of the
-   negated condition, the emitter shall keep the query satisfiable with
-   `(assert true)`. It shall not emit `(assert false)`. Regardless of the
+   negated condition, the emitter shall emit `(assert true)` as its
+   placeholder. It shall not emit `(assert false)`. Regardless of the
    solver result, the implementation shall not promote the obligation to
    `DischargedBySmt`, trigger a front-end `sat` trap or elide an explicit
    guard on that basis. The solver disposition remains `unknown`.
@@ -54,6 +54,8 @@ elision in Alex (`SmtElisionGate`) and Composer (`ProofDispatch`).
      shift, indexing, `Bits.ctz` or `Bits.popcount`, it shall refuse the
      operation at compile time (`CCS8483`). It shall not synthesize a
      run-time trap or an implicit guard in place of the proof.
+
+**NOTE** [Reading an array bounds proof](/docs/internals/verification/proof-composition-and-tooling/#reading-an-array-bounds-proof) illustrates the distinction between a bound on a representation and a bound on an access.
 
 ---
 
@@ -86,11 +88,12 @@ bound of `UInt8`.
 A [Program Hypergraph](program-hypergraph.md) `NodeId` may carry obligations
 of distinct kinds.
 
-1. **Site masks.** `SmtElisionResult` shall record each SMT discharge in
-   the site mask for the matching obligation kind. The distinct masks
-   `DivisorSiteMask`, `ArrayBoundsSiteMask` and `RangeSiteMask` are queried
-   through `isSiteKindSmtDischarged`. An unmodeled obligation leaves the
-   masks unchanged.
+1. **Site masks.** `SmtElisionResult` shall record each SMT discharge in a
+   distinct site mask for the matching obligation kind (§1, item 1), queried
+   through `isSiteKindSmtDischarged`. These masks include `DivisorSiteMask`,
+   `ArrayBoundsSiteMask` and `RangeSiteMask`. Discharges of `BitwiseBounds`
+   and `RealRangeBounds` are subject to the same independence rule. An
+   unmodeled obligation leaves the masks unchanged.
 2. **Independence.** Discharging an obligation of kind $k_1$ at site $s$
    shall not mark an obligation of kind $k_2 \ne k_1$ at $s$ as discharged.
 

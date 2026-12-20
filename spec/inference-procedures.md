@@ -5,53 +5,33 @@ category: Compiler
 status: normative
 ---
 
-This chapter provides an overview of the inference procedures used during Clef type checking. The procedures are organized into focused sub-chapters for clarity.
-
 ## Overview
 
-Type inference in Clef follows standard Hindley-Milner inference extended with:
-- Overload resolution for methods and functions
-- Statically Resolved Type Parameters (SRTP)
-- [Member constraints](types-and-type-constraints.md)
-- Constraint propagation
-
-The inference process involves:
-1. **Name Resolution** - Resolving identifiers to their definitions
-2. **Application Resolution** - Resolving function and method applications
-3. **Constraint Solving** - Solving type constraints to determine concrete types
-4. **Definition Checking** - Verifying and elaborating function/value/member definitions
+Clef extends Hindley–Milner type inference with constraint propagation,
+statically resolved type parameters (SRTP), [member constraints](types-and-type-constraints.md#member-constraints)
+and resolution of candidates where a construct permits overloading.
+[Method declarations](type-definitions.md#no-implicit-member-conversions-or-overloading)
+on a single type have distinct names.
 
 ## Sub-Chapters
 
 ### [Name Resolution](inference-name-resolution.md)
 
-Covers how Clef resolves names in various contexts:
-- Name environments and tables
-- Module and namespace path resolution
-- Expression, pattern, and type name resolution
-- Type variable resolution
-- Field label resolution
+The name environment maps module paths, identifiers, type variables and
+field labels to their declarations in expression, pattern and type contexts.
 
 ### [Application Resolution](inference-application-resolution.md)
 
-Covers resolution of application expressions:
-- Dot-notation expressions
-- Unqualified, item-qualified, and expression-qualified lookup
-- Function application resolution
-- Method application resolution
+Unqualified, item-qualified and expression-qualified lookup resolve
+dot projections and function or method applications.
 
 ### [Constraint Solving and Definition Checking](inference-constraint-solving.md)
 
-Covers constraint solving and definition elaboration:
-- Equational and measure/dimension constraint solving
-- Member constraint solving
-- Function, value, and member definition checking
-- Recursive definition processing
-- Generalization
+The constraint solver processes equations, dimensions, measures and member
+constraints. Checking elaborates functions, values, members and recursive
+groups and generalizes eligible variables.
 
 ### [Supplementary Procedures](inference-supplementary.md)
 
-Covers additional inference procedures:
-- Byref safety analysis
-- Mutable local promotion
-- Arity inference
+Supplementary procedures determine byref safety, promotion of escaping
+mutable locals and the arity of functions and members.

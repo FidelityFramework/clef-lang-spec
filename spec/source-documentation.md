@@ -126,7 +126,7 @@ Documentation immediately preceding `module A.B` attaches to `module:A.B`.
 For a [sealed module](namespace-and-module-signatures.md), documentation on a
 signature element (`val`, `type` or `prove`) takes precedence for external consumers.
 If it is absent, tools should use the documentation of the corresponding
-implementation item. They shall not expose private or hidden helpers (`CCS8460`).
+implementation item. They shall not expose private or hidden helpers (`CLEF6012`).
 
 The implementation shall ignore detached documentation blocks during compilation.
 `clef doc` should report `DOC0002` for each detached block.
@@ -137,7 +137,7 @@ Pass 1a-doc extracts the five [discovery and lifecycle tags](#32-extensible--tag
 into `DocAttr` as specified in [Section 1](#1-scope-and-design-principles).
 The implementation shall reject `[<Unlisted>]`, `[<Advanced>]`, `[<DocGroup(...)>]`,
 `[<Experimental(...)>]` and `[<Obsolete(...)>]` with
-[`CCS0040 RemovedAttribute`](special-attributes-and-types.md#removed-attribute-diagnostics).
+[`CLEF6003 RemovedAttribute`](special-attributes-and-types.md#removed-attribute-diagnostics).
 
 A type or function may carry `[<MustUse>]` or `[<MustUse("reason")>]`.
 If a caller discards the result without binding it or passing it explicitly to
@@ -150,7 +150,7 @@ Hover text and `clef doc` shall display the attribute alongside the contracts.
 /// @group: Parsing
 /// @experimental: Pre-1.0 API. The header layout can change.
 [<MustUse("an unchecked parse result hides malformed input")>]
-let parseIndex (bytes: ReadOnlyView<byte>) : Result<IndexHeader, ParseError> = ...
+let parseIndex (bytes: ReadOnlyView<int>) : Result<IndexHeader, ParseError> = ...
 
 /// Expansion helper for the `ResultCe` builder.
 /// @unlisted
@@ -195,7 +195,7 @@ valid unknown tags in `extensions[]` of `clef.doc.v1`.
 | `@returns` | `@returns: <md>` | Documents the return value. |
 | `@errors` | `@errors: <md>` | Documents domain `Error` cases of a `Result<'T, 'E>` return type (`CCS8300`). |
 | `@complexity` | `@complexity: <md>` | Documents time/space/allocation complexity. |
-| `@example` | `` @example: [`Symbol`] `` | Embeds the verified body of a live test or example function via intra-doc link resolution. Emits `DOC0015` if the target is not a function or fails checks. |
+| `@example` | `` @example: [`Symbol`] `` | Embeds the verified body of a live test or example function via intra-doc link resolution. Emits `DOC0015` if the target is missing, is not a function or fails checks. |
 | `@see` | `@see: <links>` | Cross-references related symbols or chapters. |
 | `@since` | `@since: <version>` | Records the package/API version that introduced the item. |
 
@@ -223,7 +223,7 @@ helpers, inline expansion helpers and generated FFI shims. `clef-lsp` shall omit
 the item from completion outside its defining module. `clef doc` shall omit it
 from HTML index pages and `--llms` summaries and exempt it from `DOC0003`.
 The `@unlisted` tag does not restrict access. Private helpers shall be hidden
-by `signature ... end` (`CCS8460`).
+by `signature ... end` (`CLEF6012`).
 
 `clef-lsp` and `clefx` shall rank advanced items below ordinary public items in
 completion results. `clef doc` shall group them in a secondary, collapsible
@@ -253,8 +253,8 @@ parameters, siblings in the enclosing module or signature, opened modules and
 fully qualified paths.
 
 `clef doc` shall report `DOC0010` for an unresolved link and `DOC0011` for an
-ambiguous link without a kind disambiguator. A link from public documentation
-to a private item hidden by a signature (`CCS8460`) produces `DOC0012`.
+ambiguous link without a kind disambiguator. It shall report `DOC0012` for a link
+from public documentation to a private item hidden by a signature (`CLEF6012`).
 
 ## 5. Proof, Contract, and Coeffect Auto-Projection
 
@@ -278,13 +278,20 @@ the following facts directly from the settled PHG and `clef.dossier.v1`.
 Every projected contract or law verdict shall be one of the six states specified
 in [Interactive Development](interactive-development.md) — `proved`
 (`T2`, `T3` or `T4`), `refuted`, `vacuous`, `pending`, `unknown` or `not-dispatched`.
+
 Prose and tags in documentation comments shall not suppress, alter or fabricate
 a contract, permission, grade or proof verdict.
+
+NOTE  [Reading a proof dossier](/docs/internals/verification/proof-composition-and-tooling/#reading-a-proof-dossier)
+explains how to interpret the verdicts.
 
 Generated documentation shall display **Contracts, Permissions & Proofs** in a
 panel separate from author prose. For a sealed module, projected contracts and
 laws shall expose only the public signature and shall omit private identifiers
-(`CCS8460`).
+(`CLEF6012`).
+
+NOTE  [Lattice proof annotations](/docs/tooling/leveling-up-with-lattice/#proofs-while-you-write)
+illustrate the presentation of proof details in an editor.
 
 ## 6. Verifiable Doctests (` ```clef `)
 
@@ -300,7 +307,7 @@ documentation comments according to their info strings.
 | `` ```clef,compile_fail(CCSxxxx) `` | Compilation fails with the exact specified diagnostic code `CCSxxxx`. |
 | `` ```clef,ignore `` | Only syntax highlighting applies. The snippet is neither compiled nor executed. |
 
-Lines inside a `clef` doctest block beginning with `# ` (excluding `#if`/`#else`/`#endif`) are compiled and executed during verification but omitted from rendered documentation and hover.
+Lines beginning with `# ` (a number sign followed by a space) in a `clef` doctest block shall follow the block's verification mode and be omitted from rendered documentation and hover. Directives such as `#if`, `#else`, `#endif` and `#nowarn` do not begin with that prefix.
 
 ## 7. Incremental Compilation and `FileDocs` Architecture
 
@@ -370,9 +377,9 @@ to `sliceLegacy` in the same file. A reference to `parseIndex` still produces
 | `DOC0004` | `UnknownDocParam` | `@param <name>:` or `@typeparam <'T>:` does not match a declared parameter of the attached item. |
 | `DOC0010` | `UnresolvedDocLink` | Intra-doc link `` [`...`] `` does not resolve in the item's lexical scope. |
 | `DOC0011` | `AmbiguousDocLink` | Intra-doc link matches multiple items without a kind disambiguator. |
-| `DOC0012` | `PrivateDocLink` | Public documentation links to a signature-hidden (`CCS8460`) item. |
-| `DOC0013` | `DoctestFailed` | A `` ```clef `` / `` ```clef,prove `` doctest failed compilation, proof checking, or execution. |
-| `DOC0014` | `DoctestExpectedErrorMismatch` | A `` ```clef,compile_fail(CCSxxxx) `` doctest compiled cleanly or failed with a different code. |
+| `DOC0012` | `PrivateDocLink` | Public documentation links to a signature-hidden (`CLEF6012`) item. |
+| `DOC0013` | `DoctestFailed` | A `` ```clef ``, `` ```clef,check `` or `` ```clef,prove `` doctest failed a compilation, proof or execution step required by its mode. |
+| `DOC0014` | `DoctestExpectedErrorMismatch` | A `` ```clef,compile_fail `` or `` ```clef,compile_fail(CCSxxxx) `` doctest compiled successfully, or a specified diagnostic code did not match. |
 | `DOC0015` | `InvalidDocExampleTarget` | An `` @example: [`Symbol`] `` references a missing, non-function, or failing test/example target. |
 | `CCS8900` | `MustUseDiscarded` | Return value of a `[<MustUse>]` function or type silently discarded without binding or explicit `ignore`. |
 | `CLEF2002` | `ExperimentalApiUsed` | Reference to a symbol whose attached doc block carries `@experimental:`. |

@@ -5,23 +5,23 @@ category: Semantics
 status: normative
 ---
 
-Clef actor execution is realized by **Olivier** (the actor runtime) under **Prospero** (the supervisor). Dispatch within that system is realized by **Ariel** (the scheduler). This file specifies the contract every conforming Ariel implementation SHALL satisfy. The contract exists so that obligations discharged elsewhere in this specification have a named premise: the acyclicity discharge of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md) rules out cyclic waiting, and the progress of the acyclic remainder rests on the clauses below.
+**Olivier** executes actors under **Prospero** supervision. **Ariel** dispatches their turns. Each Ariel implementation SHALL satisfy the dispatch contract below. Progress following the exclusion of cyclic waits in [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md) depends on this contract.
 
-The research context is [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.3 and 10.6: request completion depends on scheduling and delivery premises in addition to ownership and wait-cycle exclusion. Its service construction separates Ariel dispatch, Prospero lifecycle policy and Olivier execution, including reserved control-plane capacity and the lifetime of outstanding device or foreign uses.
+The [division of scheduling and supervision](/docs/design/concurrency/ariel-under-prospero/#the-six-clauses) separates dispatch, lifecycle policy and execution. [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§5.3 and 10.6, gives the scheduling and delivery premises for request completion, including reserved control-plane capacity and the lifetime of outstanding device or foreign uses.
 
 ## 1. Scope
 
-This file specifies the observable dispatch discipline of the scheduler: fairness, turn semantics, control-plane capacity, admission, determinism, and the per-implementation assumption manifest. It does not specify supervision policy, restart strategy, or actor placement, which belong to Prospero, and it does not specify actor semantics, mailbox ordering within a delivery, or message representation, which belong to Olivier and to [BAREWire](native-type-universe.md). It does not prescribe implementation mechanism. A conforming implementation MAY be a thread pool, an event loop, an interrupt binding, or a lowered continuation surface, provided the clauses hold.
+The scheduler contract governs fairness, turn semantics, control-plane capacity, admission, determinism and the assumption manifest. Prospero determines supervision policy, restart strategy and actor placement. Olivier determines actor semantics and mailbox ordering within a delivery. [BAREWire](barewire-representation.md) specifies message representation. An implementation MAY use a thread pool, event loop, interrupt binding or lowered continuation surface subject to the same contract.
 
-**NORMATIVE**: User code SHALL NOT address the scheduler. The scheduler's clients are the supervisor and the compiler. No operation of this contract is exposed as a language-level API.
+User code SHALL NOT address the scheduler. The scheduler's clients are the supervisor and the compiler. No operation of this contract is exposed as a language-level API.
 
 CCS rejects user access to the compiler-internal `ActorRuntime`, `DContRuntime` and `IncrementalRuntime` modules outside `Clef.Core` with `CCS0039`. The host or harness boots a supervision domain through `Actor.runSystem : int -> (unit -> 'T) -> 'T`. Actor turns have no scheduling authority through this entry point.
 
-The dependency direction is part of the contract's purpose. Prospero's supervision guarantees are theorems whose premises are the clauses of this file, so the supervisor is specified against the scheduler, and the scheduler is specified against the execution substrate beneath it, never the reverse.
+Prospero relies on the scheduler's guarantees. The scheduler relies on the execution substrate under the assumptions declared in its manifest (§7).
 
 ## 2. Definitions
 
-**scheduling event** — a resume: the delivery of an awaited value to a suspended continuation. [DCont Representation](dcont-representation.md) establishes that a continuation runs only when resumed and that on bare-metal targets the interrupt-to-continuation binding is the scheduler's dispatch. This file adopts that definition unchanged.
+**scheduling event** — a resume: the delivery of an awaited value to a suspended continuation. [DCont Representation](dcont-representation.md) establishes that a continuation runs only when resumed and that on bare-metal targets the interrupt-to-continuation binding is the scheduler's dispatch.
 
 **turn** — the execution of an actor from one scheduling event to its next suspension, completion, or fault. A turn is the unit of dispatch.
 
@@ -45,7 +45,7 @@ This clause supplies a dispatch premise for liveness results. The rank witness o
 
 A turn SHALL run to completion. The scheduler SHALL NOT preempt a turn, migrate a turn between processing elements mid-execution, or interleave another turn of the same actor.
 
-An implementation MAY attach a budget to a turn. Exhaustion of a turn budget is a fault. It SHALL be reported to the supervisor and SHALL NOT be handled as a scheduling event. The supervisor's remedies operate at actor-lifecycle granularity: retirement, restart with a fresh arena, escalation. Preemption in the Olivier/Prospero system therefore exists above the turn, as supervision policy, and never below it, as dispatch mechanism.
+An implementation MAY attach a budget to a turn. The scheduler SHALL report exhaustion as a fault to the supervisor and SHALL NOT treat it as a scheduling event. The supervisor can retire the actor, restart it with a fresh arena or escalate the fault.
 
 **Turn budgets are logical fuel.** A turn budget SHALL be realized as deterministic logical fuel settled on the PHG, not as wall-clock time. A fuel check is placed at every loop back-edge, at every entry to a recursive strongly connected component, and before every call into foreign code. A check SHALL be elided to zero instructions where the ProofKernel proves the bound from `decreases E` and `invariant` clauses ([Erasable Contracts §5](erasable-contracts.md)); a check that remains is passively witnessed in the baseline `scf` and `arith` dialects and introduces no new operation. Fuel exhaustion ends the turn with the terminal `TurnBudgetFault`, reported to Prospero, which claims `FateBudgetFault` ([Prospero Supervision §9](prospero-supervision.md)). Because fuel is counted, not timed, exhaustion is reproducible under §7. A hardware or OS watchdog serves solely as the backstop for opaque foreign code whose fuel cannot be counted; a turn that calls such code with no declared backstop is rejected with `CCS8372`.
 
@@ -65,7 +65,7 @@ Every implementation SHALL define its admission semantics and publish them in th
 
 An implementation SHALL NOT buffer on the sender's side of an inter-actor or inter-domain boundary to mask a receiver's exhaustion. A receiver's backpressure SHALL NOT become growth in the sender's memory.
 
-**Per-actor dispatch uniqueness.** At most one ready entry per actor SHALL exist in a dispatch queue at any time: an actor that becomes ready while already enqueued or executing is not enqueued again, and its further deliverable messages wait in its mailbox. A dispatch queue therefore has bounded capacity `N = maxActors` and can never overflow, which is what lets it be preallocated on the freestanding profile. Bounded sends follow the reserve/commit discipline of [Prospero Supervision §8](prospero-supervision.md).
+**Per-actor dispatch uniqueness.** At most one ready entry per actor SHALL exist in a dispatch queue at any time: an actor that becomes ready while already enqueued or executing is not enqueued again, and its further deliverable messages wait in its mailbox. A dispatch queue therefore has bounded capacity `N = maxActors` and can never overflow. A freestanding implementation can preallocate it. Bounded sends follow the reserve/commit discipline of [Prospero Supervision §8](prospero-supervision.md).
 
 A freestanding implementation SHALL bound every mailbox, envelope pool, and channel, with capacities taken from the build's capacity manifest. A hosted implementation MAY declare unbounded admission for a mailbox class, and in doing so assigns the memory consequence to the substrate and records that assignment in the assumption manifest.
 
@@ -90,13 +90,17 @@ Each implementation SHALL publish an assumption manifest partitioning the clause
 
 An isolate implementation SHALL NOT infer fairness or whole-handler atomicity solely from single-threaded JavaScript execution. Suspension ends a turn (§2); resumption SHALL preserve actor exclusivity and the validity conditions of facts used by that continuation. Host callback reentrancy and completion delivery SHALL follow the declared adapter contract. The assumption manifest SHALL distinguish host termination on budget exhaustion from a locally dispatched supervision action; a callback that does not yield cannot be assumed to admit another callback for supervision.
 
-For a platform-supplied isolate execution model, the implementation MAY realize this contract through existing host facilities; this contract does not require a separate scheduler. The manifest SHALL distinguish host-provided dispatch from application-defined orchestration expressed through supported host APIs. In the Cloudflare realization, execution and dispatch remain platform-provided; generated bindings and orchestration do not introduce an independent Ariel dispatch implementation. A required property unsupported by the host SHALL be reported rather than attributed to an unimplemented scheduling mechanism.
+For a platform-supplied isolate execution model, the implementation may use existing host facilities. The manifest shall distinguish host-provided dispatch from application-defined orchestration through supported host APIs. The implementation shall report a required property unsupported by the host.
 
-> **Clef Note**: The determinism clause admits dispatch disciplines beyond mailbox order. A stabilization pass over the demanded, dirty fragment of a dependency graph, dispatched in dependency order, is a conforming implementation of this contract for the cold, pull-based side of the concurrency model. [Incremental Computation](incremental-computation.md) already places demand registration for actor-based nodes with the supervisor, and demand refines *ready*: an actor whose behavior is effect-free and whose outputs no consumer observes need not be dispatched at all.
+**EXAMPLE** In a Cloudflare isolate, the platform supplies execution and dispatch. Generated bindings and orchestration add no independent Ariel dispatcher.
 
-On a single-core freestanding target, [DCont Representation](dcont-representation.md) already states that the suspend/resume semantics become the cooperative scheduler and that resume is the scheduling event. On that profile the conforming implementation is the lowered continuation surface together with the interrupt-to-continuation binding. There the contract names the discipline the reduction must preserve, and adds no mechanism of its own, so the smallest profile can be audited clause by clause.
+For pull-based [incremental computation](incremental-computation.md), stabilization in dependency order over demanded, dirty nodes is an admitted dispatch discipline. The supervisor registers demand for actor-based nodes. An actor whose behavior is effect-free and whose outputs have no observers need not be dispatched.
 
-### 7.1 Canonical Deterministic Tie-Break (Phase B)
+On a single-core freestanding target, the [lowered continuation](dcont-representation.md) and the interrupt-to-continuation binding implement cooperative scheduling. A resume is the scheduling event.
+
+<a id="71-canonical-deterministic-tie-break-phase-b"></a>
+
+### 7.1 Canonical Deterministic Tie-Break
 
 Where two or more dispatch or admission decisions are otherwise unordered, a conforming implementation SHALL order them by the lexicographic total order on
 
@@ -105,8 +109,6 @@ Where two or more dispatch or admission decisions are otherwise unordered, a con
 ```
 
 where `logicalTag` is the logical tag of a deterministic reactor ([Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b)), `microstep` is the same-tag microstep index, `apgLevel` is the compile-time APG level of the node, and `slotIndex` is the control-plane slot index of the actor or the SoA index of the reactor node. Components that do not apply to a decision are `0`.
-
-**NORMATIVE**:
 
 1. Same-tag reactor microsteps SHALL execute in this order. Because every component is fixed at compile time or by the logical source sequence, the order needs no replay capture beyond the sources already recorded in §7.
 2. Multi-source admission at one mailbox within one scheduling event (several senders reserving in the same event, or a send racing a timer expiry) SHALL be resolved in this order under a simulated or replaying implementation, and the outcome SHALL be captured in the replay sequence under every implementation.
@@ -126,23 +128,23 @@ An implementation occupies one of three authority positions, recorded in its man
 
 **Replicated** — one sovereign scheduler per node across a distribution boundary, with no shared dispatch.
 
-**NORMATIVE**: A turn-granularity dispatch decision SHALL NOT cross a latency domain. Cross-domain progress is a supervision concern, discharged with deadlines and escalation under Prospero, in the same posture as the `Unresolved` wait class of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md).
+A turn-granularity dispatch decision SHALL NOT cross a latency domain. Cross-domain progress is a supervision concern, discharged with deadlines and escalation under Prospero, in the same posture as the `Unresolved` wait class of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md).
 
 ## 9. Control-Plane Observability
 
-This contract separates watching-as-recording from watching-as-enforcement, because the two roles answer the watchers question differently. Enforcement escalates strictly outward: §5's control plane within an implementation, and beyond it a chain that SHALL terminate outside the implementation, at a hardware watchdog on the freestanding profile (armed before first dispatch, per §5) or at the substrate's own supervisor on hosted profiles. This contract provides no software watcher above the supervisor. Recording is the remainder of this section, and it requires no watcher because it holds no authority.
+Enforcement escalates through the control plane (§5). The escalation chain SHALL terminate outside the implementation at the hardware watchdog armed before first dispatch on a freestanding target, or at the substrate's supervisor on a hosted target. No additional software supervisor is specified. Recording confers no enforcement authority.
 
 An implementation SHALL provide a bounded control-plane event record (a ring, in the natural realization) covering, at minimum: turn faults and budget exhaustions, restarts and retirements, escalations and quarantine decisions, admission-refusal counts, and the entry or reset cause where the substrate reports one. Writes to the record SHALL be wait-free and allocation-free, SHALL be permitted from the control plane's own execution context (Handler mode on the freestanding profile), and SHALL NOT enter the message fabric. The record is lossy by design: on overflow, the oldest entries are overwritten. No control-plane action SHALL depend on the acceptance of a record entry. Entries are of the closed kind `ControlEventKind` ([Prospero Supervision §2](prospero-supervision.md)).
 
-The natural realization is one wait-free single-producer single-consumer ring per carrier (thread, core or handler priority), so that no two writers share a ring and no write needs a compare-and-swap. On a 32-bit target, where an entry and its sequence number do not fit one atomic word, each ring slot SHALL use the `Split32Seqlock` carrier ([Atomic Operations](atomic-operations.md)): the writer publishes an odd sequence, writes the payload, then publishes the next even sequence, and the reader discards any slot whose sequence was odd or changed across the read.
+A realization can use one wait-free single-producer single-consumer ring per carrier (thread, core or handler priority), so that no two writers share a ring and no write needs a compare-and-swap. If a 32-bit target uses rings and an entry and its sequence number do not fit one atomic word, each ring slot shall use the `Split32Seqlock` carrier ([Atomic Operations](atomic-operations.md)): the writer publishes an odd sequence, writes the payload, then publishes the next even sequence, and the reader discards any slot whose sequence was odd or changed across the read.
 
-**NORMATIVE**: Dispatch SHALL NOT generate message-fabric traffic on its own behalf. The scheduler and the supervisor observe themselves through the record and never through messages, so that observation is never load.
+Dispatch SHALL NOT generate message-fabric traffic on its own behalf. The scheduler and supervisor record their activity through the control-plane event record.
 
-An implementation MAY expose the record through a distinguished telemetry actor that drains it. The drain SHALL hold no supervision or dispatch authority. It SHALL be demand-driven: with no registered consumer it is not dispatched, in the sense of the §7 Clef Note. Its failure SHALL affect visibility only and never progress, which is why it is supervised as an ordinary actor and needs no watcher of its own.
+An implementation MAY provide a telemetry actor to drain the record. The drain SHALL have no supervision or dispatch authority. It SHALL be dispatched only while a consumer is registered (§7). It is supervised as an ordinary actor. Its failure SHALL affect visibility only and SHALL NOT affect progress.
 
 A freestanding implementation SHOULD preserve a last-words region across reset, a no-init memory region read together with the reset cause, so that the record of the previous run is readable at the next boot, before the supervision tree is armed. Durable storage of fault records beyond that region is outside this contract's scope. Where a platform provides it, [Modular Blob Storage](modular-blob-storage.md) owns the durability commitments, and nothing in this section depends on them.
 
-> **Clef Note**: The record and the determinism mode of §7 MAY share one mechanism. The recorded source sequence that makes replay possible and the telemetry stream are one object at two fidelities: total in a simulated implementation, a lossy prefix in production. Interpretation of user-level logging effects is Olivier's concern and out of scope here, except that the interpreter SHALL respect this section's invariants, with the turn as the natural batch boundary. The mechanism names in this section (ring, drain, last-words region) are illustrative. The invariants are the contract.
+The event record and the determinism mode of §7 MAY share a recording mechanism. The replay sequence is complete in a simulated implementation. Production telemetry can retain a lossy prefix. Olivier's interpreter for user logging effects SHALL respect the invariants of this section. A turn provides a batching boundary.
 
 ## 10. Conformance Requirements
 

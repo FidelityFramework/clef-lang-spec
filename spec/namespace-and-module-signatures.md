@@ -112,8 +112,8 @@ module IntAddMonoid : Monoid<int>, gradeZero =
 ```
 
 Traits declared on an abstract type signature SHALL be compatible with the implementation's traits:
-an implementation may not provide equality or comparison that the signature withholds via
-`noEquality` / `noComparison`, and a signature may not claim `struct` layout for an implementation
+an implementation shall not provide equality or comparison that the signature withholds via
+`noEquality` / `noComparison`, and a signature shall not claim `struct` layout for an implementation
 that is not a struct.
 
 ### Abstract Type Signatures
@@ -124,7 +124,7 @@ name**, with no `=` and no representation, exposes the type _abstractly_:
 
 ```fsharp
 signature
-    type Handle                       -- abstract: name visible, representation hidden
+    type Handle                       // name visible, representation hidden
     val create : unit -> Handle
     val close  : Handle -> unit
 end
@@ -134,10 +134,8 @@ module Resource =
     let close h = ...
 ```
 
-Clients of `Resource` may name `Handle`, hold values of it, and pass them to `create` and `close`,
-but cannot observe or depend on its representation (`fd`, `generation`). This is the single most
-important capability the signature mechanism provides, and it is fully expressible inline: opacity is
-a property of *what a type signature reveals*, not of whether the signature lives in a separate file.
+Clients may name `Handle`, receive values from `create` and pass them to
+`close`. They shall not depend on the representation (`fd`, `generation`).
 
 ### Dimension and Measure Signatures
 
@@ -209,7 +207,7 @@ module SpectralDsp : requireQualifiedAccess =
         Signal.fft audio
 ```
 
-The all-or-none rules in [§](#signature-conformance) govern partial revelation: a record or union
+The all-or-none rules in [Signature Conformance](#signature-conformance) govern partial revelation: a record or union
 type is either fully abstract (name only) or fully revealed (all fields or cases, in declaration
 order); it cannot expose a subset.
 
@@ -258,18 +256,13 @@ A type definition signature may include member signatures.
 
 ### Value Signatures
 
-A value signature indicates that a value exists in the implementation. For example, in the signature
-of a module, the following declares two value signatures:
+Each value signature declares a value provided by the implementation.
 
-```fsharp
-module MyMap =
+```clef
+signature
     val mapForward : index1: int * index2: int -> string
     val mapBackward : name: string -> (int * int)
-```
-
-The corresponding implementation file might contain the following implementation:
-
-```fsharp
+end
 module MyMap =
     let mapForward (index1:int, index2:int) = string index1 + "," + string index2
     let mapBackward (name:string) = (0, 0)
@@ -277,122 +270,84 @@ module MyMap =
 
 ### Type Definition and Member Signatures
 
-A type definition signature indicates that a corresponding type definition appears in the
-implementation. For example, in an interface type, the following declares a type definition signature
-for `Forward` and `Backward`:
+A type definition signature requires a corresponding type definition in
+the implementation. A member signature requires a corresponding member
+of that type. It shall specify the argument and return types and may
+specify parameter names and attributes.
 
-```fsharp
-type IMap =
-    interface
-        abstract Forward : index1: int * index2: int -> string
-        abstract Backward : name: string -> (int * int)
+**EXAMPLE**  The signature exposes a record representation, a property
+and a method. It omits the method `Meow`.
+
+```clef
+signature
+    type Cat = { Breed: string }
+    with
+        member Kind : string
+        member Purr : unit -> string
     end
-```
-
-A member signature indicates that a corresponding member appears on the corresponding type
-definition in the implementation. Member specifications must specify argument and return types,
-and can optionally specify names and attributes for parameters.
-
-For example, the following declares a type definition signature for a type with one constructor
-member, one property member `Kind` and one method member `Purr`:
-
-```fsharp
-type Cat =
-    new : kind:string -> Cat
-    member Kind : string
-    member Purr : unit -> Cat
-```
-
-The corresponding implementation file might contain the following implementation:
-
-```fsharp
-type Cat(kind: string) =
-    member x.Meow() = printfn "meow"
-    member x.Purr() = printfn "purr"
-    member x.Kind = kind
+end
+module Cats =
+    type Cat = { Breed: string }
+    with
+        member x.Meow() = "meow"
+        member x.Purr() = "purr"
+        member x.Kind = x.Breed
 ```
 
 ## Signature Conformance
 
-Values, types, and members that are present in implementations can be omitted in signatures, with
-the following exceptions:
+A signature may omit values, types and members subject to the following
+restrictions.
 
-- Type abbreviations may not be hidden by signatures. That is, a type abbreviation `type T = ty` in
-    an implementation does not match type `T` (without an abbreviation) in a signature.
-- Any type that is represented as a record or union must reveal either all or none of its fields or
-    cases, in the same order as that specified in the implementation. Types that are represented as
-    classes may reveal some, all, or none of their fields in a signature.
-- Any type that is revealed to be an interface, or a type that is a class or struct with one or more
-    constructors may not hide its `inherit` declaration, abstract dispatch slot declarations, or abstract
-    interface declarations.
+- A type abbreviation shall not be hidden. An implementation abbreviation
+  `type T = ty` does not match an abstract signature `type T`.
+- A record or union signature shall reveal all fields or cases in
+  implementation order or conceal all of them.
+
+The [permitted kinds of type definitions](types-and-type-constraints.md#characteristics-of-type-definitions)
+exclude class and interface declarations. A signature does not introduce
+inheritance or abstract dispatch slots.
 
 ### Signature Conformance for Functions and Values
 
 If both a signature and an implementation contain a function or value definition with a given name,
-the signature and implementation must conform as follows:
+the signature and implementation shall satisfy the following conditions.
 
-- The declared accessibilities, `inline`, and `mutable` modifiers must be identical in both the
+- The declared accessibilities, `inline`, and `mutable` modifiers shall be identical in both the
     signature and the implementation.
 - If either the signature or the implementation declares the value with the `literal` modifier
-    (`val literal` / `let literal`), both must declare it. Furthermore, the declared literal values
-    must be identical. The same rule applies to the `gradeZero` modifier.
-- The number of generic parameters, both inferred and explicit, must be identical.
-- The types and type constraints must be identical up to renaming of inferred and/or explicit
-    generic parameters. For example, assume a signature is written `val head : seq<'T> -> 'T` and
-    the compiler could infer the type `val head : seq<'a> -> 'a` from the implementation. These
-    are considered identical up to renaming the generic parameters.
-- The arities must match, as described in the next section.
+    (`val literal` / `let literal`), both shall declare it. Furthermore, the declared literal values
+    shall be identical. The same rule applies to the `gradeZero` modifier.
+- The number of generic parameters, both inferred and explicit, shall be identical.
+- The types and type constraints shall be identical up to renaming of inferred and/or explicit
+    generic parameters.
+- The arities shall match, as described in the next section.
+
+**EXAMPLE** A signature `val head : seq<'T> -> 'T` and an inferred implementation type
+`val head : seq<'a> -> 'a` are identical up to renaming the generic parameters.
 
 #### Arity Conformance for Functions and Values
 
-Arities of functions and values must conform between implementation and signature. Arities of
-values are implicit in module signatures. A signature that contains the following results in the arity
-`[A1 ... An]` for `F`:
+A module signature determines the arity of each value. The following
+declaration gives `F` arity `[A1 ... An]`.
 
 ```fsgrammar
-val F : ty11 * ... * ty1A1 - > ... -> tyn1 * ... * tynAn - > rty
+val F : ty11 * ... * ty1A1 -> ... -> tyn1 * ... * tynAn -> rty
 ```
 
-Arities in a signature must be equal to or shorter than the corresponding arities in an
-implementation, and the prefix must match. This means that F# makes a deliberate distinction
-between the following two signatures:
+The signature arity shall be a prefix of the implementation arity,
+possibly equal to it. Parentheses around the entire function type
+distinguish two forms.
 
-```fsharp
-val F: int -> int
-```
+| Signature | Permitted implementation |
+| --- | --- |
+| `val F : int -> int` | A function binding such as `let F x = x + 1` or a right-hand side such as `let F = fun x -> x + 1` |
+| `val F : (int -> int)` | Any value of the indicated type, including either preceding binding or a computed function value |
 
-and
+**EXAMPLE**  This binding satisfies the parenthesized signature.
 
-```fsharp
-val F: (int -> int)
-```
-
-The parentheses indicate a top-level function, which might be a first-class computed expression that
-computes to a function value, rather than a compile-time function value.
-
-The first signature can be satisfied only by a true function; that is, the implementation must be a
-lambda value as in the following:
-
-```fsharp
-let F x = x + 1
-```
-
-Arity inference also permits a right-hand-side function expression:
-
-```fsharp
-let F = fun x -> x + 1
-```
-
-The second signature
-
-```fsharp
-val F: (int -> int)
-```
-
-can be satisfied by any value of the appropriate type. For example:
-
-```fsharp
-let f =
+```clef
+let F =
     let mutable cache = Map.empty<int,int>
     fun x ->
         match Map.tryFind x cache with
@@ -403,35 +358,24 @@ let f =
             res
 ```
 
-or
+Clients may use either form as a first-class function value. The arity
+constrains the implementation and is determined by
+[arity inference](inference-supplementary.md#arity-inference).
 
-```fsharp
-let f = fun x -> x + 1
-```
-
-or
-
-```fsharp
-// throw an exception as soon as the module initialization is triggered
-let f : int -> int = failwith "failure"
-```
-
-For both the first and second signatures, you can still use the functions as first-class function values
-from client code; the parentheses simply act as a constraint on the implementation of the value.
-
-The reason for this interpretation of types in value and member signatures is that function arity affects compilation. F# functions with known arity compile to direct function calls, while function values require closure allocation. Signatures must contain enough information to reveal the desired arity for efficient native code generation.
-
-> **Clef Note**: In native compilation, arity information enables direct function calls without closure overhead. Parenthesized signatures indicate that the implementation must be callable with that arity, enabling the compiler to generate efficient native calling conventions.
+NOTE  [Arity in the PSG](/docs/design/structure-and-performance/arity-on-the-side-of-caution/#arity-in-the-psg)
+explains how application stages affect native calls.
 
 #### Signature Conformance for Generic Value Definitions
 
-A module-level value definition with explicit generic parameters (`let empty<'T> : list<'T> = Empty`) SHALL be pure or a function expression (effectful F#-style type functions are refused; see [Namespaces and Modules](namespaces-and-modules.md#type-function-definitions-in-modules)). Its corresponding signature writes the explicit generic parameter list:
+A [module-level generic value](namespaces-and-modules.md#type-function-definitions-in-modules)
+shall be a pure expression or a function expression. The corresponding
+signature shall include the explicit generic parameters.
 
 ```clef
 let empty<'T> : list<'T> = Empty
 ```
 
-conforms to:
+The signature for this definition is
 
 ```clef
 val empty<'T> : list<'T>
@@ -439,17 +383,15 @@ val empty<'T> : list<'T>
 
 ### Signature Conformance for Members
 
-If both a signature and an implementation contain a member with a given name, the signature and
-implementation must conform as follows:
+For a member common to a signature and its implementation, the
+implementation shall check the following conditions.
 
-- If one is an extension member, both must be extension members.
-- If one is a constructor, then both must be constructors.
-- If one is a property, then both must be properties.
-
-- The types must be identical up to renaming of inferred or explicit type parameters (as for
-    functions and values).
-- The `static`, `abstract`, and `override` qualifiers must match precisely.
-- Abstract members must be present in the signature if a representation is given for a type.
+- Both declarations shall agree on whether the member is an extension
+  member, constructor or property.
+- Types shall be identical up to renaming of inferred or explicit type
+  parameters, as for functions and values.
+- The `static` qualifier shall match. The [member signature grammar](#signature-elements)
+  provides no `abstract` or `override` qualifier.
 
 ### Generic Module Signatures and Behavioral `prove` Laws
 

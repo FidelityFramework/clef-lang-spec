@@ -5,23 +5,18 @@ category: Language
 status: normative
 ---
 
-Clef is primarily an expression-based language. Source code units are made up of _declarations_,
-some of which can contain further declarations. Declarations are grouped using _module definitions_
-and [_type definitions_](type-definitions.md). Clef has no `namespace` keyword or CLR namespace
-construct; hierarchical names are expressed directly with dotted module paths (`module A.B.C`) and
-nested `module` definitions. Types and modules may contain member, function, and value
-definitions, which contain expressions.
+A source unit comprises declarations grouped into modules and
+[type definitions](type-definitions.md). A declaration may contain other
+declarations. Dotted paths (`module A.B.C`) and nested modules express
+hierarchical names. Clef has no `namespace` declaration.
 
-Declaration elements are processed in the context of an _environment_. The definition of the
-elements of an environment is found in [§](inference-name-resolution.md).
-
-> **NORMATIVE**: Source files compile in strict project `sources` order, and declarations within each
-> file are checked top-to-bottom. Recursive functions and mutually recursive definitions use
-> `let rec ... and ...`, mutually recursive types use `type ... and ...`, and mutually referencing
-> sibling modules use `module A = ... and B = ...`. Clef has no `module rec` and no `[<AutoOpen>]`;
-> module re-exports are explicit. Multiple source files MAY contribute into the same dotted module
-> path in compilation order; duplicate value or type definitions within the same module path remain
-> compile-time errors. See [§](special-attributes-and-types.md) for the attribute set.
+The implementation shall process declarations in the
+[name resolution environment](inference-name-resolution.md) in project
+`sources` order and from top to bottom within each file. Recursive groups
+use `let rec ... and ...` for functions, `type ... and ...` for types and
+`module A = ... and B = ...` for sibling modules. A program shall not
+use `module rec` or [`[<AutoOpen>]`](special-attributes-and-types.md).
+Module re-exports shall be explicit.
 
 ```fsgrammar
 top-module-decl :=
@@ -126,18 +121,16 @@ module Coordinates =
 
 ## Top-Level and Open Multi-File Modules
 
-Modules are the sole top-level organizational unit in Clef. A file begins with a dotted or simple
-top-level `module` declaration:
+A named implementation file begins with a simple or dotted `module`
+declaration. [Implementation Files](program-structure-and-execution.md#implementation-files)
+specifies the conditions for an anonymous file.
 
-```fsharp
-module MyCompany.MyLibrary
+Any number of source files may contribute to a module path. The implementation
+shall merge nested `module` blocks with the same path into one environment
+and reject duplicate value or type definitions at that path.
 
-let x = 1
-```
-
-Because Clef modules are not compiled to single-file CLR static classes, **any number of files may
-contribute to the same module path**, and nested `module` blocks with the same path merge into the
-same module environment:
+**EXAMPLE**  When file A precedes file B in `sources`, the declaration
+of `y` sees `x`.
 
 ```fsharp
 // File A
@@ -153,13 +146,10 @@ module MyCompany.MyLibrary
 let y = x + 1
 ```
 
-Files contributing to a module path are elaborated in strict project `sources` order, so declarations in File B see earlier declarations in File A. Within a file, declarations are checked top-to-bottom; mutual references between functions use `let rec ... and ...`, between types use `type ... and ...`, and between sibling modules use `module A = ... and B = ...`.
-
 ## Module Definitions
 
-A module definition is a named collection of declarations such as values, types, and function values.
-Grouping code in modules helps keep related code together and helps avoid name conflicts in your
-program. For example:
+A module definition names a collection of declarations. In this example,
+`MyModule` includes a nested module with its own function and type.
 
 ```fsharp
 module MyModule =
@@ -179,16 +169,16 @@ Mutually referencing sibling modules are written with `and` (`module A = ... and
 
 ### Module Traits
 
-Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), module-level semantics are
+Module-level semantics are
 declared with a comma-delimited `camelCase` trait list after `:` in the module header rather than
 with bracketed attributes. Trait names are drawn from a closed compiler table, are contextual after
 `:`, and **SHALL NOT** become reserved identifiers. Unrecognized names are rejected with
-`CCS0041 [UnknownTrait]`; the former attribute forms are rejected with `CCS0040 [RemovedAttribute]`.
+`CLEF3012 [UnknownTrait]`. Bracketed attributes expressing these traits are rejected with `CLEF6003 [RemovedAttribute]`.
 
 | Module Trait | Meaning |
 | --- | --- |
 | `ceBuilder`, `ceFlatYield`, `ceImplicitYield`, `ceAsync`, `ceSeq`, `ceExtends(Base1, ...)`, `ceExtension(Target)`, `interpolatedHandler` | Computation-expression builder capabilities ([Computation Expressions](computation-expressions.md)). |
-| `requireQualifiedAccess` | Opening the module with `open` is an error; members must be accessed qualified. |
+| `requireQualifiedAccess` | Opening the module with `open` is an error. Members shall be accessed by qualified names. |
 | `gradeZero` | Every binding in the module is Grade-0 pure, equivalent to marking each `let` / `val` with `gradeZero`. |
 
 - **Top-level file modules** carry traits terminated by the end of the header line; the next line
@@ -212,8 +202,8 @@ with bracketed attributes. Trait names are drawn from a closed compiler table, a
       let combine a b = a + b
   ```
 
-- Inline `signature ... end` blocks appear **immediately before** the module they seal; the inline
-  header form `module M : signature ... end =` is retired
+- Inline `signature ... end` blocks shall appear **immediately before** the module they seal.
+  The inline header form `module M : signature ... end =` is invalid
   ([Namespace and Module Signatures](namespace-and-module-signatures.md)).
 
 Mutually referencing sibling modules use `and` (`module A = ... and B = ...`):
@@ -226,7 +216,7 @@ and Part2 =
     type StorageCache : struct = { Entries: int }
 ```
 
-No two types or modules may have identical names in the same enclosing module. A type and a companion module in the same enclosing module MAY share a name (e.g., `type Cat` alongside `module Cat`), with the module's compiled symbol disambiguated automatically (the former `CompilationRepresentation` attribute is pruned; see [Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)):
+Within one enclosing module, two types shall not have the same name, and two modules shall not have the same name. A type and its companion module may share a name. The compiler disambiguates the module's compiled symbol automatically. The `CompilationRepresentation` attribute is unavailable ([Special Attributes and Types](special-attributes-and-types.md#pruned-vestigial-attributes)).
 
 ```clef
 type Cat : struct = { Kind: string }
@@ -268,7 +258,7 @@ dogCage |> Cage.getPet |> Dog.bark
 
 ### Function and Value Definitions in Modules
 
-Function and value definitionsin modules introduce named values and functions.
+Function and value definitions in modules introduce named functions and values.
 
 ```fsgrammar
 let function-or-value-defn
@@ -297,14 +287,14 @@ Function and value definitions may specify retained attributes ([Special Attribu
 and carry lifecycle metadata through standardized `///` tags ([Source Documentation §3.2](source-documentation.md#32-extensible--tag-grammar)):
 
 ```clef
-/// @deprecated: Don't use this.
+/// @deprecated: Replaced by pair 1 2.
 let oneTwoPair = ( 1 , 2 )
 
-/// @deprecated: Don't use this either.
+/// @deprecated: Replaced by pair.
 let pear v = (v, v)
 
 [<MustUse("the parsed header must be checked")>]
-let parseHeader (bytes: ReadOnlyView<byte>) : Result<int, string> = ...
+let parseHeader (bytes: ReadOnlyView<int>) : Result<int, string> = ...
 ```
 
 By the use of [pattern matching](patterns.md), a value definition can define more than one value. In such cases,
@@ -312,7 +302,7 @@ attributes and documentation tags apply to each value.
 
 ```clef
 // A value definition that defines two values, each deprecated
-/// @deprecated: Don't use this.
+/// @deprecated: Replaced by the named constants.
 let (a, b) = (1, 2)
 ```
 
@@ -333,19 +323,18 @@ definitions in expressions ([§](inference-constraint-solving.md#checking-and-el
     hidden by an explicit signature. Externally accessible values are guaranteed to have compiled
     representations in the output binary.
 - Each defined value can be used to satisfy the requirements of any signature for the module
-    ([§](namespace-and-module-signatures.md#signature-conformance)).
-- Each defined value is subject to arity analysis ([§](inference-supplementary.md#arity-inference)).
+    ([Signature Conformance](namespace-and-module-signatures.md#signature-conformance)).
+- Each defined value is subject to arity analysis ([Arity Inference](inference-supplementary.md#arity-inference)).
 - Values may have attributes.
 
-> **Clef Note**: The `ThreadStatic` and `ContextStatic` attributes are not available in Clef. Thread-local storage uses platform-specific mechanisms.
+The `ThreadStatic` and `ContextStatic` attributes shall not appear in Clef programs. Thread-local storage uses platform-specific mechanisms.
 
 ### Literal Definitions in Modules
 
-Value definitions in modules may carry the contextual `literal` binding modifier (`let literal`),
-which replaces the former `[<Literal>]` attribute. It causes the value to be compiled as a
-compile-time constant, supported for `int`, `bool`, `char`, `float` (positive, negative, and
-scientific notation), and `string` constants across type checking, native MLIR lowering, JSIR
-lowering, and `clef-lsp` hover display. For example:
+Value definitions in modules may carry the contextual `literal` binding modifier (`let literal`).
+It declares a compile-time constant. Supported constants include `int`, `bool`, `char`,
+`float` (positive, negative and scientific notation), `string` and enumeration values.
+The `[<Literal>]` attribute is unavailable.
 
 ```clef
 let literal PI = 3.141592654
@@ -369,34 +358,20 @@ let feeling(day) =
 
 A value declared with `let literal` is subject to the following restrictions:
 
-- It may not be marked `mutable` or `inline`.
-- It may not also have the `ThreadStatic` or `ContextStatic` attributes.
-- The right-hand side expression must be a _literal constant expression_ that is both a valid
-    expression after checking, and is made up of either:
-  - A simple constant expression, with the exception of `()` and octet-array literals.
-
-    or
-
-- A reference to another literal
-
-    or
-
-- A bitwise combination of literal constant expressions
-
-    or
-
-- A `+` concatenation of two literal constant expressions which are strings
-
-    or
-
-- `enum x` or `LanguagePrimitives.EnumOfValue x` where `x` is a literal constant expression.
+- It shall not be marked `mutable` or `inline`.
+- The right-hand side shall be a well-typed _literal constant expression_ in one of the following forms.
+  - A simple constant expression other than `()` or an octet-array literal.
+  - A reference to another literal.
+  - A bitwise combination of literal constant expressions.
+  - A `+` concatenation of two string literal constant expressions.
+  - `enum x` or `LanguagePrimitives.EnumOfValue x` where `x` is a literal constant expression.
 
 ### Grade-0 Definitions in Modules
 
 The contextual binding modifier `gradeZero` (`let gradeZero f ...`, or `val gradeZero` on a bodyless
-foreign-extern declaration) replaces the former `[<GradeZero>]` attribute and declares the binding
+foreign-extern declaration) declares the binding
 Grade-0 pure ([Grade Discipline](grade-discipline.md)). The module trait `gradeZero`
-([Module Traits](#module-traits)) applies the same modifier to every binding in a module.
+([Module Traits](#module-traits)) applies the same modifier to every binding in a module. The `[<GradeZero>]` attribute is unavailable.
 
 ```clef
 let gradeZero pureHash (x: int) : int = x * 31
@@ -414,11 +389,17 @@ parameter to the value `empty`:
 let empty<'T> : List<'T> = Empty
 ```
 
-A module-level value definition with explicit generic parameters and no explicit value parameters (such as `sizeof<'T>`, `Set.empty<'T>`, or `Map.empty<'Key, 'Value>`) SHALL be a pure expression or a function expression. Effectful value definitions with explicit type parameters (F#-style imperative type functions that execute side effects on each reference) are refused in Clef; an effectful polymorphic operation SHALL take an explicit `unit` parameter (`let next<'T> () = ...`).
+A module-level value with explicit generic parameters and no explicit
+value parameters, such as `sizeof<'T>`, `Set.empty<'T>` or
+`Map.empty<'Key, 'Value>`, shall be a pure expression or a function
+expression. An effectful polymorphic operation shall take an explicit
+`unit` parameter, as in `let next<'T> () = ...`.
 
-> **Clef Note**: The `typeof<'T>` operation is not available in Clef because there is no runtime type system. Type information is resolved entirely at compile time. Use `sizeof<'T>` for size queries.
+Type information is resolved at compile time. The size query is
+`sizeof<'T>`. The operation `typeof<'T>` is unavailable.
 
-Pure generic value definitions may not be defined inside types, expressions, or computation expressions.
+A pure generic value definition shall not occur inside a type, expression
+or computation expression.
 
 ### Active Pattern Definitions in Modules
 
@@ -500,21 +481,16 @@ The default accessibilities are `public`. Specifically:
 - Function definitions, value definitions, nested modules, and type definitions in modules are public.
 - Members in type definitions are public.
 
-Some definitions may not be given an accessibility and, by their nature, have
-restricted lexical scope. In particular:
-
-- Module abbreviations are lexically available only within the enclosing module, and only from their point of definition onward.
-
-Note that:
+A module abbreviation shall not carry an accessibility modifier. It is available only in its enclosing module from its point of definition onward.
 
 - `private` on a member means “private to the enclosing type or module.”
 - `private` on a function, value, type, or nested module definition means “private to the enclosing module.”
 
 Non-public entities are not accessible from outside their defining scope.
 
-> **Clef Note**: Accessibility is enforced at compile time. Non-public symbols are not exported in the native binary's symbol table.
+The implementation shall enforce accessibility at compile time and shall not export non-public symbols in the native binary's symbol table.
 
-Accessibility modifiers can appear only in the locations summarized in the following table.
+Accessibility modifiers shall appear only in the locations summarized in the following table.
 
 | Component | Location | Example |
 | --- | --- | --- |

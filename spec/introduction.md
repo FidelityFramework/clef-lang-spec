@@ -5,17 +5,21 @@ category: Process
 status: informative
 ---
 
-Clef is a concurrent, natively compiled language in the ML family. It produces standalone executables for CPUs, GPUs, NPUs, FPGAs, and other accelerators without runtime dependencies. Clef uses ML-family syntax rooted in F# and shares common constructs with [OCaml](https://ocaml.org/), while incorporating influences from F\* (proof-carrying compilation), Scheme (nanopass compilation architecture), and hardware-oriented concurrency models.
+[Clef](front-matter.md) is a concurrent, natively compiled language in the ML family. Its targets
+include CPUs, GPUs, NPUs, FPGAs and other accelerators. Its type system resolves
+native representations at compile time. The language supports actors,
+[`Incremental<'T>`](incremental-computation.md), delimited continuations and
+interaction nets.
 
-Clef's type system resolves types to native representations at compile time rather than to .NET Base Class Library (BCL) types. Concurrency is a first-class language concern: the actor model, [`Incremental<'T>`](incremental-computation.md), delimited continuations, and interaction nets are foundational primitives. This specification defines those native and concurrent semantics.
+[Getting Started](/docs/guides/getting-started/) describes the project and
+toolchain. The examples below illustrate the [language rules](conformance.md).
 
 ## Clef Compiler Service (CCS)
 
-The Clef Compiler Service (CCS) is the compiler frontend that implements this specification. CCS originated from the F# Compiler Services (FCS) codebase but has diverged substantially, with native type semantics, a nanopass compilation architecture, and [Program Hypergraph](program-hypergraph.md) (PHG) construction that has no FCS counterpart.
+The Clef Compiler Service (CCS) is the front end of Composer. It constructs the
+[Program Hypergraph](program-hypergraph.md) (PHG) used by the rest of the compiler.
 
 ### What CCS Provides
-
-CCS constitutes the front end of the Composer compiler pipeline. It performs parsing, type inference, constraint resolution, and Program Hypergraph (PHG) construction for Clef programs:
 
 | Capability | Description |
 |------------|-------------|
@@ -24,95 +28,62 @@ CCS constitutes the front end of the Composer compiler pipeline. It performs par
 | **SRTP Resolution** | Statically resolved type parameters against native witnesses |
 | **PHG Construction** | Program Hypergraph with fully resolved types and concurrency annotations |
 
-CCS outputs a PHG with native types attached. This graph flows to downstream stages of the Composer pipeline for code generation targeting CPUs, GPUs, and other accelerators.
+### Native type resolution
 
-### Distinction from FCS
-
-CCS is not an extension or plugin to FCS. It is a separate compiler frontend with fundamentally different type semantics:
-
-| Aspect | FCS (Standard F#) | CCS (Clef) |
-|--------|-------------------|------------------|
-| **Type Universe** | BCL types (`System.String`, `System.Int32`) | Native representations (same syntax, native semantics) |
-| **String Literals** | `System.String` (UTF-16, GC-managed) | `string` with native semantics (UTF-8, a `memref<?xi8>` view) |
-| **Option Types** | Reference type, nullable | `option<'T>` with value semantics, stack-allocated, non-nullable |
-| **SRTP Resolution** | .NET method tables | Native witness hierarchy |
-| **Base Type** | `System.Object` (`obj`) | None - no universal base type |
-| **Output** | IL generation | Program Hypergraph (PHG) for Composer pipeline |
+CCS resolves built-in types against the [Native Type Universe](native-type-universe.md).
 
 ### Architectural Principles
 
-CCS adheres to these principles:
-
-**Native Types Are Intrinsic**: Primitive types (`int`, `string`, `bool`, etc.) are defined within CCS itself, not discovered from external assemblies. When a program uses `string`, CCS knows its representation, operations, and memory semantics because that knowledge is built into the compiler.
-
-**No BCL Dependencies**: The type checking path SHALL NOT reference BCL types. Types resolve to native representations as defined in [Native Type Mappings](native-type-mappings.md).
-
-**No Universal Base Type**: There is no `obj` type. All types are concrete. Polymorphism is achieved through generics and SRTP, not runtime type erasure. See [Native Type Mappings § The Universal Base Type `obj` Is Not Available](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
-
-**SRTP Against Native Witnesses**: Statically resolved type parameters resolve against the native witness hierarchy. This enables compile-time polymorphism without runtime overhead.
-
-**PHG Fidelity**: CCS produces a Program Hypergraph that preserves full type information, constraint resolutions, SRTP witness selections, and concurrency annotations. Downstream stages of the Composer pipeline consume this graph directly. The typed representation is defined by [`ClefExpr`](clef-expr.md), CCS's native expression type that replaces FCS's `FSharpExpr`.
+Primitive types such as `int`, `string` and `bool` are intrinsic. Generic functions
+and statically resolved type parameters (SRTP) provide polymorphism. The
+[typed representation](clef-expr.md) carries resolved types, constraints,
+selected witnesses and concurrency annotations into the PHG.
 
 ### Layer Separation
-
-CCS has a focused responsibility within the Composer pipeline:
 
 | Component | Responsibility |
 |-----------|---------------|
 | **CCS** | Type universe, literal typing, type inference, SRTP resolution, PHG construction, editor services |
 | **Composer** | PHG consumption, nanopass transformations, platform-aware MLIR generation, native code output |
 
-CCS produces a PHG with native types attached and full symbol information preserved for design-time tooling. Composer consumes the PHG as "correct by construction" and applies a series of nanopass transformations before generating platform-specific code.
+<a id="normative-requirements"></a>
 
-### Normative Requirements
+### Normative Cross-References
 
-NORMATIVE: CCS SHALL resolve `string` to native semantics (a UTF-8 `memref<?xi8>` view whose length is its dimension), not `System.String`.
-
-NORMATIVE: CCS SHALL resolve `option<'T>` to value semantics (stack-allocated, non-nullable), not reference semantics.
-
-NORMATIVE: CCS SHALL reject any code that references `obj`, `System.Object`, or performs boxing/unboxing operations.
-
-NORMATIVE: CCS SHALL resolve SRTP constraints against the native witness hierarchy.
-
-NORMATIVE: The typed tree output by CCS SHALL include resolved SRTP witnesses, enabling downstream stages to generate direct calls without runtime dispatch.
+[Program Structure](program-structure.md#compilation-pipeline) specifies type and
+witness resolution. [Native Type Mappings](native-type-mappings.md) specifies
+string and option representations and the exclusion of `obj` and boxing.
 
 ## A First Program
 
-Over the next few sections, we will look at some small F# programs, describing some important aspects of F# along the way. As an introduction to F#, consider the following program:
+A module binding can apply a function to each element of a list. In this
+example `[ 1 .. 10 ]` constructs an array. `List.of` converts it to a list.
 
-```fsharp
-let numbers = [ 1 .. 10 ]
+```clef
+module Squares
+
+let numbers = List.of [ 1 .. 10 ]
 let square x = x * x
 let squares = List.map square numbers
-Console.WriteLine $"N^2 = {squares}"
+do printfn "N^2 = %A" squares
 ```
-
-To compile this program with Clef:
-
-- Use the Composer compiler to produce a native executable.
-- The resulting binary runs without any runtime dependencies.
 
 ### Lightweight Syntax
 
-The F# language uses simplified, indentation-aware syntactic constructs known as lightweight syntax. The lines of the sample program in the previous section form a sequence of declarations and are aligned on the same column. For example, the two lines in the following code are two separate declarations:
+[Lexical Filtering](lexical-filtering.md) uses indentation to group declarations
+and expressions. The last expression in the first definition below is indented
+as a continuation of the second binding. This leaves the function body incomplete.
 
-```fsharp
-let squares = List.map square numbers
-Console.WriteLine $"N^2 = {squares}"
-```
-
-Lightweight syntax applies to all the major constructs of the F# syntax. In the next example, the code is incorrectly aligned. The declaration starts in the first line and continues to the second and subsequent lines, so those lines must be indented to the same column under the first line:
-
-```fsharp
+```clef
 let computeDerivative f x =
     let p1 = f (x - 0.05)
     let p2 = f (x + 0.05)
         (p2 - p1) / 0.1
 ```
 
-The following shows the correct alignment:
+In the second definition it is the result of the function.
 
-```fsharp
+```clef
 let computeDerivative f x =
     let p1 = f (x - 0.05)
     let p2 = f (x + 0.05)
@@ -120,109 +91,79 @@ let computeDerivative f x =
 ```
 
 Lightweight syntax is the default for Clef implementation files (`.clef`) and
-script files (`.clefx`); see [Interactive Development](interactive-development.md).
+script files (`.clefx`). See [Interactive Development](interactive-development.md).
 
-### Making Data Simple
+<a id="making-data-simple"></a>
 
-The first line in our sample simply declares a list of numbers from one through ten.
+### Lists and Tuples
 
-```fsharp
-let numbers = [1 .. 10]
+The [list constructors](expressions.md#data-expressions) `Empty` and `::`
+construct persistent lists. The operator `@` concatenates two lists.
+
+```clef
+let vowels = List.of ['e'; 'i'; 'o'; 'u']
+let withA = 'a' :: vowels
+let withY = vowels @ ('y' :: Empty)
 ```
 
-An F# list is an immutable linked list, which is a type of data used extensively in functional programming. Some operators that are related to lists include `::` to add an item to the front of a list and `@` to concatenate two lists:
+Commas separate the components of a [tuple](expressions.md#tuple-expressions).
 
-```fsharp
-let vowels = ['e'; 'i'; 'o'; 'u']
-let withA = ['a'] @ vowels        // ['a'; 'e'; 'i'; 'o'; 'u']
-let withY = vowels @ ['y']        // ['e'; 'i'; 'o'; 'u'; 'y']
- 
-```
-
-F# supports several other highly effective techniques to simplify the process of modeling and manipulating data such as tuples, options, records, unions, and sequence expressions. A tuple is an ordered collection of values that is treated as an atomic unit. In many languages, if you want to pass around a group of related values as a single entity, you need to create a named type, such as a class or record, to store these values. A tuple allows you to keep things organized by grouping related values together, without introducing a new type.
-
-To define a tuple, you separate the individual components with commas:
-
-```fsharp
+```clef
 let tuple = (1, false, "text")            // int * bool * string
 let getNumberInfo (x : int) = (x, x * x)  // int -> int * int
 let info = getNumberInfo 42               // (42, 1764)
- 
 ```
 
-A key concept in F# is immutability. Tuples and lists are some of the many types in F# that are immutable, and indeed most things in F# are immutable by default. Immutability means that once a value is created and given a name, the value associated with the name cannot be changed. Immutability has several benefits. Most notably, it prevents many classes of bugs, and immutable data is inherently thread-safe, which makes the process of parallelizing code simpler.
+<a id="making-types-simple"></a>
 
-### Making Types Simple
+### Type Inference and Generalization
 
-The next line of the sample program defines a function called `square`, which squares its input.
+In `let square x = x * x`, multiplication is defined on both `int` and `float`.
+For unconstrained arithmetic the inferred kind defaults to `int`.
+[Width Inference](width-inference.md) determines the width from the value
+range and target. An unconstrained width defaults to the platform word,
+for example 32 bits on a 32-bit target or 64 bits on x86-64.
 
-```fsharp
-let square x = x * x
-```
+An annotation on `x` selects string concatenation and fixes the type of `y`.
 
-Most statically-typed languages require that you specify type information for a function declaration. However, Clef typically infers this type information for you. This process is referred to as *type inference*.
-
-From the function signature, Clef knows that `square` takes a single parameter named `x` and that the function returns `x * x`. The last thing evaluated in a Clef function body is the return value; hence there is no "return" keyword here. Both numeric kinds (`int` and `float`) support the multiplication (`*`) operator; for unconstrained arithmetic operations, Clef infers the integer kind `int` by default.
-
-> **Clef Note**: In Clef, `int` is the sole integer kind; its concrete bit-width is derived statically from its analyzed value range ([Width Inference §3](width-inference.md)) and settled to a covering target carrier (defaulting to the platform word — 4 bytes/32 bits on 32-bit targets such as thumbv8m, 8 bytes/64 bits on x86-64 — when unconstrained). See [Native Type Mappings](native-type-mappings.md) for details.
-
-Although F# can typically infer types on your behalf, occasionally you must provide explicit type annotations in F# code. For example, the following code uses a type annotation for one of the parameters to tell the compiler the type of the input.
-
-```fsharp
+```clef
 let concat (x : string) y = x + y  // string -> string -> string
- 
 ```
 
-Because `x` is stated to be of type `string`, and the only version of the `+` operator that accepts a left-hand argument of type `string` also takes a `string` as the right-hand argument, the F# compiler infers that the parameter `y` must also be a string. Thus, the result of `x + y` is the concatenation of the strings. Without the type annotation, the F# compiler would not have known which version of the `+` operator was intended and would have assumed `int` data by default.
+[Generalization](inference-constraint-solving.md#generalization) gives `swap`
+two independent type parameters.
 
-The process of type inference also applies *automatic generalization* to declarations. This automatically makes code *generic* when possible, which means the code can be used on many types of data. For example, the following code defines a function that returns a new tuple in which the two values are swapped:
-
-```fsharp
+```clef
 let swap (x, y) = (y, x)       // 'a * 'b -> 'b * 'a
 let swapped1 = swap (1, 2)     // (2, 1)
-let swapped2 = swap ("you", true)  // (true, "you")
- 
+let swapped2 = swap ("text", true)  // (true, "text")
 ```
-
-Here the function `swap` is generic, and `'a` and `'b` represent type variables, which are placeholders for types in generic code. Type inference and automatic generalization greatly simplify the process of writing reusable code fragments.
 
 ### Functional Programming
 
-Continuing with the sample, we have a list of integers named `numbers`, and the `square` function, and we want to create a new list in which each item is the result of a call to our function. This is called *mapping* our function over each item in the list. The F# library function `List.map` does just that:
+The function passed to `List.map` can be a named function, as in `Squares`,
+or a [function expression](expressions.md#function-expressions).
 
-```fsharp
-let squares = List.map square numbers
+```clef
+let isEven = List.map (fun x -> x % 2 = 0) (List.of [1 .. 5])
 ```
 
-Consider another example:
+[Patterns](patterns.md#array-and-view-patterns) distinguish arrays by length.
 
-```fsharp
-let isEven = List.map (fun x -> x % 2 = 0) [1 .. 5]
-// [false; true; false; true; false]
- 
+```clef
+let classifyLength (values: int array) =
+    match values with
+    | [] -> Some 0
+    | [_] -> Some 1
+    | [_; _] -> Some 2
+    | [_; _; _] -> Some 3
+    | _ -> None
 ```
 
-The code `(fun x -> x % 2 = 0)` defines an anonymous function, called a *function expression*, that takes a single parameter `x` and returns the result `x % 2 = 0`, which is a Boolean value that indicates whether `x` is even. The `->` symbol separates the argument list (`x`) from the function body (`x % 2 = 0`).
+A match on a [discriminated union](discriminated-union-representation.md)
+selects an arm by case and covers every case.
 
-Both of these examples pass a function as a parameter to another function: the first parameter to `List.map` is itself another function. Using functions as *function values* is a hallmark of functional programming.
-
-Another tool for data transformation and analysis is *pattern matching*. This powerful switch construct allows you to branch control flow and to bind new values. For example, we can match an F# list against a sequence of list elements.
-
-```fsharp
-let checkList alist =
-    match alist with
-    | [] -> 0
-    | [a] -> 1
-    | [a; b] -> 2
-    | [a; b; c] -> 3
-    | _ -> failwith "List is too big!"
-```
-
-In this example, `alist` is compared with each potentially matching pattern of elements. When `alist` matches a pattern, the result expression is evaluated and is returned as the value of the match expression. Here, the `->` operator separates a pattern from the result that a match returns.
-
-Pattern matching can also be used as a control construct. In Clef, type-based dispatch uses [discriminated unions](discriminated-union-representation.md) rather than runtime type tests:
-
-```fsharp
+```clef
 type Value =
     | StrVal of string
     | IntVal of int
@@ -235,92 +176,63 @@ let describeValue (x : Value) =
     | Other -> "x is something else"
 ```
 
-This approach provides exhaustive pattern matching verified at compile time.
+The pipeline operator `|>` supplies the value on its left to the function on its right.
 
-> **Clef Note**: The `:?` type test operator and `obj` type are not available in Clef. Use discriminated unions for type-safe variant handling. See [Native Type Mappings § The Universal Base Type `obj` Is Not Available](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
-
-Function values can also be combined with the *pipeline operator*, `|>`. For example, given these functions:
-
-```fsharp
+```clef
 let square x = x * x
 let toStr (x : int) = String.ofInt x
 let reverse (x : string) = String.reverse x
-```
-
-We can use the functions as values in a pipeline:
-
-```fsharp
 let result = 32 |> square |> toStr |> reverse  // "4201"
- 
 ```
-
-Pipelining demonstrates one way in which F# supports *compositionality*, a key concept in functional programming. The pipeline operator simplifies the process of writing compositional code where the result of one function is passed into the next.
 
 ### Imperative Programming
 
-The next line of the sample program prints text in the console window.
+A call to `printfn` has an observable effect. The following
+[interpolated string](expressions.md#data-expressions) includes a computed value.
 
-```fsharp
-Console.WriteLine $"N^2 = {squares}"
-```
-
-The `Console.WriteLine` function is a simple and type-safe way to print text in the console. Consider this example, which prints an integer, a floating-point number, and a string:
-
-```fsharp
-Console.WriteLine $"{5} * {0.75} = {5.0 * 0.75}"
+```clef
+printfn "%s" $"{5} * {0.75} = {5.0 * 0.75}"
 // 5 * 0.75 = 3.75
- 
 ```
 
-String interpolation with `$"..."` syntax provides type-safe formatting. The `%A` format can be used to print arbitrary data types (including lists) in `sprintf` and similar functions.
-
-The `Console.WriteLine` function is an example of *imperative programming*, which means calling functions for their side effects. Other commonly used imperative programming techniques include arrays and dictionaries. F# programs typically use a mixture of functional and imperative techniques.
+The [format specifier](expressions.md#printf-formats) `%A` in `printfn` formats values
+including lists.
 
 ### Native Compilation and System Intrinsics
 
-Clef compiles to standalone native executables. Platform-specific operations use **CCS intrinsics** - operations that are intrinsic to the native type universe:
+The following signatures describe [system intrinsics](platform-bindings.md).
 
-```fsharp
-// Sys intrinsics are recognized by CCS during type checking
-// CCS/Baker settles their contracts; Composer's backend realizes target code
+```fsgrammar
 module Sys =
     val write : int -> array<int> -> int -> int   // octet-ranged [0, 255] buf, count; syscall on Unix
     val read  : int -> array<int> -> int -> int   // octet-ranged [0, 255] buf, count; syscall on Unix
     val exit  : int -> 'T                         // never returns
- 
 ```
 
-CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`). CCS/Baker settles
-their semantic, platform and ABI contracts in the PHG; Alex passively witnesses
-the admitted operations, and Composer's backend realizes them for each target.
-
-> **See**: [Platform Bindings](platform-bindings.md) for the three-layer binding architecture including Sys intrinsics and quotation-based bindings for external libraries.
+CCS recognizes `Sys.*` and `Mmio.*`. CCS and Baker settle the semantic,
+platform and ABI contracts in the PHG. Alex witnesses the admitted operations
+and Composer generates target code.
 
 ### Parallel and Asynchronous Programming
 
-F# is both a *parallel* and a *reactive* language. During execution, F# programs can have multiple parallel active evaluations and multiple pending reactions.
+Sibling bindings in a [computation expression](computation-expressions.md)
+can express independent operations. For an asynchronous builder, `and!` groups
+the two computations for a joint result.
 
-One way to write parallel F# programs is to use F# *async* expressions. For example, the code below computes the Fibonacci function and schedules the computation of the numbers in parallel:
-
-```fsharp
-let rec fib x = if x < 2 then 1 else fib(x-1) + fib(x-2)
-
-let fibs =
-    Async.Parallel [ for i in 0..40 -> async { return fib(i) } ]
-    |> Async.RunSynchronously
-
-Console.WriteLine $"The Fibonacci numbers are {fibs}"
+```clef
+async {
+    let! left = readLeft ()
+    and! right = readRight ()
+    return left, right
+}
 ```
-
-The preceding code sample shows multiple, parallel, CPU-bound computations.
 
 ### Strong Typing for Numerical Code
 
-F# applies type checking and type inference to numerically-intensive domains through *[units of measure](units-of-measure.md) inference and checking*. This feature allows you to type-check programs that manipulate numerical values that represent physical and abstract quantities in a stronger way than other typed languages, without losing any performance in your compiled code. You can think of this feature as providing a type system for numerical code.
+[Units of measure](units-of-measure.md) distinguish quantities with different
+dimensions. For constant acceleration, the square root below has units of speed.
 
-Consider the following example:
-
-```fsharp
+```clef
 dimension Mass
 dimension Length
 dimension Time
@@ -334,73 +246,65 @@ let heightOfTowerOfPisa = 55.86<m>
 let speedOfImpact = sqrt(2.0 * gravityOnEarth * heightOfTowerOfPisa)
 ```
 
-The contextual `measure` declarations tell Clef that `kg`, `s`, and `m` are not types but units of measure, each classified by a `dimension` (the former `[<Measure>]` attribute form is rejected with `CCS0040`). Here `speedOfImpact` is inferred to have type `float<m/s>`.
-
-> **Clef Extension**: Units of measure are also used for memory regions and access kinds. See [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
+The inferred type of `speedOfImpact` is `float<m/s>`. The declarations classify
+`kg`, `m` and `s` by dimension. The former `[<Measure>]` form produces `CLEF6003`.
 
 ### Modules and Code Organization
 
-*Modules* organize Clef programs into hierarchical, open name spaces without classes or inheritance. Multiple files may contribute into the same dotted module path (`module A.B`), and inline `signature ... end` blocks expose abstract types and explicit APIs.
+[Modules](namespaces-and-modules.md) group related declarations. Several files
+can contribute to the same module path. A [signature](namespace-and-module-signatures.md)
+specifies the exported declarations and can hide a type representation.
 
-```fsharp
+```clef
 module ApplicationLogic =
-    let numbers n = [1 .. n]
+    let numbers n = List.of [1 .. n]
     let square x = x * x
     let squares n = numbers n |> List.map square
 ```
 
-Modules are also used in Clef library design to associate functionality with types — for example, `List.map` is a function in a module.
-
-Other mechanisms aimed at supporting software engineering include inline *signatures*, which give explicit public surfaces and abstract types to modules.
-
 ### Native Type Semantics
 
-Clef uses the same syntax as standard F#, but types have native semantics:
+[Native Type Mappings](native-type-mappings.md) defines the representations
+of source types.
 
 | Clef Syntax | Native Representation |
 |-------------|-----------------------|
 | `string` | UTF-8 `memref<?xi8>` view |
 | `option<'T>` | Stack-allocated tagged union (`None`/`Some`), non-nullable |
 | `array<'T>` | `memref<?xT>` view (buffer and extent) |
-| `int` | Bare integer kind; width resolved from range inference and platform boundary |
-
-> **See**: [Native Type Mappings](native-type-mappings.md) for the complete type mapping specification.
+| `int` | Integer kind with width resolved from range inference and the platform boundary |
 
 ### Null-Free Semantics
 
-Clef enforces null-free semantics for all types. There are no null values:
+The `None` case of [`option`](native-type-mappings.md#option) represents absence.
 
-```fsharp
-// COMPILE ERROR in Clef
-let s: string = null         // Error: Cannot assign null
-
-// Use option for optional values
-let maybeValue: int option = None   // Stack-allocated, NOT null
- 
+```clef
+let s: string = null               // rejected
+let maybeValue: int option = None
 ```
-
-> **See**: [Native Type Mappings](native-type-mappings.md#option) for option type semantics.
 
 ### Memory Regions and Access Kinds
 
-Clef tracks memory regions and access kinds as compile-time coeffects on the Program Hypergraph (with ordinary `int` / `<-` in interior code, explicit permission conversions at binding/forwarding boundaries, and declared contracts at `Mmio` / Farscape / BAREWire external boundaries):
+The PHG records memory regions and access kinds as compile-time coeffects.
+Interior code uses ordinary `int` values and `<-`. Binding and forwarding
+boundaries can require explicit permission conversions. External operations
+such as `Mmio` use declared contracts.
 
-```fsharp
+```clef
 // Immutable program-lifetime table -> Flash region, ReadOnly access coeffect
-let lookupTable = [| 0; 1; 4; 9; 16 |]
+let lookupTable = [ 0; 1; 4; 9; 16 ]
 
 // Memory-mapped I/O bound from a declared Peripheral DeviceGrant
 let gpioModer = Mmio.bind32 "gpio" "moder"
 let current = Mmio.read32 gpioModer
 ```
 
-> **See**: [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md) for complete specifications.
+See [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 
 ## Notational Conventions in This Specification
 
-This specification describes the Clef language by using a mixture of informal and semiformal techniques. All examples in this specification use lightweight syntax, unless otherwise specified.
-
-Regular expressions are given in the usual notation, as shown in the table:
+Examples use lightweight syntax unless otherwise specified. Regular expressions
+use the following notation.
 
 | Notation          | Meaning                                  |
 | ----------------- | ---------------------------------------- |
@@ -410,7 +314,8 @@ Regular expressions are given in the usual notation, as shown in the table:
 | [ char - char ]   | Range of ASCII characters                |
 | [ ^ char - char ] | Any characters except those in the range |
 
-Unicode character classes are referred to by their abbreviation; for example, `\Lu` refers to any uppercase letter. The following characters are referred to using the indicated notation:
+Unicode character classes are abbreviated. For example, `\Lu` denotes an uppercase
+letter. The following table gives the notation for control characters.
 
 | Character | Name      | Notation                          |
 | --------- | --------- | --------------------------------- |
@@ -419,17 +324,12 @@ Unicode character classes are referred to by their abbreviation; for example, `\
 | \r        | return    | ASCII/UTF-8/UTF-32 code 13        |
 | \t        | tab       | ASCII/UTF-8/UTF-32 code 09        |
 
-> **Clef Note**: The specification uses UTF-8 and UTF-32, not UTF-16. See [Native Type Mappings](native-type-mappings.md#strings) for string encoding details.
+The encodings are UTF-8 and UTF-32 as specified in
+[Native Type Mappings](native-type-mappings.md#strings).
 
-Strings of characters that are clearly not a regular expression are written verbatim. Therefore, the following string
-
-```fsgrammar
-abstract
-```
-
-matches precisely the characters `abstract`.
-
-Where appropriate, apostrophes and quotation marks enclose symbols that are used in the specification of the grammar itself, such as `'<'` and `'|'`. For example, the following regular expression matches `(+)` or `(-)`:
+Literal text such as `abstract` matches that exact sequence of characters.
+Apostrophes or quotation marks delimit grammar symbols such as `'<'` and `'|'`.
+The following expression matches `(+)` or `(-)`.
 
 ```fsgrammar
 '(' (+|-) ')'

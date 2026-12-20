@@ -134,6 +134,7 @@ comp-expr :=
     match! expr with pat -> comp-expr | ... | pat -> comp-expr
     match expr with pat -> comp-expr | ... | pat -> comp-expr
     while expr do comp-expr
+    while! expr do comp-expr
     for pat in expr-or-range-expr do comp-expr
     comp-expr ; comp-expr
     expr
@@ -157,14 +158,11 @@ slice-range :=
 
 ## Some Checking and Inference Terminology
 
-The rules applied to check individual expressions are described in the following subsections. Where
-necessary, these sections reference specific inference procedures such as _Name Resolution_ ([§](inference-name-resolution.md))
-and _Constraint Solving_ ([§](inference-constraint-solving.md#constraint-solving)).
-
-All expressions are assigned a static type through type checking and inference. During type checking,
-each expression is checked with respect to an _initial type_. The initial type establishes some of the
-information available to resolve method overloading and other language constructs. We also use the
-following terminology:
+[Name resolution](inference-name-resolution.md) and
+[constraint solving](inference-constraint-solving.md#constraint-solving)
+assign each expression a static type. Each expression is checked against
+an _initial type_, which provides information for overload resolution
+and other type-directed choices.
 
 - The phrase “the type `ty1` is asserted to be equal to the type `ty2`” or simply “`ty1 = ty2` is asserted”
     indicates that the constraint “`ty1 = ty2`” is added to the current inference constraints.
@@ -173,11 +171,9 @@ following terminology:
 - The phrase “the expression `expr` has type `ty`” means the initial type of the expression is asserted
     to be equal to `ty`.
 
-Additionally:
-
-- The addition of constraints to the type inference constraint set fails if it causes an inconsistent
-    set of constraints ([§](inference-constraint-solving.md#constraint-solving)). In this case either an error is reported or, if we are only attempting to
-    _assert_ the condition, the state of the inference procedure is left unchanged and the test fails.
+Adding a constraint that makes the current set inconsistent fails.
+The implementation shall report an error or, for a trial assertion,
+leave the inference state unchanged and return failure.
 
 ## Elaboration and Elaborated Expressions
 
@@ -215,8 +211,8 @@ operations for pointer manipulation:
 Elaborated expressions form the basis for evaluation (see [§](expressions.md#evaluation-of-elaborated-forms)) and for compile-time
 _quoted expressions_ (see [§](expressions.md#quoted-expressions)).
 
-By convention, when describing the process of elaborating compound expressions, we omit the
-process of recursively elaborating sub-expressions.
+The elaboration of a compound expression includes recursive elaboration
+of its subexpressions, even where the notation omits that step.
 
 ## Data Expressions
 
@@ -271,8 +267,8 @@ and representation. Literal spelling does not select a signedness, width or over
 discipline. Integer suffixes such as `L`, `u`, `UL`, `n` and `I` are refused; Clef does
 not translate custom integer suffixes into `NumericLiteral` module calls.
 
-A hosted compiler that cannot retain an integer literal's exact value must report that
-limitation. It must not truncate, wrap or change the value to fit its internal storage.
+A hosted compiler that cannot retain an integer literal's exact value shall report that
+limitation. It shall not truncate, wrap or change the value to fit its internal storage.
 That implementation limit does not introduce another source integer kind.
 
 ### Interpolated String Expressions and Pure-NTU `interpolatedHandler` Modules
@@ -359,11 +355,12 @@ An expression of the form `[ expr1 ; ... ; exprn ]` (or newline-separated elemen
 
 - **No implicit `list<'T>` coercion:** `[ ... ]` and `mutable [ ... ]` elaborate uniquely to `array<'T>` (syntactic head `array<_>`); passing `[ ... ]` where `list<'T>` is expected is rejected with `CCS0001`.
 - **Element unification & closed-set `meet`:** All `expri` unify against a single element type `'T` under exact nominal NTU identity (intersecting closed-set constraints via `meet`, `CCS8502` on empty intersection).
+- **Invariance.** Array types are invariant. The implementation shall reject covariant array assignment at compile time.
 - **Pure-value generalization:** Plain `ReadOnly` `[ ... ]` literals carry no escaping mutable storage and generalize free closed-set and phantom parameters when pure; `mutable [ ... ]` allocates writable storage and enforces value restriction (`CCS8506`).
 - **Static length & `Flash` placement:** `[ e1; ...; en ]` attaches the exact ProofKernel length fact `Array.length arr = n` (`0` for `[]`). Constant `ReadOnly` scalar integer-backed literals and empty `[]` qualify as initialization constant expressions placed in `Flash` (`memref.global constant`, zero call-by-need memo cell); dynamic `[ ... ]`, `mutable [ ... ]`, and non-scalar module-level arrays are call-by-need by default (running at startup only under explicit `eager`).
 - **Computed array expressions (`[ lo .. hi ]`, `[ lo .. step .. hi ]`, `[ for ... -> ... ]`, `[ for ... do yield ... ]`):** Known-exact-extent comprehensions allocate a single buffer of extent `N` upfront and seal `permitted = ReadOnly (01)` unless prefixed with `mutable`. Both explicit `yield` and implicit bare element expressions are permitted. An element of an array comprehension waits until first needed unless it reads mutable storage or is not pure. Stepped ranges `[ lo .. step .. hi ]` require `step <> 0` (`OB_DIV_NONZERO`, `CCS8350`), computing `N = if lo <= hi then (hi - lo) / step + 1 else 0` for `step > 0` and `N = if lo >= hi then (lo - hi) / (-step) + 1 else 0` for `step < 0`. Dynamic-extent comprehensions (`if cond then yield e`, `yield! xs`, `while`) **SHALL** support automatic ambient arena inference and ProofKernel `QF_LIA` upper bounds unconditionally, with `Arena.array &arena [ for ... ]` standardized strictly as an opt-in explicit form.
 - **Canonical indexing:** `arr.[i]` and `arr.[i] <- v` are the sole canonical indexed access forms; dotless `arr[i]` is rejected so `f [ x ]` is unambiguous.
-- **Deprecated `[| ... |]` delimiter:** Legacy `[| ... |]` is deprecated and emits **`CCS8520 [DeprecatedArrayPipeSyntax]`** (warning during transition) ahead of grammar removal.
+- **Deprecated `[| ... |]` delimiter.** The implementation shall issue warning `CCS8520 [DeprecatedArrayPipeSyntax]` for the deprecated `[| ... |]` syntax.
 
 #### Operations on arrays
 
@@ -436,18 +433,18 @@ let data8 = { data5 with Data.Name = "Bill"; Data.Height=176.0 }
 ```
 
 Each `field-initializeri` has the form `field-labeli = expri`. Each `field-labeli` is a `long-ident`,
-which must resolve to a field `F` i in a unique record type `R` as follows:
+which shall resolve to a field `Fi` in a unique record type `R` by the following rules.
 
 - If `field-labeli` is a single identifier `fld` and the initial type is known to be a record type
     `R<_, ..., _>` that has field `Fi` with name `fld`, then the field label resolves to `Fi`.
 - If `field-labeli` is not a single identifier or if the initial type is a variable type, then the field label
     is resolved by performing _Field Label Resolution_ (see [§](inference-name-resolution.md)) on `field-labeli`. This procedure
     results in a set of fields `FSeti`. Each element of this set has a corresponding record type, thus
-    resulting in a set of record types `RSeti`. The intersection of all `RSeti` must be non-empty; if
+    resulting in a set of record types `RSeti`. The intersection of all `RSeti` shall be non-empty. If
     more than one admissible record type remains, the latest record definition in scope is selected as `R`,
     and each field then resolves to the corresponding field in `R`.
-    The set of fields must be complete. That is, each field in record type `R` must have exactly one
-    field definition. Each referenced field must be accessible (see [§](namespaces-and-modules.md#accessibility-annotations)), as must the type `R`.
+
+Each field in `R` shall have exactly one field definition. The type `R` and each referenced field shall be [accessible](namespaces-and-modules.md#accessibility-annotations).
 
 After all field labels are resolved, the overall record expression is asserted to be of type
 `R<ty1, ..., tyN>` for fresh types `ty1, ..., tyN`. Each `expri` is then checked in turn with initial type `ftyi`, the instantiated type of field `Fi` in `R<ty1, ..., tyN>` (Clef has no subtyping).
@@ -489,7 +486,7 @@ let data2 = { data1 with Name = "Bill"; Height = 176.0 }
 
 The expression `expr` is first checked with the same initial type as the overall expression. Next, the
 field definitions are resolved by using the same technique as for record expressions. Each field label
-must resolve to a field `Fi` in a single record type `R` , all of whose fields are accessible. After all field
+shall resolve to a field `Fi` in a single record type `R`, all of whose fields are accessible. After all field
 labels are resolved, the overall record expression is asserted to be of type `R<ty1, ..., tyN>` for fresh
 types `ty1, ..., tyN`. Each `expri` is then checked in turn with initial type `ftyi`, the instantiated type of field `Fi` in `R<ty1, ..., tyN>` (Clef has no subtyping).
 
@@ -515,27 +512,22 @@ Every parameter pattern `pat1 ... patn` of a function expression (like every `le
 
 ### Delayed Expressions
 
-An expression of the form `lazy expr` is a _delayed expression_. For example:
+The delayed expression `lazy expr` elaborates to `Lazy.create (fun () -> expr)`.
+A call to `Lazy.force` demands the value of `expr`.
 
-```fsharp
+```clef
 lazy (printfn "hello world")
 ```
 
-is syntactic sugar for
+[Lazy Value Representation](lazy-representation.md) specifies the pair
+`(thunk, env)`. The environment holds a computed flag, a value slot and
+inline captures. It contains no function address. Forcing calls the thunk
+with the environment. Binding classification determines captures at compile
+time. Module-level bindings are referenced directly. No garbage collector
+is involved.
 
-```fsharp
-Lazy.create (fun () -> expr)
-```
-
-The behavior of the `Lazy` type ensures that expression `expr` is evaluated on demand in
-response to a `Lazy.force` operation on the lazy value.
-
-> **Clef Note**: In Clef, `Lazy<'T>` is implemented as an extension of the flat closure architecture. A lazy value is the two-value pair `(thunk, env)`; the environment contains a computed flag, a value slot, and inlined captures, and no function address is stored in it. Forcing calls the thunk with the environment. See [Lazy Value Representation](lazy-representation.md) for complete specification.
->
-> Key properties:
-> - No garbage collector involvement
-> - Captures computed at compile time via binding classification
-> - Module-level bindings are referenced directly, not captured
+NOTE  [Why Lazy Is Hard](/docs/design/structure-and-performance/why-lazy-is-hard/)
+discusses the implementation of deferred evaluation.
 
 ### Eager Expressions
 
@@ -559,7 +551,7 @@ The frontiers are:
 |---|---|
 | Reached ordinary binding `let x = eager expr` | Demand `expr` before continuing beyond the binding, even if `x` is never used. Bind its shared result; later uses do not replay it. |
 | Activated application `f (eager expr)` | First resolve the demanded callee; then demand explicit eager actuals belonging to this declared application boundary in source order, before entering its body or returning its residual callable. Ordinary actuals remain deferred. |
-| Activated aggregate constructor with a direct eager field, element or payload | Demand those explicitly marked components in source order as the constructor forms them. Ordinary sibling components remain deferred. |
+| Activated aggregate constructor with a direct eager field, element or payload | Demand those explicitly marked components in source order as the constructor forms them. Other components follow [Default Demand and Sharing](#default-demand-and-sharing). |
 | Other activated expression position | Demand the marked operand when control reaches that expression, preserving surrounding sequencing and selected control flow. |
 
 Parentheses, `begin`/`end` grouping and type annotations around a direct eager
@@ -569,8 +561,8 @@ conditional or nested computation is not such a transparent wrapper.
 
 There is **no recursive search or hoisting** for eager markers. If an enclosing
 ordinary initializer or argument remains deferred, an eager marker inside its
-nested application or branch is not reached. For example, an unused binding
-`let x = if p then eager work() else value` does not force `p` or `work()`.
+nested application or branch is not reached. For example, an unused argument
+`(if p then eager work() else value)` does not force `p` or `work()`.
 For `ignore e`, when `e` is effectful (not pure) its effect is evaluated and the
 result is discarded (returning `unit`); when `e` is pure, `ignore e` does not
 force evaluation of `e` (write `ignore (eager e)` to force a pure expression
@@ -591,14 +583,13 @@ does not mean “recompute.” Repeated dynamic executions, such as distinct loo
 iterations or factory calls, remain distinct instances unless source sharing or
 a valid transformation proves otherwise.
 
-`eager` may intentionally change whether and when effects or nontermination
-occur compared with a deferred ordinary binding. The compiler SHALL retain that
-demand, order, sharing and lifetime contract. It may optimize its representation
-only with preservation evidence. A correct eager idiom is not automatically a
-warning merely because its result is unused: effect timing may be its purpose.
-Optional informational cost advice must distinguish proven demand/layout facts
-from target/profile estimates and must not label a marker redundant without
-proving preservation of its effects, termination and ordering. Violated admission
+For an ordinary deferred argument, `eager` can change whether and when effects
+or nontermination occur. The compiler SHALL retain the demand, order, sharing
+and lifetime contract. It may optimize the representation only with preservation
+evidence. An unused eager result alone does not warrant a warning.
+Optional informational cost advice shall distinguish proven demand and layout
+facts from target or profile estimates. It shall not classify a marker as
+redundant without proving preservation of effects, termination and ordering. Violated admission
 or correctness requirements retain their required diagnostics.
 
 ### Computation Expressions
@@ -608,7 +599,7 @@ overload resolution, extension lookup and the preservation of contracts and
 permissions. The [closed-set rules](closed-set-type-constraints.md) apply when
 a candidate has a constrained type parameter.
 
-The following expression forms are all _computation expressions_ :
+The following forms denote computation expressions.
 
 ```fsgrammar
 expr { for ... }
@@ -624,55 +615,41 @@ expr { return! ... }
 expr { match! ... }
 ```
 
-More specifically, computation expressions have the following form:
+The general form is
 
 ```fsgrammar
 builder-expr { cexpr }
 ```
 
-where `cexpr` is, syntactically, the grammar of expressions with the additional constructs that are
-defined in `comp-expr`. Computation expressions are used for sequences and other non-standard
-interpretations of the F# expression syntax. For a fresh variable `b`, the expression
-
-```fsgrammar
-builder-expr { cexpr }
-```
-
-translates to
+Here `cexpr` denotes the expression grammar extended by `comp-expr`.
+The translation uses a fresh name `b` for the selected builder.
 
 ```fsgrammar
 let b = builder-expr in {| cexpr |}C
 ```
 
-The type of `b` must be a named type after the checking of builder-expr. The subscript indicates that
-custom operations (`C`) are acceptable but are not required.
+In this notation, `b.Op(...)` denotes an operation on a
+[module or record builder](computation-expressions.md#3-builder-forms-and-encapsulation).
+For a builder value, the type of `b` shall be a named type after checking
+`builder-expr`. The subscript `C` permits custom operations.
 
-If the inferred type of `b` has one or more of the `Run`, `Delay`, or `Quote` methods when `builder-expr` is
-checked, the translation involves those methods. For example, when all three methods exist, the
-same expression translates to:
-
-```fsgrammar
-let b = builder-expr in b.Run (<@ b.Delay(fun () -> {| cexpr |}C) >@)
-```
-
-If a `Run` method does not exist on the inferred type of b, the call to `Run` is omitted. Likewise, if no
-`Delay` method exists on the type of `b`, that call and the inner lambda are omitted, so the expression
-translates to the following:
+The enclosing translation depends on the operations available to the builder.
+With `Run`, `Delay` and `Quote` it takes the following form.
 
 ```fsgrammar
-let b = builder-expr in b.Run (<@ {| cexpr |}C >@)
+let b = builder-expr in b.Run (<@ b.Delay(fun () -> {| cexpr |}C) @>)
 ```
 
-Similarly, if a `Quote` method exists on the inferred type of `b`, at-signs `<@ @>` are placed around `{| cexpr |}C`
-or `b.Delay(fun () -> {| cexpr |}C)` if a `Delay` method also exists.
+The translation omits `Run` if it is absent. It omits `Delay` and its lambda
+if `Delay` is absent. The quotation delimiters apply only when `Quote` is
+present and enclose the delayed expression when `Delay` is also present.
+[Quoted expressions](#quoted-expressions) have no runtime representation.
 
-The translation `{| cexpr |}C` , which rewrites computation expressions to core language expressions,
-is defined recursively according to the following rules:
+The translation to core expressions is recursive.
 
 `{| cexpr |}C = T (cexpr, [], fun v -> v, true)`
 
-During the translation, we use the helper function {| cexpr |}0 to denote a translation that does not
-involve custom operations:
+The subscript `0` denotes translation without custom operations.
 
 `{| cexpr |}0 = T (cexpr, [], fun v -> v, false)`
 
@@ -684,11 +661,11 @@ T (e, V , C , q) where e : the computation expression being translated
                        q : Boolean that indicates whether a custom operator is allowed
 ```
 
-Then, T is defined for each computation expression e:
+The following equations define `T`.
 
-**T** (let p = e in ce, **V** , **C** , q) = **T** (ce, **V**  `var` (p), v. **C** (let p = e in v), q)
+**T** (let p = e in ce, **V** , **C** , q) = **T** (ce, **V** ⊕ `var` (p), λv. **C** (let p = e in v), q)
 
-**T** (let! p = e in ce, **V** , **C** , q) = **T** (ce, **V**  `var` (p), v. **C** (b.Bind( `src` (e),fun p -> v), q)
+**T** (let! p = e in ce, **V** , **C** , q) = **T** (ce, **V** ⊕ `var` (p), λv. **C** (b.Bind( `src` (e),fun p -> v)), q)
 
 **T** (yield e, **V** , **C** , q) = **C** (b.Yield(e))
 
@@ -700,42 +677,44 @@ Then, T is defined for each computation expression e:
 
 **T** (use p = e in ce, **V** , **C** , q) = **C** (b.Using(e, fun p -> {| `ce` |} 0 ))
 
-**T** (use! p = e in ce, **V** , **C** , q) = **C** (b.Bind( `src` (e), fun p -> b.Using(p, fun p -> {| `ce` |} 0 ))
+**T** (use! p = e in ce, **V** , **C** , q) = **C** (b.Bind( `src` (e), fun p -> b.Using(p, fun p -> {| `ce` |} 0 )))
 
-**T** (match e with pi - > cei, **V** , **C** , q) = **C** (match e with pi - > {| `ce` i |} 0 )
+**T** (match e with pi -> cei, **V** , **C** , q) = **C** (match e with pi -> {| `ce` i |} 0 )
 
-**T** (match! e with pi - > cei, **V** , **C** , q) = **C** (let! p = e in match p with pi - > {| `ce` i |} 0 )
+**T** (match! e with pi -> cei, **V** , **C** , q) = **C** (let! p = e in match p with pi -> {| `ce` i |} 0 )
 
-**T** (while e do ce, **V** , **C** , q) = **T** (ce, **V** , v. **C** (b.While(fun () -> e, b.Delay(fun () -> v))), q)
+**T** (while e do ce, **V** , **C** , q) = **T** (ce, **V** , λv. **C** (b.While(fun () -> e, b.Delay(fun () -> v))), q)
 
-**T** (if e then ce, **V** , **C** , q) = **T** (ce, **V** , v. **C** (if e then v else b.Zero()), q)
+For **T** (while! e do ce, **V** , **C** , q), the condition `e` is bound by `Bind` on each iteration under [Computation Expressions §3](computation-expressions.md#3-builder-forms-and-encapsulation).
 
-**T** (if e then ce1 else ce2 , **V** , **C** , q) = Assert(not q); **C** (if e then {| `ce` 1 |} 0 ) else {| `ce` 2 |} 0 )
+**T** (if e then ce, **V** , **C** , q) = **T** (ce, **V** , λv. **C** (if e then v else b.Zero()), q)
+
+**T** (if e then ce1 else ce2 , **V** , **C** , q) = Assert(not q); **C** (if e then {| `ce` 1 |} 0 else {| `ce` 2 |} 0 )
 
 **T** (for p1 in e1 do joinOp p2 in e2 onWord (e3 `eop` e4 ) ce, **V** , **C** , q) =
-Assert(q); **T** (for `pat` ( **V** ) in b.Join( `src` (e1 ), `src` (e2 ), p1 .e3 , p2 .e4 ,
-p1. p2 .(p1 ,p2 )) do ce, **V** , **C** , q)
+Assert(q); **T** (for `pat` ( **V** ) in b.Join( `src` (e1 ), `src` (e2 ), λp1 .e3 , λp2 .e4 ,
+λp1. λp2 .(p1 ,p2 )) do ce, **V** , **C** , q)
 
 **T** (for p1 in e1 do groupJoinOp p2 in e2 onWord (e3 `eop` e4) into p3 ce, **V** , **C** , q) =
 Assert(q); **T** (for `pat` ( **V** ) in b.GroupJoin( `src` (e1),
-`src` (e2), p1.e3, p2.e4, p1. p3.(p1,p3)) do ce, **V** , **C** , q)
+`src` (e2), λp1.e3, λp2.e4, λp1. λp3.(p1,p3)) do ce, **V** , **C** , q)
 
-**T** (for x in e do ce, **V** , **C** , q) = **T** (ce, **V**  {x}, v. **C** (b.For( `src` (e), fun x -> v)), q)
+**T** (for x in e do ce, **V** , **C** , q) = **T** (ce, **V** ⊕ {x}, λv. **C** (b.For( `src` (e), fun x -> v)), q)
 
-**T** (do e in ce, **V** , **C** , q) = **T** (ce, **V** , v. **C** (e; v), q)
+**T** (do e in ce, **V** , **C** , q) = **T** (ce, **V** , λv. **C** (e; v), q)
 
 **T** (do! e in ce, **V** , **C** , q) = **T** (let! () = e in ce, **V** , **C** , q)
 
-**T** (joinOp p2 in e2 on (e3 `eop` e4) ce, **V** , **C** , q) =
-**T** (for `pat` ( **V** ) in **C** ({| yield `exp` ( **V** ) |}0) do join p2 in e2 onWord (e3 `eop` e4) ce, **V** , v.v, q)
+**T** (joinOp p2 in e2 onWord (e3 `eop` e4) ce, **V** , **C** , q) =
+**T** (for `pat` ( **V** ) in **C** ({| yield `exp` ( **V** ) |}0) do joinOp p2 in e2 onWord (e3 `eop` e4) ce, **V** , λv.v, q)
 
-**T** (groupJoinOp p2 in e2 onWord (e3 eop e4) into p3 ce, **V** , **C** , q) =
-**T** (for `pat` ( **V** ) in **C** ({| yield `exp` ( **V** ) |}0) do groupJoin p2 in e2 on (e3 `eop` e4) into p3 ce,
-**V** , v.v, q)
+**T** (groupJoinOp p2 in e2 onWord (e3 `eop` e4) into p3 ce, **V** , **C** , q) =
+**T** (for `pat` ( **V** ) in **C** ({| yield `exp` ( **V** ) |}0) do groupJoinOp p2 in e2 onWord (e3 `eop` e4) into p3 ce,
+**V** , λv.v, q)
 
 **T** ([<CustomOperator("Cop")>]cop arg, **V** , **C** , q) = Assert (q); [| cop arg, **C** (b.Yield `exp` ( **V** )) |] **V**
 
-**T** ([<CustomOperator("Cop", MaintainsVarSpaceUsingBind=true)>]cop arg; e, **V** , **C** , q) =
+**T** ([<CustomOperator("Cop", MaintainsVariableSpaceUsingBind=true)>]cop arg; e, **V** , **C** , q) =
 Assert (q); **CL** (cop arg; e, **V** , **C** (b.Return `exp` ( **V** )), false)
 
 **T** ([<CustomOperator("Cop")>]cop arg; e, **V** , **C** , q) =
@@ -743,40 +722,32 @@ Assert (q); **CL** (cop arg; e, **V** , **C** (b.Yield `exp` ( **V** )), false)
 
 **T** (ce1; ce2, **V** , **C** , q) = **C** (b.Combine({| ce1 |}0, b.Delay(fun () -> {| ce2 |}0)))
 
-**T** (do! e;, **V** , **C** , q) = **T** (let! () = `src` (e) in b.Return(), **V** , **C** , q)
+**T** (do! e;, **V** , **C** , q) = **T** (let! () = e in return (), **V** , **C** , q)
 
 **T** (e;, **V** , **C** , q) = **C** (e;b.Zero())
 
-The following notes apply to the translations:
+In these equations, `CustomOperator` and its property labels denote
+translation metadata. [Computation Expressions](computation-expressions.md)
+defines the source grammar, including registered `[<CustomOperation>]`
+functions and mixed operations in monadic builders.
 
-- The lambda expression (fun f x -> b) is represented by x.b.
-- The auxiliary function var (p) denotes a set of variables that are introduced by a pattern p. For
-    example:
-    var(x) = {x}, var((x,y)) = {x,y} or var(S (x,y)) = {x,y}
-    where S is a type constructor.
--  is an update operator for a set V to denote extended variable spaces. It updates the existing
-    variables. For example, {x,y}  var((x,z)) becomes {x,y,z} where the second x replaces the
-    first x.
-- The auxiliary function pat ( **V** ) denotes a pattern tuple that represents a set of variables in **V**. For
-    example, pat({x,y}) becomes (x,y), where x and y represent pattern expressions.
-- The auxiliary function exp ( **V** ) denotes a tuple expression that represents a set of variables in **V**.
-    For example, exp ({x,y}) becomes (x,y), where x and y represent variable expressions.
-
-- The auxiliary function src (e) denotes b.Source(e) if the innermost ForEach is from the user
-    code instead of generated by the translation, and a builder b contains a Source method.
-    Otherwise, src (e) denotes e.
-- Assert() checks whether a custom operator is allowed. If not, an error message is reported.
-    Custom operators may not be used within if/then/else, use, match, or
-    sequential execution expressions such as (e1; e2). For example, you cannot use if/then/else in
-    any computation expressions for which a builder defines any custom operators, even if the
-    custom operators are not used.
-- The operator eop denotes one of =, ?=, =? or ?=?.
-- joinOp and onWord represent keywords for join-like operations that are declared in
-    CustomOperationAttribute. For example, [<CustomOperator("join", IsLikeJoin=true,
-    JoinConditionWord="on")>] declares “join” and “on”.
-- Similarly, groupJoinOp represents a keyword for groupJoin-like operations, declared in
-    CustomOperationAttribute. For example, [<CustomOperator("groupJoin",
-    IsLikeGroupJoin=true, JoinConditionWord="on")>] declares “groupJoin” and “on”.
+- A lambda expression `fun x -> b` is written `λx.b`.
+- `var(p)` denotes the variables introduced by `p`. For example,
+  `var(x) = {x}` and `var((x,y)) = var(S (x,y)) = {x,y}` for a constructor `S`.
+- `V ⊕ var(p)` extends the variable space, replacing any previous bindings
+  of the same names. In `{x,y} ⊕ var((x,z)) = {x,y,z}` the second `x` replaces
+  the first.
+- `pat(V)` and `exp(V)` denote the pattern tuple and expression tuple,
+  respectively, for the variables in `V`. Both are written `(x,y)` for `{x,y}`.
+- `src(e)` denotes `b.Source(e)` when resolution selects a unique `Source` lift for the operand under [Computation Expressions §4.3](computation-expressions.md#43-zero-cost-source-lifting-and-arity-aware-and-dispatch). Otherwise `src(e)` denotes `e`.
+- `Assert` reports an error if the indicated condition is false. The
+  translation with `q = false` excludes custom operators in conditional,
+  `use`, `match` and sequential subexpressions. The rule for branches
+  containing registered operations in a monadic builder is given in
+  [Control Flow and Mixed Operations](computation-expressions.md#44-control-flow-and-mixed-operations-inside-monadic-computation-expressions).
+- `eop` denotes `=`, `?=`, `=?` or `?=?`.
+- `joinOp`, `groupJoinOp` and `onWord` denote the join, group join and
+  correlation keywords, for example `join`, `groupJoin` and `on`.
 - The auxiliary translation **CL** is defined as follows:
 
 ```fsgrammar
@@ -786,372 +757,87 @@ e2 : the expression that will be translated after e1 is done
 bind: indicator if it is for Bind (true) or iterator (false).
 ```
 
-The following shows translations for the uses of CL in the preceding computation expressions:
+The equations for `CL` are as follows.
 
 ```fsgrammar
 CL (cop arg, V , e’, bind) = [| cop arg, e’ |] V
 CL ([<MaintainsVariableSpaceUsingBind=true>]cop arg into p; e, V , e’, bind) =
-T (let! p = e’ in e, [], v.v, true)
-CL (cop arg into p; e, V , e’, bind) = T (for p in e’ do e, [], v.v, true)
+T (let! p = e’ in e, [], λv.v, true)
+CL (cop arg into p; e, V , e’, bind) = T (for p in e’ do e, [], λv.v, true)
 CL ([<MaintainsVariableSpace=true>]cop arg; e, V , e’, bind) =
 CL (e, V , [| cop arg, e’ |] V , true)
 CL ([<MaintainsVariableSpaceUsingBind=true>]cop arg; e, V , e’, bind) =
 CL (e, V , [| cop arg, e’ |] V , true)
 CL (cop arg; e, V , e’, bind) = CL (e, [], [| cop arg, e’ |] V , false)
-CL (e, V , e’, true) = T (let! pat ( V ) = e’ in e, V , v.v, true)
-CL (e, V , e’, false) = T (for pat ( V ) in e’ do e, V , v.v, true)
+CL (e, V , e’, true) = T (let! pat ( V ) = e’ in e, V , λv.v, true)
+CL (e, V , e’, false) = T (for pat ( V ) in e’ do e, V , λv.v, true)
 ```
 
-- The auxiliary translation [| e1, e2 |]V is defined as follows:
-
-[|[ e1, e2 |] **V** where e1: the custom operator available in a build
-e2 : the context argument that will be passed to a custom operator
-**V** : a list of bound variables
+In the auxiliary translation `[| e1, e2 |]V`, `e1` is the custom operation
+available on the builder, `e2` is its context argument and `V` lists the bound
+variables.
 
 ```fsgrammar
 [|[<CustomOperator(" Cop")>] cop [<ProjectionParameter>] arg, e |] V =
-b.Cop (e, fun pat ( V) - > arg)
+b.Cop (e, fun pat ( V) -> arg)
 [|[<CustomOperator("Cop")>] cop arg, e |] V = b.Cop (e, arg)
 ```
 
-- The final two translation rules (for do! e; and do! e;) apply only for the final expression in the
-    computation expression. The semicolon (;) can be omitted.
+The last two rules for `T`, for `do! e;` and `e;`, apply only to the final
+expression. The final semicolon is optional.
 
-The following attributes specify custom operations:
+The translation uses the following properties of a named custom operation.
 
-- `CustomOperationAttribute` indicates that a member of a builder type implements a custom
-    operation in a computation expression. The attribute has one parameter: the name of the
-    custom operation. The operation can have the following properties:
-  - `MaintainsVariableSpace` indicates that the custom operation maintains the variable space of
-       a computation expression.
-  - `MaintainsVariableSpaceUsingBind` indicates that the custom operation maintains the
-       variable space of a computation expression through the use of a bind operation.
-  - `AllowIntoPattern` indicates that the custom operation supports the use of ‘into’ immediately
-       following the operation in a computation expression to consume the result of the operation.
-  - `IsLikeJoin` indicates that the custom operation is similar to a join in a sequence
-       computation, which supports two inputs and a correlation constraint.
-  - `IsLikeGroupJoin` indicates that the custom operation is similar to a group join in a sequence
-       computation, which support two inputs and a correlation constraint, and generates a group.
-  - `JoinConditionWord` indicates the names used for the ‘on’ part of the custom operator for
-       join-like operators.
-- `ProjectionParameterAttribute` indicates that, when a custom operation is used in a
-    computation expression, a parameter is automatically parameterized by the variable space of
-    the computation expression.
+| Property | Effect |
+| --- | --- |
+| `MaintainsVariableSpace` | Retains the current variables through `For` and `Yield`. |
+| `MaintainsVariableSpaceUsingBind` | Retains the current variables through `Bind` and `Return`. |
+| `AllowIntoPattern` | Permits an immediately following `into` pattern to consume the result. The word `into` is fixed. |
+| `IsLikeJoin` | Combines two inputs subject to a correlation condition. |
+| `IsLikeGroupJoin` | Combines two inputs subject to a correlation condition and produces a group. |
+| `JoinConditionWord` | Specifies the word introducing the correlation condition. |
+| `ProjectionParameter` | Abstracts a parameter over the current variables. |
 
-The following examples show how the translation works. Assume the following simple sequence
-builder:
+**EXAMPLE 1**  A builder with `For` and `Yield` translates the body
+`for i in 1 .. 10 do yield i*i` to `b.For([1..10], fun i -> b.Yield(i*i))`.
 
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Yield (item:'a) : seq<'a> = seq { yield item }
+**EXAMPLE 2**  The following translation fragments illustrate projection
+and variable scope for a custom operation named `where`.
 
-let myseq = SimpleSequenceBuilder()
-```
+| Body fragment | Translation |
+| --- | --- |
+| `where (fun x -> x > 5)` | The operation receives the explicit predicate. |
+| `where (i > 5)` with a projection parameter | The predicate is `fun i -> i > 5`. |
+| `let j = i * i` followed by `where (i > 5 && j < 49)` | Projection over both variables gives `fun (i,j) -> i > 5 && j < 49`. |
+| `where (i > 5)` followed by `where (j < 49)` | With `MaintainsVariableSpace`, the second predicate still has both `i` and `j` in scope. |
+| `where (i > 5) into j` followed by `where (j*j < 49)` | The `into` pattern supplies `j` alone to the second predicate. |
 
-Then, the expression
+For `AllowIntoPattern`, the latter translation binds `j` through `For` and
+`Yield`. With `MaintainsVariableSpaceUsingBind`, `Bind` captures `j` and the
+preceding computation uses `Return`.
 
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    yield i*i
-    }
-```
+**EXAMPLE 3**  A join operation named `merge` with condition word `whenever`
+uses two key projections and a result selector.
 
-translates to
-
-```fsharp
-let b = myseq
-b.For([1..10], fun i ->
-    b.Yield(i*i))
-```
-
-`CustomOperationAttribute` allows us to define custom operations. For example, the simple sequence
-builder can have a custom operator, “where”:
-
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Yield (item:'a) : seq<'a> = seq { yield item }
-    [<CustomOperation("where")>]
-    member __.Where (source : seq<'a>, f: 'a -> bool) : seq<'a> = Seq.filter f source
-
-let myseq = SimpleSequenceBuilder()
-```
-
-Then, the expression
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    where (fun x -> x > 5)
-    }
-```
-
-translates to
-
-```fsharp
-let b = myseq
-    b.Where(
-        b.For([1..10], fun i ->
-            b.Yield (i)),
-        fun x -> x > 5)
-```
-
-`ProjectionParameterAttribute` automatically adds a parameter from the variable space of the
-computation expression. For example, `ProjectionParameterAttribute` can be attached to the second
-argument of the `where` operator:
-
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Yield (item:'a) : seq<'a> = seq { yield item }
-    [<CustomOperation("where")>]
-    member __.Where (source: seq<'a>, [<ProjectionParameter>]f: 'a -> bool) : seq<'a> =
-        Seq.filter f source
-
-let myseq = SimpleSequenceBuilder()
-```
-
-Then, the expression
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    where (i > 5)
-    }
-```
-
-translates to
-
-```fsharp
-let b = myseq
-b.Where(
-    b.For([1..10], fun i ->
-        b.Yield (i)),
-    fun i -> i > 5)
-```
-
-`ProjectionParameterAttribute` is useful when a let binding appears between `ForEach` and the
-custom operators. For example, the expression
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    let j = i * i
-    where (i > 5 && j < 49)
-    }
-```
-
-translates to
-
-```fsharp
-let b = myseq
-b.Where(
-    b.For([1..10], fun i ->
-        let j = i * i
-        b.Yield (i,j)),
-    fun (i,j) -> i > 5 && j < 49)
-```
-
-Without `ProjectionParameterAttribute`, a user would be required to write “`fun (i,j) ->`” explicitly.
-
-Now, assume that we want to write the condition “`where (i > 5 && j < 49)`” in the following
-syntax:
-
-```fsharp
-where (i > 5)
-where (j < 49)
-```
-
-To support this style, the `where` custom operator should produce a computation that has the same
-variable space as the input computation. That is, `j` should be available in the second `where`. The
-following example uses the `MaintainsVariableSpace` property on the custom operator to specify this
-behavior:
-
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Yield (item:'a) : seq<'a> = seq { yield item }
-    [<CustomOperation("where", MaintainsVariableSpace=true)>]
-    member __.Where (source: seq<'a>, [<ProjectionParameter>]f: 'a -> bool) : seq<'a> =
-        Seq.filter f source
-
-let myseq = SimpleSequenceBuilder()
-```
-
-Then, the expression
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    let j = i * i
-    where (i > 5)
-    where (j < 49)
-    }
-```
-
-translates to
-
-```fsharp
-let b = myseq
-b.Where(
-    b.Where(
-        b.For([1..10], fun i ->
-            let j = i * i
-            b.Yield (i,j)),
-        fun (i,j) -> i > 5),
-    fun (i,j) -> j < 49)
-```
-
-When we may not want to produce the variable space but rather want to explicitly express the chain
-of the `where` operator, we can design this simple sequence builder in a slightly different way. For
-example, we can express the same expression in the following way:
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    where (i > 5) into j
-    where (j*j < 49)
-    }
-```
-
-In this example, instead of having a let-binding (for `j` in the previous example) and passing variable
-space (including `j`) down to the chain, we can introduce a special syntax that captures a value into a
-pattern variable and passes only this variable down to the chain, which is arguably more readable.
-For this case, `AllowIntoPattern` allows the custom operation to have an `into` syntax:
-
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Yield (item:'a) : seq<'a> = seq { yield item }
-
-    [<CustomOperation("where", AllowIntoPattern=true)>]
-    member __.Where (source: seq<'a>, [<ProjectionParameter>]f: 'a -> bool) : seq<'a> =
-        Seq.filter f source
-
-let myseq = SimpleSequenceBuilder()
-```
-
-Then, the expression
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    where (i > 5) into j
-    where (j*j < 49)
-    }
-```
-
-translates to
-
-```fsharp
-let b = myseq
-b.Where(
-    b.For(
-        b.Where(
-            b.For([1..10], fun i -> b.Yield (i))
-            fun i -> i>5),
-        fun j -> b.Yield (j)),
-    fun j -> j*j < 49)
-```
-
-Note that the `into` keyword is not customizable, unlike `join` and `on`.
-
-In addition to `MaintainsVariableSpace`, `MaintainsVariableSpaceUsingBind` is provided to pass
-variable space down to the chain in a different way. For example:
-
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Return (item:'a) : seq<'a> = seq { yield item }
-    member __.Bind (value , cont) = cont value
-    [<CustomOperation("where", MaintainsVariableSpaceUsingBind=true, AllowIntoPattern=true)>]
-    member __.Where (source: seq<'a>, [<ProjectionParameter>]f: 'a -> bool) : seq<'a> =
-        Seq.filter f source
-
-let myseq = SimpleSequenceBuilder()
-```
-
-The presence of `MaintainsVariableSpaceUsingBindAttribute` requires `Return` and `Bind` methods
-during the translation.
-
-Then, the expression
-
-```fsharp
-myseq {
-    for i in 1 .. 10 do
-    where (i > 5 && i*i < 49) into j
-    return j
-    }
-```
-
-translates to
-
-```fsharp
-let b = myseq
-b.Bind(
-    b.Where(B.For([1..10], fun i -> b.Return (i)),
-        fun i -> i > 5 && i*i < 49),
-    fun j -> b.Return (j))
-```
-
-where `Bind` is called to capture the pattern variable `j`. Note that `For` and `Yield` are called to capture
-the pattern variable when `MaintainsVariableSpace` is used.
-
-Certain properties on the `CustomOperationAttribute` introduce join-like operators. The following
-example shows how to use the `IsLikeJoin` property.
-
-```fsharp
-type SimpleSequenceBuilder() =
-    member __.For (source : seq<'a>, body : 'a -> seq<'b>) =
-        seq { for v in source do yield! body v }
-    member __.Yield (item:'a) : seq<'a> = seq { yield item }
-    [<CustomOperation("merge", IsLikeJoin=true, JoinConditionWord="whenever")>]
-    member __.Merge (src1:seq<'a>, src2:seq<'a>, ks1, ks2, ret) =
-        seq { for a in src1 do
-            for b in src2 do
-            if ks1 a = ks2 b then yield((ret a ) b)
-        }
-
-let myseq = SimpleSequenceBuilder()
-```
-
-`IsLikeJoin` indicates that the custom operation is similar to a join in a sequence computation; that
-is, it supports two inputs and a correlation constraint.
-
-The expression
-
-```fsharp
+```fsgrammar
 myseq {
     for i in 1 .. 10 do
     merge j in [5 .. 15] whenever (i = j)
     yield j
-    }
-```
+}
 
-translates to
-
-```fsharp
-let b = myseq
 b.For(
     b.Merge([1..10], [5..15],
             fun i -> i, fun j -> j,
             fun i -> fun j -> (i,j)),
-    fun j -> b.Yield (j))
+    fun (i,j) -> b.Yield(j))
 ```
 
-This translation implicitly places type constraints on the expected form of the builder methods. For
-example, for the `async` builder found in the `FSharp.Control` library, the translation phase
-corresponds to implementing a builder of a type that has the following member signatures:
+The translation constrains the types of the builder operations it invokes.
+The following signatures illustrate the constraints for a builder over
+`Async<'T>`.
 
-```fsharp
+```fsgrammar
 type AsyncBuilder with
     member For: seq<'T> * ('T -> Async<unit>) -> Async<unit>
     member Zero : unit -> Async<unit>
@@ -1162,91 +848,40 @@ type AsyncBuilder with
     member Bind: Async<'T> * ('T -> Async<'U>) -> Async<'U>
 ```
 
-The following example shows a common approach to implementing a new computation expression
-builder for a monad. The example uses computation expressions to define computations that can be
-partially run by executing them step-by-step, for example, up to a time limit.
+**EXAMPLE 4**  The two cases of `Eventually<'T>` distinguish a result
+from a suspended computation. Each call to `step` resumes at most one
+continuation.
 
-```fsharp
-/// Computations that can cooperatively yield by returning a continuation
+```clef
 type Eventually<'T> =
     | Done of 'T
     | NotYetDone of (unit -> Eventually<'T>)
 
-module Eventually =
-
-    /// The bind for the computations. Stitch 'k' on to the end of the computation.
-    let bind k e =
+module Eventually : ceBuilder =
+    let rec Bind e k =
         match e with
         | Done x -> NotYetDone (fun () -> k x)
-        | NotYetDone work -> NotYetDone (fun () -> bind k (work()))
+        | NotYetDone work -> NotYetDone (fun () -> Bind (work ()) k)
 
-    /// The return for the computations.
-    let result x = Done x
+    let Return x = Done x
+    let ReturnFrom e = e
+    let Delay f = NotYetDone f
+    let Zero () = Done ()
+    let Combine e1 e2 = Bind e1 (fun () -> e2)
 
-    /// The delay operator.
-    let delay f = NotYetDone (fun () -> f())
-
-    /// The stepping action for the computations.
     let step c =
         match c with
         | Done _ -> c
         | NotYetDone f -> f ()
 
-    /// The whileLoop operator.
-    let whileLoop gd body =
-        if gd() then body |> bind (fun () -> whileLoop gd body)
-        else result ()
-
-    /// The sequential composition operator.
-    let combine e1 e2 =
-        e1 |> bind (fun () -> e2)
-
-// Builder mapping for computation expressions.
-type EventuallyBuilder : struct =
-    member _.Bind(e, k) = Eventually.bind k e
-    member _.Return(v) = Eventually.result v
-    member _.ReturnFrom(v) = v
-    member x.Combine(e1,e2) = Eventually.combine e1 e2
-    member x.Delay(f) = Eventually.delay f
-    member x.Zero() = Eventually.result ()
-    member x.For(e:seq<_>,f) = Eventually.forLoop e f
-    member x.Using(resource,e) = Eventually.using resource e
-
-let eventually = new EventuallyBuilder()
+let comp = Eventually {
+    let! x = Done 3
+    return x + 4
+}
 ```
 
-After the computations are defined, they can be built by using eventually { ... }:
-
-```fsharp
-let comp =
-    eventually {
-        for x in 1 .. 2 do
-            printfn " x = %d" x
-        return 3 + 4 }
-```
-
-These computations can now be stepped. For example:
-
-```fsharp
-let step x = Eventually.step x
-    comp |> step
-// returns "NotYetDone <closure>"
-
-comp |> step |> step
-// prints "x = 1"
-// returns "NotYetDone <closure>"
-
-comp |> step |> step |> step |> step |> step |> step
-// prints "x = 1"
-// prints "x = 2"
-// returns “NotYetDone <closure>”
-
-comp |> step |> step |> step |> step |> step |> step |> step |> step
-// prints "x = 1"
-// prints "x = 2"
-// returns "Done 7"
- 
-```
+NOTE  [Computation expressions as delimited continuations](/docs/design/language/standing-art-clef-metaprogramming/#computation-expressions-as-delimited-continuations)
+illustrates the role of `Bind` in a monadic builder.
 
 ### Sequence Expressions
 
@@ -1265,23 +900,18 @@ seq { for x in [ 1; 2; 3 ] do yield x + x }
 seq { for x in [ 1; 2; 3 ] -> x + x }
 ```
 
-Logically speaking, sequence expressions can be thought of as computation expressions with a
-builder of type `FSharp.Collections.SeqBuilder`. This type can be considered to be defined as
-follows:
+Sequence expressions elaborate directly. The following equations specify
+the equivalent operations. They do not introduce a library builder type.
 
-```fsharp
-type SeqBuilder() =
-    member x.Yield (v) = Seq.singleton v
-    member x.YieldFrom (s:seq<_>) = s
-    member x.Return (():unit) = Seq.empty
-    member x.Combine (xs1,xs2) = Seq.append xs1 xs2
-    member x.For (xs,g) = Seq.collect f xs
-    member x.While (guard,body) = SequenceExpressionHelpers.EnumerateWhile guard body
-    member x.Using (resource,xs) = SequenceExpressionHelpers.EnumerateUsing resource xs
+```fsgrammar
+Yield(v)              = Seq.singleton v
+YieldFrom(s)          = s
+Return(())            = Seq.empty
+Combine(xs1, xs2)     = Seq.append xs1 xs2
+For(xs, g)            = Seq.collect g xs
+While(guard, body)    = SequenceExpressionHelpers.EnumerateWhile guard body
+Using(resource, xs)   = SequenceExpressionHelpers.EnumerateUsing resource xs
 ```
-
-Sequence expressions are elaborated directly with behavior equivalent to this
-builder; the builder itself is not a library type.
 
 ### Range Expressions
 
@@ -1352,16 +982,11 @@ compile time and statically typed as a result of that analysis.
 They are typically used with `printf`, `printfn`, `fprintf`, or `sprintf`. Format strings receive special treatment in order to type check uses of
 these functions precisely at compile time.
 
-More concretely, a constant string is interpreted as a printf-style format string if it is expected to
-have the compiler-recognized format type `PrintfFormat<'Printer,'State,'Residue,'Result,'Tuple>`. The string is
-statically analyzed to resolve the generic parameters of `PrintfFormat`, of which `'Printer`
-and `'Tuple` are the most interesting:
+A constant string with expected type `PrintfFormat<'Printer,'State,'Residue,'Result,'Tuple>`
+is a printf-style format string. Static analysis of the string resolves the type parameters.
 
-- `'Printer` is the function type that is generated by applying a printf-like function to the format
-    string.
-- `'Tuple` is the type of the tuple of values that are generated by treating the string as a generator
-    (for example, when the format string is used with a function similar to `scanf` in other
-    languages).
+- `'Printer` is the function type obtained by applying a printf-like function to the format string.
+- `'Tuple` is the type of the tuple of values produced when the format string is used as a generator.
 
 A format placeholder has the following shape:
 
@@ -1391,10 +1016,10 @@ where:
 | `%M` | `decimal`, possibly with a unit of measure |
 | `%O` | Any type with compile-time resolved `ToString` member |
 | `%A` | Any type with compile-time resolved formatting |
-
-> **Clef Note**: The `%O` and `%A` format specifiers resolve formatting members statically at compile time without runtime type inspection. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
 | `%a` | Formatter of type `'State -> 'T -> 'Residue` for a fresh variable type `'T` |
 | `%t` | Formatter of type `'State -> 'Residue` |
+
+For `%O` and `%A` the implementation shall resolve formatting members statically, without runtime type inspection. See [Native Type Mappings](native-type-mappings.md#the-universal-base-type-obj-is-not-available).
 
 For example, the format string "`%s %d %s`" is given the type `PrintfFormat<(string -> int -> string -> 'd), 'b, 'c, 'd, (string * int * string)>` for fresh variable types `'b`, `'c`, `'d`. Applying `printf`
 to it yields a function of type `string -> int -> string -> unit`.
@@ -1414,33 +1039,29 @@ applications, type applications, and item lookups, as shown in the following tab
 | `expr(expr)` | High precedence function or member application expression |
 | `expr<types>` | Type application expression |
 
-The following are examples of application expressions:
+**EXAMPLE**  The following expressions illustrate qualified lookup,
+application and explicit type arguments.
 
 ```clef
-Math.PI
-(3 + 4).ToString()
-Environment.getVariable("PATH").Length
-Map<int, int>.empty
+Array.length [ 1; 2; 3 ]
+String.length("abc")
+Map.empty<int, int>
 ```
 
-Clef has no classes, no constructors (`new T(...)`), no object expressions (`{ new ... }`), and no `global` pseudo-identifier; records, unions, and structs are constructed with record literals and union constructors.
+Clef has no classes, object constructors (`new T(...)`), object expressions
+(`{ new ... }`) or `global` pseudo-identifier. Record literals and union
+constructors construct records, structs and unions.
 
-is resolved to `Math.PI` ignoring all `open` directives.
-
-The checking of application expressions is described in detail as an algorithm in [§](inference-application-resolution.md#resolving-application-expressions). To check an
-application expression, the expression form is repeatedly decomposed into a _lead_ expression `expr`
-and a list of projections `projs` through the use of _Unqualified Lookup_ ([§](inference-application-resolution.md#unqualified-lookup)). This in turn uses
-procedures such as _Expression-Qualified Lookup_ and _Method Application Resolution_.
-
-As described in [§](inference-application-resolution.md#resolving-application-expressions), checking an application expression results in an elaborated expression that
-contains a series of lookups and method calls. The elaborated expression may include:
+[Application resolution](inference-application-resolution.md#resolving-application-expressions)
+decomposes an expression into a leading expression `expr` and a list of
+projections `projs`. The resulting elaborated expression may include the
+following forms.
 
 - Uses of named values
 - Uses of union cases
 - Record constructions
 - Applications of functions
 - Applications of methods (including methods that access properties)
-- Applications of object constructors
 - Uses of fields, both static and instance
 - Uses of active pattern result elements
 
@@ -1448,22 +1069,14 @@ Additional constructs may be inserted when resolving method calls into simpler p
 
 - The use of a method or value as a first-class function may result in a function expression.
 
-    For example, `Environment.getVariable` elaborates to:
-    `(fun v -> Environment.getVariable(v))`
-    for some fresh variable `v`.
-
-- The use of post-hoc property setters results in the insertion of additional assignment and
-    sequential execution expressions in the elaborated expression.
-
-    For example, `new MyClass(Name="Text")` elaborates to
-    `let v = new MyClass() in v.set_Name("Text"); v`
-    for some fresh variable `v`.
+    For example, `String.length` elaborates to `fun v -> String.length v`
+    for a fresh variable `v`.
 
 - The use of optional arguments results in the insertion of `Some(_)` and `None` data constructions in
     the elaborated expression.
 
 For uses of active pattern results (see [§](namespaces-and-modules.md#active-pattern-definitions-in-modules)), for result `i` in an active pattern that has `N` possible
-results of types `types`, the elaborated expression form is a native union case `ChoiceNOfi` of type
+results of types `types`, the elaborated expression form is a native union case `ChoiceiOfN` of type
 `Choice<types>`.
 
 ### Operator Expressions
@@ -1506,23 +1119,21 @@ particular:
 - The `expr && expr` and `expr || expr` shortcut control flow operators ([§](expressions.md#shortcut-operator-expressions))
 - The intrinsic arithmetic, bitwise, and comparison operators, such as `+`, `-`, `*`, `/`, `%`, `**`, `<<<`, `>>>`, `&&&`, `|||`, and `^^^`.
 
-If the operator does not resolve to a user-defined or library-defined operator, the name resolution
-rules ([§](inference-name-resolution.md)) ensure that the operator resolves to an expression that implicitly uses a static member
-invocation expression (§ ?) that involves the types of the operands. This means that the effective
-behavior of an operator that is not defined in the F# library is to require a static member that has the
-same name as the operator, on the type of one of the operands of the operator. In the following
-code, the otherwise undefined operator `-->` resolves to the static member on the `Receiver` type,
-based on a type-directed resolution:
+If no user or library definition applies, [name resolution](inference-name-resolution.md)
+requires a static member with the operator's name on the type of an
+operand. The following operators resolve to static members of `Receiver`
+by [member constraint invocation](#member-constraint-invocation-expressions).
 
-```fsharp
-type Receiver(latestMessage:string) =
-    static member (<--) (receiver:Receiver,message:string) =
-        Receiver(message)
+```clef
+type Receiver = { LatestMessage: string }
+with
+    static member (<--) (receiver: Receiver, message: string) =
+        { receiver with LatestMessage = message }
 
-    static member (-->) (message,receiver:Receiver) =
-        Receiver(message)
+    static member (-->) (message: string, receiver: Receiver) =
+        { receiver with LatestMessage = message }
 
-let r = Receiver "no message"
+let r = { LatestMessage = "no message" }
 
 r <-- "Message One"
 
@@ -1586,7 +1197,7 @@ instead of Item.
 
 For native contiguous containers (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`, and `string` as an immutable array of `char`), 1-D slice expressions `arr.[lo..hi]`, `arr.[lo..]`, `arr.[..hi]`, and `arr.[*]` **SHALL** return a **zero-copy borrowed view** lowered directly to `memref.subview` (and O(1) `{ buf, off, len }` on JSIR), never copying elements:
 
-- Slicing `array<'T>` or `View<'T>` produces nominal Tier 1 type **`View<'T>`** (coeffect-independent) with `slice.permitted = projectPerm parent.permitted ReadWrite` (blocking writes on slices of `ReadOnly` `[ ... ]` with `CCS8020`).
+- Slicing `array<'T>` or `View<'T>` produces nominal Tier 1 type **`View<'T>`** (coeffect-independent) with `slice.permitted = projectPerm parent.permitted ReadWrite` (blocking writes on slices of `ReadOnly` `[ ... ]` with `CLEF4029`, alias `CCS8020`).
 - Slicing `ReadOnlyView<'T>` produces nominal Tier 1 type **`ReadOnlyView<'T>`** (`permitted = ReadOnly (01)`), and slicing `string` produces `string` (immutable zero-copy codepoint slice).
 - When `hi < lo`, a slice produces an empty view of length `0` regardless of `lo` and `hi` (there is no `null`). When `lo <= hi`, ProofKernel discharges `0 <= lo /\ hi + 1 <= dim` (with `View.length slice = hi - lo + 1`) in `QF_LIA` (`CCS8350` on static out-of-bounds). Slices are not l-values (`arr.[lo..hi] <- v` is rejected).
 - Callers requiring a fresh owned `array<'T>` copy use explicit library functions: `Array.slice lo hi arr` (inclusive `lo..hi`, matching `arr.[lo..hi]` and `View.slice lo hi v`), `Array.take n arr`, `Array.skip n arr`, `Array.copy arr`, or `View.toArray slice`.
@@ -1696,8 +1307,8 @@ expr1 <- expr2
 ```
 
 A modified version of _Unqualified Lookup_ ([§](inference-application-resolution.md#unqualified-lookup)) is applied to the expression `expr1` using a fresh
-expected result type `ty` , thus producing an elaborate expression `expr1`. The last qualification for `expr1`
-must resolve to one of the following constructs:
+expected result type `ty`, producing an elaborated expression `expr1`. The last qualification for `expr1`
+shall resolve to one of the following constructs.
 
 - An invocation of a property with a setter method. The property may be an indexer.
 
@@ -1722,47 +1333,33 @@ must resolve to one of the following constructs:
 
     `AddressOf(expr1a.field, DefinitelyMutates) <-stobj expr2`
 
-- A array lookup `expr1a.[expr1b]` where `expr1a` has type `ty[]`.
+- An array lookup `expr1a.[expr1b]` where `expr1a` has type `ty[]`.
 
-    Type checking of expr2 uses the expected result type ty and generates thean elaborated
-    expression expr2. The overall elaborated expression is an assignment to a field (see [§](expressions.md#taking-the-address-of-an-elaborated-expression)):
+    Type checking of `expr2` uses the expected result type `ty`. The elaborated expression assigns to the array element ([AddressOf](#taking-the-address-of-an-elaborated-expression)).
 
     `AddressOf(expr1a.[expr1b], DefinitelyMutates) <-stobj expr2`
 
-    > Note: Because assignments have the preceding interpretations, local values must be
-    mutable so that primitive field assignments and array lookups can mutate their
-    immediate contents. In this context, “immediate” contents means the contents of a
-    mutable value type. For example, given
+A local binding of a value type shall be mutable for an assignment to modify
+its immediate contents, including the fields of a nested value type.
 
-    ```fsharp
-    type SA : struct =
-        new(v) = { x = v }
-        val mutable x : int
+**EXAMPLE**
 
-    type SB : struct =
-        new(v) = { sa = v }
-        val mutable sa : SA
+```clef
+type SA : struct = { mutable x : int }
+type SB : struct = { mutable sa : SA }
 
-    let s1 = SA(0)
-    let mutable s2 = SA(0)
-    let s3 = SB(0)
-    let mutable s4 = SB(0)
-    ```
+let s1 = { x = 0 }
+let mutable s2 = { x = 0 }
+let s3 = { sa = { x = 0 } }
+let mutable s4 = { sa = { x = 0 } }
 
-    > Then these are not permitted:
+s1.x <- 3       // Rejected, s1 is immutable
+s3.sa.x <- 3    // Rejected, s3 is immutable
 
-    ```fsharp
-    s1.x <- 3
-    s3.sa.x <- 3
-    ```
-
-    and these are:
-
-    ```fsharp
-    s2.x <- 3
-    s4.sa.x <- 3
-    s4.sa <- SA(2)
-    ```
+s2.x <- 3
+s4.sa.x <- 3
+s4.sa <- { x = 2 }
+```
 
 ## Control Flow Expressions
 
@@ -1806,7 +1403,7 @@ The `;` token is optional when both of the following are true:
     `SeqBlock` ([§](lexical-filtering.md)).
 
 When the semicolon is optional, parsing inserts a `$sep` token automatically and applies an additional
-syntax rule for lightweight syntax ([§](lexical-filtering.md#basic-lightweight-syntax-rules-by-example)). In practice, this means that code can omit the `;` token
+syntax rule for lightweight syntax ([§](lexical-filtering.md#basic-lightweight-syntax-rules-by-example)). The `;` token may be omitted
 for sequential execution expressions that implement functions or immediately follow tokens such as
 `begin` and `(`.
 
@@ -1885,8 +1482,8 @@ Pattern matching is used to evaluate the given expression and select a rule ([§
 ```fsharp
 match (3, 2) with
 | 1, j -> printfn "j = %d" j
-| i, 2 - > printfn "i = %d" i
-| _ - > printfn "no match"
+| i, 2 -> printfn "i = %d" i
+| _ -> printfn "no match"
 ```
 
 A _pattern-matching function_ is an expression of the following form:
@@ -1901,7 +1498,7 @@ followed by immediate matches on the argument. For example:
 ```fsharp
 function
 | 1, j -> printfn "j = %d" j
-| _ - > printfn "no match"
+| _ -> printfn "no match"
 ```
 
 is syntactic sugar for the following, where x is a fresh variable:
@@ -1910,7 +1507,7 @@ is syntactic sugar for the following, where x is a fresh variable:
 fun x ->
     match x with
     | 1, j -> printfn "j = %d" j
-    | _ - > printfn "no match"
+    | _ -> printfn "no match"
 ```
 
 ### Sequence Iteration Expressions
@@ -2008,8 +1605,8 @@ syntax rule for lightweight syntax applies ([§](lexical-filtering.md#basic-ligh
 For example:
 
 ```fsharp
-while Time.today().dayOfWeek = DayOfWeek.Monday do
-    printfn "I don't like Mondays"
+while hasInput () do
+    processNext ()
 ```
 
 The overall type of the expression is `unit`. The expression `expr1` is checked with initial type `bool`. The body `expr2` of the while loop SHALL have type `unit`.
@@ -2056,26 +1653,24 @@ and
 
 ```fsharp
 let swap (x, y) = (y,x)
-List.map swap [ (1, 2); (3, 4) ]
+Array.map swap [ (1, 2); (3, 4) ]
 ```
 
 and
 
 ```fsharp
-let K x y = x in List.map (K 3) [ 1; 2; 3; 4 ]
+let K x y = x in Array.map (K 3) [ 1; 2; 3; 4 ]
 ```
 
 Function and value definitions in expressions are similar to function and value definitions in modules ([§](namespaces-and-modules.md#function-and-value-definitions-in-modules)) and computation expressions ([§](expressions.md#computation-expressions)), with the following
 exceptions:
 
-- Function and value definitions in expressions may not define explicit generic parameters ([§](types-and-type-constraints.md#type-parameter-definitions)).
-    For example, the following expression is rejected:
-       <br>`let f<'T> (x:'T) = x in f 3`
+- A function or value definition in an expression shall not declare [explicit generic parameters](types-and-type-constraints.md#type-parameter-definitions).
+
+    **EXAMPLE**  The expression `let f<'T> (x:'T) = x in f 3` is rejected.
 - Function and value definitions in expressions are not public and are not subject to arity analysis
     ([§](inference-supplementary.md#arity-inference)).
-- Any custom attributes that are specified on the declaration, parameters, and/or return
-    arguments are ignored and result in a warning. As a result, function and value definitions in
-    expressions may not have the `ThreadStatic` or `ContextStatic` attribute.
+- The implementation shall ignore custom attributes on the declaration, its parameters or its return arguments and issue a warning.
 
 ### Value Definition Expressions
 
@@ -2195,7 +1790,10 @@ are defined, the recursive expressions are analyzed for safety ([§](inference-c
 
 #### Nested Recursive Functions and Captures
 
-> **Clef Note**: When a recursive function is defined inside another function, it may capture variables from the enclosing scope. These captures must be tracked and propagated to code generation.
+The implementation shall identify and propagate captures of nested
+named functions, including recursive functions, during
+[capture analysis](closure-representation.md#32-capture-analysis).
+Top-level functions have no enclosing scope to capture.
 
 ```fsharp
 let sumTo (n: int) : int =
@@ -2205,9 +1803,9 @@ let sumTo (n: int) : int =
     loop 0 1
 ```
 
-In this example, the nested `loop` function captures `n` from `sumTo`. The capture analysis (see [Closure Representation §3.2](closure-representation.md#32-capture-analysis)) SHALL identify `n` as a captured variable for `loop`, even though `loop` is a named recursive binding rather than an anonymous lambda.
+Here `loop` captures `n` from `sumTo`. In the next example, its own
+parameter `n` shadows the outer binding.
 
-Contrast with:
 ```fsharp
 let factorialTail (n: int) : int =
     let rec loop acc n =     // 'n' is a parameter, shadows outer 'n'
@@ -2216,25 +1814,11 @@ let factorialTail (n: int) : int =
     loop 1 n
 ```
 
-Here, `loop` has its own parameter `n` that shadows the outer `n`, so no capture occurs.
-
-**Calling Convention**: Nested named functions use **parameter-passing** for captures rather than the closure struct model (see [Closure Representation §8](closure-representation.md#8-nested-named-functions-vs-escaping-closures)). Captures are prepended as additional function parameters:
-
-```
-// Source: let rec loop acc i = if i > n then acc else ...
-// Generated signature: loop(n: int, acc: int, i: int) -> int
-//                           ↑ capture   ↑ explicit parameters
- 
-```
-
-At call sites, the enclosing scope supplies capture values directly:
-```fsharp
-loop 0 1      // Source syntax
-loop(n, 0, 1) // Generated call (n passed as first argument)
- 
-```
-
-**Implementation Note**: Named function bindings that are nested (i.e., defined within another function) SHALL have capture analysis performed. Top-level function bindings never capture because there is no enclosing scope from which to capture.
+The [calling convention for nested named functions](closure-representation.md#8-nested-named-functions-vs-escaping-closures)
+prepends captures to the explicit parameters. In `sumTo`, `loop 0 1`
+therefore calls `loop(n, 0, 1)` with generated signature
+`loop(n: int, acc: int, i: int) -> int`. In `factorialTail`, `loop` has no
+capture parameter.
 
 ### Deterministic Disposal Expressions
 
@@ -2260,7 +1844,7 @@ let ident1 : ty1 = expr1 in expr2.
 ```
 
 Only one value may be defined by a deterministic disposal expression, and the definition is not
-generalized ([§](inference-constraint-solving.md#generalization)). The type `ty1` must resolve a
+generalized ([§](inference-constraint-solving.md#generalization)). The type `ty1` shall resolve to a
 statically known `Dispose : unit -> unit` member (or compiler-tracked region/resource cleanup hook).
 When control exits the lexical scope of `expr2`, the cleanup action is emitted deterministically along
 every scope exit path without exception unwinding or null checks:
@@ -2305,16 +1889,38 @@ Clef has quoted expressions of two forms:
 <@@ expr @@>
 ```
 
-The former is a _strongly typed quoted expression_, the latter a _weakly typed quoted expression_. A quotation is an **intrinsic form of the language**, not a library facility: its type constructor `Expr<ty>` is provided by the compiler, and there is no quotations namespace, no `Expr` module, no `ReflectedDefinition` attribute and no run-time representation of an expression tree. Where a Clef program opens the F# core library's quotations namespace, the reference is not a Clef construct (CCS8080).
+The first form is _strongly typed_, the second _weakly typed_.
+The compiler supplies the intrinsic type constructor `Expr<ty>`.
+There is no `Expr` module, `ReflectedDefinition` attribute or quotations
+namespace. A reference to the library quotations namespace shall be
+rejected with `CCS8080`.
 
-A quotation is a phase-distinct structure. The enclosed expression is type-checked in place and elaborated into the program graph as the quotation's body, in the same node forms every other expression elaborates to; the compiler reads it there **as data, at compile time**, and never evaluates it. Nothing about a quotation is observable in the running program: a quotation has no run-time value, and executed code cannot hold, pass or evaluate one. A reference to a quotation from executed code is diagnosed with CCS8066 at the reference; a quotation in expression position inside executed code is diagnosed with CCS8066 at the quotation. A quotation the compiler does not consult is dead by construction and emits nothing. A binding whose value is a quotation is a **declaration**: it is neither initialised by its module nor emitted as a definition, and reachability never enters it from the module; a reference to it from inside another quotation (a descriptor citing a descriptor) is compile-time structure and is legal.
+The compiler shall type-check the body in place and elaborate it into the
+same program graph nodes as other expressions. It shall inspect those
+nodes as compile-time data. Executed code cannot hold, pass or evaluate a
+quotation. The implementation shall report `CLEF7022` (`CCS8066`) at a reference to a
+quotation from executed code or at a quotation in an executed expression.
 
-What the compiler reads out of a quotation:
+A quotation binding is a declaration. Module initialization and reachability
+shall exclude it. It emits no runtime definition, including when unused.
+A quotation may refer to another quotation binding.
 
-- **Declarations**, read structurally by type name and field name: the platform descriptor ([Platform Bindings](platform-bindings.md)), the binding descriptors a generator emits (`Expr<TypeDescriptor>`, `Expr<FunctionDescriptor>`), a peripheral descriptor ([Native Type Mappings](native-type-mappings.md), "Quotations as Semantic Carriers"). A quoted record is read exactly as a plain record value is. [Platform predicates](platform-predicates.md) additionally carry typed Boolean syntax: CCS decides the supported closed expression fragment at a required boundary, with no runtime quotation evaluation.
-- **Laws**, evaluated at compile time in a total, terminating, closed-form sub-language: the range law of [Numeric Selection §4](numeric-selection.md), whose bound is an image computation in the outward-rounded interval domain, not a run-time evaluation.
+The compiler reads two kinds of data from the program graph.
 
-Both readers belong to the compiler. No reader is a library, and no reader reflects over a tree apart from the program graph.
+- **Declarations** are read structurally by type and field names, including
+  [platform descriptors](platform-bindings.md), generated bindings
+  (`Expr<TypeDescriptor>` and `Expr<FunctionDescriptor>`) and
+  [peripheral descriptors](native-type-mappings.md). A quoted record is
+  read as a plain record value. For [platform predicates](platform-predicates.md),
+  the implementation shall decide the supported closed Boolean fragment at the required boundary.
+- **Laws** use a total, terminating, closed-form sublanguage. The range law
+  in [Numeric Selection §4](numeric-selection.md) computes an image in the
+  outward-rounded interval domain at compile time.
+
+Neither operation requires a runtime expression tree or library reader.
+
+NOTE  [Quotations as semantic carriers](/docs/design/language/standing-art-clef-metaprogramming/#quotations-as-semantic-carriers)
+illustrates a peripheral descriptor.
 
 ### Strongly Typed Quoted Expressions
 
@@ -2342,18 +1948,17 @@ A weakly typed quotation omits the type argument: `<@@ 1 + 1 @@>` has type `Expr
 
 ### Expression Splices
 
-The splice forms `%expr` and `%%expr` are **not Clef constructs** and are diagnosed with CCS8065. There is no run-time quotation value to splice, and a declaration is written whole; composition of declarations is ordinary record construction, one quotation citing the binding that holds another.
+The implementation shall reject `%expr` and `%%expr` with `CCS8065`.
+One descriptor may reference another quotation binding through ordinary
+record construction.
 
 ## Evaluation of Elaborated Forms
-
-At runtime, execution evaluates expressions to values. The evaluation semantics of each expression
-form are specified in the subsections that follow.
 
 ### Default Demand and Sharing
 
 Clef is **lazy by default for pure expressions that read no mutable storage**, with call-by-need sharing. A pure binding, argument, or element that reads no mutable storage denotes a deferred computation whose identity exists before its result: merely binding, passing, or capturing it SHALL NOT force it unless marked `eager`. Its first demand evaluates it once; later demands through the same binding share that result rather than replaying it.
 
-By contrast, an expression that **reads mutable storage** or is **not pure (has an observable effect)** is evaluated **where it is written** — at its binding, at its application argument site, or when constructing an aggregate element or field:
+When a local value definition or aggregate constructor is reached, it shall evaluate each initializer that reads mutable storage or has an observable effect. A supplied **ordinary argument** remains deferred, including an effectful argument or a read of mutable storage ([Evaluating Function Applications](#evaluating-function-applications)). Primitive and intrinsic operations have their own demand rules. Module-level bindings follow [Program Structure and Execution](program-structure-and-execution.md).
 
 - `let old = a.[0]` followed by `a.[0] <- 9` binds `old` to the element's value before the mutation.
 - `let x = (trace 1; 42)` executes `trace 1` where the binding is reached, even if `x` is never used.
@@ -2364,7 +1969,7 @@ Demand is operation-specific. A branch demands its condition and selected arm;
 an arithmetic operation demands the operands needed for its result; a case test
 demands a union's tag without thereby demanding every payload. Application syntax,
 a type annotation, compiler traversal or a physical layout choice is not proof
-that every written operand must execute. The operation's declared argument
+that every written operand executes. The operation's declared argument
 boundary remains distinct from a later application of a function-valued result.
 
 Demand of a selected arm is demand of the arm's value. Within a selected arm, or
@@ -2383,8 +1988,8 @@ proves preservation of required results, termination, observable effects, sharin
 storage identity and lifetime. In particular, earlier evaluation cannot execute
 an otherwise undemanded effect or divergent computation. Flat closures and thunks
 provide representations for deferred values; their layout alone is not that
-proof. Source demand and effect relationships SHALL survive Baker elaboration,
-admission, Alex witnessing and target lowering.
+proof. The implementation SHALL preserve source demand and effect relationships
+through elaboration, admission, witnessing and target lowering.
 
 Explicit `Lazy<'T>` exposes a memoized force operation; `seq<'T>` exposes fresh
 enumeration state; `Incremental<'T>` adds tracked invalidation and cache validation
@@ -2412,8 +2017,7 @@ Evaluation assumes the following evaluation context:
 
 Native recoverable failures are explicit `Result` values under
 [Error Handling](error-handling.md#application-runtime-error-handling).
-Compatibility syntax and exceptions used inside compiler/editor tooling do not
-imply a native exception-handler stack. Always-active invariant failure,
+There is no native exception-handler stack. Always-active invariant failure,
 including an [exhausted match](patterns.md#exhausted-match-rules), terminates
 with a diagnostic. Scoped cleanup has its own ordering obligations; it is not
 an implicit conversion of a failure into a recoverable result.
@@ -2429,38 +2033,35 @@ If multiple active computations concurrently access mutable locations, atomicity
 - Reads and writes of sizes less than or equal to one machine word are atomic when properly aligned.
 - Larger values require explicit synchronization for atomic access.
 
-The `VolatileField` attribute marks a mutable location as volatile, ensuring memory ordering guarantees for that location. Volatile fields are essential for memory-mapped I/O and inter-thread communication.
+The [`mutable volatile` field modifier](type-definitions.md#field-modifiers)
+specifies volatile access and memory ordering for a mutable location.
 
 ### Zero Values
 
-Some types have a _zero value_. The zero value is the "default" value for the type. The following types have the following zero values:
-
-- For struct types, the value with all fields set to the zero value for the type of the field. The zero value is also computed by the F# library function `Unchecked.defaultof<ty>`.
-
-> **Clef Note**: In Clef, reference types do not have a null zero value since Clef is null-free by construction. The `Unchecked.defaultof<ty>` function returns a zero bit pattern for struct types only; it is a compile-time error to use it with reference types.
+A _zero value_ is the default value of a type that permits
+[default initialization](types-and-type-constraints.md#default-initialization).
+For an eligible struct, each field has its own type's zero value.
+A reference type has no null zero value. The implementation shall reject
+`Unchecked.defaultof<ty>` (`CCS8083`).
 
 ### Taking the Address of an Elaborated Expression
 
-When the F# compiler determines the elaborated forms of certain expressions, it must compute a
-“reference” to an elaborated expression `expr` , written `AddressOf(expr, mutation)`. The `AddressOf`
-operation is used internally within this specification to indicate the elaborated forms of address-of
-expressions, assignment expressions, and method and property calls on objects of variable and value
-types.
+The internal operation `AddressOf(expr, mutation)` denotes a reference
+to `expr` during elaboration of address-of expressions, assignments and
+method or property calls on receivers of variable and value types.
 
 The following rules specify the internal `AddressOf` operation used during
 elaboration. A temporary introduced by this operation does not extend the
 lifetime of an explicit [borrow](#the-addressof-operator) and shall not be
 returned as a reference.
 
-- If `expr` has form `path` where `path` is a reference to a value with type `byref<ty>`, the elaborated
-    form is `&path`.
-- If `expr` has form `expra.field` where `field` is a mutable, non-readonly field, the elaborated
-    form is `&(AddressOf(expra).field)`.
-- If `expr` has form expra.[exprb] where the operation is an array lookup, the elaborated form is
-    `&(AddressOf(expra).[exprb])`.
-- If `expr` has any other form, the elaborated form is `&v` ,where `v` is a fresh mutable local value that
-    is initialized by adding `let v = expr` to the overall elaborated form for the entire assignment
-    expression. This initialization is known as a _defensive copy_ of an immutable value. If `expr` is a
+- If `path` names a mutable value, the elaborated form is `&path`. If `path` is already a reference of type `byref<ty>`, the elaborated form is `path`.
+- An explicit [borrow](#the-addressof-operator) of immutable storage as `inref<'T>` denotes the original storage.
+- For a mutable field `expra.field`, the elaborated form is `&(AddressOf(expra, mutation).field)`.
+- For an array lookup `expra.[exprb]`, the elaborated form is `&(AddressOf(expra, mutation).[exprb])`.
+- For other forms requiring a temporary, the elaborated form is `&v`, where `v` is a fresh mutable local
+    initialized by adding `let mutable v = expr` to the overall elaborated expression.
+    This initialization is a _defensive copy_ of an immutable value. If `expr` is a
     struct, `expr` is copied each time the `AddressOf` operation is applied, which results in a different
     address each time. To keep the struct in place, the field that contains it should be marked as
     mutable.
@@ -2469,11 +2070,10 @@ The `AddressOf` operation is computed with respect to `mutation`, which indicate
 relevant elaborated form uses the resulting pointer to change the contents of memory. This
 assumption changes the errors and warnings reported.
 
-- If `mutation` is `DefinitelyMutates`, then an error is given if a defensive copy must be created.
+- If `mutation` is `DefinitelyMutates`, the implementation shall reject a required defensive copy.
 - If `mutation` is `PossiblyMutates`, then a warning is given if a defensive copy arises.
 
-A compiler may upgrade `PossiblyMutates` to `DefinitelyMutates` for calls to property
-setters and methods named `MoveNext` and `GetNextArg`, which are common cases of struct-mutators.
+A compiler may upgrade `PossiblyMutates` to `DefinitelyMutates` for property setters and for methods known to mutate their receiver.
 
 ### Evaluating Value References
 
@@ -2492,7 +2092,7 @@ When the result of an elaborated application `f e1 ... en` is demanded:
   captured environment rather than reconstructing its initializer.
 - Associate each supplied expression with one shared deferred argument in its
   lexical environment. Supplying an ordinary argument does not force it,
-  including when the expression has effects. At this activated application
+  including when the expression has effects or reads mutable storage. At this activated application
   boundary, demand direct explicit eager actuals in source order under
   [Eager Expressions](#eager-expressions). A body that never demands an ordinary
   argument leaves it unevaluated; repeated demands share its result.
@@ -2516,27 +2116,28 @@ The elaborated form is `e0.M(e1, ..., en)` for an instance method or
 demand and sharing rules as function applications. The receiver is demanded to
 the extent required for the selected member; it does not make every supplied
 argument strict. Member resolution follows the admitted dispatch contract
-([§](inference-supplementary.md#dispatch-slot-checking)). Clef does not inherit a
-CLR null-reference exception path for this operation.
+([dispatch slot checking](inference-supplementary.md#dispatch-slot-checking)).
+There is no null-reference exception path.
 
 A foreign or platform method may require materialized arguments at its declared
-call boundary. That demand and its effect order must be established by the
-boundary contract; it is not a default evaluation rule for ordinary Clef methods.
+call boundary. The boundary contract shall establish that demand and its effect
+order. Ordinary Clef methods follow the function application rules.
 
 ### Evaluating Union Cases
 
 At runtime, an elaborated use of a union case `Case(e1 , ..., en)` for a union type `ty` is evaluated as
 follows:
 
-- The constructor establishes the union case label and shared deferred payload
-  bindings for `e1, ..., en`, demanding direct explicit eager payloads at the
-  constructor frontier. Demanding the tag does not demand ordinary unused payloads.
+- The constructor establishes the case label and a shared binding for each
+  payload. It demands direct `eager` payloads, effectful payloads and payloads
+  that read mutable storage at construction under [Default Demand and Sharing](#default-demand-and-sharing).
+  Demanding the tag does not demand a deferred payload.
 - Payload projections demand their corresponding bindings and share the results.
   Representation specialization may remove suspensions only under the default
   demand and sharing proof obligations above.
 - Native union cases retain their admitted tag/payload representation; a case
   without a payload does not introduce a null inhabitant. Target-specific
-  encodings must preserve [Null-Freedom](error-handling.md#null-freedom) and the
+  encodings shall preserve [Null-Freedom](error-handling.md#null-freedom) and the
   [discriminated-union contract](discriminated-union-representation.md).
 
 ### Evaluating Field Lookups
@@ -2544,7 +2145,7 @@ follows:
 At runtime, an elaborated lookup of a Clef record or struct field is evaluated as follows:
 
 - The elaborated form is `expr.F`.
-- `expr` is evaluated, and the field is read at its compile-time determined offset in the record or struct layout.
+- Evaluation of `expr` identifies the record or struct. The field is read at its compile-time offset. The first demand for a deferred immutable field evaluates its initializer and shares the result with subsequent demands.
 
 > **Clef Note**: In Clef, there is no null reference check since all references are valid by construction.
 
@@ -2553,10 +2154,10 @@ At runtime, an elaborated lookup of a Clef record or struct field is evaluated a
 At runtime, an elaborated array expression `[ e1; ...; en ]` (or `mutable [ e1; ...; en ]`) is evaluated as follows:
 
 - The array has the declared element order and retains one shared initialization
-  computation per element. Its activated constructor demands direct explicit
-  eager elements in source order; demanding shape does not alone demand ordinary
-  element computations.
-- Element access, mutation and external materialization must preserve the
+  computation per element. Its activated constructor demands direct `eager`
+  elements, effectful elements and elements that read mutable storage in source
+  order. Demanding shape alone does not demand deferred elements.
+- Element access, mutation and external materialization shall preserve the
   admitted array storage and demand contract. A strict realization is valid only
   where it preserves the default demand and sharing rules, including effects.
 
@@ -2583,7 +2184,7 @@ At runtime, an elaborated function expression `(fun v1 ... vn -> expr)` is evalu
 
 ### Evaluating Definition Expressions
 
-A value definition `pat = expr` (where `pat` is irrefutable) evaluates `expr` where the definition is reached whenever `expr` reads mutable storage, is not pure (has an observable effect), or is marked `eager`. Otherwise (a pure expression reading no mutable storage), `pat = expr` establishes one shared deferred initializer and the bindings introduced by `pat` in the local environment; demanding any binding forces the initializer once and shares its result across all bindings extracted from `pat`.
+A local value definition `pat = expr` (where `pat` is irrefutable) evaluates `expr` where the definition is reached whenever `expr` reads mutable storage, is not pure (has an observable effect), or is marked `eager`. Otherwise (a pure expression reading no mutable storage), `pat = expr` establishes one shared deferred initializer and the bindings introduced by `pat` in the local environment; demanding any binding forces the initializer once and shares its result across all bindings extracted from `pat`.
 
 ### Evaluating Integer For Loops
 
@@ -2612,18 +2213,11 @@ At runtime, elaborated sequential expressions `expr1 ; expr2` are evaluated as f
 
 ### Evaluating AddressOf Expressions
 
-At runtime, an elaborated address-of expression is evaluated as follows. First, the expression has
-one of the following forms:
-
-- `&path` where `path` is a static field.
-- `&(expr.field)`
-- `&(expra.[exprb])`
-- `&v` where `v` is a local mutable value.
-
-The expression evaluates to the address of the referenced local mutable value, mutable field, or
-mutable static field.
-
-> **Clef Note**: In Clef, arrays are invariant and covariant array assignment is not supported. The type system statically prevents array type mismatches that would require runtime checks.
+The elaborated forms `&path`, `&(expr.field)`, `&(expra.[exprb])` and `&v`
+evaluate to references to the corresponding storage locations, including
+static fields, instance fields, array elements, arguments and local variables.
+An `inref<'T>` can denote immutable storage. A `byref<'T>` or `outref<'T>`
+shall denote writable storage in accordance with [Access Kinds](access-kinds.md#access-and-passing-types).
 
 ### Values with Underspecified Object Identity
 

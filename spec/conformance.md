@@ -5,11 +5,7 @@ category: Process
 status: normative
 ---
 
-> **What it means for an implementation to conform to this specification, what a conforming program is, and the diagnostic obligation that distinguishes a standard from a description.**
-
 ## 1. The role of this clause
-
-The other chapters of this specification state requirements. This clause defines what those requirements *bind*: the relationship between this document, an implementation that realizes Clef, and a program written in Clef. A requirement is meaningful only against a stated notion of conformance; this clause supplies it.
 
 Every language feature and contract specified in a normative chapter is part of
 Clef. A conforming implementation SHALL satisfy those requirements for the core
@@ -17,14 +13,20 @@ and each profile it claims (§7).
 
 ## 2. Normative and informative content
 
-Every part of this specification is either **normative** or **informative**.
+The grammar, type rules and requirements of the normative clauses apply
+to conformance. Notes, examples, rationale and chapters or annexes marked
+informative impose no requirements. If an example conflicts with a
+normative provision, the normative provision governs.
 
-- **Normative** content imposes requirements. The clauses, the **SHALL** / **SHALL NOT** / **SHOULD** / **MAY** statements, the type rules, the grammar productions, and the per-chapter Normative Requirements sections are normative.
-- **Informative** content explains, motivates, or illustrates, and imposes no requirement. Notes, examples, **Lineage** passages, rationale, and any chapter or annex explicitly marked informative are informative. The intellectual lineage of a feature — its descent from prior art or the F# and ML family — is always informative and is never the source of an obligation.
+| Verbal form | Meaning |
+| --- | --- |
+| shall, shall not | Requirement or prohibition |
+| should, should not | Recommendation or recommendation against a course of action |
+| may | Permission |
+| can | Possibility or capability |
 
-Where the two appear together, the normative content governs. An example that appears to permit behavior the normative text forbids does not permit it; the example is in error and the normative text stands.
-
-The interpretation of the requirement keywords is as follows. **SHALL** and **SHALL NOT** state an absolute requirement or prohibition. **SHOULD** and **SHOULD NOT** state a strong recommendation: there may exist valid reasons to deviate, but the full implications must be understood and weighed. **MAY** states that an item is permitted but not required. A conforming implementation that exercises a **MAY** permission, or deviates from a **SHOULD** with reason, remains conforming; one that violates a **SHALL** does not.
+A justified departure from a recommendation does not preclude conformance.
+A violation of a requirement does.
 
 ## 3. Conforming implementation
 
@@ -50,25 +52,33 @@ A **strictly conforming program** additionally does not depend on any implementa
 
 ## 5. The diagnostic obligation
 
-The diagnostic obligation is the heart of conformance for Clef, and it follows directly from the language's design discipline: **where this specification cannot guarantee a property, it requires the implementation to say so, loudly and at a located point, rather than to proceed on a silent assumption.**
+A **diagnosable rule** is a rule whose violation the implementation shall
+detect. Unless specified otherwise, rules are diagnosable during program
+checking or lowering. The implementation shall issue at least one
+diagnostic for each violation.
 
-A **diagnosable rule** is any rule of this specification whose violation a conforming implementation is required to detect. Unless a specific rule is designated otherwise, the rules of this specification are diagnosable at design time (during program checking) or at build time (during lowering). For every violation of a diagnosable rule, a conforming implementation SHALL issue at least one diagnostic.
+| Condition | Required diagnostic |
+| --- | --- |
+| Unobservable range of a dimensioned real | Report the [unobservable range](numeric-selection.md#6-the-unobservable-case). |
+| No target representation covers the range | Report a [coverage error](numeric-selection.md). |
+| The synchronous wait-for relation has no rank | Identify the [cycle of waiting calls](synchronous-rpc-liveness.md). |
+| A required capability is absent | Report the [capability failure](numeric-selection.md#7-performance-as-a-capability-gate). |
+| An unbounded bare value enters a dimensioned context | Identify the [dimensioning boundary](numeric-selection.md#61-range-provenance-across-bare-and-dimensioned-seams) and the upstream source. |
 
-This obligation is not a generality but a pervasive, concrete contract that recurs throughout the specification. In particular, a conforming implementation SHALL:
-
-- **Report an unobservable range rather than fabricate one.** Where a dimensioned real value's range cannot be bounded by any provenance, the implementation SHALL emit the unobservable-range diagnostic and SHALL NOT silently assume a representation ([Numeric Selection §6](numeric-selection.md)).
-- **Report an empty coverage set as an error.** Where no available representation on a target covers a value's range, that is a hard error to be diagnosed, never a silent selection of a non-covering representation ([Numeric Selection §2.1](numeric-selection.md)).
-- **Report a wait-for cycle.** Where the synchronous wait-for relation over a region has no rank, the implementation SHALL diagnose the cycle, naming the chain of calls that wait on one another ([Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md)).
-- **Report a capability failure rather than silently degrade.** Where a value requires a target capability the target lacks (for example, exact accumulation on a target without quire support), that is a capability failure to be diagnosed, never a silent fallback to a weaker mechanism ([Numeric Selection §7, §10.2](numeric-selection.md)).
-- **Report a representation seam violation at its source.** Where an unbounded bare value flows into a dimensioned context, the diagnostic SHALL fire at the dimensioning boundary and name the upstream source ([Numeric Selection §6.1](numeric-selection.md)).
-
-A conforming implementation SHALL NOT discharge any of these by silently substituting a default, a softening term, a fabricated bound, or a weaker operation. Silence in place of a required diagnostic is non-conformance.
+A default value, softening term, fabricated bound or weaker operation shall
+not substitute for a required diagnostic.
 
 ## 6. The preservation obligation through lowering
 
-A design-time property this specification requires an implementation to establish SHALL be preserved through lowering to the target, or re-checked at the lowering steps that could perturb it. An implementation SHALL NOT establish a property at the source and then emit target code that violates it without diagnosis. Where a lowering pass is certified to preserve a carried property by construction, the property rides through; where it is not, the property SHALL be re-checked at the affected lowering edge. A property silently lost in lowering is a conformance violation, detected by the re-check.
+The implementation shall preserve each required design-time property
+through lowering. At a step that can affect the property, the implementation
+shall recheck it unless the step is certified to preserve it by construction.
+The implementation shall diagnose loss of a required property.
 
-The obligation is two-sided. Lowering SHALL NOT introduce observable behavior that the program, this specification, and the target's declared platform description do not specify. Every observable fact of the emitted artifact — a boundary constant, a buffer extent, an emitted datum — SHALL trace to a declared origin: the source program, a requirement of this specification, or the platform declaration for the selected target. Observable behavior introduced during lowering with no declared origin is a conformance violation of the same class as a property silently lost, and it is diagnosable by the same means: the fact is present in the artifact and absent from every declaration.
+Each observable property of the emitted artifact, including boundary
+constants, buffer extents and emitted data, shall be traceable to the
+source program, this specification or the selected platform declaration.
+Lowering shall not introduce observable behavior without such an origin.
 
 ### 6.1 Verification evidence and composition
 
@@ -91,15 +101,18 @@ An implementation MAY satisfy this contract using different proof systems. This 
 
 > **Research context (informative):** [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5–6, develops automatic obligation dispatch and conditional composition across reasoning modes and lowering. Its composition result requires admitted transport rules, matching participants and premises, and a terminal adequacy rule for the claimed artifact. This clause states the implementation's obligations independently of that choice of proof architecture.
 
+**NOTE** [Reading a proof dossier](/docs/internals/verification/proof-composition-and-tooling/#reading-a-proof-dossier)
+illustrates how to interpret the scope and premises of a verification claim.
+
 ## 7. Profiles
 
-Some requirements of this specification bind an implementation only when it serves a class of target for which those requirements are relevant. A **profile** is a named body of normative content that binds an implementation when, and only when, the implementation claims that profile. An implementation claims a profile by stating that it does and by meeting every requirement the profile carries; the requirements of an unclaimed profile place no obligation on it.
+A **profile** is a named set of additional requirements. A conformance
+claim shall identify each claimed profile by its conformance designator.
+An implementation shall conform to the core and to each profile it claims.
+The core comprises all normative provisions not assigned to a profile.
+Requirements specific to an unclaimed profile do not apply.
 
-A profile has a **conformance designator** — a name by which an implementation's conformance to the profile is claimed and reported, distinct from conformance to the core. An implementation conforms to the **core** of this specification (Clauses 1 through 13 and every chapter not assigned to a profile) unconditionally. It conforms to a profile additionally and separately, and a conformance claim states which profiles it includes.
-
-A profile is used where a requirement is fully normative for the targets that need it and absent for those that do not, so that neither the implementation-defined channel (§3.3) nor a **SHOULD** captures the obligation correctly. The implementation-defined channel records a target's *choice* among options; a profile states the *requirements* that bind once a target is of the profile's class. A value a target reports (its representations, its capabilities) is implementation-defined; a body of requirements that binds a freestanding target and does not exist for a hosted one is a profile.
-
-A chapter or a section assigned to a profile states that assignment. Its requirements are normative for an implementation that claims the profile and do not apply to one that does not. The **Freestanding Substrate** profile carries the requirements a target must meet when it provides the services a hosting environment would otherwise supply — persistence ([Modular Blob Storage](modular-blob-storage.md)), the storage regions that back it ([Memory Regions](memory-regions.md)), and the scheduling and memory management the target owns in the absence of an operating system. A hosted implementation that delegates these to its environment does not claim the profile, and the profile's requirements do not bind it.
+A chapter or a section assigned to a profile states that assignment. Its requirements are normative for an implementation that claims the profile and do not apply to one that does not. The **Freestanding Substrate** profile carries the requirements that apply to a target when it provides the services a hosting environment would otherwise supply — persistence ([Modular Blob Storage](modular-blob-storage.md)), the storage regions that back it ([Memory Regions](memory-regions.md)), and the scheduling and memory management the target owns in the absence of an operating system. A hosted implementation that delegates these to its environment does not claim the profile, and the profile's requirements do not bind it.
 
 The **JavaScript Substrate** profile carries the requirements that bind an implementation providing the JSIR target pathway ([Backend Lowering Architecture](backend-lowering-architecture.md)): the foreign-boundary semantics of [JavaScript Boundary Semantics](javascript-boundary.md), the JSIR-pathway realization sections of the representation chapters, and the integer realization policy of [Width Inference §8](width-inference.md). An implementation that provides no JavaScript pathway does not claim the profile, and the profile's requirements do not bind it.
 
@@ -112,7 +125,8 @@ This specification does not require that a conforming implementation:
 - achieve any particular performance, except where a normative requirement is itself stated in terms of a cost bound; or
 - diagnose a non-diagnosable rule, where this specification has explicitly designated a rule as non-diagnosable.
 
-Where this specification leaves a behavior implementation-defined, unspecified, or (in the rare cases it arises) undefined, conformance is governed by [Behavior Classification](behavior-classification.md), not by this clause.
+[Behavior Classification](behavior-classification.md) governs implementation-defined,
+unspecified and undefined behavior.
 
 ## 9. Conformance requirements
 
@@ -122,6 +136,6 @@ Where this specification leaves a behavior implementation-defined, unspecified, 
 4. A conforming implementation **SHALL** satisfy each normative reference for the requirements that invoke it.
 5. A conforming implementation **SHALL NOT** discharge a required diagnostic by silent substitution, fallback, or fabrication.
 6. A conforming implementation **SHALL** preserve through lowering, or re-check at lowering, every design-time property this specification requires it to establish.
-7. A conforming implementation **SHALL** conform to the core unconditionally; it **SHALL** meet every requirement of each profile it claims, and a profile's requirements **SHALL NOT** bind an implementation that does not claim the profile.
+7. A conforming implementation **SHALL** meet the core requirements and every requirement of each profile it claims. Requirements specific to an unclaimed profile do not apply.
 8. An extension **SHALL NOT** alter the behavior of a conforming program that uses only the specified language; an implementation **SHOULD** provide a specification-only checking mode.
 9. An implementation reporting verification **SHALL** meet the evidence, automatic-dispatch, composition and freshness requirements of §6.1, and **SHALL NOT** equate an unresolved obligation or unchecked imported assertion with an established property.

@@ -136,7 +136,7 @@ The host controls termination.
 
 ## Layer 2: Binding Libraries
 
-A Layer 2 binding library supplies the memory layout, alignment,
+A Layer 2 [binding library](/docs/design/interop/library-binding/#the-hybrid-approach) supplies the memory layout, alignment,
 ownership, volatility, calling convention, callback and register-mapping
 information applicable to its external declarations.
 
@@ -164,11 +164,12 @@ MCU and virtio unikernel targets can use different target vocabularies for
 the same access.
 
 Alex shall retain structured, source-bound intent where target realization
-is needed. If portable text is unavailable, Alex shall report that condition
+is needed. If the portable MLIR form cannot be rendered as text, Alex shall report that condition
 without inventing text, omitting an operation or reinterpreting a carrier.
-Target-produced text belongs to the backend. An unavailable code-content
-commitment shall not become an empty or constant reuse key. A backend name
-in a quoted string, foreign symbol or comment is data.
+Only the backend produces target-specific text. If a commitment to the generated
+code content is unavailable, the implementation shall not use an empty or
+constant key to authorize [code reuse](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+A backend name in a quoted string, foreign symbol or comment is data.
 
 ### Owned Nullable Return Contracts
 
@@ -280,7 +281,7 @@ let gtkWindowDescriptor: Expr<TypeDescriptor> = <@
 let windowNewDescriptor: Expr<FunctionDescriptor> = <@
     { CName = "gtk_window_new"
       Parameters = [
-          { Name = "type"; Type = I32; PassBy = Value }
+          { Name = "windowType"; Type = I32; PassBy = Value }
       ]
       ReturnType = Handle gtkWindowDescriptor
       CallingConvention = CDecl
@@ -288,7 +289,7 @@ let windowNewDescriptor: Expr<FunctionDescriptor> = <@
 @>
 
 [<FidelityExtern("gtk", "gtk_window_new")>]
-val windowNew : int -> CHandle<GtkWindow>
+val windowNew (windowType: int) : CHandle<GtkWindow>
 ```
 
 #### Step 2: CCS Inspects Quotations at Compile Time
@@ -333,7 +334,7 @@ let (|GtkSignalConnect|_|) (node: SemanticNode) =
 ```
 
 CCS/Baker uses these patterns while elaborating binding declarations and calls.
-It publishes the resolved binding identity, operands and boundary contract;
+It publishes the resolved binding identity, operands and boundary contract.
 Alex consumes those settled facts without recognizing library names or
 reconstructing a binding contract during emission.
 
@@ -409,7 +410,7 @@ nonempty identity, version and source, with an identity distinct from the
 activation hypothesis at that ordinal. It is an external execution hypothesis,
 not a proof of foreign behavior, purity, functionhood or invocation count.
 
-The first supported profile requires exactly one current
+The explicit-promise profile requires exactly one current
 `CallbackInvocationContract` at that declaration and ordinal, with a
 `ScopedCallbackDescriptor` limiting activation and retirement to the receiving
 call. This profile restriction does not change the meaning of absence. The
@@ -419,20 +420,19 @@ authority of its own.
 Farscape expresses the promise through the optional
 `absence_hypothesis = { identity, version, source }` table on an existing
 `callback_invocations` item with `scope = "during_call"`. There is no Boolean
-or default promise. Both header nonnull evidence and pilot nonnull evidence
+or default promise. Both header nonnull evidence and nonnull declarations in a [pilot or overlay](ffi-boundary.md#53-generated-binding-structure)
 conflict with this promise and SHALL be diagnosed. For this explicit-promise
 profile, a header `_Nullable` alone does not supply the promise. When it is
 missing, acceptance of `None` remains `Pending`; `Some` gains no additional
 premise from absence-only evidence.
 
-CCS/Baker SHALL discover the quotation through the existing module-level
-descriptor census within its retained source graph, using the resolved
-`BAREWire.Descriptors.CallbackAbsenceContract` declaration identity. It SHALL
-NOT introduce a second discovery walk or use a same-named unrelated record as
-authority. A source module outside the captured input closure is not made
-available by this declaration. Within the census, malformed, stray, duplicate
-or mismatched recognized quotations SHALL be diagnosed; a valid fresh rename
-of the quotation's value binding remains admissible.
+CCS/Baker shall identify the quotation during its module-level descriptor census
+of the retained source graph by the resolved declaration identity of
+`BAREWire.Descriptors.CallbackAbsenceContract`. It shall not introduce a second
+discovery traversal or recognize an unrelated record by name alone. The
+declaration does not extend the captured source closure. The implementation
+shall diagnose malformed, stray, duplicate or mismatched recognized quotations.
+A fresh rename of the quotation's value binding remains admissible.
 
 The exact quotation identity, content and versioned hypothesis SHALL
 participate in each dependent `None` conversion's account. Changing or
@@ -577,11 +577,13 @@ governance:
 1. Zero-copy bindings SHALL NOT hardcode heap-copying `SQLITE_TRANSIENT`
    (`-1`) where `SQLITE_STATIC` (`0`) zero-copy retention applies.
 2. When a binding fixes `EntrySentinel ("SQLITE_STATIC", 0)`, its companion
-   `ReadOnlyBufferDescriptor` SHALL declare `Retention = RetainedUntil (owner, releases)`
-   (for example `owner = 0` for `stmt`, `Redefinition [| 0; 1 |]` for rebinding
-   `(stmt, index)`, and `OwnerRelease` naming `sqlite3_clear_bindings` and
-   `sqlite3_finalize`; `sqlite3_reset` preserves existing parameter bindings and
-   SHALL NOT retire `SQLITE_STATIC` retention). CCS/Baker SHALL require the
+   `ReadOnlyBufferDescriptor` SHALL declare `Retention = RetainedUntil (owner, releases)`.
+   For `stmt`, an example is `owner = 0`, with `Redefinition [| 0; 1 |]` for rebinding
+   `(stmt, index)` and `OwnerRelease` naming `sqlite3_clear_bindings` and
+   `sqlite3_finalize`.
+
+   `sqlite3_reset` preserves parameter bindings and shall not retire
+   `SQLITE_STATIC` retention. CCS/Baker SHALL require the
    backing storage lifetime (`StaticStringPool` `rodata`/`Flash`, dominating
    `Stack` frame, `Arena`, or BAREWire `Region`/`mmap`) to dominate every
    retained interval until an admitted `RetentionRelease`, diagnosing
@@ -683,7 +685,7 @@ Standard file descriptors on Unix-like systems:
 
 ## PlatformAsync Quiescence Boundary
 
-Every asynchronous external operation an actor arms (I/O, DMA, timer, host promise) crosses the witness boundary through exactly three operations. This is the boundary [Prospero Supervision §7](prospero-supervision.md) quiesces against; it is the only completion surface Olivier and Prospero see.
+For each asynchronous external operation armed by an actor (I/O, DMA, timer or host promise), the witness boundary shall expose exactly three operations. These form the complete Olivier and [Prospero Supervision §7](prospero-supervision.md) interface for completion and quiescence.
 
 | Operation | Contract |
 |---|---|
@@ -691,11 +693,14 @@ Every asynchronous external operation an actor arms (I/O, DMA, timer, host promi
 | `cancel` | Requests cancellation and returns `CancelResult`: `QuiescedNow` if the operation is guaranteed never to complete or touch its buffers again (the count is decremented at once), or `CancelPending` if a completion is still in flight. `cancel` SHALL NOT block. |
 | `onComplete` | Delivers the completion as a `ResumptionEdge` ([DCont Representation §2](dcont-representation.md)) and decrements `teardownCount`. It is delivered **at most once** per `submit`. After `cancel` returned `QuiescedNow` it SHALL NOT be delivered; after `CancelPending` it is delivered exactly once, as the post-quiescence completion that ends the operation's use of its buffers. |
 
-**NORMATIVE**: Concrete adapters — `io_uring` or `epoll` on Linux, completion ports on Windows, DMA and peripheral interrupts on an MCU, promises on the JSIR pathway — SHALL realize these three operations below the witness boundary and SHALL NOT expose any further completion operation above it. An adapter that can deliver `onComplete` twice, or after reporting `QuiescedNow`, violates the boundary; where CCS can establish such a path in a binding it SHALL reject it with `CCS8373` (`PlatformAsyncQuiescenceViolation`).
+Adapters shall realize all three operations below the witness boundary and shall not expose further completion operations above it. Examples include `io_uring` or `epoll` on Linux, completion ports on Windows, DMA and peripheral interrupts on an MCU, and promises on JSIR. An adapter shall not deliver `onComplete` twice or after reporting `QuiescedNow`. If CCS establishes such a path in a binding, it shall reject the binding with `CCS8373` (`PlatformAsyncQuiescenceViolation`).
 
 ---
 
 ## Diagnostics
+
+This table covers platform intrinsic calls and owned resource release. Quotation,
+quiescence and buffer diagnostics are specified with their respective contracts.
 
 | Code | Message |
 |------|---------|
@@ -709,7 +714,7 @@ Every asynchronous external operation an actor arms (I/O, DMA, timer, host promi
 
 ## Platform Descriptor
 
-The platform descriptor records target characteristics. At saturation
+The [platform descriptor](/docs/internals/hardware/bring-up-beyond-the-cpu/#the-board-as-a-value) records target characteristics. At saturation
 CCS shall inspect the quoted record structurally by type and field name
 without evaluating it. CCS shall derive the section's width dimensions,
 available representations and boundary constraints from the selected
@@ -857,9 +862,9 @@ let platform: Expr<PlatformDescriptor> = <@
 
 ### Managed-Substrate Descriptor (JSIR Pathway)
 
-> This subsection binds implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
+This subsection applies to implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
 
-The record vocabulary of `PlatformDescriptor` presumes an instruction-set target: an architecture, a syscall convention, memory regions, a startup symbol. None of these has a value for the JavaScript isolate the JSIR pathway targets, and an implementation SHALL NOT fabricate them. The JSIR pathway's target SHALL instead be described by a managed-substrate descriptor recording, at minimum:
+The instruction-set architecture, syscall convention, memory regions and startup symbol of `PlatformDescriptor` have no corresponding values for a JavaScript isolate. The implementation shall not fabricate such values. The JSIR managed-substrate descriptor shall record at least the following facts.
 
 1. the host environment class (a service-worker isolate, a browser, a server-side JavaScript runtime);
 2. the module system and export conventions that form the entry contract (the entry-point modes of [Program Structure and Execution](program-structure-and-execution.md));

@@ -5,11 +5,9 @@ category: Representation
 status: normative
 ---
 
-> **Depends On**: [Native Type Universe § 5.3 List](native-type-universe.md#53-list), [Closure Representation §3.3](closure-representation.md#33-escape-analysis), [Program Hypergraph §6](program-hypergraph.md)
-
 ## 1. Overview
 
-Clef implements list operations (`List.map`, `List.filter`, `List.fold`, `List.rev`, etc.) as **Baker-decomposed algorithms** that expand to primitive list operations at compile time. Lists retain persistent structure; sequences retain separately resumable enumeration state. Both obey [lazy-by-default demand and sharing](expressions.md#default-demand-and-sharing). A recursive decomposition does not authorize forcing unused arguments, payloads or tails. Complete traversal is required only where the operation's demanded result requires it; a strict storage realization must preserve those observations or establish a valid strictness proof.
+Lists retain persistent structure. Sequences retain separately resumable enumeration state. Both obey [default demand and sharing](expressions.md#default-demand-and-sharing). Recursive decomposition shall not force unused arguments, payloads or tails. Each operation shall traverse only the part needed for the demanded result unless a strictness proof establishes preservation of the observations.
 
 Baker decomposes higher-order operations into `cons`, `head`, `tail`, `isEmpty`
 and `empty` at compile time. Alex witnesses the resulting operations in the
@@ -17,14 +15,14 @@ and `empty` at compile time. Alex witnesses the resulting operations in the
 
 ## 2. Relationship to Prior Chapters
 
-List operations build on:
+The following clauses specify the representations used by list operations.
 
 - **[Native Type Universe § 5.3](native-type-universe.md#53-list)** - List node layout (cons cells)
 - **[Discriminated Union Representation §3.3](discriminated-union-representation.md)** - Tag encoding for the two-case `Empty | Cons` node
 - **[Closure Representation §3.3](closure-representation.md#33-escape-analysis)** - The lifetime lattice that places a node's arena; mapper/predicate closures are flat closures
 - **[Program Hypergraph §6](program-hypergraph.md)** - The `Resides` edge that cites the sentinel image's placement from the platform description
 
-**Architectural Model**:
+The following example shows the decomposition of a list operation.
 ```
 Baker (Compile-Time)         Alex (Code Generation)
 ─────────────────────────    ─────────────────────────
@@ -65,7 +63,7 @@ length requirement.
 
 ### 3.1 Primitive Operations (Alex Witnesses Directly)
 
-These operations are NOT decomposed; Alex generates MLIR directly:
+Alex witnesses the following primitive operations directly.
 
 | Operation | Signature | MLIR Generation |
 |-----------|-----------|-----------------|
@@ -79,7 +77,7 @@ No primitive tests for absence. Every link is a valid node index (VC-LINK, §5.4
 
 ### 3.2 Higher-Order Functions (Baker Decomposes)
 
-These operations are decomposed by Baker to primitive operations:
+Baker decomposes the following operations into primitives.
 
 | Category | Operations | Decomposition Pattern |
 |----------|------------|----------------------|
@@ -109,6 +107,9 @@ let rec map f xs =
 ```
 
 **Baker Recipe**: `foldRight (emptyList outputType) (fun h acc -> cons (f h) acc) xs`
+
+**NOTE**  [Collection decomposition](/docs/design/language/collect-yourself/#psgsaturation-only-pay-for-what-you-use)
+illustrates the traversal and construction in `List.map`.
 
 **Demand-dependent cost**: Demanding all `n` output nodes requires O(n) cons
 constructions; demanding all mapped payloads requires O(n) mapper applications.
@@ -237,12 +238,12 @@ List.collect : ('a -> 'b list) -> 'a list -> 'b list
 
 **Decomposition**:
 ```fsharp
-let collect f xs = fold (fun acc h -> append acc (f h)) [] xs
-// Or more efficiently with foldRight:
 let collect f xs = foldBack (fun h acc -> append (f h) acc) xs []
 ```
 
 **Baker Recipe**: `foldRight (emptyList outType) (fun h acc -> append (f h) acc) xs`
+
+**NOTE** For a pure, total `f`, `fold (fun acc h -> append acc (f h)) [] xs` yields the same sequence of elements. It visits the inputs in the opposite order.
 
 ### 4.10 List.sumBy
 
@@ -363,9 +364,9 @@ sentinel image for list<'T>   (one per element type; program lifetime; immutable
 
 **Residence (VC-RES)**: the image resides in the platform's declared immutable program-lifetime space, cited by name from the platform description through a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. It is the program-lifetime point of the lifetime lattice ([Closure Representation §3.3](closure-representation.md)) and is never allocated.
 
-**Offset 0**: every arena that hosts `list<'T>` nodes carries the sentinel at offset 0, initialised from the image when the arena is created (a `memref.copy` of one node; a static initialiser for a static-backed arena). A link is therefore always a plain arena-relative offset, `0` is the sentinel, and no read ever selects between buffers: there is no absence branch and no redirect at the witness. `List.empty` is the index literal `0`; it allocates nothing. The copy occupies the arena's first `sizeof(node)` bytes, the arena's **floor**: a hosting arena's bump position begins at the floor and never returns below it (a reset of a hosting arena returns the position to the floor, not to 0), so every index `cons` returns is ≥ `sizeof(node)` and the sentinel slot is never a placement target. The image is all-zero, so one slot at offset 0 serves every collection type the arena hosts; the slot's size is the arena's **floor**, below which `alloc` never returns and to which `reset` returns ([Memory Regions](memory-regions.md), Floor).
+**Offset 0.** Every arena that hosts `list<'T>` nodes carries the sentinel at offset 0, initialised from the image when the arena is created by a `memref.copy` of one node or a static initialiser for a static-backed arena. A link is a plain arena-relative offset. No read selects between buffers, branches on absence or redirects at the witness. `List.empty` is the index literal `0`. It allocates nothing. The all-zero image shares offset 0 with the sentinels of the other collection types hosted by the arena. The floor is the size of the largest hosted sentinel slot. Allocation starts at the [arena floor](memory-regions.md#arena) and reset restores the position to that floor. Every index returned by `cons` is at least `arena.floor`, which is at least `sizeof(node)`.
 
-**Immutability (VC-RO)**: the sentinel slot `[0, sizeof(node))` of the arena is `ReadOnly` ([Access Kinds](access-kinds.md)); no store site targets it, and a store through it is the compile-time diagnostic CCS8020. `cons` onto the sentinel produces a fresh arena node whose tail is 0; the sentinel is never mutated in place.
+**Immutability (VC-RO)**: the sentinel slot `[0, arena.floor)` of the arena is `ReadOnly` ([Access Kinds](access-kinds.md)); no store site targets it, and a store through it is the compile-time diagnostic CLEF4029. `cons` onto the sentinel produces a fresh arena node whose tail is 0; the sentinel is never mutated in place.
 
 Two empty lists are equal by the tag test (§5.3), not by identity across arenas.
 
@@ -381,12 +382,12 @@ Every obligation the layout generates is quantifier-free at saturation, over the
 
 | VC | Obligation | Fragment | Discharge |
 |---|---|---|---|
-| VC-LINK | every `tail` store site writes a value *i* with 0 ≤ *i* < *E*; *i* = 0 is the sentinel | QF_LIA | one conjunct per `tail` store site in the recipe bodies, never one per `tail` word: the stored operand is the literal `0`; or the index a `cons` returned, which is ≥ `sizeof(node)` by the floor of §5.2 and < *E* by the bump's capacity fact `Position + sizeof(node) ≤ Capacity` ([Memory Regions](memory-regions.md)), *E* being the hosting arena's capacity literal; or a list value passed through (`ret ys` in `append`, `t` in `filter`), which inherits the obligation discharged at the site that stored it. A `tail` load carries no check of its own |
+| VC-LINK | every `tail` store site writes a value *i* with 0 ≤ *i* < *E*; *i* = 0 is the sentinel | QF_LIA | one conjunct per `tail` store site in the recipe bodies, never one per `tail` word: the stored operand is the literal `0`; or the index a `cons` returned, which is ≥ `arena.floor` ≥ `sizeof(node)` by the floor of §5.2 and < *E* by the bump's capacity fact `Position + sizeof(node) ≤ Capacity` ([Memory Regions](memory-regions.md)), *E* being the hosting arena's capacity literal; or a list value passed through (`ret ys` in `append`, `t` in `filter`), which inherits the obligation discharged at the site that stored it. A `tail` load carries no check of its own |
 | VC-GUARD | every read of `head` of a node value *n* lies in the `Cons` arm of a match on the tag of the same SSA value *n* | none; graph | per read site within one traversal recipe body (§4); a recursive call re-establishes the guard because the callee matches its own parameter, and the mapper, predicate, or folder receives element values, never a node |
 | VC-RES | the sentinel image `Resides` in the platform's declared immutable program-lifetime space | none; declaration | cited by name from the platform description |
-| VC-RO | no store site after the initialising copy targets the sentinel slot `[0, sizeof(node))` of the arena | none; structural | by construction, per store site: every store into a node slot is emitted by `cons` at the index the bump returns, and a hosting arena's bump position begins at the floor `sizeof(node)` (§5.2) and never returns below it, so every store target is ≥ `sizeof(node)` without reasoning about any runtime index value; CCS8020 diagnoses the one remaining store form, a store through a `ReadOnly` view of the image |
+| VC-RO | no store site after the initialising copy targets the sentinel slot `[0, arena.floor)` of the arena | none; structural | by construction, per store site: every store into a node slot is emitted by `cons` at the index the bump returns, and a hosting arena's bump position begins at the floor `arena.floor` (§5.2) and never returns below it, so every store target is ≥ `arena.floor` ≥ `sizeof(node)` without reasoning about any runtime index value; CLEF4029 diagnoses the one remaining store form, a store through a `ReadOnly` view of the image |
 
-The list algebra the recipes of §4 rely on (the fold laws that make `map`, `filter`, `rev`, and `append` right) is a schema lemma proven once per recipe shape. That lemma and the per-read/per-store obligations above address list structure and layout without quantifying over every runtime node. They do not discharge the separate demand, callback-effect, sharing, residence or transformed-artifact obligations of a program. Those facts still participate in their owning nanopass saturation and retraction; the schema lemma is not permission to omit a required fixed point. The lemma's structural hypothesis follows from the admitted `cons` and `empty` constructors, and no layout obligation depends on the lemma.
+The list algebra the recipes of §4 rely on (the fold laws that establish the correctness of `map`, `filter`, `rev` and `append`) is a schema lemma proven once per recipe shape. That lemma and the per-read/per-store obligations above address list structure and layout without quantifying over every runtime node. They do not discharge the separate demand, callback-effect, sharing, residence or transformed-artifact obligations of a program. Those facts still participate in their owning nanopass saturation and retraction; the schema lemma is not permission to omit a required fixed point. The lemma's structural hypothesis follows from the admitted `cons` and `empty` constructors, and no layout obligation depends on the lemma.
 
 ### 5.5 Structural Sharing
 
@@ -399,7 +400,7 @@ realization, not prescribed SSA allocation or portable total costs. Baker owns
 the traversal and demand algorithms; Alex creates actual operands through its
 Elements, Patterns and Witnesses. Deferred fields/tails, typed addressing,
 aggregate representation and target lowering can add or remove operations.
-These counts cannot authorize eager traversal, payload evaluation or a fixed
+These counts do not authorize eager traversal, payload evaluation or a fixed
 emission-register budget.
 
 ### 6.1 Primitive Operation Costs
@@ -438,7 +439,7 @@ A traversal step is `isEmpty` + `head` + `tail` = 4 operations from §6.1.
 7. **Empty List**: The empty list SHALL be the index literal `0`: the sentinel at offset 0 of the hosting arena (§5.2), initialised at arena creation from the one program-lifetime, immutable sentinel image per element type, with tag `Empty` and tail `0`, which `Resides` in the platform's declared immutable program-lifetime space (VC-RES, §5.4). `List.empty` SHALL be the index literal `0` and SHALL NOT allocate
 8. **Links**: Every `tail` word SHALL be an `index` into the list's arena buffer; every `tail` store site SHALL discharge VC-LINK at saturation and every `tail` load SHALL inherit it. No link SHALL be absent, and no operation SHALL test a link for absence
 9. **Guarded Reads**: Every read of `head` SHALL be dominated by the `tag = Cons` test (VC-GUARD). The sentinel's `head` slot SHALL NOT be read; an application whose argument's tag is not so dominated SHALL be diagnosed at design time and SHALL NOT be guarded by a synthesised test with a failure arm
-10. **Sentinel Immutability**: The sentinel SHALL reside `ReadOnly`; a store through it SHALL be diagnosed as CCS8020 ([Access Kinds](access-kinds.md)); `cons` onto the sentinel SHALL produce a fresh arena node
+10. **Sentinel Immutability**: The sentinel SHALL reside `ReadOnly`; a store through it SHALL be diagnosed as CLEF4029 ([Access Kinds](access-kinds.md)); `cons` onto the sentinel SHALL produce a fresh arena node
 11. **Sharing**: Structural sharing between lists SHALL be index aliasing within one arena
 
 ## 8. Relationship to Seq Operations
@@ -451,10 +452,6 @@ A traversal step is `isEmpty` + `head` + `tail` = 4 operations from §6.1.
 | **Traversal** | Full traversal only where the demanded operation requires it | Stops at the consumer's required demand |
 | **Transformation** | Preserve persistence, sharing, demand and effects | Preserve pull order, state, sharing and effects |
 
-**When to use List**: Pattern matching, recursive algorithms, small-to-medium collections, when full result needed.
-
-**When to use Seq**: Large/infinite streams, when partial iteration likely, when fusion benefits outweigh overhead.
-
 ## 9. References
 
 - [Native Type Universe § 5.3 List](native-type-universe.md#53-list) - List node layout
@@ -463,5 +460,4 @@ A traversal step is `isEmpty` + `head` + `tail` = 4 operations from §6.1.
 - [Program Hypergraph](program-hypergraph.md) - The `Resides` edge and obligation residence (§6)
 - [Access Kinds](access-kinds.md) - `ReadOnly` residence of the sentinel
 - [Memory Regions](memory-regions.md) - Arena and static storage
-- [Seq Operations Representation](seq-operations-representation.md) - Comparison with lazy Seq HOFs
-- Baker ListRecipes.fs - Implementation reference
+- [Seq Operations Representation](seq-operations-representation.md) specifies the demand and iteration contracts for sequence operations.

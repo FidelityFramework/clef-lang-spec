@@ -7,37 +7,58 @@ status: normative
 
 ## Compilation Inputs
 
-Project compilation through the Clef Compiler Service (CCS) and Composer uses
-the following inputs:
+The Clef Compiler Service (CCS) and Composer shall accept the following project inputs.
 
-- **Implementation files**, with extension `.clef`. These conform to grammar element `implementation-file` in [§](program-structure-and-execution.md#implementation-files).
-- **Library dependencies** specified in the project file (`.fidproj`) and resolved at compile time from source packages or pre-compiled native libraries.
-- **Compiler directives** such as `#nowarn`.
+- [Implementation files](program-structure-and-execution.md#implementation-files) (`.clef`) conforming to `implementation-file`.
+- Library dependencies specified in the project file (`.fidproj`).
+- [Compiler directives](program-structure-and-execution.md), including `#nowarn`.
 
 Clef scripts use the `.clefx` extension and the `clefx` interactive CLI, as
 specified in [Interactive Development](interactive-development.md).
 
-> **NORMATIVE**: Clef does not recognize separate signature files, including F# `.fsi` files. Module signatures, when present, are declared inline within the implementation file using `signature ... end` blocks (see [§](namespace-and-module-signatures.md)).
+A module signature, if present, shall occur in an inline `signature ... end`
+block in the [implementation file](namespace-and-module-signatures.md).
+CCS shall reject separate signature files, including `.fsi` files.
 
-The `FIDELITY` compilation symbol is defined for input that CCS has processed.
+[Conditional compilation](lexical-analysis.md#conditional-compilation) defines
+the availability of `FIDELITY` and `COMPILED` for each input and target.
+
+NOTE  [Getting Started](/docs/guides/getting-started/) describes project setup.
 
 ## Compilation Pipeline
 
-CCS processes source files through the following pipeline:
+CCS shall decode each file as UTF-8 and apply [lexical analysis](lexical-analysis.md)
+and [lexical filtering](lexical-filtering.md) in that order. It shall parse the
+resulting token stream according to the grammar of this specification.
 
-1. **Decoding**. Each file is decoded into a stream of UTF-8 Unicode characters.
-2. **Tokenization**. The character stream is broken into a token stream by the lexical analysis described in [§](lexical-analysis.md).
-3. **Lexical Filtering**. The token stream is filtered by the offside-rule state machine described in [§](lexical-filtering.md). Indentation determines structure.
-4. **Parsing**. The augmented token stream is parsed according to the grammar specification in this document.
-5. **Project Ordering**. Source files are compiled in strict project `sources` order as declared in `.fidproj`, and declarations within each file are checked top-to-bottom. Mutually recursive functions, types, and sibling modules use `let rec ... and ...`, `type ... and ...`, and `module ... and ...` ([Namespaces and Modules](namespaces-and-modules.md)).
+CCS shall compile files in project `sources` order and check declarations within
+each file from top to bottom. Mutually recursive functions, types and sibling
+modules use `let rec ... and ...`, `type ... and ...` and `module ... and ...`,
+respectively ([Namespaces and Modules](namespaces-and-modules.md)).
 
-   > **NORMATIVE**: Source files SHALL be compiled in strict project `sources` order and declarations within each file SHALL be checked top-to-bottom.
+CCS shall resolve library dependencies at compile time from source packages or
+precompiled native libraries and add them to the initial
+[name resolution environment](inference-name-resolution.md). Native compilation
+does not support CLI assemblies, type providers or runtime reflection.
 
-6. **Importing**. Library dependencies are resolved from source packages or pre-compiled native libraries and added to the initial name resolution environment ([§](inference-name-resolution.md)).
+Checking comprises [name resolution, constraint solving and generalization](inference-procedures.md).
+On completion of checking, each type-inference variable shall be generalized or
+resolved. CCS shall apply the [native type mappings](native-type-mappings.md)
+without reference to Base Class Library types. In particular, CCS shall
 
-   > **Clef Note**: Clef does not use CLI assemblies. Type providers are not available in native compilation.
-7. **Checking**. The ordered source files are type-checked in sequence. Checking involves Name Resolution, Constraint Solving ([§](inference-constraint-solving.md#generalization)), and Generalization, as well as the application of other rules described in this specification. After processing of all source files is complete, all type-inference variables have been either generalized or resolved.
-8. **Elaboration**. One result of checking is an elaborated program graph that contains elaborated declarations, expressions, and types. The elaborated graph is the Program Hypergraph (PHG, [§](program-hypergraph.md)) handed to downstream stages of the Composer pipeline for native code generation.
+- resolve `string` to a UTF-8 `memref<?xi8>` view whose dimension is its length,
+- resolve `option<'T>` to a non-nullable [option value](option-operations-representation.md) whose storage follows the containing lifetime,
+- reject references to `obj` and `System.Object` and operations that box or unbox values,
+- resolve statically resolved type parameter (SRTP) constraints against the native
+  witness hierarchy and include the resolved witnesses in the typed tree for direct calls.
 
-   > **Clef Note**: Clef does not support runtime reflection. Elaborated forms are used for native code generation, not CLI metadata emission.
-9. **Execution**. The native AOT pathway produces a binary whose explicit eager static initializers (`let x = eager expr` and top-level `do`) run at startup in project `sources` order, while ordinary module-level bindings evaluate lazily with call-by-need sharing on first demand ([§](program-structure-and-execution.md#module-level-bindings-and-execution-of-static-initializers)). Native interactive execution uses the same semantic and lowering contracts before LLVM JIT invocation ([§](interactive-development.md#execution-model)).
+CCS shall supply the [Program Hypergraph](program-hypergraph.md) (PHG) containing
+the elaborated declarations, expressions and types to Composer for native code
+generation. The PHG retains symbol information for design-time tools.
+
+In a native ahead-of-time binary, explicit eager static initializers
+(`let x = eager expr` and top-level `do`) shall run at startup in project
+`sources` order. Ordinary module bindings shall evaluate on first demand with
+[call-by-need sharing](program-structure-and-execution.md#module-level-bindings-and-execution-of-static-initializers).
+[Native interactive execution](interactive-development.md#execution-model) shall
+apply the same semantic and lowering rules before LLVM JIT invocation.

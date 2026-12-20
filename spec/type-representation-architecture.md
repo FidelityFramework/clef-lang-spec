@@ -7,27 +7,16 @@ status: normative
 
 ## 1. Overview
 
-This chapter specifies the internal representation of types in CCS (Clef Compiler Service). The design follows the ML tradition established by OCaml, F#/FCS, and F*: **types are references to definitions, not embedded data**.
+This chapter specifies the internal representation of types in the Clef Compiler Service (CCS).
 
 ## 2. Core Principle: Reference + Deferred Lookup
 
-**Type references are REFERENCES to type definitions. Metadata (fields, cases) lives in ONE authoritative location (TypeDef) and is accessed via lookup.**
+A named type refers to its definition through a `TypeConRef`. For a named record, the `TypeDef` node shall hold the field definitions. Field lookup on `TApp(tyconRef, args)` uses `tryGetRecordFields`.
 
-This principle is universal in ML-family languages:
+<a id="21-why-this-pattern"></a>
+### 2.1 Nominal identity
 
-| Language | Type Reference | Lookup Pattern |
-|----------|---------------|----------------|
-| FCS | `TType_app(tyconRef, typeInst, nullness)` | `tyconRef.Deref` |
-| F* | `Tm_fvar(fv)` + `Tm_app` | `lookup_lid` |
-| OCaml | `Tconstr(path, args, abbrev)` | `Env.find_type` |
-| **CCS** | `TApp(tyconRef, args)` | `tryGetRecordFields` |
-
-### 2.1 Why This Pattern?
-
-1. **Single source of truth**: Field/case definitions exist in ONE place
-2. **Type identity by reference**: Two types are equal iff their TypeConRefs are equal
-3. **No duplication**: No risk of inconsistent copies of field lists
-4. **Matches F# semantics**: Record types ARE nominal types, not structural
+Two named types refer to the same definition if and only if their `TypeConRef` identities agree. Equality of applied types also requires equality of the corresponding type arguments.
 
 ## 3. NativeType Definition
 
@@ -37,11 +26,14 @@ type NativeType =
     | TForall of typars: TypeParam list * body: NativeType
 
     /// Type application: tycon<T1, T2, ...>
-    /// Records, unions, primitives, and all named types use this form
+    /// Named records, primitives and generic applications
     | TApp of tycon: TypeConRef * args: NativeType list
 
-    /// Tuple type: T1 * T2 * ...
+    /// Tuple type: T1 * T2 * ... (isStruct records layout, not a separate tuple syntax)
     | TTuple of elements: NativeType list * isStruct: bool
+
+    /// Array with its element type
+    | TArray of element: NativeType
 
     /// Function type: T1 -> T2
     | TFun of domain: NativeType * range: NativeType
@@ -52,7 +44,7 @@ type NativeType =
     /// Unit of measure
     | TMeasure of measure: Measure
 
-    /// Anonymous record: {| field1: T1; field2: T2 |}
+    /// Anonymous record: {| field1: T1; field2: T2 |} (isStruct records inline layout)
     | TAnon of fields: (string * NativeType) list * isStruct: bool
 
     /// Discriminated union (inline case representation for pattern matching)
@@ -70,11 +62,9 @@ type NativeType =
 
 ### 3.1 Record Types
 
-**Records are `TApp(tyconRef, [])` where the TypeConRef identifies a record type.**
+A named record shall use `TApp(tyconRef, args)`, with an empty argument list for a non-generic record. There is no separate `TRecord` constructor.
 
-There is NO `TRecord` constructor. This matches FCS which has no `TType_record`.
-
-To determine if a type is a record:
+The following example detects a record type.
 ```fsharp
 let isRecordType ty =
     match ty with
@@ -82,7 +72,7 @@ let isRecordType ty =
     | _ -> false
 ```
 
-To access fields:
+The following example retrieves its fields.
 ```fsharp
 let getRecordFields typeName graph =
     match SemanticGraph.recallType typeName graph with
@@ -101,18 +91,15 @@ let getRecordFields typeName graph =
 | Representation | `TApp(tyconRef, [])` | `TAnon(fields, isStruct)` |
 | Identity | Nominal (by TypeConRef) | Structural (by field set) |
 | Field access | Lookup via TypeDef | Inline in type |
-| F# syntax | `{ Name = "x" }` | `{| Name = "x" |}` |
+| Clef syntax | `{ Name = "x" }` | `{| Name = "x" |}` |
 
-Anonymous records use `TAnon` because they have structural identity - two anonymous records with the same fields are the same type. Named records use `TApp` because they have nominal identity - two record types with the same fields are different types if they have different names.
+Two named records with different `TypeConRef` identities remain distinct even when their fields coincide. Anonymous records have structural identity.
+
+**NOTE**  The [design of tuples and records](/docs/design/types/bcl-to-ntu/#products-tuples-and-records) illustrates the product types.
 
 ### 3.3 Union Types
 
-Union types use `TUnion` which carries inline case information. This differs from records because:
-1. Pattern matching requires immediate access to case structure
-2. Tag extraction needs case indices
-3. Union case constructors need payload types
-
-The TypeConRef in `TUnion` still provides nominal identity.
+`TUnion` identifies the union by `TypeConRef` and carries its cases inline. Pattern matching uses the case structure, tag extraction uses case indices and constructors use the payload types.
 
 ## 4. TypeConRef Structure
 
@@ -138,24 +125,16 @@ type TypeConRef = {
 }
 ```
 
-### 4.1 Why FieldCount?
+<a id="41-why-fieldcount"></a>
+### 4.1 Field count
 
-`FieldCount` serves as a **record indicator** without embedding field types:
-
-1. **Record detection**: `tycon.FieldCount > 0` means "this is a record"
-2. **Reachability**: Record types need their TypeDef nodes preserved
-3. **Validation**: Consistency check for field count
-
-Field TYPES are not in TypeConRef because:
-- It would create circular dependency (TypeConRef contains NativeType contains TypeConRef)
-- It would duplicate data that belongs in TypeDef
-- It would break the single-source-of-truth principle
+A positive `tycon.FieldCount` identifies a record. The count shall agree with the number of fields in the corresponding `TypeDef`. Field types reside in that definition. The reachability rule in §6 applies to the definition.
 
 ## 5. Type Definition Lookup
 
 ### 5.1 TypeDef Nodes
 
-Type definitions are stored as [SemanticGraph](program-hypergraph.md) nodes:
+Type definitions are [SemanticGraph](program-hypergraph.md) nodes.
 
 ```fsharp
 type TypeDefKind =
@@ -189,32 +168,34 @@ let tryGetUnionCases (typeName: string) (graph: SemanticGraph) : UnionCase list 
 
 ### 6.1 Type Reference Edges
 
-When a node has a record type, its TypeDef must be reachable:
+The graph shall retain a path from each reachable typed node to every `TypeDef` referenced by its type, including references in type arguments and component types.
+
+**EXAMPLE** The following pseudocode illustrates the traversal of component types.
 
 ```fsharp
 let getTypeDefRefs (node: SemanticNode) =
     let rec collect ty =
         match ty with
-        | TApp(tycon, args) when tycon.FieldCount > 0 ->
-            tycon.Name :: (args |> List.collect collect)
-        | TApp(_, args) ->
-            args |> List.collect collect
+        | TApp(tycon, args) ->
+            typeDefRefs tycon @ (args |> List.collect collect)
+        | TForall(typars, body) -> parameterRefs typars @ collect body
+        | TArray element | TByref(element, _) | TNativePtr element -> collect element
         | TFun(d, r) -> collect d @ collect r
         | TTuple(elems, _) -> elems |> List.collect collect
-        | TUnion(tycon, _) -> [tycon.Name]
-        | _ -> []
+        | TAnon(fields, _) -> fields |> List.collect (snd >> collect)
+        | TUnion(tycon, cases) ->
+            typeDefRefs tycon @ (cases |> List.collect casePayloadTypes |> List.collect collect)
+        | TVar _ | TMeasure _ | TError _ -> []
     collect node.Type
 ```
 
 ### 6.2 Invariant
 
-**If expression E is reachable and E has type T where T references TypeDef D, then D is reachable.**
-
-This ensures field lookups succeed during code generation.
+For every reachable expression E of type T, each `TypeDef` referenced by T shall be reachable.
 
 ## 7. Unification
 
-Record types unify by TypeConRef identity:
+Unification compares the `TypeConRef` identities and unifies corresponding arguments.
 
 ```fsharp
 let rec unify t1 t2 =
@@ -228,18 +209,19 @@ let rec unify t1 t2 =
  
 ```
 
-There is no special case for records - they are just `TApp`.
-
 ## 8. Code Generation
+
+**EXAMPLE** The pseudocode in §§8.1 and 8.2 illustrates field access and construction on an LLVM target. The [portable form](backend-lowering-architecture.md#22-constructs-whose-realization-is-a-target-commitment) carries field access over `memref`. The target pathway realizes address calculations.
 
 ### 8.1 Record Field Access
 
 ```fsharp
 let emitFieldAccess recordExpr fieldName graph =
     match recordExpr.Type with
-    | TApp(tycon, _) ->
+    | TApp(tycon, args) ->
         match tryGetRecordFields tycon.Name graph with
-        | Some fields ->
+        | Some declaredFields ->
+            let fields = substituteTypeArguments args declaredFields
             let fieldIndex = fields |> List.findIndex (fun (n, _) -> n = fieldName)
             let (_, fieldType) = fields.[fieldIndex]
             emitGEP recordExpr fieldIndex fieldType
@@ -252,11 +234,11 @@ let emitFieldAccess recordExpr fieldName graph =
 ### 8.2 Record Construction
 
 ```fsharp
-let emitRecordConstruction typeName fieldExprs graph =
+let emitRecordConstruction typeName args fieldExprs graph =
     match tryGetRecordFields typeName graph with
-    | Some expectedFields ->
-        // Verify all fields present and types match
-        // Emit struct construction
+    | Some declaredFields ->
+        let expectedFields = substituteTypeArguments args declaredFields
+        emitStruct expectedFields fieldExprs
     | None ->
         failwith $"Record type {typeName} not found"
 ```
@@ -265,10 +247,8 @@ let emitRecordConstruction typeName fieldExprs graph =
 
 | Concept | Representation | Metadata Access |
 |---------|---------------|-----------------|
-| Named record | `TApp(tyconRef, [])` | `tryGetRecordFields` |
+| Named record | `TApp(tyconRef, args)` | `tryGetRecordFields` |
 | Anonymous record | `TAnon(fields, isStruct)` | Inline |
 | Union | `TUnion(tyconRef, cases)` | Inline |
 | Primitive | `TApp(tyconRef, [])` | `tyconRef.NTUKind` |
 | Generic type | `TApp(tyconRef, args)` | Lookup + substitution |
-
-The key insight: **Records are not special.** They are named types like any other, represented uniformly as `TApp`. The fact that they have fields is an implementation detail accessed via lookup, not embedded in the type representation.

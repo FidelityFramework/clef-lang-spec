@@ -6,8 +6,8 @@ status: normative
 ---
 
 A computation expression applies the operations of a builder to the
-expressions in its body. This chapter specifies how the compiler selects
-and combines those operations, checks their contracts and lowers the result.
+expressions in its body. [Expressions](expressions.md#computation-expressions)
+gives the translation notation.
 
 ## 1. Scope and Architectural Boundary
 
@@ -50,7 +50,7 @@ occupy a comma-separated list after `:` in the module header.
   - `ceExtension(TargetBuilder)` — declares a lexically scoped extension plugin for `TargetBuilder` (§5.2)
   - `interpolatedHandler` — marks a module as a structured interpolated-string handler ([Expressions](expressions.md))
 
-  The former bracketed forms (`[<CeBuilder>]`, `[<CeFlatYield>]`, `[<CeImplicitYield>]`, `[<CeAsync>]`, `[<CeSeq>]`, `[<CeExtends(...)>]`, `[<CeExtension(...)>]`, `[<InterpolatedHandler>]`) are rejected with `CCS0040 [RemovedAttribute]`; an unknown trait name is rejected with `CCS0041 [UnknownTrait]`.
+  The bracketed forms (`[<CeBuilder>]`, `[<CeFlatYield>]`, `[<CeImplicitYield>]`, `[<CeAsync>]`, `[<CeSeq>]`, `[<CeExtends(...)>]`, `[<CeExtension(...)>]`, `[<InterpolatedHandler>]`) are rejected with `CLEF6003 [RemovedAttribute]` (`CCS0040`). An unknown trait name is rejected with `CLEF3012 [UnknownTrait]` (`CCS0041`).
 
   ```clef
   module ResultCe : ceBuilder, ceFlatYield, ceExtends(BaseCe) =
@@ -103,17 +103,37 @@ When an application prefix `builder-expr` is followed by `{` at the same line or
 
 ## 3. Builder Forms and Encapsulation
 
-1. **Module Builder (`Mod { ... }`):**
-   Any module declaring canonical CE operations (`Bind`, `Return`, `ReturnFrom`, `Yield`, `YieldFrom`, `Zero`, `Combine`, `Delay`, `Run`, `For`, `While`, `Using`, `Source`, `BindReturn`, `MergeSources`, `MergeSources3`, `Bind2`, `Bind2Return`, `Bind3`, `Bind3Return`, `Init`, `YieldInto`, `YieldFromInto`) or `[<CeOp>]` / `[<CustomOperation>]` functions may serve as a builder. Inside a computation expression, `while! cond do body` binds the monadic condition `cond` on each iteration via `Bind` and accepts `invariant`/`decreases` loop contracts in its preamble; `while!` is refused outside a computation expression.
-2. **Parameterized Module Builder (`Mod stateArg { ... }`):**
-   Passes `stateArg` as the initial context argument to `Init` and threads the resulting accumulator/state through `YieldInto`, `YieldFromInto`, `[<CustomOperation>]`, and `Run`.
-3. **First-Class Record Builder (`recVal { ... }`):**
-   A record value whose fields supply builder functions (`{ Bind = ...; Return = ... }`). When `recVal` is bound to a local immutable record literal within the enclosing function, the compiler shall resolve each field statically so transparent operations beta-inline with zero heap closure allocation; dynamic record parameters fall back to indirect field calls.
-4. **Signature-Sealed Builders (`signature ... end` immediately preceding `module M : ceBuilder =`, or `module M : Sig, ceBuilder =`):**
-   - The inline header form `module M : signature ... end =` is retired ([Namespace and Module Signatures](namespace-and-module-signatures.md#signature-placement-and-module-traits)).
-   - Only `val` members exported by the signature are registered into `M`'s CE operation table; hidden helper functions remain inaccessible outside `M` (**`CCS8460 [SignatureConformance]`**).
-   - Transparent beta-inlining shall not inline a signature-sealed module's body across its encapsulation boundary, guaranteeing that private helpers and abstract types (**`CCS8461 [AbstractTypeOpacity]`**) cannot leak into callers.
-   - Algebraic laws declared via `prove` inside a builder module or signature are verified by the ProofKernel and retained in the module's proof dossier.
+The implementation shall recognize three builder forms.
+
+- A **module builder** (`Mod { ... }`) declares canonical operations or
+  functions marked with `[<CeOp>]` or `[<CustomOperation>]`. The canonical
+  names are `Bind`, `Return`, `ReturnFrom`, `Yield`, `YieldFrom`, `Zero`,
+  `Combine`, `Delay`, `Run`, `For`, `While`, `Using`, `Source`, `BindReturn`,
+  `MergeSources`, `MergeSources3`, `Bind2`, `Bind2Return`, `Bind3`,
+  `Bind3Return`, `Init`, `YieldInto` and `YieldFromInto`.
+- A **parameterized module builder** (`Mod stateArg { ... }`) passes
+  `stateArg` as initial context to `Init` and threads the resulting state
+  through `YieldInto`, `YieldFromInto`, `[<CustomOperation>]` and `Run`.
+- A **record builder** (`recVal { ... }`) supplies operations in fields
+  such as `Bind` and `Return`. For a local immutable record literal bound
+  in the enclosing function, the implementation shall resolve each field
+  statically and beta-inline transparent operations without heap closure
+  allocation. A dynamic record parameter uses indirect field calls.
+
+Inside a computation expression, `while! cond do body` binds `cond` via
+`Bind` on each iteration. Its preamble may include `invariant` and `decreases`.
+The implementation shall reject `while!` outside a computation expression.
+
+A [signature-sealed builder](namespace-and-module-signatures.md#signature-placement-and-module-traits)
+has a preceding `signature ... end` and a header such as `module M : ceBuilder =`,
+or a named signature such as `module M : Sig, ceBuilder =`. The implementation
+shall reject the header form `module M : signature ... end =`. It shall
+register only exported `val` declarations in the operation table and keep
+private helpers inaccessible outside `M` (`CLEF6012 [SignatureConformance]`).
+Transparent beta-inlining shall not cross the signature boundary or expose
+an abstract type's representation (`CCS8461 [AbstractTypeOpacity]`).
+The implementation shall verify laws declared with `prove` in the builder or
+its signature and retain them in the module's proof dossier.
 
 ## 4. Named Overload Sets, Type-Directed Resolution, and Arity Dispatch
 
@@ -165,7 +185,7 @@ report `CCS8490` (`CeNoMatchingOverload`).
      1. Exact-arity `Bind{k}Return` (`Bind2Return`, `Bind3Return`) if present and matching `(T_1, ..., T_k)`;
      2. Otherwise `MergeSources` (or `MergeSources{k}`) combined with `BindReturn` (if present) or `Bind`.
    - Otherwise: `Bind{k}` if present, else `MergeSources` + `Bind`.
-   - For `ceAsync` builders, any k-way `and!` lowers directly to concurrent `Promise.all([e_1, ..., e_k])` (§8.1).
+   - On the JavaScript Substrate, a `ceAsync` builder lowers each k-way `and!` to concurrent `Promise.all([e_1, ..., e_k])` (§8.1).
 
 ### 4.4 Control Flow and Mixed Operations Inside Monadic Computation Expressions
 
@@ -180,35 +200,39 @@ When an `if / elif / else` or `match` expression inside a monadic CE contains CE
 
 ### 4.5 Implicit Yield (`ceImplicitYield` and Built-in Comprehensions)
 
-Built-in array comprehensions (`[ ... ]`) and sequence expressions (`seq { ... }`) allow both explicit `yield` and implicit yielding of bare element expressions without requiring any opt-in trait. For user-defined computation expression builders, implicit yielding of bare expressions is **opt-in** per builder module via `ceImplicitYield` (`MOD_FLAG_CE_IMPLICIT_YIELD = 64`):
+Built-in array comprehensions (`[ ... ]`) and sequence expressions (`seq { ... }`) allow both explicit `yield` and implicit yielding of bare element expressions. A user-defined builder shall enable implicit yielding only if its module declares or inherits `ceImplicitYield`.
 
-1. **Strict Statement Precedence:** Inside a `ceImplicitYield` builder, statements are classified in exact order:
+1. **Statement precedence.** The elaborator shall classify statements in a `ceImplicitYield` builder in the following order.
    1. Erased contracts (`require`, `ensure`, `prove`, `invariant`, `decreases`, `check`)
    2. Local bindings and mutations (`let`, `let!`, `and!`, `use`, `use!`, `<-`)
    3. Explicit CE keywords (`yield`, `yield!`, `return`, `return!`, `do!`, `match!`)
    4. Registered `[<CustomOperation>]` calls
-   5. **Implicit `yield`:** Any remaining bare expression `e` whose inferred NTU type `T` is neither `unit` nor unknown, and which resolves against `YieldInto` (or a 2-argument `Yield` fallback under `ceFlatYield`) or `Yield` (under monadic/applicative builders) with per-parameter specificity score **`>= 2`** (exact concrete type, parametric constructor family, or closed-set-constrained parameter; an unconstrained `'T` wildcard shall not match implicitly). When a nested CE's `Run` or a bare helper function is a generic template (`FN_FLAG_GENERIC_TMPL`) whose declared return annotation resolves to a concrete nominal type (record, DU, or enum), the elaborator shall infer that concrete return type from the declaration's return annotation so nested CEs and generic helpers implicitly yield cleanly.
-   6. Otherwise `e` remains an ordinary statement so `[<MustUse>]` (**`CCS8900`**) continues to diagnose accidentally discarded values.
-2. **Fail-Closed Ambiguity:** If two or more `YieldInto`/`Yield` overloads tie at maximum specificity (`>= 2`) for `e`, elaboration shall fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
+   5. **Implicit `yield`.** A remaining bare expression `e` is eligible if its inferred NTU type `T` is known and differs from `unit`. For `ceFlatYield`, the elaborator shall resolve `e` against `YieldInto`, then against two-argument `Yield` if no `YieldInto` matches. For monadic and applicative builders it shall resolve `e` against `Yield`. Each parameter shall have specificity `>= 2` (§4.2). An exact concrete type, a parametric constructor family or a closed-set-constrained parameter qualifies. An unconstrained `'T` wildcard does not. For a generic nested computation expression's `Run` or a generic helper, the elaborator shall infer the declared return type when the annotation resolves to a concrete record, discriminated union or enumeration.
+   6. Otherwise `e` remains an ordinary statement subject to `[<MustUse>]` (`CCS8900`).
+2. **Ambiguity.** If two or more qualifying `YieldInto` or `Yield` overloads tie at maximum specificity for `e`, the elaborator shall report `CCS8493 [CeAmbiguousOverload]` and reject the expression.
 
 ## 5. Builder Extension Semantics
 
 ### 5.1 Derived Builders — `ceExtends(Base1, Base2, ...)`
 
-1. **Flag Inheritance:** A derived builder inherits flavor flags (`MOD_FLAG_CE_FLAT_YIELD`, `MOD_FLAG_CE_ASYNC`, `MOD_FLAG_CE_SEQ`, `MOD_FLAG_CE_IMPLICIT_YIELD`) transitively from all listed base builders under a bounded fixed-point (guarding cyclic graphs from non-termination).
-2. **Operation Inheritance and Override (Parent-Edge Graph Lookup):** `ceExtends` edges are stored in a dedicated builder parent-edge table (`SymRegion.CeExtendsBase`) and walked transitively (BFS) during overload resolution rather than eagerly duplicating every base operation row per derived builder.
-   - An operation declared directly on the derived builder beats an inherited operation of identical type specificity via the `+1` directness tie-breaker (explicit override).
+1. **Trait inheritance.** A derived builder inherits `ceFlatYield`, `ceAsync`, `ceSeq` and `ceImplicitYield` transitively from all listed bases. The implementation shall compute the bounded fixed point of inheritance, including for cyclic graphs.
+2. **Operation inheritance and override.** Overload resolution shall follow the `ceExtends` parent edges transitively in breadth-first order.
+   - A directly declared operation takes precedence over an inherited operation of identical type specificity by the `+1` directness rule (§4.2).
    - Two inherited operations from distinct bases (`Base1`, `Base2`) with equal type specificity tie and shall fail closed with **`CCS8493 [CeAmbiguousOverload]`** unless the derived builder defines an overriding operation.
-   - Exceeding CE operation or parent-edge table capacity shall fail closed with **`CCS8514 [ClosedSetResourceBudgetExceeded]`** rather than silently dropping operations.
+   - If the number of operations or parent edges exceeds the corresponding implementation-defined capacity ([Conformance §6.1](conformance.md#61-verification-evidence-and-composition)), the implementation shall report `CCS8514 [ClosedSetResourceBudgetExceeded]`. It shall not discard operations.
 3. **Unresolved Base:** Referencing an unknown module in `ceExtends(...)` shall fail with **`CCS8492 [CeBuilderNotResolved]`**.
+
+NOTE  The reference implementation stores parent edges in `SymRegion.CeExtendsBase`. It represents the four traits by `MOD_FLAG_CE_FLAT_YIELD`, `MOD_FLAG_CE_ASYNC`, `MOD_FLAG_CE_SEQ` and `MOD_FLAG_CE_IMPLICIT_YIELD = 64`, respectively.
 
 ### 5.2 Scoped In-Place Extensions — `ceExtension(TargetBuilder)`
 
 1. **Lexical and File-Bounded `open` Activation:** Operations declared in a `ceExtension(Target)` module `Ext` are visible inside `Target { ... }` at source byte offset `siteOff` **if and only if** an `open Ext` declaration precedes `siteOff` within the same lexical scope (`openOff < siteOff <= scopeEndOff`).
-   - Top-level `open Ext` declarations shall be clamped to the start of the next top-level `module` header (`NK_DECL_MOD_HDR`) so multi-file `.fidproj` builds **NEVER** leak an `open` from one source file into another.
-   - `open Ext` declarations inside a nested `module Inner = ...` shall be clamped to the end of `Inner` so nested opens **NEVER** leak into subsequent outer declarations.
+   - The scope of a top-level `open Ext` shall end at the next top-level `module` header or the end of the source file, whichever occurs first. It shall not extend into another file of the same `.fidproj` project.
+   - The scope of `open Ext` inside `module Inner = ...` shall end at the end of `Inner` and shall not extend to subsequent outer declarations.
 2. **No Silent Shadowing:** Active extension operations carry the same directness rank (`+1`) as `Target`'s own operations. If two opened extensions (or an extension and `Target` itself) define equally specific operations for the same `(opKind, argTypes)`, resolution shall fail closed with **`CCS8493 [CeAmbiguousOverload]`**.
-3. **Encapsulation Preservation:** An extension module resides outside `TargetBuilder`; if `TargetBuilder` is sealed by `signature ... end`, the extension shall be restricted to `TargetBuilder`'s public signature (`CCS8460` / `CCS8461`) and cannot weaken `TargetBuilder`'s contracts or proven laws.
+3. **Encapsulation.** An extension module is external to `TargetBuilder`. If `TargetBuilder` is sealed by `signature ... end`, the extension shall use only the public signature (`CLEF6012` / `CCS8461`). It shall not weaken `TargetBuilder`'s contracts or proven laws.
+
+NOTE  In the reference implementation, `NK_DECL_MOD_HDR` denotes a module header.
 
 ## 6. Flat Accumulator Folding, Typestate Builders, and Zero-Cost Deforestation
 
@@ -223,11 +247,11 @@ When a builder carries `ceFlatYield`:
 
 ### 6.2 Pure State-Threading Typestate Builders
 
-When a builder defines `Init` (and `[<CustomOperation>]`s) without `ceFlatYield` or `Bind`, the elaborator threads builder state functionally (`st_0 = Init()`, `st_{i+1} = op_i st_i arg_i`, `Run st_n`). Operations carrying `require` / `ensure` contracts preserve their direct calls so the ProofKernel verifies every state transition statically (**`CCS8482` / `CCS8483`** on invalid DSL operation order).
+When a builder defines `Init` (and `[<CustomOperation>]`s) without `ceFlatYield` or `Bind`, the elaborator threads builder state functionally (`st_0 = Init()`, `st_{i+1} = op_i st_i arg_i`, `Run st_n`). For an operation with a `require` or `ensure` contract, the elaborator shall retain the direct call. The implementation shall verify each state transition statically and report `CCS8482` or `CCS8483` for an invalid operation order.
 
 ### 6.3 Hygienic Beta-Inlining, Direct Pattern Fusion, and `Source`+`Bind` Deforestation
 
-1. A concrete or generic (`FN_FLAG_GENERIC_TMPL`) builder operation is
+1. A concrete or generic builder operation is
    eligible for direct beta-inlining of its syntax tree if and only if
    all of the following conditions hold.
    * The operation is non-recursive and is neither external nor erased.
@@ -245,10 +269,14 @@ When a builder defines `Init` (and `[<CustomOperation>]`s) without `ceFlatYield`
    return annotation fixes the error type to `string`. The elaborator
    retains the generic call until specialization.
 
-2. **Deep Pattern Cloning, Direct Pattern Fusion, and Span Preservation:**
-   - Every beta-inlined `match` arm shall deep-clone its pattern AST nodes (`ceClonePat`) so multiple polymorphic instantiations in the same CE (`Result<int, string>`, `Result<bool, string>`, `Result<int array, string>`) receive independent type slots.
-   - When a transparent `Bind` arm has the canonical shape `| Ctor pv -> f pv` (and in `Source`+`Bind` fusion, `| SrcCtor ipv -> Ctor ipv`), the elaborator shall fuse the user's `let!` binder (`x`, `_`, or `(a, b)`) directly into the constructor pattern (`| Ctor x -> cont`, `| Ctor (a, b) -> cont`, `| SrcCtor x -> cont`), eliminating intermediate bindings, preventing JavaScript Temporal Dead Zone self-shadowing (`let [v, s] = v`), and guaranteeing zero capture of outer user variables sharing the builder's internal parameter names (`v`, `m`).
-   - Single-parameter identity operations such as `ReturnFrom m = m` shall substitute the argument directly without hoisting an unannotated intermediate `let m = ...` binding, preserving the enclosing expected type across `return!` and anchoring diagnostics on the real source token span (never a phantom `1:1` span on synthetic block nodes).
+2. **Deep Pattern Cloning, Direct Pattern Fusion, and Span Preservation.** The following rules apply when a call is beta-inlined.
+   - Each instantiation of a `match` arm shall have an independent copy of its pattern with independent type slots.
+   - For a transparent `Bind` arm of the form `| Ctor pv -> f pv`, the elaborator shall fuse the `let!` binder (`x`, `_` or `(a, b)`) directly into the constructor pattern. The same rule applies to `| SrcCtor ipv -> Ctor ipv` in `Source`+`Bind` fusion. The resulting arm (`| Ctor x -> cont`, `| Ctor (a, b) -> cont` or `| SrcCtor x -> cont`) shall introduce no intermediate binding and shall not capture an outer variable.
+   - A single-parameter identity operation such as `ReturnFrom m = m` shall substitute the argument directly, without an intermediate `let m = ...` binding. Substitution shall preserve the enclosing expected type across `return!`. Diagnostics shall identify the source token span of the expression.
+
+   **EXAMPLE**  The patterns in `Result<int, string>`, `Result<bool, string>` and `Result<int array, string>` instantiations have separate type slots. On the JavaScript Substrate, direct pattern fusion avoids a self-reference such as `let [v, s] = v` in the temporal dead zone when a builder parameter and an outer variable share a name.
+
+   **NOTE**  The reference implementation marks generic templates with `FN_FLAG_GENERIC_TMPL` and copies patterns with `ceClonePat`.
 3. **Identity `Delay`/`Run` Elimination:** Transparent `Delay f = f` paired with `Run f = f ()` beta-reduces directly to the elaborated body with zero closure allocation.
 4. **Commuting-Conversion `Source`+`Bind` Deforestation:** When `Bind` is inlined over a `Source`-lifted `match` whose arms construct `Ok`/`Error`/`Some` values directly matched by `Bind`, the elaborator fuses `Bind`'s arms directly into `Source`'s arms under fail-closed hygiene verification, eliminating intermediate wrapper allocations.
 
@@ -257,50 +285,62 @@ When a builder defines `Init` (and `[<CustomOperation>]`s) without `ceFlatYield`
 1. **First-Class Erased Contract Passthrough:**
    `require`, `ensure`, `prove`, `check`, `invariant`, and `decreases` appearing inside a CE body shall pass directly into the elaborated continuation block without being wrapped in `Combine` or `Zero`, and shall erase to zero runtime MLIR/JSIR operations.
 2. **Path-Sensitive `Result`/`Option` Postcondition Discharge:**
-   - The ProofKernel reduces constructor-applied `match` postconditions (`ensure (fun r -> match r with | Ok i -> P | Error _ -> true)`) statically at `Ok`/`Error`/`Some` return sites.
-   - When a caller matches on a `Result`/`Option` returned by a contracted callee — including through beta-inlined `let! i = callee ...` — the ProofKernel projects the callee's matching arm predicate `P` into the caller's `Ok`/`Some` branch, enabling full static bounds and division-by-zero discharge across `let!`.
+   - The implementation shall reduce constructor-applied `match` postconditions (`ensure (fun r -> match r with | Ok i -> P | Error _ -> true)`) statically at `Ok`/`Error`/`Some` return sites.
+   - When a caller matches on a `Result`/`Option` returned by a contracted callee — including through beta-inlined `let! i = callee ...` — the implementation shall project the callee's matching arm predicate `P` into the caller's `Ok`/`Some` branch for static verification of bounds and divisors across `let!`.
 3. **Fractional Permissions on `and!` ([Fractional Permissions](fractional-permissions.md)):**
    Sibling arms of `let! p_1 = e_1 and! ... and! p_k = e_k` share outer bindings under split read permissions (`1 -> 1/k`).
    - Concurrent reads across sibling arms are permitted and recombine to full permission at the join point.
    - Writing (`<-`) to any outer variable, array, or record field also read or written by a sibling arm shall be rejected statically with **`CCS8470 [LinearInverseMultiplicityError]`**.
 
+NOTE  In the reference implementation, the ProofKernel verifies builder laws, state transitions and postconditions.
+
+NOTE  [Computation expressions as delimited continuations](/docs/design/language/standing-art-clef-metaprogramming/#computation-expressions-as-delimited-continuations)
+illustrates a monadic `Bind` expansion.
+
 ## 8. Dual-Target Delimited-Continuation Lowering
 
 ### 8.1 `ceAsync` Suspension Builders
 
-- Single `let! x = e` (or tuple `let! (a, b) = e`) lowers to `Promise.await e`; `return e` lowers directly to `e` inside `[<JsAsync>]`; `return! e` lowers to `Promise.await e`.
-- Multi-arm `let! a_1 = e_1 and! ... and! a_k = e_k` verifies fractional-permission disjointness (`CCS8470`) and lowers on JSIR to `await Promise.all([e_1, ..., e_k])` with arms launched concurrently followed by tuple destructuring.
+Each multi-arm `let! a_1 = e_1 and! ... and! a_k = e_k` shall satisfy the fractional-permission conditions of §7 (`CCS8470`). On native targets, the implementation shall represent suspension points in accordance with [the suspension recipe](dcont-representation.md#2-the-suspension-recipe).
+
+The following rules apply to the JavaScript Substrate profile.
+
+- A single `let! x = e` or tuple `let! (a, b) = e` lowers to `Promise.await e`. Inside `[<JsAsync>]`, `return e` lowers directly to `e` and `return! e` lowers to `Promise.await e`.
+- A multi-arm binding lowers to `await Promise.all([e_1, ..., e_k])`. The arms launch concurrently and the result is destructured as a tuple.
 
 ### 8.2 `ceSeq` Pull State-Machine Builders
 
-A `ceSeq` builder yielding inside `for i in lo .. hi do [if cond then] yield expr` lowers to a settled `NK_CE_SEQ_FOR` descriptor (`SYM_CE_SEQ_BASE`):
+A `ceSeq` builder yielding inside `for i in lo .. hi do [if cond then] yield expr` shall lower to a pull state machine.
 
-- **Native CPU / MCU:** Consumed by `for v in s do body` via a zero-heap stack-allocated frame (`memref.alloca` state/cursor/yield slots) driven by `scf.while` + `scf.index_switch` (`case 0` init, `case 1` step/filter/yield, `case 2` done) — zero `malloc`, zero heap closures.
-- **JSIR:** Emits a native ES2022 generator `(function*() { ... yield expr; })()` (`jsir.function_expression` with `generator = true`, `jsir.yield_expression`) consumed via `.next()`.
+- **Native CPU / MCU.** A consuming `for v in s do body` uses a stack-allocated frame (`memref.alloca` state, cursor and yield slots) driven by `scf.while` and `scf.index_switch`. Case 0 initializes the state, case 1 steps, filters and yields, and case 2 terminates. Consumption shall allocate no heap storage or heap closures.
+- **JavaScript Substrate profile.** The JSIR realization uses an ES2022 generator `(function*() { ... yield expr; })()` (`jsir.function_expression` with `generator = true` and `jsir.yield_expression`) consumed via `.next()`.
+
+NOTE  The reference implementation represents the state machine by a settled `NK_CE_SEQ_FOR` descriptor (`SYM_CE_SEQ_BASE`).
 
 ## 9. Incremental Interface Digest and LSP Soundness
 
 The compiler shall include the following information for each module in
-the project callable interface digest (`allIfaceDigest`, represented by
-`callableInterfaceDigest` in `clef.dossier.v1`).
+the project callable interface digest (`callableInterfaceDigest` in `clef.dossier.v1`).
 
-* Builder and extension flags (`MOD_FLAG_CE_*`)
-* Registered operation kinds (`SYM_CE_OP_BASE`)
+* Builder and extension flags
+* Registered operation kinds
 * Literal name bytes of each `[<CustomOperation>]`
-* Extension edges (`ceExtension(Target)`, `SYM_CE_EXT_BASE`)
+* Extension edges (`ceExtension(Target)`)
 
 The digest shall exclude source byte offsets, token positions, comments and
 white space. A change to a builder attribute, `[<CeOp>]`, `[<CustomOperation>]`,
-`ceExtends` or `ceExtension` shall invalidate dependent entries in
-`clef-lsp` and `CLEFCAC1` caches. A change confined to a body or comment
+`ceExtends` or `ceExtension` shall invalidate dependent entries in the
+language server and compiler caches. A change confined to a body or comment
 that preserves the interface shall leave the digest unchanged.
+
+NOTE  The reference implementation uses `allIfaceDigest`, `MOD_FLAG_CE_*`, `SYM_CE_OP_BASE` and `SYM_CE_EXT_BASE` for the digest, flags, operation kinds and extension edges, respectively. The caches are `clef-lsp` and `CLEFCAC1`.
 
 ## 10. Diagnostic Code Table
 
 | Code | Category | Trigger Condition |
 |---|---|---|
 | **`CCS8300`** | `NoExceptionsInClef` | Any `try ... with` / `try ... finally` expression (inside or outside a CE). |
-| **`CCS8460`** | `SignatureConformance` | Caller or `ceExtension` accesses a private helper hidden by `signature ... end`. |
+| **`CLEF6012`** (`CCS8460`) | `SignatureConformance` | Caller or `ceExtension` accesses a private helper hidden by `signature ... end`. |
 | **`CCS8461`** | `AbstractTypeOpacity` | External access to fields of an abstract type in a sealed builder module. |
 | **`CCS8470`** | `LinearInverseMultiplicityError` | Write-vs-read/write conflict on a shared outer container across sibling `and!` arms. |
 | **`CCS8482` / `CCS8483`** | `PreconditionRefuted` / `PreconditionUnsettled` | Violated typestate builder `require` precondition or unsettled contract inside a CE. |

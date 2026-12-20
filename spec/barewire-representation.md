@@ -10,8 +10,7 @@ views and the interchange of platform descriptors.
 
 ## 1. Architectural Role
 
-BAREWire defines how Clef components, platform descriptors and foreign
-interfaces interpret memory extents and byte streams.
+BAREWire defines how Clef components, platform descriptors and foreign interfaces interpret memory extents and byte streams.
 
 1. **Untagged payloads.** The [Program Hypergraph](program-hypergraph.md)
    records source types, measures, layouts and proof obligations. These are
@@ -28,6 +27,9 @@ interfaces interpret memory extents and byte streams.
    extent and passes its resulting offset to the next operation. A failed
    operation passes `Cursor.Fault`. Subsequent operations propagate that
    sentinel without raising exceptions or allocating intermediate cursors.
+
+**NOTE** [BAREWire across memory, IPC and network](/docs/design/javascript-targeting/design-time-spec-runtime-reliability/#barewire-across-memory-ipc-and-network)
+illustrates interchange across these boundaries.
 
 ## 2. Six-Tier Contract Structure
 
@@ -54,7 +56,7 @@ interfaces interpret memory extents and byte streams.
    `(rel_off, sub_len)` within a parent `View` at `(off, len)` shall succeed
    only if `rel_off + sub_len <= len`. The child shall satisfy both
    `off + rel_off + sub_len <= backing_len` and `perm_child <= perm_parent`.
-   A sub-slice of a `ReadOnly` view shall reject writes (`CCS8020`).
+   The implementation shall reject writes to a sub-slice of a `ReadOnly` view (`CLEF4029`, alias `CCS8020`).
 4. **Layout evidence.** A matching BAREWire `StructDescriptor` or hardware
    descriptor establishes byte offsets, widths and alignment. The descriptor
    alone shall not discharge the [foreign boundary](ffi-boundary.md#56-boundary-proof-obligations)

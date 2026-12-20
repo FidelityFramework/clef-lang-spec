@@ -33,6 +33,8 @@ The implementation shall use `Selected` widths for interior numeric values.
 It shall use `Resolved` dimensions only at hardware, ABI and atomic-carrier
 boundaries, as specified in [NTU Dimensional Architecture §2.1](ntu-dimensional-architecture.md#21-width-dimension).
 
+**NOTE**  [Width and representation inference](/docs/design/types/bcl-to-ntu/#from-erased-width-to-inferred-width-and-representation) describes how the target's offerings affect the result.
+
 ```fsharp
 /// A width dimension is a name the platform description declares
 /// (ntu-dimensional-architecture.md §7.1). CPU descriptions declare
@@ -81,10 +83,14 @@ Numeric type identity requires equal kind and equal measure.
 ```
 int<1>     = int<1>          // same kind, same dimension
 float<m>   ≠ float<s>        // dimension mismatch, CCS8040
-int<1>     ≠ float<1>        // kind mismatch, CCS8003
+int<1>     ≠ float<1>        // kind mismatch, CLEF3049
 ```
 
-The measure component is exact identity in the measure group ([Units of Measure](units-of-measure.md#dimension-homomorphism)): `float<km>` ≠ `float<m>` and `float<km/m>` ≠ `float<1>` (`CCS8040`) even where their dimensions agree. A scale-related value crosses measures only through an explicit `Measure.convert`, whose exact rational factor scales the propagated range; the selected width or representation is never part of identity.
+Identity in the [measure group](units-of-measure.md#dimension-homomorphism) is exact.
+For example, `float<km>` ≠ `float<m>` and `float<km/m>` ≠ `float<1>`
+(`CCS8040`) even where the dimensions agree. Changing scale requires an explicit
+`Measure.convert`. Its exact rational factor scales the propagated range.
+Neither selected width nor representation contributes to type identity.
 
 Integers of different analysed ranges have the same kind. At an arithmetic
 operation the result range determines the result width.
@@ -123,7 +129,7 @@ It shall retain source associations required for emitted debug metadata.
 
 | Clef source | CCS internal (NTUKind) |
 |-------------|-------------------------|
-| `int`, `int<m>` | `NTUint`; width the range's |
+| `int`, `int<m>` | `NTUint` with width selected from the range |
 | `float`, `float<m>` | `NTUfloat`; representation selected from the range |
 | `Mmio`, `CHandle<'T>` | `NTUptr` (opaque handle; no pointer arithmetic) |
 | `bool`, `char`, `string`, `unit`, `decimal` | the non-numeric primitives |
@@ -131,7 +137,8 @@ It shall retain source associations required for emitted debug metadata.
 Raw pointer types and pointer arithmetic are unavailable in Clef source.
 The `NTUptr` representation is internal to the implementation.
 
-### 4.1 Developer Experience
+<a id="41-developer-experience"></a>
+### 4.1 Octet buffers
 
 An octet buffer has an element range of `[0, 255]`. At the
 [`Sys.write` boundary](platform-bindings.md#the-sys-module) it is a bounded
@@ -175,21 +182,28 @@ type NTUKind : requireQualifiedAccess =
 
 ### 5.1 PlatformContext
 
+**EXAMPLE** This platform context uses the declared width names as keys, as in [NTU Dimensional Architecture §4.1](ntu-dimensional-architecture.md#41-width-context).
+
 ```fsharp
 type PlatformContext = {
     PlatformId: string
     /// The width dimensions the description declares, by declared name (bits)
-    Dimensions: Map<string, int>
+    Dimensions: Map<WidthDimension, int>
     /// The representations the description offers, by name: family, bits, exact range,
     /// capability (native | emulated | unavailable), boundary semantics (wrap | saturate | exact)
     Representations: Map<string, NumericRepresentation>
+    PointerAlign: int
     PlatformLibraryPath: string option
     Predicates: Map<PlatformPredicate, bool>
     FreestandingStartup: FreestandingStartup option
 }
 ```
 
-Both maps are filled once, at saturation, from the platform description compiled into the graph (a quotation or a plain record, read structurally: [Platform Bindings](platform-bindings.md)); a dimension or representation the description does not declare is CCS8203 or CCS8204 at the site that needs it, never a default.
+Both maps are filled once, at saturation, from the platform description compiled into the graph (a quotation or a plain record, read structurally: [Platform Bindings](platform-bindings.md)).
+If the platform description omits a required width dimension, CCS shall report
+`CCS8203` at the site of use. If the platform does not offer a declared
+boundary representation, CCS shall report `CCS8204` at that site. In either
+case, CCS shall not supply a default (see the [diagnostic code table](error-handling.md#diagnostic-code-table)).
 
 ## 6. Unification Rules
 
@@ -199,11 +213,11 @@ Both maps are filled once, at saturation, from the platform description compiled
 unify(int<1>, int<1>)                 = Success
 unify(float<m s^-1>, float<'u>)       = Success, 'u := m s^-1
 unify(float<m>, float<s>)             = Error(CCS8040)
-unify(int<1>, float<1>)               = Error(CCS8003)
+unify(int<1>, float<1>)               = Error(CLEF3049)
 unify(NTUptr<int>, NTUptr<float>)     = Error(TypeMismatch)
 ```
 
-The range is not an argument to `unify`: it is propagated forward to a least fixed point and checked by containment where a declaration claims a range ([Numeric Selection §3.4](numeric-selection.md)).
+The range is independent of `unify`. CCS propagates it forward to a least fixed point and checks containment at each range declaration ([Numeric Selection §3.4](numeric-selection.md)).
 
 ### 6.2 No Conversion
 
@@ -270,7 +284,7 @@ The middle end (Alex) emits only portable dialect types (`func`, `scf`, `arith`,
 | `NTUptr`, `NTUsize`, `NTUdiff` | `index` |
 | `NTUfnptr` | The settled native signature's portable function type; an address only through admitted target realization at the boundary ([FFI Boundary §3](ffi-boundary.md)) |
 
-The backend legs realise that intent differently and neither the annotation nor this chapter records the difference: the LLVM leg holds an `i<w>` in the register the selected representation occupies; the CIRCT leg realises exactly `w` flip-flops. The extension an operand needs when it meets a wider one is `extui` for a non-negative range and `extsi` otherwise, from the range's sign, never from a name. `index` is platform-sized on every leg.
+The backend legs realise that intent differently and neither the annotation nor this chapter records the difference: the LLVM leg holds an `i<w>` in the register the selected representation occupies; the CIRCT leg realises exactly `w` flip-flops. Before emission, CCS settles the extension of an operand to a wider representation on the PHG. The extension is `extui` for a non-negative range and `extsi` otherwise. `index` is platform-sized on every leg.
 
 ## 9. Conformance Requirements
 
@@ -296,7 +310,7 @@ extension, insert a conversion or consult a platform context during emission.
 
 ## 10. Related Specifications
 
-- [platform-predicates.md](platform-predicates.md) - Platform predicate semantics
-- [native-type-mappings.md](native-type-mappings.md) - F# to native type mappings
-- [native-type-universe.md](native-type-universe.md) - Complete type universe specification
-- [width-inference.md](width-inference.md), [numeric-selection.md](numeric-selection.md), [rounding.md](rounding.md)
+- [Platform predicate semantics](platform-predicates.md)
+- [Native type mappings](native-type-mappings.md)
+- [Native type universe](native-type-universe.md)
+- [Width inference](width-inference.md), [numeric selection](numeric-selection.md) and [rounding](rounding.md)

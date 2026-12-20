@@ -23,7 +23,7 @@ type :=
     function-type
     'inline' '(' function-type ')'
     product-type
-    type typar-defns               -- type with constraints
+    type typar-constraints         -- type with constraints
 
 function-type := 'inline'? product-type '->' type
 product-type := tuple-type | applied-type
@@ -77,7 +77,7 @@ typars :=
     typar
     ( typar or ... or typar )
 
-member-sig := <see Section 10>
+member-sig := <see member-sig in Type Definitions>
 ```
 
 In `function-type`, `product-type` denotes a tuple type or a single type at
@@ -92,14 +92,15 @@ stored field shall not carry the modifier (`CLEF6014`).
 In `Tensor<'E, axis-list>`, the first argument denotes the element type and
 the second denotes the [logical axes](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014).
 
-In a type instantiation, the type name and the opening angle bracket must be syntactically adjacent
-with no intervening whitespace, as determined by lexical filtering ([§](lexical-filtering.md)). Specifically:
+In a type instantiation, the type name and opening angle bracket shall be adjacent, with no intervening whitespace ([Lexical Filtering](lexical-filtering.md)).
+
+**EXAMPLE** The following form is valid.
 
 ```fsharp
 array<int>
 ```
 
-and not
+The following form is invalid.
 
 ```fsharp
 array < int >
@@ -116,9 +117,8 @@ specification device used to describe
 Every expression in a Clef program is given a unique inferred static type, possibly involving one or
 more explicit or implicit generic parameters.
 
-For the remainder of this specification we use the same syntax to represent syntactic types and
-static types. For example `int * int` is used to represent the syntactic type that appears in
-source code and the static type that is used during checking and type inference.
+The same notation denotes syntactic types and static types. For example,
+`int * int` denotes both the source type and the static type used in checking.
 
 The conversion from syntactic types to static types happens in the context of a _name resolution
 environment_ (see [§](inference-name-resolution.md)), a _floating type variable environment_, which is a mapping from names to type
@@ -197,8 +197,7 @@ added to the type inference environment (see [§](inference-constraint-solving.m
 
 Every type variable `'ident` in Clef is resolved statically at compile time; Clef has no runtime type objects and no separate `^ident` sigil.
 
-> Note: This specification generally uses uppercase identifiers such as `'T` or `'Key` for user-declared generic type parameters,
- and uses lowercase identifiers such as `'a` or `'b` for compiler-inferred generic parameters.
+**NOTE** This specification generally denotes declared type parameters by uppercase identifiers such as `'T` or `'Key`, and inferred parameters by lowercase identifiers such as `'a` or `'b`.
 
 ### Tuple Types
 
@@ -210,15 +209,12 @@ ty 1 * ... * tyn
 
 Tuple types in Clef represent anonymous product types with a direct, unboxed memory layout. Fields are laid out contiguously with natural alignment (see [§](expressions.md#tuple-expressions)).
 
-> **Clef Note**: Tuples are value types with direct, unboxed memory layout. A tuple `int * string` is laid out as:
->
-> ```
-> ┌─────────────┬─────────────────────────────┐
-> │ int (word)  │ string (ptr + len = 2 words)│
-> └─────────────┴─────────────────────────────┘
-> ```
->
-> Tuples are stack-allocated by default, or arena-allocated when escaping their scope. Clef has one tuple form (`A * B`); there is no separate `struct (A * B)` tuple syntax because every tuple in Clef is already an unboxed product value type.
+Tuples are unboxed products. A tuple shall be allocated on the stack by
+default and in an arena if it escapes its scope. The sole tuple form is
+`A * B`. There is no separate `struct (A * B)` form.
+
+**EXAMPLE**  A tuple of type `int * string` contains the integer value
+followed by the pointer and length of the string view.
 
 ### Array Types
 
@@ -231,32 +227,25 @@ ty [ , ... , ]
 
 A type of the form `ty []` is a _single-dimensional array_ type, and a type of the form `ty[ , ... , ]` is a _multidimensional array type_. For example, `int[,,]` is an array of integers of rank 3.
 
-> **Clef Note**: An array in Clef is a `memref<?xT>` view, NOT `System.Array`. In an aggregate it occupies two words, a base `index` into its buffer and an `index` extent:
->
-> ```
-> array<'T>
-> ┌─────────────────┬─────────────────┐
-> │ base: index     │ extent: index   │
-> └─────────────────┴─────────────────┘
->      1 word            1 word        = 2 words (header)
->                                      + len * sizeof<'T> (elements)
-> ```
->
-> Elements are laid out contiguously with natural alignment. Every access is guarded by `0 <= i < memref.dim`; there is no source-level exemption. An empty array has extent 0 over a valid buffer; arrays are never null.
+An array is a `memref<?xT>` view. In an aggregate, its two words hold a base
+`index` into the buffer and an `index` extent. An array of length `len` has
+`len * sizeof<'T>` bytes of contiguous, naturally aligned element storage.
+The implementation shall guard every access with `0 <= i < memref.dim`.
+An empty array has extent zero over a valid buffer. Arrays are non-null.
 
-> Note: The type `int[][,]` in F# is the same as the type `int[,][]` in C# although the dimensions are swapped. This ensures consistency with other postfix type names in F# such as `int list list`.
-
-Clef supports multidimensional array types up to rank 4.
+Array constructors apply in postfix order. For example, `int[][,]` is a
+two-dimensional array of one-dimensional integer arrays. The maximum rank
+of a multidimensional array is four.
 
 ### Constrained Types
 
 A _type with constraints_ has the following form:
 
 ```fsgrammar
-type when constraints
+type typar-constraints
 ```
 
-During checking, `type` is first checked and converted to a static type, then `constraints` are checked
+During checking, `type` is first checked and converted to a static type, then `typar-constraints` are checked
 and added to the current inference constraints. The various forms of constraints are described
 in [§](types-and-type-constraints.md#type-constraints).
 
@@ -274,11 +263,7 @@ variable. Clef has no subtyping, no nullness constraints, and no delegate constr
 
 ### Null-Freedom
 
-Clef enforces **absolute null-freedom**. All types are non-nullable by construction — there is no `null` literal and no nullness constraint. Code that represents optional values SHALL use the native `option<'T>` algebra:
-
-```clef
-let maybeValue : option<string> = None  // OK: explicit optionality
-```
+All types are [non-nullable](#nullness). Optional values shall use `option<'T>`.
 
 ### Member Constraints
 
@@ -303,14 +288,10 @@ In addition:
 
 - Member constraints resolve against original and intrinsic members of the concrete type, never optional extension members.
 - When combined with a closed-set constraint (`'T : (A | B)`), every member of the closed set SHALL satisfy the member constraint at the definition site ([Closed-Set Type Constraints](closed-set-type-constraints.md)).
-- The `member-sig` cannot declare its own generic type parameters.
+- The `member-sig` shall not declare its own generic type parameters.
 - The conditions that govern when a type satisfies a member constraint are specified in [§](inference-constraint-solving.md#solving-member-constraints).
 
-A type variable may not be involved in the support set of more than one member constraint that has
-the same name, staticness, argument arity, and support set (see [§](inference-constraint-solving.md#solving-member-constraints)). If it is, the argument and
-return types in the two member constraints are themselves constrained to be equal. This limitation
-is specifically necessary to simplify type inference, reduce the size of types shown to users, and
-ensure the reporting of useful error messages.
+A type variable shall occur in the support set of at most one member constraint with a given name, staticness, argument arity and support set. If two such constraints arise, the implementation shall constrain their corresponding argument and return types to be equal ([Solving Member Constraints](inference-constraint-solving.md#solving-member-constraints)).
 
 ### Default Constructor Constraints
 
@@ -320,9 +301,10 @@ An _explicit default constructor constraint_ has the following form:
 typar : (new : unit -> 'T)
 ```
 
-During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : (new : unit -> 'T)` is met if `type` has a parameterless constructor.
-
-> **Clef Note**: This constraint is supported for record and class types that have a default constructor. The compiler verifies that the type can be constructed with no arguments by examining the type definition.
+The [constraint solver](inference-constraint-solving.md#constraint-solving)
+shall check the type definition for a parameterless constructor. A record
+with such a constructor satisfies `type : (new : unit -> 'T)`. The constraint
+does not introduce a class type (see [Characteristics of Type Definitions](#characteristics-of-type-definitions)).
 
 ### Value Type Constraints
 
@@ -335,11 +317,14 @@ typar : struct
 During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : struct` is met if `type` is a value type - that is, a type with direct (non-pointer) representation including:
 
 - Primitive types (`int`, `float`, `bool`, etc.)
+- Tuples
 - Struct types (types declared with the `struct` type trait, `type T : struct = ...`)
 - Enum types
 - Single-case discriminated unions (which are optimized to their payload representation)
 
-> **Clef Note**: There is no `System.Nullable<_>` in Clef. Optional values are represented by the native `option<'T>` algebra. Its case and payload representation follows retained NTU, layout and residence facts. The `option` type can wrap any type, including other options, without the restrictions that apply to `System.Nullable` in managed code.
+The native `option<'T>` type may wrap any type, including another option.
+Its representation follows the retained NTU, layout and residence facts.
+There is no `System.Nullable<_>` type.
 
 ### Reference Type Constraints
 
@@ -351,14 +336,13 @@ typar : not struct
 
 During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : not struct` is met if `type` is a reference type - that is, a type whose values are represented by pointers:
 
-- Class types
-- Interface types
 - Records (unless declared with the `struct` type trait)
 - [Discriminated unions](discriminated-union-representation.md) (unless declared with the `struct` type trait or single-case)
 - Function types
 - List types
 
-> **Clef Note**: The distinction between "value types" and "reference types" in Clef refers to representation strategy, not heap allocation. Reference types use pointer indirection but may still be stack or arena allocated - there is no GC heap. The constraint `not struct` ensures the type uses pointer representation, which is relevant for certain generic patterns.
+The constraint concerns indirection. Reference types may be stack- or
+arena-allocated (see [Characteristics of Type Definitions](#characteristics-of-type-definitions)).
 
 ### Enumeration Constraints
 
@@ -368,13 +352,13 @@ An _explicit enumeration constraint_ has the following form:
 typar : enum<underlying-type>
 ```
 
-During constraint solving (see [§](inference-constraint-solving.md#constraint-solving)), the constraint `type : enum<underlying-type>` is met if `type` is an F# enumeration type that has constant literal values of type `underlying-type`.
-
-> Note: This constraint form exists primarily to allow the definition of library functions such as `enum`. It is rarely used directly in F# programming. The `enum` constraint verifies that the type is an enumeration with the specified underlying integral type.
+The [constraint solver](inference-constraint-solving.md#constraint-solving)
+shall regard `type : enum<underlying-type>` as satisfied if `type` is an
+enumeration whose literal constants have integral type `underlying-type`.
 
 ### Delegate Constraints
 
-> **Clef Note**: The delegate constraint is NOT SUPPORTED in Clef. CLI delegates are a managed runtime concept that does not exist in native compilation.
+The implementation shall reject delegate constraints.
 
 ```fsgrammar
 typar : delegate< tupled-arg-type , return-type>    -- NOT SUPPORTED
@@ -398,10 +382,13 @@ During constraint solving (see [§](inference-constraint-solving.md#constraint-s
 specified below:
 
 - Primitive value types `int`, `float`, `bool`, `char`, `decimal`, and all `enum` types are unmanaged.
-- Type `nativeptr<type>` is unmanaged (F#; not denotable in Clef — see the Clef Note below).
+- The internal type `TNativePtr` (`nativeptr<type>`) is unmanaged.
 - A non-generic struct type whose fields are all unmanaged types is unmanaged.
 
-> **Clef Note**: `nativeptr<_>` is not user-denotable in Clef source. It survives only as internal `TNativePtr` compiler plumbing, so the clause above describes an internal representation rather than a type a program can write. Buffers use bounded arrays and views (`View<'T>`, `ReadOnlyView<'T>`), hardware registers use opaque `Mmio` handles bound from declared device grants, and a C binding's returned pointer uses an opaque `CHandle<'T>`.
+A program shall not name `nativeptr<_>`. Buffers use bounded arrays and
+views (`View<'T>`, `ReadOnlyView<'T>`), hardware registers use opaque `Mmio`
+handles bound from declared device grants, and pointers returned from C
+bindings use opaque `CHandle<'T>` values.
 
 ### Equality and Comparison Constraints
 
@@ -420,19 +407,11 @@ During constraint solving (see [§](inference-constraint-solving.md#constraint-s
 The constraint `type : comparison` is a `comparison constraint`. Such a constraint is met if all the following conditions hold:
 
 - If the type is a named type, then the type definition does not have, and is not inferred to have, the `noComparison` or `noEquality` trait (`noEquality` implies `noComparison`), and the type supports ordering operations.
-- If the type has `comparison dependencies` `ty1, ..., tyn`, then each of these must satisfy `tyi : comparison`.
+- For each comparison dependency `tyi` of the type, `tyi : comparison` shall hold.
 
-> **Clef Note**: In Clef, equality and comparison are resolved statically at compile time against the native witness hierarchy. The compiler verifies that appropriate `(=)` and `compare` operations exist for the types at compile time. Comparison capability is a compile-time property verified by CCS.
+CCS resolves equality and comparison statically against the native witness hierarchy, checking the applicable `(=)` and `compare` operations for the types.
 
-An equality constraint is satisfied by:
-- All primitive types (`int`, `float`, `bool`, `string`, etc.)
-- Structural types (records, unions, tuples) where all component types satisfy equality
-- Types not declared with the `noEquality` type trait
-
-A comparison constraint is satisfied by:
-- Ordered primitive types (`int`, `float`, `string`, etc.)
-- Structural types where all component types satisfy comparison
-- Types not declared with the `noComparison` type trait
+For structural types, the [equality and comparison traits](type-definitions.md#equality-and-comparison), component types and inferred dependencies determine the available witnesses. Absence of an explicit `noEquality` or `noComparison` declaration alone does not establish the corresponding constraint.
 
 ## Type Parameter Definitions
 
@@ -443,7 +422,7 @@ Type parameter definitions can occur in the following locations:
 - Type definitions
 - Corresponding specifications in signatures
 
-For example, the following defines the type parameter ‘T in a function definition:
+**EXAMPLE** A function definition declares type parameter `'T`.
 
 ```fsharp
 let id<'T> (x:'T) = x
@@ -457,13 +436,13 @@ type Funcs<'T1,'T2> =
       Backward : 'T2 -> 'T2 }
 ```
 
-Likewise, in a signature file:
+The corresponding declaration in an [inline signature](program-structure-and-execution.md#inline-module-signatures) has the following form.
 
 ```fsharp
 val id<'T> : 'T -> 'T
 ```
 
-Explicit type parameter definitions can include _explicit constraint declarations_. Clef has no subtyping; member capabilities are expressed directly with member constraints:
+Explicit type parameters may carry constraints. Clef uses member constraints to express capabilities and has no subtyping.
 
 ```clef
 let closeResources<'T when 'T : (member Close : unit -> unit)> (x: 'T, y: 'T) =
@@ -478,9 +457,7 @@ let processOrdered<'T when 'T : comparison and 'T : (member Close : unit -> unit
     if compare x y = Comparison.Less then x.Close() else y.Close()
 ```
 
-> **Clef Note**: Member capabilities such as deterministic cleanup are resolved statically through member constraints on ordinary `'T` type parameters in Clef.
-
-Explicit type parameter definitions can declare custom attributes on type parameter definitions (see [§](special-attributes-and-types.md)).
+Member constraints on ordinary `'T` parameters resolve capabilities such as deterministic cleanup statically. Explicit type parameter definitions may carry [custom attributes](special-attributes-and-types.md).
 
 ## Logical Properties of Types
 
@@ -504,7 +481,8 @@ Type definitions include native types (such as `string`, `int`, `array`) and typ
 
 Records and unions without `: struct` are _reference_ type definitions (indirected when heap/arena-placed). `: struct` records and unions, tuples, primitives, and enumerations are _value types_ with direct inline representation.
 
-> **Clef Note**: The distinction between "reference types" and "value types" in Clef is about memory representation (pointer vs. direct), not about heap vs. stack allocation. Both can be stack-allocated or arena-allocated depending on escape analysis.
+Escape analysis determines whether the storage for a value or a reference
+is stack- or arena-allocated.
 
 ### Expanding Abbreviations and Inference Equations
 
@@ -513,29 +491,25 @@ Two static types are considered equivalent and indistinguishable if they are equ
 - The inference equations that are inferred from the current inference constraints (see [§](inference-constraint-solving.md#constraint-solving)).
 - The expansion of type abbreviations (see [§](type-definitions.md#type-abbreviations)).
 
-> **Clef Note**: In Clef, type abbreviations like `int`, `string`, and `option` are resolved directly to their native representations by CCS (Clef Compiler Service). There is no mapping to BCL types like `System.Int32` or `System.String`.
+CCS shall resolve `int`, `string` and `option` directly to native representations.
+The [width of an integer](width-inference.md) depends on its range and
+target boundaries, defaulting to the platform word when unconstrained.
+The aliases `int8` through `int64`, `uint8` through `uint64`, `sbyte`,
+`byte`, `nativeint` and `unativeint` are not user-denotable (`CLEF3024`).
 
-For example, `int` is Clef's sole integer kind; its concrete carrier width is derived statically from its analyzed value range ([Width Inference §3](width-inference.md)) and settled to a covering target carrier:
+All relations on static types apply after elimination of equational
+inference constraints and type abbreviations. Implementations should
+preserve type abbreviations in displayed types and diagnostics.
 
-```fsharp
-// int in Clef = Pure-NTU integer kind (width derived statically from range analysis;
-// defaults to platform word when unconstrained — NOT an abbreviation for System.Int32)
-```
-
-Width-named integer aliases (`int8`..`int64`, `uint8`..`uint64`, `sbyte`, `byte`, `nativeint`, `unativeint`) are not user-denotable types in Clef (`CCS8706`); range constraints and target boundaries determine the concrete bit-width.
-
-Likewise, consider the process of checking this function:
+**EXAMPLE**  Equality propagates the type annotation on `x` to `y`.
 
 ```fsharp
 let checkString (x: string) y =
     (x = y), String.contains "Hello" y
 ```
 
-During checking, fresh type inference variables are created for values `x` and `y`; let's call them `ty1` and `ty2`. Checking imposes the constraints `ty1 = string` and `ty1 = ty2`. The second constraint results from the use of the generic `=` operator. As a result of constraint solving, `ty2 = string` is inferred, and thus the type of `y` is `string`.
-
-All relations on static types are considered after the elimination of all equational inference constraints and type abbreviations. For example, we say `int` is a value type because it has direct (non-pointer) representation.
-
-> Note: Implementations should attempt to preserve type abbreviations when reporting types and errors to users. This typically means that type abbreviations should be preserved in the logical structure of types throughout the checking process.
+For fresh types `ty1` and `ty2` of `x` and `y`, the annotation imposes
+`ty1 = string` and `=` imposes `ty1 = ty2`. Solving gives `ty2 = string`.
 
 ### Type Variables and Definition Sites
 
@@ -564,16 +538,13 @@ value `x` is generalized and has an implicit definition site at the definition o
 let id x = x
 ```
 
-Occasionally in this specification we use a more fully annotated representation of inferred and
-generalized type information. For example:
+An explicit annotation can show the inferred parameter and its definition site.
 
 ```fsharp
-let id<'a> x'a = x'a
+let id<'a> (x: 'a) = x
 ```
 
-Here, `'a` represents a generic type parameter that is inferred by applying type inference and
-generalization to the original source code (see [§](inference-constraint-solving.md#generalization)), and the annotation represents the definition site
-of the type variable.
+The parameter `'a` corresponds to the variable introduced by [generalization](inference-constraint-solving.md#generalization).
 
 ### Structural Category of a Type
 
@@ -605,8 +576,8 @@ constraints) if either of the following is true:
 - `ty1` and `ty2` are both variable types, and they both refer to the same definition site or are the
   same type inference variable.
 
-This means that the addition of new constraints may make types definitely equivalent where
-previously they were not. For example, given `Χ = { 'a = int }`, we have `list<int>` = `list<'a>`.
+Further constraints may establish definite equivalence. For example, under
+`Χ = { 'a = int }`, `list<int>` and `list<'a>` are definitely equivalent.
 
 Two static types `ty1` and `ty2` are _feasibly equivalent_ if `ty1` and `ty2` may become definitely equivalent if
 further constraints are added to the current inference constraints. Thus `list<int>` and `list<'a>` are
@@ -614,37 +585,26 @@ feasibly equivalent for the empty constraint set.
 
 ### Nullness
 
-> **Clef Note**: Clef enforces **absolute null-freedom**. This is the most significant semantic difference from managed F#. There is no `null` literal, no null values at runtime, and no nullness constraints.
+Every Clef type is non-nullable. A program shall not construct or observe
+a null value. The implementation shall reject the `null` literal and the
+`typar : null` constraint at compile time (`CCS8010`). No type satisfies
+a nullness constraint. There is no `AllowNullLiteral` attribute.
 
-**All types in Clef are non-nullable by construction.** There is exactly one category:
+Every Clef-typed value has a valid non-null representation. On the JSIR
+pathway, `null` and `undefined` may occur in generated code only at boundary
+and proven-erasure sites specified in [JavaScript Boundary Semantics §8](javascript-boundary.md)
+and [Option Operations Representation §2.1](option-operations-representation.md).
 
-- **Types without `null`.** ALL types in Clef fall into this category. There is no `null` literal, no `AllowNullLiteral` attribute, and no way to construct or observe null values.
+**EXAMPLE**  `None` denotes absence and `Some` carries a present value.
 
-This null-freedom is enforced at multiple levels:
-
-1. **Syntax**: The `null` keyword is not permitted in Clef source code (error CCS8010).
-2. **Type system**: No type satisfies the nullness constraint; the constraint itself is not supported.
-3. **Runtime**: All values have valid, non-null representations.
-
-The runtime statement holds of every Clef-typed value on every target pathway. On the JSIR pathway, `null` and `undefined` occur in the emitted artifact only at the boundary-representation and proven-erasure sites of [JavaScript Boundary Semantics §8](javascript-boundary.md) and [Option Operations Representation §2.1](option-operations-representation.md); no Clef-typed value holds either.
-
-**Representing Optional Values**:
-
-Where managed F# might use null to indicate absence, Clef uses `option<'T>`:
-
-```fsharp
-// Managed F# pattern (NOT supported in Clef):
-let maybeString : string = null
-
-// Clef pattern (correct):
+```clef
+let maybeString : string = null         // CCS8010
 let maybeString : string option = None
 ```
 
-The `option<'T>` type in Clef has `None` and `Some` cases. Case discrimination, payload layout and allocation residence follow the [native union contract](discriminated-union-representation.md); absence is represented by the `None` case, not a null sentinel or an inherited managed representation.
-
-**API Implications (Null-Freedom Cascades)**:
-
-Standard library APIs return `option<'T>` instead of sentinel values or throwing:
+The [native union contract](discriminated-union-representation.md) governs
+case discrimination, payload layout and allocation residence. The following
+standard library operations return an option on lookup or search.
 
 | Operation | Clef Signature |
 |-----------|----------------|
@@ -652,24 +612,17 @@ Standard library APIs return `option<'T>` instead of sentinel values or throwing
 | Map lookup | `Map.tryFind k m : option<'V>` |
 | Sequence head | `Seq.tryHead xs : option<'T>` |
 
-**Nullness Constraint Not Supported**:
-
-The `null` literal and `typar : null` constraint are rejected at compile time (`CCS8010`). All Clef types are non-nullable by construction.
-
 ### Default Initialization
 
-Default initialization of values to _zero values_ is supported in Clef for types that have a well-defined zero representation.
-
-> **Clef Note**: Default initialization is permitted only for types with explicit zero representations.
-
-The following types permit _default initialization_:
+Default initialization shall be permitted only for types with an explicit
+zero representation. The following types permit default initialization.
 
 - **Primitive value types**: `int`, `float`, `bool`, etc. (zero, 0.0, false)
 - **Struct types**: Where all field types permit default initialization
-- **Enum types**: Zero value of the underlying type
+- **Enum types**: Zero of the underlying type, subject to `ZeroInhabited`
 - **Arrays**: Initialized with default values for element type
 
-The following types do NOT permit zero-initialization (`CCS8530` on `Array.zeroCreate` or zero-filling `Arena.alloc`):
+The implementation shall reject zero-initialization of the following types (`CCS8530` on `Array.zeroCreate` or zero-filling `Arena.alloc`).
 
 - **Non-zero-inhabited types**: Types whose `BitPacked` field range or attached `invariant` excludes logical zero (`ZeroInhabited('T) = false`)
 - **Function types**: No default function value
@@ -678,7 +631,8 @@ The following types do NOT permit zero-initialization (`CCS8530` on `Array.zeroC
 
 ### Type Conversions
 
-> **Clef Note**: Clef has no subtyping, no runtime types, no boxing, no `System.Type`, and no runtime type discovery. All conversions are explicit and verified at compile time.
+Conversions shall be explicit and verified at compile time. Clef provides
+no subtyping, boxing, `System.Type` or runtime type discovery.
 
 **Array Type Conversions**:
 
@@ -688,4 +642,8 @@ Arrays of compatible element types can be reinterpreted, verified at compile tim
 
 **No Dynamic Type Tests (`CCS8500`):**
 
-Native Clef forbids dynamic runtime type tests and downcasts (`:?`, `:?>`, and `match x with | :? T as y -> ...`); implementations **SHALL** reject them with **`CCS8500 [LegacyRuntimeTypeTestForbidden]`**. Use compile-time static type matching (`match 'T with`) over closed-set type constraints (`'T : (T_1 | ... | T_n)`) for static polymorphism, or discriminated unions for runtime heterogeneity. See [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md).
+The implementation shall reject dynamic type tests and downcasts (`:?`,
+`:?>` and `match x with | :? T as y -> ...`) with
+`CCS8500 [LegacyRuntimeTypeTestForbidden]`. [Static type matching](closed-set-type-constraints.md)
+uses `match 'T with` over a closed set such as `'T : (T_1 | ... | T_n)`.
+Discriminated unions may carry runtime alternatives.

@@ -13,13 +13,15 @@ The **Program Semantic Graph (PSG)** is the single-source specialization ($|I_f|
 
 **EXAMPLE** Co-located buffers have a common location. Their joint capacity constraint relates the sizes of all the buffers to the available space. Other multi-participant relations include the ordered operands of a geometric operation and the mesh elements sharing a boundary.
 
+**NOTE**  [Hypergraph decomposition](/docs/internals/pipeline/hyping-hypergraphs/#the-decomposition-challenge) illustrates the role of multi-participant relationships.
+
 ### 0.1 Nanopass Heritage
 
 A nanopass performs a single transformation. Across nanopasses the PHG shall preserve the design-time facts about types, widths, dimensions, memory regions and execution contracts required for code generation. The graph shall identify module initialization, pure definitions and entry points, including the traversal and execution structure on which they depend.
 
 ### 0.2 Construction from the CCS Native Frontend
 
-CCS constructs the PHG directly from its own native parser, type checker, and Baker nanopasses:
+CCS constructs the PHG from its native parser, type checker and Baker nanopasses.
 
 | CCS Stage | PHG Contribution |
 |-----------|------------------|
@@ -47,15 +49,13 @@ Principal measure inference, local arithmetic checks and reusable relational or 
 
 Logically, each node $v \in V$ carries a unique dense `NodeId`, a `SemanticKind`, a `SourceRange` (or syntax origin for enriched nodes), its resolved `NativeType`, parent/scope/reference links, reachability state, settled layout/placement/escape/demand coeffects, and any resolved SRTP witness or structured intrinsic tag.
 
-This specification defines the **normative logical contract** of those fields, not a mandatory heap object layout. A conforming implementation MAY realize the PHG as flat Struct-of-Arrays (SoA) dense columns, bitsets, pooled typed side-stores, and Compressed Sparse Row (CSR) adjacency indices rather than boxed records or hash maps, provided every logical invariant in §8 holds.
+The logical fields admit different physical layouts. An implementation may use flat structure-of-arrays (SoA) columns, bitsets, pooled typed side-stores and compressed sparse row (CSR) adjacency indices if it preserves every invariant in §8.
 
-**Type attachment (NORMATIVE):** Resolved types SHALL be attached to nodes during PHG construction, not post-hoc, so every downstream pass observes complete type information from node creation.
+CCS shall attach a resolved type to each node during PHG construction. During elaboration, each statically resolved type parameter (SRTP) call captures its resolved operator or member tag, argument type and concrete target witness ([`ClefExpr`](clef-expr.md)). Downstream consumers need no untyped member lookup.
 
-**SRTP witness resolution:** Statically resolved type parameter (SRTP) calls capture their resolved operator/member tag, argument type, and concrete target witness during CCS elaboration ([`ClefExpr`](clef-expr.md)), eliminating untyped member lookup downstream.
+The implementation shall identify intrinsic operations by structured tags (`Module`, `Operation`, category). It shall not dispatch by matching symbol names. Compiler-provided intrinsic modules include `Sys`, `Array`, `String`, `Math`, `Bits`, `Crypto`, `Lazy`, `Seq`, `Observable`, `Incremental`, `Option`, `Result`, `List`, `Map`, `Set`, `Region`, `Arena`, `Platform`, `Mmio` and `BorrowedView`. The [`Signal`, `Memo` and `Effect` constructs](reactive-signals.md), including batching, desugar to these intrinsic semantics without a separate reactive runtime library. The selected target manages active graph instances, cached state and owned subscriptions at runtime.
 
-**Structured intrinsic dispatch (NORMATIVE):** Intrinsic operations SHALL be identified by structured intrinsic tags (`Module`, `Operation`, category) rather than string matching on symbol names. Compiler-provided intrinsic modules include `Sys`, `Array`, `String`, `Math`, `Bits`, `Crypto`, `Lazy`, `Seq`, `Observable`, `Incremental`, `Option`, `Result`, `List`, `Map`, `Set`, `Region`, `Arena`, `Platform`, `Mmio`, and `BorrowedView`. The [`Signal`/`Memo`/`Effect` surface](reactive-signals.md), including batching, desugars to these intrinsic semantics rather than dispatching to a separate reactive runtime library; active graph instances, cached state, and owned subscriptions remain runtime responsibilities of the selected target.
-
-**Platform context:** Target-dependent widths (`NTUWidth.Fixed` vs `NTUWidth.Resolved` over `WidthDimension.Pointer`, `WidthDimension.Register`, etc. — see [NTU Types](ntu-types.md)), alignment, platform predicates, and freestanding startup descriptors are supplied by the platform context. CCS/Baker resolves the selected platform's declared dimensions and settles every required width, representation, ABI layout, and boundary contract on the PHG; Alex reads those settled facts without calling a platform resolver or choosing widths during emission.
+The platform context supplies declared representations and dimensions, alignment, platform predicates and freestanding startup descriptors. Interior numeric values carry `NTUWidth.Selected`. A hardware, ABI or atomic-carrier boundary can carry `NTUWidth.Resolved` for a declared dimension such as `Pointer` or `Register` ([NTU Types §2.1](ntu-types.md#21-width-dimensions-and-the-width-coeffect)). CCS and Baker settle every required width, representation, ABI layout and boundary contract on the PHG. Alex shall read those facts without calling a platform resolver or choosing widths during emission.
 
 ### 1.2 Semantic Node Taxonomy
 
@@ -88,7 +88,7 @@ Modules are classified into three structural roles derived from that contract:
 | `Definitions` | Regular value, function, and type definitions (`Inline` or `SeparateFunction`) |
 | `EntryPoint` | The module's declared entry point (`[<EntryPoint>]`), if any |
 
-**NORMATIVE:** Emission strategy and module classification SHALL be determined upstream by CCS/Baker from the PHG's semantic and hyperedge structure (whether materialized as explicit per-node columns or resolved directly from settled callable descriptors, entry roots, demand/escape coeffects, and call-site incidence). Alex SHALL observe the settled classification passively without recomputing it.
+CCS and Baker shall determine emission strategy and module classification from the semantic and hyperedge structure of the PHG. They may materialize these facts as per-node columns or resolve them directly from settled callable descriptors, entry roots, demand and escape coeffects, and call-site incidence. Alex shall consume the settled classification without recomputing it.
 
 ---
 
@@ -136,11 +136,11 @@ Constraint propagation can carry requirements from uses to definitions as well a
 
 The implementation shall not impose discretionary limits on analysis, propagation or proof search unless explicitly configured for that invocation through an environment variable or equivalent control. This applies to limits on rounds, depth, steps, candidates, instantiations, conflicts, table capacity, memory and elapsed time.
 
-The implementation shall diagnose a known contradiction under [Conformance §5](conformance.md). An unresolved obligation can remain pending during partial analysis. If an explicit limit, cancellation, physical exhaustion or inability to establish closure prevents determination, the implementation shall withhold the dependent results from reuse as settled and identify the cause. At commitment it shall give each affected obligation the standing `unknown` and apply the prescribed enforcement. If reporting is impossible, it shall abort without publishing a result.
+The implementation shall diagnose a known contradiction under [Conformance §5](conformance.md). An unresolved obligation can remain pending during partial analysis. If an explicit limit, cancellation, physical exhaustion or inability to establish closure prevents determination, the implementation shall withhold the dependent results from reuse as settled and identify the cause. At commitment it shall give each affected obligation the standing `unknown` and apply the prescribed enforcement. The implementation shall reject a commitment that depends on an unknown static obligation. If reporting is impossible, it shall abort without publishing a result.
 
 For conformance the implementation shall expose checkable evidence of the common PHG revision used by analysis, proof and projections, the changed inputs and inferences of each round, work remaining, effective resource controls and reasons for stopping. The evidence shall suffice to detect repeated evaluation of unchanged inputs and premature commitment.
 
-**NOTE** An unknown static obligation at commitment results in rejection. Information fixed at design time is reused at build time.
+**NOTE** Reuse of information established at design time is subject to the support and revision checks in §5.1.
 
 ### 3.1 The Saturation Principle and Layer Separation
 
@@ -166,6 +166,8 @@ Phase 5: Baker Saturation       Monotonic append of synthetic structures (closur
 
 Baker nanopasses shall retain joint constraints, participants, scope and the intermediate rewrite record. SSA operands belong to the Alex emission accumulator and do not establish semantic facts on the graph.
 
+**NOTE**  The [discussion of Baker nanopasses](/docs/internals/pipeline/baker-saturation-engine/#the-nanopass-infrastructure) illustrates elaboration and saturation.
+
 ### 3.2 Enrichment Categories and Provenance
 
 **Enrichment** encompasses both **elaboration** (making implicit program structure explicit) and **saturation** (filling the PHG with all operational structure needed for lowering). Both append synthetic nodes monotonically without mutating source-node identity:
@@ -179,12 +181,11 @@ Every enriched node shall be distinguishable from source-based nodes and retain 
 
 ### 3.3 Sequence and Continuation Saturation
 
-For `seq { }` expressions (and related continuation-bearing constructs such as `lazy` and delimited continuations), saturation transforms high-level expressions into explicit [state machine and continuation frame structures](seq-representation.md):
+Saturation establishes the explicit state and control structure of [sequences](seq-representation.md), [lazy values](lazy-representation.md) and [delimited continuations](dcont-representation.md).
 
-- **Pre-saturation**: `SeqExpr(body, captures)` (or `LazyExpr`)
-- **Post-saturation**: Explicit continuation frame descriptor (`StateTag`, aligned `CurrentValue` and captured/local slots) and explicit control blocks (`Init`, `Check`, `Yield`, `PostYield`, `Done`, and any guarded-yield condition).
+**EXAMPLE** A `SeqExpr(body, captures)` becomes a continuation frame descriptor with a `StateTag`, an aligned `CurrentValue` and slots for captured and local state. Its control blocks include `Init`, `Check`, `Yield`, `PostYield`, `Done` and any guarded-yield condition. The corresponding source node for a lazy value is `LazyExpr`.
 
-Because state layout, slot alignment, and block structure are settled on the PHG before publication, Alex witnesses the continuation directly without synthesizing control or capture layouts during emission.
+The PHG shall contain the settled state layout, slot alignment and block structure before publication. Alex shall witness these facts directly without synthesizing control or capture layouts during emission.
 
 ### 3.4 Soft-Delete Reachability
 
@@ -308,7 +309,7 @@ The rows below identify hyperedge kinds and the chapters that define their requi
 | **Output** | Enriched PHG | Settled node-local codata / side-stores |
 | **Purpose** | Implement semantics | Inform lowering and verification |
 
-**NORMATIVE:** CCS/Baker SHALL establish each coeffect from all of its required participants, including structure generated by elaboration. Nanopass recipes retain those dependencies through fan-out/fold-in and reconsider dependent facts when their premises change. Elaboration and analysis may interact under their admitted convergence policies; required unresolved facts prevent witnessing under §3.
+CCS and Baker shall establish each coeffect from all required participants, including structure generated by elaboration. Nanopass recipes retain those dependencies through fan-out and fold-in and reconsider dependent facts when premises change. Elaboration and analysis may interact under their admitted convergence policies. Required unresolved facts prevent witnessing under §3.
 
 ### 7.1 Standard Coeffect Analyses
 
@@ -333,7 +334,7 @@ Several chapters define properties that ride the PHG as coeffects and are commit
 | Durability (`survives-power-loss`, `atomic-write`, `sealed`) | [Modular Blob Storage §7](modular-blob-storage.md) |
 | Chained, replayable | [Namespace Storage §5](namespace-storage.md) |
 
-Where a coeffect carries a property this specification requires, proof obligations over that property ride the graph with it ([Modular Blob Storage §5.2](modular-blob-storage.md)), and discharge is governed by [Conformance](conformance.md).
+The graph shall retain the proof obligations for each required property carried by a coeffect ([Modular Blob Storage §5.2](modular-blob-storage.md)). [Conformance](conformance.md) governs their discharge.
 
 Reuse of a checked theorem instance shall depend on its actual participants, semantic interpretation and surviving premises ([*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§5 and 6.5).
 
@@ -345,10 +346,10 @@ The implementation may realize a computation as imperative control flow, such as
 
 ### 7.4 Vectorized Contract, Theorem, and Bitset Side-Stores
 
-The PHG header and side-stores carry the following five structures under the immutability requirements for structure-of-arrays storage (`PHG001`–`PHG003`).
+For a structure-of-arrays layout (§1.1), the PHG header and side-stores carry the following five structures under the immutability requirements for structure-of-arrays storage (`PHG001`–`PHG003`).
 
 1. **O(1) contract-free fast-path flag (`PHG_HAS_CONTRACTS`):** Set during PHG construction iff the module contains any contract or proof node. When `PHG_HAS_CONTRACTS = 0` and `PHG_OB_CNT = 0`, contract checking skips in O(1) with zero heap allocations.
-2. **T4 lowering-preservation bitmask (`PHG_T4_FLAGS`):** Carries `PHG_T4_BRANCHLESS` (constant-time non-interference verified via `Trace.ensureSameBranches` / `Trace.ensureSameMemoryAddresses`) and `PHG_T4_NO_FASTMATH` (numerical refinement or probabilistic privacy verified via `Proof.atMost` / `Distribution.ensureDivergenceAtMost`) as reified attributes into emission (§8.11).
+2. **T4 lowering-preservation bitmask (`PHG_T4_FLAGS`):** Carries `PHG_T4_BRANCHLESS` (constant-time non-interference verified via `Trace.ensureSameBranches` / `Trace.ensureSameMemoryAddresses`) and `PHG_T4_NO_FASTMATH` (numerical refinement or probabilistic privacy verified via `Proof.atMost` / `Distribution.ensureDivergenceAtMost`) as reified attributes into emission (§8, item 11).
 3. **Columnar SoA theorem store (`PhgTheoremStore`):** Stores verified theorem certificates (`THM_STRIDE = 8` contiguous columns keyed by `(thmId, premiseFp, bodyFp)`), scanned via 4-wide `Simd.matchEq4` + `Bits.ctz` without per-query allocation; any premise or body fingerprint change invalidates reuse automatically.
 4. **SIMD-padded bitsets and scans (`PhgBitset`, `PhgSimdScan`):** Reachability, worklist, and closed-set constraint bitsets pad word counts to multiples of 4 (`phgBitsetWords n % 4 = 0`, `phgBitsetWords n * 64 >= n`) so bulk set union/intersection/difference (`Simd.or4`, `Simd.and4`, `phgBitsetAndNot4`), bit-iteration (`Bits.ctz`), and 4-lane column matching (`Simd.matchEq4`, `Bits.popcount`) execute without scalar fallback loops while preserving dense SoA soft-delete indexing.
 5. **O(1) closed-set fast-path flag and immutable side-store (`PHG_HAS_CLOSED_SETS`, `PhgClosedSetStore`):** Set during PHG construction iff the module declares closed-set constraints or static type matches ([Closed-Set Type Constraints and Static Type Matching §5.5](closed-set-type-constraints.md)), skipping closed-set saturation in O(1) when `0` while keeping ephemeral elaboration scratch bitsets released at rest (§5.2).

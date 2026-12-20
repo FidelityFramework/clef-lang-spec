@@ -6,14 +6,9 @@ status: normative
 ---
 
 Olivier executes actors, Ariel schedules them and Prospero supervises them.
-Prospero operates under the [Scheduler Contract](scheduler-contract.md).
+Prospero operates under the [Scheduler Contract](scheduler-contract.md). The [division of responsibility between Prospero and Ariel](/docs/design/concurrency/ariel-under-prospero/#why-the-scheduler-has-a-distinct-name) places lifecycle decisions with Prospero and dispatch with Ariel.
 
 ## 1. Scope
-
-This chapter specifies actor slot states, the lifetime of each incarnation
-and the handles that identify a slot or an incarnation. It defines the
-control-plane layout, generation bounds, quiescence, admission of bounded
-sends, restart strategies and supervisor directives.
 
 The [Scheduler Contract](scheduler-contract.md) defines dispatch order,
 fairness and turn atomicity. [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md)
@@ -141,15 +136,19 @@ type IncarnationToken : struct = {
 } invariant (BootEpoch >= 1 && Slot >= 0 && Gen >= 0)
 ```
 
-An `ActorRef<'Msg>` is what user code holds and sends to: a send resolves the slot's current incarnation at admission. An `IncarnationToken` is what the control plane, the reply table of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md) and the `ResumptionEdge`s of [DCont Representation](dcont-representation.md) hold: an operation carrying a token whose `Gen` differs from the slot's current generation, or whose `BootEpoch` differs from the current epoch, shall be refused without effect on the current incarnation.
+A send through an `ActorRef<'Msg>` resolves the slot's current incarnation at admission. An `IncarnationToken` is what the control plane, the reply table of [Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md) and the `ResumptionEdge`s of [DCont Representation](dcont-representation.md) hold: an operation carrying a token whose `Gen` differs from the slot's current generation, or whose `BootEpoch` differs from the current epoch, shall be refused without effect on the current incarnation.
 
 1. A delivery, reply, resumption or completion bound to an `IncarnationToken` shall be checked against the slot's current `(BootEpoch, Gen)` before it takes effect. A stale token shall be dropped and counted; it shall not resume, reply to or mutate a later incarnation.
 2. Where CCS can establish statically that an incarnation-pinned value is used after the incarnation it names has ended (for example, a token captured in a frame that survives the restart it was minted before), it shall reject the use with `CCS8374` (`ActorRefStaleIncarnation`).
-3. `BootEpoch` shall be strictly positive (`BootEpoch >= 1`, never `0`) and persisted across reset: in the no-init last-words region of [Scheduler Contract §9](scheduler-contract.md) on the freestanding profile, or in a monotone non-volatile counter where the platform provides one. Each boot shall increment it before the supervision tree is armed, and the increment shall be recorded as `EvtBootReset`. Because `BootEpoch >= 1` excludes logical zero, both `ActorRef<'Msg>` and `IncarnationToken` have `ZeroInhabited = false` (`CCS8530` on `Array.zeroCreate` or zero-filling `Arena.alloc`; use `Option<ActorRef<'Msg>>` or explicit initialization). This contrasts with §2's payload-free lifecycle DUs (`SlotState`, `StopSeverity`, `IncarnationFate`, etc.), which are `ZeroInhabited`.
+3. `BootEpoch` shall be strictly positive (`BootEpoch >= 1`, never `0`) and persisted across reset: in the no-init last-words region of [Scheduler Contract §9](scheduler-contract.md) on the freestanding profile, or in a monotone non-volatile counter where the platform provides one. Each boot shall increment it before the supervision tree is armed, and the increment shall be recorded as `EvtBootReset`. Because `BootEpoch >= 1` excludes logical zero, both `ActorRef<'Msg>` and `IncarnationToken` have `ZeroInhabited = false` (`CCS8530` on `Array.zeroCreate` or zero-filling `Arena.alloc`). The payload-free lifecycle DUs of §2, including `SlotState`, `StopSeverity` and `IncarnationFate`, are `ZeroInhabited`.
+
+   **EXAMPLE** A slot can hold an `Option<ActorRef<'Msg>>` or an explicitly initialized reference.
 
 ## 4. NTU Width Discipline
 
-`Slot`, `Gen`, every DU discriminant of §2, and every mailbox slot index are plain `int`. Their width is not declared; it is the width coeffect CCS settles as `NTUWidth.Selected` from the analysed range and the build manifest's capacities ([NTU Types §2.1](ntu-types.md), [Numeric Selection](numeric-selection.md)): typically `i4` on a CIRCT fabric target, `i8` or `i16` on an MCU, `i32` on a cloud target. Narrowing a supervision table to the bound the manifest proves is the purpose of the rule, not an optimisation of it.
+`Slot`, `Gen`, every DU discriminant of §2, and every mailbox slot index are plain `int`. Their width is not declared; it is the width coeffect CCS settles as `NTUWidth.Selected` from the analysed range and the build manifest's capacities ([NTU Types §2.1](ntu-types.md), [Numeric Selection](numeric-selection.md)).
+
+**EXAMPLE** The selected width can be `i4` on a CIRCT fabric target, `i8` or `i16` on an MCU, or `i32` on a cloud target.
 
 `NTUWidth.Resolved (WidthDimension ...)` shall be used for these fields strictly at a hardware, ABI or atomic-carrier boundary: a field packed into an atomic word for a first-claim (§2, rule 2), a register-mapped peripheral status, or a BAREWire boundary. At such a boundary the carrier width is the platform's declared dimension and the field is placed inside it; the field's own width remains `Selected`. A supervision structure shall not widen `Slot` or `Gen` to a pointer- or register-named dimension away from such a boundary.
 
@@ -186,7 +185,7 @@ type ControlPlane : structOfArrays(alignment = CacheLine), noCopy = {
 
 ## 6. Generation Wrap-Around and Saturation
 
-`Gen` is incremented on each restart. Because its width is selected (§4), it has `genBits` bits and `2^genBits` values. Restart intensity is bounded by the supervisor's window: at most `R` restarts per window `T`, where `T` is an RFC 0011 duration (`int<ms>` or `int<s>`, [Units of Measure](units-of-measure.md)). The earliest wrap occurs no sooner than
+`Gen` is incremented on each restart. Because its width is selected (§4), it has `genBits` bits and `2^genBits` values. Restart intensity is bounded by the supervisor's window: at most `R` restarts per window `T`, where `T` is a duration (`int<ms>` or `int<s>`, [Units of Measure](units-of-measure.md)). The earliest wrap occurs no sooner than
 
 ```
 wrapHorizon = 2^genBits * T / R
@@ -214,7 +213,7 @@ A slot in `SlotQuarantined` is retired from service without blocking the control
 **Stage 2: external quiescence.**
 
 1. Each external `ResumptionEdge` (I/O, DMA, `RpcReplyReady`) the incarnation armed is canceled through the 3-op `PlatformAsync` boundary ([Platform Bindings](platform-bindings.md#platformasync-quiescence-boundary)). `QuiescedNow` decrements the slot's `teardownCount` immediately; `CancelPending` decrements it when the post-quiescence `onComplete` arrives. Stage 2 does not advance until `teardownCount = 0`.
-2. Foreign handles recorded in the incarnation's `TeardownLedger` are finalized. In this phase the ledger is single-actor-confined: a foreign handle shall be owned by exactly one actor's ledger, and a handle that escapes its owning actor (sent in a message, stored in a shared region, captured by another actor's frame) shall be rejected with `CCS8371` (`ForeignHandleEscapesActor`, [FFI Boundary](ffi-boundary.md)).
+2. Foreign handles recorded in the incarnation's `TeardownLedger` are finalized. The ledger is confined to one actor. A foreign handle shall be owned by exactly one actor's ledger, and a handle that escapes its owning actor (sent in a message, stored in a shared region, captured by another actor's frame) shall be rejected with `CCS8371` (`ForeignHandleEscapesActor`, [FFI Boundary](ffi-boundary.md)).
 3. The mailbox is drained, and the compiler-emitted `VC-ABORT-DROP` drop map ([DCont Representation §6](dcont-representation.md)) runs over every live standalone `pi = 1` region of the incarnation. The drop map's region set and the `TeardownLedger` are strictly disjoint (`CCS8367`): no resource is finalized twice and none is finalized by neither.
 4. The `DCont` frame and the actor arena are reset.
 5. The slot transitions to `SlotDown`, to `SlotInitializing` (and thereafter `SlotActive`) under `DirRestart`, or to `SlotRetired` under `DirRetire` or saturation (§6).
@@ -225,13 +224,15 @@ An `onComplete` shall be delivered at most once per submission and never after t
 
 Every bounded send is two-phase, realizing [Scheduler Contract §6](scheduler-contract.md):
 
-1. **Reserve.** At the send site, one unit of receiver credit is reserved against the receiving slot's mailbox. If none is available the send fails immediately: a synchronous send returns `Error RpcAdmissionRefused` (or `RpcOwnedAdmissionRefused` returning the request); an asynchronous send increments the §6 refusal counter and records `EvtAdmissionRefused`. Nothing is buffered on the sender's side.
+1. **Reserve.** At the send site, one unit of receiver credit is reserved against the receiving slot's mailbox. If none is available the send fails immediately: a synchronous send returns `Error RpcAdmissionRefused` (or `RpcOwnedAdmissionRefused` returning the request); an asynchronous send increments the refusal counter of [Scheduler Contract §6](scheduler-contract.md#6-admission) and records `EvtAdmissionRefused`. Nothing is buffered on the sender's side.
 2. **Commit.** The message is written into the reserved slab slot and published exactly once. A reservation shall be committed or released; it shall not be committed twice.
 3. **Release.** On consumption the receiver frees the slab slot strictly before returning the credit, so that a credit is never observable while its slot is still occupied.
 
 A send to a slot not in `SlotActive` or `SlotInitializing` is refused at reserve. Reserved credit held by a quarantined slot's senders is released by stage 2 of §7.
 
-### 8.1 Dynamic Actor-Initiated Spawn and Standalone Async Timer Edges (Phase B)
+<a id="81-dynamic-actor-initiated-spawn-and-standalone-async-timer-edges-phase-b"></a>
+
+### 8.1 Dynamic Actor-Initiated Spawn and Standalone Async Timer Edges
 
 An actor may spawn another actor from within a turn:
 
@@ -254,18 +255,20 @@ val Actor.spawnState<'State, 'Msg> : ('State -> 'Msg -> 'State) -> 'State -> Res
 
 A **standalone async timer** is a timer armed by a turn without an enclosing synchronous call. It lowers as an external `ResumptionEdge` delivery of [DCont Representation](dcont-representation.md) on the interrupt member, carrying the source tag `TimerExpiry` and bound to the arming incarnation's `IncarnationToken`. It is governed by the 3-op `PlatformAsync` quiescence boundary ([Platform Bindings](platform-bindings.md#platformasync-quiescence-boundary)) exactly as I/O and DMA edges are: stage 2 of §7 cancels every armed timer, `QuiescedNow` or `CancelPending` decrements `teardownCount`, and an expiry delivered after reported quiescence or more than once is rejected with `CCS8373`. A stale-token expiry is dropped and counted (§3).
 
-### 8.2 Count-Bounded Star-Free Pat Mailbox Protocols (Phase B)
+<a id="82-count-bounded-star-free-pat-mailbox-protocols-phase-b"></a>
+
+### 8.2 Count-Bounded Star-Free Pat Mailbox Protocols
 
 A mailbox may declare a **Pat protocol**: a commutative mailbox type over the message tags of `'Msg`, in which `!Tag` records a send obligation and `?Tag` a receive capability, and in which every multiplicity carries a compile-time finite upper bound.
 
 1. **Count-bounded, star-free.** A protocol shall be star-free: every tag's multiplicity shall have a compile-time finite upper bound. Settlement is a post-HM, Tier-2 PHG coeffect: each protocol state is a multiset of tag counts, and every send, receive and spawn site emits linear constraints over those counts discharged by the ProofKernel in `QF_LIA`. An unbounded `*`, or any protocol whose inclusion check leaves the decidable `QF_LIA` fragment (including the $\Pi_2^P$ inclusion problem of unrestricted commutative regular expressions), shall be rejected with `CCS8376` (`PatProtocolUnboundedStar`). The ProofKernel shall not be asked to decide an unbounded star.
-2. **Zero-leakage ghost state.** The protocol state of a mailbox shall be carried as `prove let` ghost state ([Erasable Contracts §6](erasable-contracts.md)). It is erased before lowering, occupies no storage, and generates no instruction. A reference to that state from runtime code is `CCS8485`.
+2. **Zero-leakage ghost state.** The protocol state of a mailbox shall be carried as `prove let` ghost state ([Erasable Contracts §6](erasable-contracts.md)). It is erased before lowering, occupies no storage, and generates no instruction. A reference to that state from runtime code is `CLEF5001`.
 3. **Multiset conformance.** A send that exceeds a declared `!` bound, a receive with no matching `?` capability, or a path that ends with an undischarged obligation shall be rejected with `CCS8377` (`PatProtocolMultisetViolation`).
 4. **Admission-sensitive transitions.** Because a bounded send can be refused at reserve (§8), a send shall advance the protocol state only on the `Ok` branch of its reservation. On the `Error RpcAdmissionRefused` branch the state shall be unchanged. A protocol whose conformance depends on a refused send having been delivered is `CCS8377`.
 5. **O(1) selective receive.** A selective receive over a protocol lowers to a per-tag dispatch table indexed by the settled tag discriminant, with constant-time lookup and no scan of the mailbox. Each tag shall appear at most once in the table and shall lie within the closed tag range of `'Msg`. A duplicate, overlapping or out-of-range entry is `CCS8378` (`PatSelectiveReceiveDuplicateTag`).
 6. **Control-plane peer-failure visibility.** Failure of a protocol peer shall be observed through the control plane only: as an `RpcFault` value at a synchronous call site (§9) or through the supervisor's directive (§9). A protocol shall not declare, and the runtime shall not synthesize, data-plane failure messages; peer failure never consumes mailbox capacity (§5, [Scheduler Contract §5](scheduler-contract.md)).
 
-The reactor-join diagnostic `CCS8379` (`ReactorCombineNotAssociative`) is allocated beside these codes and is specified in [Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b).
+[Incremental Computation §15](incremental-computation.md#15-deterministic-single-latency-domain-reactor-phase-b) specifies the reactor-join diagnostic `CCS8379` (`ReactorCombineNotAssociative`).
 
 ## 9. Restart Strategies and Directives
 
@@ -299,7 +302,7 @@ Turn budgets are logical fuel checks settled on the PHG ([Scheduler Contract §4
 | CCS8372 | Error | `TurnFuelUnprovedOpaqueFfi` | A turn calls opaque foreign code with unproved fuel and no declared watchdog backstop (§9) |
 | CCS8373 | Error | `PlatformAsyncQuiescenceViolation` | A `PlatformAsync` binding can complete after reported quiescence or more than once (§7) |
 | CCS8374 | Error | `ActorRefStaleIncarnation` | An incarnation-pinned value is used after the incarnation it names has ended (§3) |
-| CCS8375 | Error | `ControlPlaneDataPlaneContention` | A control-plane step path contends for bounded data-plane capacity (§5) |
+| CCS8375 | Error | `ControlPlaneDataPlaneContention` | A control-plane step path contends for bounded data-plane capacity (§5), or spawn admission contends for reserved control-plane capacity (§8.1) |
 | CCS8376 | Error | `PatProtocolUnboundedStar` | A mailbox protocol uses an unbounded `*` or a non-finite multiplicity domain, leaving decidable `QF_LIA` (§8.2) |
 | CCS8377 | Error | `PatProtocolMultisetViolation` | A send or receive violates the declared bounded `!`/`?` multiset protocol or an admission-sensitive transition (§8.2) |
 | CCS8378 | Error | `PatSelectiveReceiveDuplicateTag` | A selective-receive tag table is ambiguous or out of range (§8.2) |

@@ -5,17 +5,15 @@ category: Process
 status: normative
 ---
 
-> **How the Clef language and this specification are developed, proposed, reviewed, and amended.** This chapter is *process-normative*: it governs the procedure by which the normative content of every other chapter changes. It does not define language semantics; it defines the discipline under which those semantics evolve.
-
-This chapter specifies how changes to the Clef language and this specification are proposed, evaluated, and recorded.
+This chapter specifies how changes to the Clef language and specification
+are proposed, reviewed, adopted and recorded. Its requirements govern the
+change process.
 
 ## 1. Governing principle
 
-A language specification is trustworthy only if the *way it changes* is itself specified. Three commitments govern every change to Clef and to this document.
-
 1. **No silent normative change.** A requirement in a released specification is added, altered, or removed only through a recorded process step. The provenance of each such requirement is recoverable from that record.
 2. **Requirements are stated directly.** Normative chapters state adopted requirements. Proposals, unresolved design questions, and implementation progress belong in separate change records (§2).
-3. **Implementation and specification advance together.** A feature is not "done" because it is described, nor because it compiles. A change is complete only when the specification text, the compiler implementation, and the conformance expectation agree. The process is built around keeping these three in step.
+3. **Completion.** A change is complete when the specification, implementation and conformance expectation agree.
 
 ## 2. Specification content
 
@@ -39,27 +37,30 @@ preview, and release. RFC acceptance requires a final-review window and a
 recorded disposition. Suggestions and RFDs retain unresolved design questions
 until a concrete change can be specified in an RFC.
 
-## 4. The development funnel
-
-A change to Clef proceeds through four stages of increasing commitment. Not every idea reaches the end; the funnel exists precisely so that scrutiny increases as commitment increases.
+## 4. Stages of a change
 
 ### 4.1 Suggestion (idea intake)
 
-A **suggestion** is an open, low-ceremony proposal: "Clef should be able to do X," or "feature Y is awkward and should change." Suggestions are the intake stage. They are discussed and prioritized, and the great majority of design conversation happens here, before any commitment is made. A suggestion requires only a clear statement of the desired capability or the problem observed; it does not require a design.
-
-A suggestion has three possible outcomes: it is **approved in principle** and promoted toward an RFC or RFD; it is **declined**, with the reasoning recorded so the same idea is not silently re-raised; or it remains **open** for further discussion.
+A suggestion shall identify the desired capability or the problem observed.
+It may include a design. The design authority may approve it in principle,
+decline it with recorded reasons or keep it open for further discussion.
 
 ### 4.2 Approval in principle (the gate)
 
-**Approval in principle** is the deliberate gate between open discussion and committed design. It is a decision by the Clef language design authority that an idea is worth the cost of a formal design, *without yet committing to its specific form*. Approval in principle does not guarantee the feature will ship; it commits only to designing it properly and evaluating that design on its merits. Promotion through this gate produces either an RFC (when the shape of the change is clear enough to specify) or an RFD (when the solution space must be mapped first).
+Approval in principle authorizes formal design. It does not commit the
+language to a particular solution or to release of the feature.
 
 ### 4.3 RFC and RFD (committed design)
 
-The two committed-design tracks are specified in §5. An RFC carries a concrete proposal to a recorded accept/reject decision; an RFD maps an open design space and typically spawns one or more RFCs.
+A concrete proposal proceeds as an RFC. An open design question proceeds
+as an RFD. Section 5 specifies the two procedures.
 
 ### 4.4 Preview and release (delivery)
 
-An accepted RFC is **implemented behind a preview gate** before it becomes a released, stable part of the language. Preview is where specification text meets running code: the feature is available for use under an explicit opt-in, its specification is exercised against a real implementation, and discrepancies between the two are reconciled by amending whichever is wrong. A feature is promoted from **preview** to **released** only when its specification, its implementation, and its conformance expectation agree and have been validated in preview. Any subsequent change to a released feature requires a fresh RFC.
+An implementation of an accepted RFC shall require explicit opt-in during
+preview. Release requires validation that the specification, implementation
+and conformance expectation agree. Any subsequent change to the released
+feature requires a new RFC.
 
 ## 5. The two committed-design tracks
 
@@ -91,7 +92,7 @@ An RFC proposes a **concrete change** to the Clef language or specification. It 
 | **Final review** | A bounded review window with a proposed **disposition** — *accept*, *reject*, or *postpone* — opened only when the tradeoffs have been sufficiently discussed for a decision. Entering final review requires the design authority to have reviewed the RFC in full. The window is advertised so that any final objection can be lodged before a decision is reached; a substantial new objection cancels final review and returns the RFC to **Review**. |
 | **Accepted** | Approved at the close of final review. The proposed normative text is scheduled for implementation behind the preview gate (§4.4); the specification incorporates the adopted requirements on release. |
 | **Rejected** | Declined; the RFC is retained as a record of the decision and its reasoning. |
-| **Postponed** | Neither accepted nor rejected; the question is real but not yet ripe, and the RFC remains a recoverable anchor for the open item. |
+| **Postponed** | The decision is deferred and the proposal remains on record. |
 | **Superseded** | Replaced by a later RFC; the record points forward to its replacement. |
 
 An accepted-and-released RFC is the mechanism by which requirements in a released specification are added, altered, or removed.
@@ -104,21 +105,29 @@ An RFD opens a **broader design discussion** without committing to a specific pr
 - multiple competing approaches exist and review would inform the direction; or
 - a cross-cutting concern affects several areas of the language or toolchain at once.
 
-**Required content.** An RFD SHALL include the problem statement, the constraints any solution must satisfy, and — where known — the candidate approaches and their tradeoffs. An RFD is *not* required to recommend a single answer; its task is to map the design space honestly, including admitting where the boundary of the tractable solution is itself unknown.
+**Required content.** An RFD shall identify the problem, the constraints on a
+solution and, where known, the candidate approaches and their tradeoffs.
+It may identify unresolved limits on feasible solutions. It need not
+recommend a single solution.
 
 **Outcome.** An RFD concludes, with the conclusion recorded, in one of three ways:
 
 - **Spawns RFC(s)** — the discussion converges on one or more concrete proposals, which proceed on the RFC track.
 - **No change needed** — the status quo is found correct; the RFD is retained as the record of *why*.
-- **Deferred** — the question is real but not yet ripe; the RFD retains the unresolved question in the change records.
+- **Deferred** — the RFD retains the unresolved question in the change records.
 
 ### 5.3 Choosing the track
 
-The distinction is **concreteness**, not size. A small but specific change (renaming a module, amending a coverage rule) is an RFC. A large but open question (how to reach a whole class of targets) is an RFD until it converges, then becomes one or more RFCs. When in doubt, the safer entry is the earlier stage: it costs little to discover an idea was already settled, and it is cheaper to refine a proposal that began as exploration than to relitigate one committed too early.
+The choice of procedure depends on whether a concrete change can be
+specified. An RFD may lead to one or more RFCs. A question requiring
+further exploration should remain at the earlier stage.
 
 ## 6. Compatibility and the released surface
 
-Once a feature is **released**, the expectation a developer may rely on is that conforming Clef code continues to compile and to mean the same thing across compiler versions, except where a subsequent RFC explicitly and with a stated migration path changes it. The standard library that ships with the language is held to the same expectation: a released library surface is a normative interface, and a breaking change to it is an RFC-governed event, not an implementation detail. This is the compatibility discipline the F# lineage observes for its core library, carried into Clef as a normative commitment rather than a convention.
+Conforming programs shall continue to compile with the same semantics
+across compiler versions unless a subsequent RFC explicitly changes the
+released contract and specifies a migration path. This requirement
+also applies to the released standard library.
 
 ## 7. Change records
 

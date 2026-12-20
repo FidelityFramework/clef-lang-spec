@@ -5,19 +5,24 @@ category: Representation
 status: normative
 ---
 
-This chapter defines **Namespace Storage (NSS)**, the layer that gives [Modular Blob Storage](modular-blob-storage.md) names, history, and growth — the first rungs of the filesystem ladder MBS §1 describes. A target's instantiation is documented with that target.
+This chapter defines **Namespace Storage (NSS)**, which adds names, paths and history to [Modular Blob Storage](modular-blob-storage.md). A target's instantiation is documented with that target.
 
 > **Profile**: This chapter belongs to the **Freestanding Substrate** profile ([Conformance §7](conformance.md)). Its requirements bind an implementation that claims that profile; an implementation that delegates namespace persistence to a hosting environment does not claim the profile, and these requirements do not apply to it.
 
 ## 1. Overview
 
-MBS is deliberately nameless: records are addressed by opaque handles, and MBS §1 enumerates the four things a filesystem adds above such a substrate — an open namespace, a path hierarchy, run-time storage growth, and a mutable metadata tree. This chapter defines the first rungs of that ladder in a form a constrained target can afford, and in a form that scales without changing shape.
+Namespace state is the fold of an append-only, hash-linked ledger of
+change entries. Each mutation shall append an entry. The implementation
+shall derive the current tree from this history and shall not maintain a
+mutable metadata tree.
 
-The central decision is that **the namespace has no mutable tree**. Namespace state is the fold of an append-only, hash-linked **ledger** of change entries, checkpointed into compressed, sealed **segments** that are stored as ordinary MBS records. Mutation is appending; history is primary; the current tree is derived. A constrained target holds only a bounded hot set in RAM; everything cold is a sealed blob like any other.
+Checkpoints consist of compressed, sealed segments stored as ordinary
+[MBS records](modular-blob-storage.md). A constrained target shall bound
+the resident subset of the namespace in RAM and store the remaining
+metadata in sealed segments.
 
-Two consequences follow. First, the filesystem's own metadata needs no second storage substrate: cold namespace state rounds back into MBS, so the fixed-slot floor and any larger target share one persistence mechanism. Second, crash consistency, wear behavior, point-in-time recovery, and replication all reduce to properties of one structure — the ledger — rather than to separate machinery.
-
-*Prior art (informative).* The two-tier separation of nameless blob storage from a namespace layer follows the Haystack lineage. The demotion of cold namespace metadata into compressed chunks stored as ordinary blob data is the move SeaweedFS ships as sealed directories, at cluster scale; NSS adopts it as the *default* representation rather than an optimization, because a constrained target cannot afford the mutable-tree representation in the first place. The ledger-first, replay-derived posture is the event-sourcing discipline. Log-structured wear behavior at the flash layer is familiar from embedded filesystems such as littlefs; NSS obtains it at the namespace layer by construction.
+**NOTE** [Storage on Metal](/docs/internals/hardware/storage-on-metal/#the-ledger-above-it)
+describes the relation between the namespace ledger and the record store.
 
 ## 2. The Ledger
 
@@ -41,13 +46,13 @@ type NameBinding = {
 
 The *(old, new)* pair derives every transition kind without an operation vocabulary: a create carries only `New`, a remove only `Old`, an update both, and a rename both with differing `Parent`/`Name`. A consumer that folds entries in order reconstructs the namespace at any prefix; a consumer that folds to the end holds the current namespace.
 
-Each entry carries the digest of its predecessor. This chain makes the ledger tamper-evident. During replay, the fold checks the chain and reports the position of any break. Where a deployment signs entries or checkpoints, the signing policy is a deployment configuration in the manner of the framework's version records; the chain is the structural floor beneath any such policy.
+Each entry carries the digest of its predecessor. This chain makes the ledger tamper-evident. During replay, the fold checks the chain and reports the position of any break. A deployment may specify a signing policy for entries or checkpoints. The chain applies independently of that policy.
 
-Ledger entries are MBS records: written whole, atomic per MBS requirement 3, sealed at rest per MBS requirement 4. The ledger inherits crash consistency from the substrate — an append either becomes retrievable or the ledger's tail is unchanged — and inherits wear-friendliness from its own shape, since nothing is ever rewritten in place.
+Ledger entries are whole MBS records, atomic under MBS §9, item 3 and sealed at rest under item 4. Each append either becomes retrievable or leaves the ledger's tail unchanged. An append does not rewrite earlier entries in place.
 
 ## 3. Segments
 
-Unbounded replay is not affordable on a constrained target, so the ledger is **checkpointed**. A **segment** is the fold of a ledger prefix over one subtree, serialized, compressed, sealed, and written as an ordinary MBS record — namespace metadata demoted to data. A segment carries a small **segment index** mapping names to offsets within it, so resolving one name reads one segment and decompresses one frame, not a tree.
+The ledger is **checkpointed** to bound replay. A **segment** is the fold of a ledger prefix over one subtree, serialized, compressed, sealed, and written as an ordinary MBS record. A segment carries a small **segment index** mapping names to offsets within it, so resolving one name reads at most one segment and decompresses at most one frame.
 
 ```clef
 Nss.checkpoint : Nss -> SubtreeId -> Handle<Segment>   // fold, compress, seal, store
@@ -56,13 +61,13 @@ Nss.resolve    : Nss -> Path -> NameBinding option     // hot set, then segments
 
 The **root record** binds the whole: it names the current segment set and the ledger position they checkpoint. Advancing a checkpoint writes the new segment, then swaps the root record — one whole-record MBS write, atomic per the substrate — after which the checkpointed ledger prefix is dead and its slots may be evicted. A crash before the swap leaves the prior root intact with a longer replay; a crash after leaves the new root with a shorter one. No state between the two is observable.
 
-Compression precedes sealing, and both are per-target decisions of record in the manner of MBS §5.2: a codec realized as verifiable code carries its proof obligations on the PHG; a hardware engine states its verifiability cost. The segment index is secret-free in the manner of MBS's index, so segment selection requires no unseal.
+Compression precedes sealing. Both are specified per target, subject to the verification requirements in §9, item 10 and the [MBS provider requirements](modular-blob-storage.md#52-custody-and-providers). The segment index carries no secret material, so segment selection requires no unseal.
 
 ## 4. Resolution and the Hot Set
 
-A resolving target holds a bounded **hot set**: the root record, open bindings, and recently resolved entries, in a RAM region sized at provision time. Resolution consults the hot set, then the segment indexes, then replays the ledger tail past the checkpoint. Every stage is bounded: the hot set by provision, a segment read by one record, the tail by compaction policy. There is no unbounded traversal and no heap; a namespace that outgrows its provisioned segment slots is a reported error in the manner of MBS §6.
+A resolving target holds a bounded **hot set**: the root record, open bindings, and recently resolved entries, in a RAM region sized at provision time. Resolution consults the hot set, then the segment indexes, then replays the ledger tail past the checkpoint. Every stage is bounded: the hot set by provision, a segment read by one record, the tail by compaction policy. Resolution requires no heap. The implementation shall report exhaustion of provisioned segment slots (§9, item 8).
 
-Growth is therefore run-time in extent but provisioned in envelope: the namespace grows by appending entries and adding segments within the slot budget the target declared. The open namespace and path hierarchy of MBS §1 are supplied; unbounded growth is deliberately not, on this profile.
+The namespace grows at run time by appending entries and adding segments within the target's declared slot budget.
 
 ## 5. The Durability Coeffect, Extended
 
@@ -98,4 +103,4 @@ At cluster scale the ledger is the metadata event stream peers subscribe to and 
 7. **Bounded resolution.** The hot set SHALL be a RAM region of provisioned size; resolution SHALL be bounded by the hot set, the segment indexes, and a compaction-bounded ledger tail; NSS SHALL NOT allocate on a heap.
 8. **Provisioned envelope.** Segment and ledger slots SHALL be fixed at provision time on this profile; exhaustion SHALL be a reported error.
 9. **Coeffect carriage.** The chained and replayable components SHALL be carried on the PHG with the durability coeffect and committed at target binding; a target lacking a digest primitive or a sealing capability SHALL be a capability failure.
-10. **Verifiable transforms.** Where the codec or digest is realized as code, its proof obligations SHALL ride the PHG as for the rest of the program; a hardware realization SHALL be a decision of record with its verifiability cost stated.
+10. **Verifiable transforms.** Where the codec or digest is realized as code, the PHG SHALL carry its proof obligations. For a hardware realization, the target description SHALL record the device assumptions, conformance evidence, resource constraints and cost of verification.

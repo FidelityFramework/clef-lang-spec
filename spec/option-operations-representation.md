@@ -5,8 +5,6 @@ category: Representation
 status: normative
 ---
 
-> **Depends On**: [Native Type Universe § 5.1 Option](native-type-universe.md#51-option)
-
 ## 1. Overview
 
 Operand-demand rules in this chapter describe ordinary deferred arguments.
@@ -15,16 +13,14 @@ at their activated application/formation frontier, even where the selected
 Option case would not otherwise need them. Their completed values are shared,
 not replayed at a later partial stage or callback invocation.
 
-Clef implements option operations (`Option.map`, `Option.bind`, `Option.defaultValue`, etc.) as **[Baker-decomposed pattern matches](program-hypergraph.md)**. On layout-realizing pathways, options are inline tagged values; any materialized storage follows the owning lifetime contract. Their operations elaborate to selected-case control flow without requiring a separately allocated managed option object.
-
-**Key Insight**: Option operations are structurally trivial: each is a single match expression with two branches (Some/None). Baker decomposes them to `isSome` checks and value extraction.
+Baker [decomposes option operations](program-hypergraph.md) into matches on `Some` and `None`. Each match uses a case test and, on the selected `Some` branch, any required payload extraction. On pathways that realize memory layouts, an option is an inline tagged value. Materialized storage follows the owning lifetime contract (§6). No separately allocated managed option object is required.
 
 ## 2. Memory Layout (Reference)
 
-Options follow the layout specified in [Native Type Universe § 5.1](native-type-universe.md#51-option):
+On pathways that realize memory layouts, the option has the [inline representation](native-type-universe.md#51-option) shown below.
 
 ```
-option<'T>  (stack-allocated value union)
+option<'T>  (inline tagged value)
 ┌─────────────┬────────────────────┐
 │ Tag (≥ i8)  │ Payload: 'T        │
 └─────────────┴────────────────────┘
@@ -35,14 +31,17 @@ option<'T>  (stack-allocated value union)
 |----------|-------|
 | **Tag values** | `None` = 0, `Some` = 1 |
 | **Tag width** | Platform policy; minimum `i8` (see [DU Representation § 2.2.1](discriminated-union-representation.md#221-platform-aware-tag-width-policy)) |
-| **Stack allocated** | Always (never heap) |
-| **Null-freedom** | `None` is tag 0, NOT null pointer |
+| **Storage** | A scope-bounded local is eligible for [stack storage](memory-regions.md#lifetime-constraints). A retained option follows the containing value's lifetime and storage authority (§6). The option wrapper has no separate heap allocation. |
+| **Null-freedom** | `None` has tag 0 and carries no null pointer |
 
-**Note**: Option has 2 cases, so the minimum tag is `i8` (1 byte). Platform policy MAY use larger tags for alignment efficiency on word-aligned architectures. The tag is NEVER `i1` (bit) because bits are not addressable and DU tags are case indices, not booleans.
+The platform policy may select a wider tag for alignment. The stored tag denotes a case index and occupies at least one byte.
+
+**NOTE**  [Null-free by construction](/docs/design/language/null-free-by-construction/#exclusion-not-inspection)
+explains how a declared case represents absence.
 
 ### 2.1 JSIR-Pathway Realization
 
-> This section binds implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
+This subsection applies to implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
 
 The layout above is a commitment of layout-realizing pathways. On the JSIR pathway, under the carrier-realization rule of [Backend Lowering Architecture §4.5](backend-lowering-architecture.md), `option<'T>` is realized in one of two forms, selected per instantiation at compile time:
 
@@ -156,7 +155,7 @@ let defaultWith defThunk opt =
     | None -> defThunk ()
 ```
 
-**Note**: The thunk is only evaluated if `opt` is `None` (lazy evaluation).
+`Option.defaultWith` shall invoke `defThunk` only for `None` (§6, item 5).
 
 ### 4.5 Option.orElse
 
@@ -185,6 +184,8 @@ let orElseWith ifNoneThunk opt =
     | Some _ -> opt
     | None -> ifNoneThunk ()
 ```
+
+`Option.orElseWith` shall invoke `ifNoneThunk` only for `None` (§6, item 5).
 
 ### 4.7 Option.filter
 
@@ -405,12 +406,12 @@ including deferred payloads, aggregate layouts and target lowering.
 ## 6. Normative Requirements
 
 1. **Inline Value Representation**: On a pathway that realizes memory layouts, option values SHALL use their admitted tagged value representation without requiring a separately allocated managed option object. Materialized values and retained payloads SHALL follow the containing value's proved lifetime and storage authority under [Discriminated Union Representation §8.2](discriminated-union-representation.md#82-lifetime-constraints); a returned, captured or cached option SHALL NOT retain storage that expires before its uses.
-2. **Tag Encoding**: On a pathway that realizes memory layouts, `None` = 0, `Some` = 1; tag width per platform policy (minimum `i8`)
+2. **Tag encoding**. A layout-realizing pathway shall encode `None` as `0` and `Some` as `1`. The platform policy determines the tag width subject to item 7.
 3. **No Null**: `None` SHALL NOT be represented as a null pointer; on a layout-realizing pathway it is a valid struct with tag=0, and on the JSIR pathway an erased `None` is `undefined` per §2.1, never `null`
 4. **Decomposition**: Option HOFs SHALL be decomposed by Baker to primitive operations
-5. **Lazy Defaults**: `defaultWith` and `orElseWith` SHALL only evaluate thunk when needed
+5. **Lazy defaults**. When the result is demanded, `defaultWith` and `orElseWith` shall invoke the fallback thunk for `None` and shall not invoke it for `Some`. Evaluation of an explicit `eager` operand at the application or formation boundary remains subject to §1.
 6. **Vacuous Truth**: `Option.forall` on `None` SHALL return `true`
-7. **Tag Is Not Boolean**: On a pathway that realizes memory layouts, tag MUST be at least `i8`, NEVER `i1`, because tags are case indices, not truth values
+7. **Tag width**. On a pathway that realizes memory layouts, the stored case index shall occupy at least one byte (`i8`). A Boolean `i1` shall not serve as the tag.
 8. **JSIR-Pathway Realization**: On the JSIR pathway, `option<'T>` SHALL be realized erased or reified per §2.1, with the erased form selected only under the §2.1 proof; requirements 4, 5, and 6 bind on every pathway
 
 ## 7. Relationship to Result
@@ -425,11 +426,8 @@ Option and [Result](error-handling.md) are both sum types with similar operation
 | `Option.bind` | `Result.bind` | Chain computations |
 | `Option.defaultValue` | `Result.defaultValue` | Fallback on failure |
 
-**When to use Option**: Absence of value (lookup miss, empty input).
-
-**When to use Result**: Failure with explanation (validation error, IO failure).
+**EXAMPLE** A failed lookup can yield `None`. A validation or I/O failure carrying a reason can yield `Error e`.
 
 ## 8. References
 
 - [Native Type Universe § 5.1 Option](native-type-universe.md#51-option) - Option memory layout
-- Baker OptionRecipes.fs - Implementation reference

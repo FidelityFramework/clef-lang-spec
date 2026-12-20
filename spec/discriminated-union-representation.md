@@ -7,22 +7,22 @@ status: normative
 
 ## Informative References
 
-> **Commentary**: Discriminated Unions (DUs) are arguably F#'s most distinctive feature: the embodiment of algebraic data types that enable type-safe modeling of domain variants. Their native representation must support the full power of F# while enabling efficient compilation without a managed runtime.
->
-> **Academic Foundation**: This representation draws from:
-> - Pierce, B. C. (2002). *Types and Programming Languages*. MIT Press. (Sum types, case elimination)
-> - Tofte, M., & Talpin, J.-P. (1997). *Region-Based Memory Management*. (Arena allocation)
-> - BAREWire specification for heterogeneous serialization
+- Pierce, B. C. (2002). *Types and Programming Languages*. MIT Press. Sum types and case elimination.
+- Tofte, M., & Talpin, J.-P. (1997). *Region-Based Memory Management*. Arena allocation.
+- [BAREWire Representation](barewire-representation.md). Serialization across heterogeneous targets.
 
 ---
 
 ## 1. Overview
 
-A Discriminated Union (DU) is a sum type where each *case* represents a distinct variant with its own payload type. Unlike product types (records, tuples) where all fields are always present, a DU value contains exactly ONE case at any time.
+A discriminated union (DU) is a sum type. Each value has exactly one of the declared cases, with the payload of that case if present.
 
-### 1.1 Fundamental Challenge
+**NOTE**  [Null-free by construction](/docs/design/language/null-free-by-construction/#exclusion-not-inspection) discusses the distinction between a declared absence case and a null reference.
 
-The core challenge for native DU representation is **type heterogeneity**: different cases may have payloads of different types and sizes. Consider:
+<a id="11-fundamental-challenge"></a>
+### 1.1 Heterogeneous payloads
+
+Cases of one union can have payloads of different types and sizes. In this example the settled carriers have sizes of 4 bytes for `int` and 8 bytes for `float`.
 
 ```fsharp
 type Number =
@@ -37,10 +37,7 @@ type Expr =
  
 ```
 
-A naive "max-size union" representation loses type information:
-- Extracting a `FloatVal` payload requires knowing it's a `float`, not just "8 bytes"
-- Nested DUs create recursive type relationships
-- Generic DU cases require monomorphization
+The `FloatVal` eliminator interprets its eight payload bytes as `float`. The `Add` case links two nested `Expr` values. Each generic case is monomorphized before layout commitment.
 
 ### 1.2 Design Principles
 
@@ -56,7 +53,7 @@ A naive "max-size union" representation loses type information:
 
 ### 2.1 Static Type Resolution
 
-DUs in Clef are **eagerly typed** - all case payload types are fully resolved at compile time. Combined with SRTP (Statically Resolved Type Parameters), this guarantees deterministic layout computation:
+The compiler shall resolve every case payload type at compile time. For a generic union, statically resolved type parameters (SRTPs) provide the types needed for layout.
 
 ```fsharp
 type Container<'T when 'T : (static member Size : int)> =
@@ -65,7 +62,7 @@ type Container<'T when 'T : (static member Size : int)> =
     | Pair of 'T * 'T
 ```
 
-At each instantiation site, SRTP resolves `'T` to a concrete type with known `Size`. The layout is computed statically:
+At each instantiation, SRTP resolution supplies a concrete type and `Size` for `'T`. The table assumes a 4-byte `int` and a 16-byte `Point`.
 
 | Instantiation | 'T resolved to | Single payload | Pair payload |
 |---------------|----------------|----------------|--------------|
@@ -96,12 +93,7 @@ LAYOUT(T, platform):
 
 ### 2.2.1 Platform-Aware Tag Width Policy
 
-Tag width is a **platform policy**, not a universal constant. The semantic requirement is that the tag must distinguish N cases (requiring `ceil(log2(N))` bits of information), but the actual width balances:
-
-- **Minimum representation**: Smallest byte-addressable unit that holds case indices
-- **Alignment efficiency**: Sub-word tags create padding on word-aligned platforms
-- **Memory pressure**: Constrained embedded targets prioritize minimum bytes
-- **Access patterns**: Some architectures penalize unaligned or sub-word access
+For a union with a stored tag, the tag shall distinguish the `N` declared cases. This requires `ceil(log2(N))` bits of information. The minimum carrier is the smallest whole number of bytes admitted by §3.3 that covers the case indices. The platform policy can take alignment, padding, memory constraints and the cost of sub-word access into account.
 
 ```
 TAG_WIDTH(n, platform):
@@ -113,16 +105,11 @@ TAG_WIDTH(n, platform):
     return platform.tag_width_policy(n, min_width)
 ```
 
-**Default policy**: Use minimum width on all platforms. Implementations MAY provide platform-specific policies that use larger tags for alignment when memory is not constrained.
-
-**Important**: Tag width is NEVER less than 1 byte (`i8`). Even 2-case DUs (like `option`) use `i8` because:
-- Bits (`i1`) are not directly addressable on any platform
-- DU tags are case indices (0, 1, 2, ...), not boolean truth values
-- The abstraction is "minimum bytes to hold case count", not "minimum bits"
+The default policy shall use the minimum carrier. A platform may select a wider carrier for alignment where memory permits. A stored tag occupies at least one byte (`i8`), including for two-case unions such as `option`. It denotes a case index.
 
 ### 2.3 Complex Type Resolution
 
-Even with complex nested types, layouts remain tractable:
+The following example assumes a one-byte tag, a four-byte integer carrier and a single callable alternative for `Closure`. Sizes in the comments exclude padding.
 
 ```fsharp
 type Expr =
@@ -132,13 +119,13 @@ type Expr =
     | Lambda of string * Expr * Closure      // 1 + (2 words) + (1 word) + (1 word)
 ```
 
-The compiler computes:
+The layout computation uses the following facts.
 - `Expr` links are `index` values (1 word each, uniform): arena-relative offsets carrying VC-LINK (§3.4)
 - A `Closure` payload occupies 1 word: its environment view `memref<Exi8>`; the code component is fixed by the closure form at saturation and is not a field (§9.1)
 - The largest case is `Lambda`; concrete byte totals depend on the platform word. On x86-64 (word = 8 bytes) `Lambda` is `1 + 16 + 8 + 8 = 33` bytes, padded to 40 for alignment; on thumbv8m/M33 (word = 4 bytes) it is `1 + 8 + 4 + 4 = 17` bytes, padded to 20.
 - All layouts known at compile time via SRTP resolution of nested types
 
-The same platform-word discipline applies to the `memref<?xi8>` view of `Var`: a string is its buffer, and the view carries the buffer's base `index` and its extent, so 2 words (16 bytes on x86-64, 8 bytes on thumbv8m/M33). There is no length word beside an address: the length is the memref's dimension ([Native Type Mappings](native-type-mappings.md)). Extend the §2.2.1 platform-aware tag-width policy to the `index` width the same way: the tag width is a platform policy, and so is the word an `index` link or view field occupies.
+A `memref<?xi8>` view of the buffer for `Var` occupies two platform words, one for the base `index` and one for the extent (16 bytes on x86-64 and 8 bytes on thumbv8m/M33). The memref dimension gives the length ([Native Type Mappings](native-type-mappings.md)). Platform policy determines the width of an `index` link or view field and the width of a stored tag (§2.2.1).
 
 ### 2.4 SRTP Constraints for Layout Computation
 
@@ -160,13 +147,7 @@ These constraints ensure that any type used as a DU payload has the necessary co
 
 ### 2.5 No Runtime Type Discovery
 
-Because DU layouts are fully determined at compile time:
-- No type descriptors needed at runtime
-- No reflection for case discrimination
-- No dynamic dispatch for elimination
-- Eliminators are direct, typed memory access
-
-This is the "no runtime" guarantee: the compiler has complete layout knowledge, and generated code operates on known memory shapes.
+Case discrimination shall not require reflection or runtime type descriptors. Eliminators shall access payloads directly at their settled types without dynamic dispatch.
 
 ---
 
@@ -174,14 +155,14 @@ This is the "no runtime" guarantee: the compiler has complete layout knowledge, 
 
 ### 3.1 DU Value Representation
 
-A DU value is a **`memref` view of its storage block**: `memref<Exi8>`, where `E` is the type's `storage_size` of §2.2, a literal settled at saturation. The block is placed by the four-point lifetime lattice of [Closure Representation §3.3](closure-representation.md), by the same escape analysis that places a closure environment:
+Except for the inline unions of §3.4 and the JSIR realization of §10.2.2, a DU value is a **`memref` view of its storage block**: `memref<Exi8>`, where `E` is the type's `storage_size` of §2.2, a literal settled at saturation. The block is placed by the four-point lifetime lattice of [Closure Representation §3.3](closure-representation.md), by the same escape analysis that places a closure environment:
 
 1. **scope-bounded**: the block lives on the stack (`memref.alloca`), reclaimed when the scope exits (the inline stack slot of §11.4 is this case).
 2. **region-bounded**: the block lives in a [region/arena](memory-regions.md) whose lifetime covers it, at an arena-relative offset that is the value's `index` link within that arena (§3.4).
 3. **program-lifetime**: the block lives in the platform's declared program-lifetime space, cited by name from the platform description through a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)): its declared immutable space when the block is never written, its declared mutable space otherwise (rodata and data on an ELF target; the [`Flash`](memory-regions.md) and [`Sram`](memory-regions.md) regions on an MCU; constant memory on a GPU; initialised BRAM on an FPGA). It is emitted as a `memref.global`, constructed once and held to program end, never freed; it is a global in the same sense a fixed-address register or a linker-carved buffer is.
 4. **genuinely-dynamic**: the block lives on the heap.
 
-On a no-heap target only the stack and static placements have a home; a DU value that classifies as dynamic there is a compile-time lifetime error, not a silent heap allocation. Escaping the defining scope does not by itself imply the heap: a DU value that escapes its scope but has a statically known program-long lifetime is placed in program-lifetime space.
+On a target without a heap, the available placements are the stack, static storage and any declared regions. A dynamic classification on such a target gives a compile-time lifetime error. A DU with a known program-long lifetime occupies program-lifetime storage even when it escapes its defining scope.
 
 ```
 DU Value (at runtime)
@@ -198,12 +179,12 @@ No DU value is an address and no DU value is null. A link from one block to anot
 
 ### 3.2 DU Storage Layout
 
-The storage block contains a tag followed by case-specific payload. The block occupies whichever storage class the §3.1 lifetime lattice selects (stack, region, static, or heap); its internal layout is the same in every case:
+A storage block contains a stored tag, when present, followed by the case-specific payload. Its layout is independent of the storage class selected by §3.1.
 
 ```
 DU Storage Block (in the storage class §3.1 selected)
 ┌─────────────────────────────────────────────────────────┐
-│ tag: TagType                        (1-2 bytes)         │
+│ tag: TagType (if present)          (1, 2, 4 or 8 bytes) │
 ├─────────────────────────────────────────────────────────┤
 │ payload: case-specific              (variable size)     │
 │   - Inline for small primitives and small aggregates    │
@@ -216,7 +197,7 @@ DU Storage Block (in the storage class §3.1 selected)
 
 ### 3.3 Tag Encoding
 
-Tag width is determined by platform policy (see §2.2.1). The **minimum** widths are:
+Section 2.2.1 determines the width of a stored tag. Tag elision for single-case unions follows [Native Type Universe §3.3](native-type-universe.md).
 
 | Case Count | Minimum Tag Type | Range |
 |------------|------------------|-------|
@@ -226,13 +207,9 @@ Tag width is determined by platform policy (see §2.2.1). The **minimum** widths
 
 Tag values are assigned in declaration order, starting from 0.
 
-**Platform considerations**:
-- On memory-constrained targets (e.g., Cortex-M with 32KB RAM), use minimum widths
-- On word-aligned 64-bit targets, platforms MAY use `i64` tags to avoid padding
-- Example: `option<int>` (with settled `i64` payload) and `i8` tag = `{i8, 7 padding, i64}` = 16 bytes
-- Same type with `i64` tag = `{i64, i64}` = 16 bytes, but naturally aligned
+Every platform shall support at least the minimum widths. A memory-constrained target such as a Cortex-M with 32 KiB of RAM can use the minimum width. A word-aligned 64-bit target may use `i64` tags.
 
-The choice is a platform optimization, not a semantic requirement. All platforms MUST support at least the minimum widths.
+**EXAMPLE** With a settled `i64` payload and eight-byte alignment, `option<int>` occupies 16 bytes with either `{i8, 7 padding, i64}` or `{i64, i64}`.
 
 ### 3.4 Payload Storage Strategies
 
@@ -252,13 +229,17 @@ A **link** is an `index`: an arena-relative offset into the arena buffer that ho
 
 ---
 
-**Inline-value error and lifecycle unions.** The lifecycle and fault unions of [Prospero Supervision §2](prospero-supervision.md) (`SlotState`, `IncarnationFate`, `RpcFault`, `RpcOwnedFault<'Req>`, and the others) are closed `: struct` unions stored inline as a value: a payload-free union is its discriminant alone, and `RpcOwnedFault<'Req>` is the discriminant beside one inline `'Req` slot shared by every case. Every payload-free lifecycle and fault union declares its zero state first, so compiler-derived `ZeroInhabited('T)` holds and zero-filled control-plane columns are well-formed; `RpcOwnedFault<'Req>` is `ZeroInhabited` iff `'Req` is, and `ActorRef<'Msg>` / `IncarnationToken` exclude `BootEpoch = 0` so `ZeroInhabited = false` (`CCS8530` on zero-initialization).
+**Inline-value error and lifecycle unions.** The closed `: struct` lifecycle and fault unions of [Prospero Supervision §2](prospero-supervision.md) include `SlotState`, `IncarnationFate`, `RpcFault` and `RpcOwnedFault<'Req>`. The implementation shall store these unions inline. A payload-free union consists of its discriminant alone. `RpcOwnedFault<'Req>` has a discriminant and one inline `'Req` slot shared by every case.
+
+Each payload-free lifecycle and fault union declares its zero state first. The compiler therefore derives `ZeroInhabited('T)` for these types, permitting zero-filled control-plane columns. `RpcOwnedFault<'Req>` is `ZeroInhabited` if and only if `'Req` is. `ActorRef<'Msg>` and `IncarnationToken` exclude `BootEpoch = 0` and have `ZeroInhabited = false`. The implementation shall reject zero-initialization of a type with `ZeroInhabited = false` and report `CCS8530`.
 
 ## 4. Case Eliminators
 
 ### 4.1 Eliminator Concept
 
-A **case eliminator** is a function that safely extracts the payload from a DU value when the case is known. Each case has its own eliminator with the appropriate return type. Every eliminator takes the DU value as its `memref<Exi8>` view (§3.1), `E` being the type's `storage_size` of §2.2:
+A **case eliminator** extracts the payload of a known case. Each case has its own eliminator with the corresponding return type. For a union represented by a storage block, the eliminator takes a `memref<Exi8>` view (§3.1), where `E` is the type's `storage_size` (§2.2).
+
+EXAMPLE  The following signatures use the minimum tag width for `Number`.
 
 ```fsharp
 // Conceptual eliminator signatures for Number DU
@@ -269,15 +250,11 @@ Number.tag                : memref<Exi8> -> i8
 
 ### 4.2 Eliminator Semantics
 
-An eliminator:
-1. Receives the DU value, a `memref<Exi8>` view of its storage block
-2. (Optionally) Verifies the tag matches (debug mode)
-3. Interprets the payload bytes with case-specific type
-4. Returns the typed payload value
+An eliminator receives the union value in its representation (§3.1, §3.4 or §10.2.2). In debug mode it may verify that the tag matches the case. It shall interpret the payload with the case-specific type and return the typed value.
 
 ### 4.3 Eliminator Generation
 
-For a DU type `T` with case `C` having payload type `P`, the portable body loads the payload field out of the storage block by its case-specific layout offset. The `du.load_field` / `du.store_field` / `du.store_tag` / `du.alloc` spellings below are shorthand for the field access a real lowering performs over `memref` (a static `memref.view` at the field's literal offset and a `memref.load`/`memref.store`); they stand for the portable field-access intent, not a `du` dialect:
+For a type `T` and case `C` of payload type `P`, the portable body loads the field at its case-specific offset. In the examples, `du.load_field`, `du.store_field`, `du.store_tag` and `du.alloc` abbreviate allocation and access over `memref`. A field access uses a static `memref.view` at the literal offset followed by `memref.load` or `memref.store`. These abbreviations introduce no `du` dialect.
 
 ```
 func.func @T.C.eliminate(%du: memref<Exi8>) -> P {
@@ -287,7 +264,7 @@ func.func @T.C.eliminate(%du: memref<Exi8>) -> P {
 }
 ```
 
-Key insight: elimination reinterprets the same storage bits under the case-specific layout. This is **transliteration** (same bits, different type interpretation), not translation. The concrete realization of that reinterpretation is a backend-pathway concern: on the LLVM pathway it is an `llvm.load` of the case-specific `!llvm.struct` followed by `llvm.extractvalue` (see §10.2.1); another pathway realizes the same field read its own way.
+Elimination interprets the same bits under the case-specific layout (transliteration). It shall not convert the payload. The LLVM pathway realizes the read by an `llvm.load` of the case-specific `!llvm.struct` followed by `llvm.extractvalue` (§10.2.1).
 
 ### 4.4 Multi-Field Case Eliminators
 
@@ -454,23 +431,19 @@ match number with
 
 ### 7.0 The Contract Model: BAREWire and BARE
 
-BAREWire is the structured interchange contract at the runtime boundary. BARE is the external binary encoding BAREWire builds on; BAREWire is not that encoding but the typed contract layered over it. The two SHALL NOT be conflated: a discriminated union does not cross a boundary "through the BARE protocol," and BAREWire is not "a discriminated-union-aware memory layout." The native representation of §§1-6 is the in-memory layout; BAREWire is the boundary contract that transports a value described by that layout from one endpoint to another.
+[BAREWire](barewire-representation.md) defines the typed interchange contract between endpoints. BARE provides its external binary encoding. Sections 1 to 6 specify the native in-memory representation.
 
-Both endpoints of a boundary derive their read and write code from the same union type at compile time. Consequently:
+The implementation shall establish the contract at compile time. Both endpoints shall derive their read and write code from the same monomorphized union type.
 
-1. **The tag is a compile-time case index, not a runtime type discriminator.** The tag written on the wire (§7.1) is the same declaration-order case index (0..n-1) assigned in §2.2.1 and §3.3, serialized over an *already monomorphized* sum type. It is an interchange convention identifying which case was sent, not a token the receiver uses to recover type information it otherwise lacks. There is no runtime type discrimination, no reflection, and no self-describing type descriptor on the wire (consistent with §1.2 principle 5 and §2.5).
+1. The wire tag shall identify the transmitted case by its declaration-order index `0..n-1` (§3.3). The receiver requires no reflection or self-describing type descriptor.
+2. The message fabric shall reject a message at the boundary if its case set, payload type or dimensional annotation violates the agreed contract. The receiver shall reconstruct the corresponding native union using its own lifetime classification (§3.1).
+3. The endpoints exchange values using BAREWire without invoking the compiler at runtime. Only legacy interfaces may use JSON or other self-describing tags.
 
-2. **Conformance is by construction, and violations are caught at the message fabric.** Because both sides interpret the same contract, a message whose case set, payload type, or dimensional annotation does not conform to the agreed union contract is rejected at the boundary rather than admitted and failed downstream. The receiving endpoint reconstructs the same native discriminated union, placed by the receiver's own §3.1 lifetime lattice, that it would have held had the value never left the process.
-
-3. **The compiler is never in the runtime loop.** The Composer establishes the contract at compile time; the two runtime endpoints honor it using BAREWire alone. JSON or otherwise self-describing tagging is a legacy-interface accommodation only, never the canonical mechanism.
-
-> **Informative**: This contract model is what lets a discriminated union preserve its case structure, payload types, and dimensional annotations across an address-space, process, or hardware boundary "by construction." Downstream frameworks rely on exactly this property where the typed contract is treated as a structure-preserving map between endpoints; that reliance is on the by-construction contract of this section, not on the byte layout of §7.1 alone.
+These requirements apply across address spaces, processes and hardware boundaries.
 
 ### 7.1 Serialization
 
-DU serialization follows the BAREWire union contract of §7.0. The wire form is the tag (the compile-time case index) followed by the case-specific payload:
-1. Write tag as varint or fixed-width integer
-2. Write case-specific payload using case's serializer
+Serialization shall write the declaration-order tag as a varint or fixed-width integer, followed by the case-specific payload using its serializer. The example uses a fixed-width byte for the tag.
 
 ```
 serialize_Number(writer, du):            // du : memref<Exi8>, the DU value (§3.1)
@@ -497,6 +470,8 @@ deserialize_Number(reader, arena) -> memref<Exi8>:    // the DU value; region-bo
         case 1:
             val = read_f64(reader)
             return Number.FloatVal.construct(arena, val)
+        default:
+            reject_message()
 ```
 
 ### 7.3 Schema Evolution
@@ -529,7 +504,7 @@ using arena = Arena.create() in
 let table = Add(Const 1, Const 2)   // held by the entry point for the whole run
 ```
 
-On a no-heap target only the scope-bounded (stack) and program-lifetime (static) classes have a home. A DU value that classifies as genuinely dynamic there is a compile-time lifetime error (§3.1), not a silent heap allocation.
+The placements available on a target without a heap are specified in §3.1.
 
 ### 8.2 Lifetime Constraints
 
@@ -587,7 +562,7 @@ Eliminated ordinary payload: (selected function value, its environment view)
   env:      the selected formation's view, retaining captured storage identity
 ```
 
-Before elimination, CCS/Baker SHALL establish the actual constructor/tag
+Before elimination, the implementation SHALL establish the actual constructor/tag
 correspondence and the selected formation's code/environment pairing, receiving
 contract and residence obligations. An eliminator reconstructs the ordinary
 pair for `func.call_indirect`, or permits a direct `func.call` when settled.
@@ -729,13 +704,11 @@ For simple DUs (all cases primitive, small payloads), eliminators and constructo
 
 ### 11.1 SemanticKind Extensions
 
-New semantic kinds for DU operations:
+The PHG distinguishes tag extraction, case elimination and case construction. The following declarations describe the information associated with each operation.
 
 ```fsharp
 type SemanticKind =
-    // ... existing kinds ...
-
-    /// Extract tag from DU value (returns i8)
+    /// Extract the case index using the settled tag type (§3.3)
     | DUGetTag of scrutinee: NodeId * duType: NativeType
 
     /// Eliminate (extract payload from) a specific case
@@ -747,7 +720,7 @@ type SemanticKind =
 
 ### 11.2 Match Decomposition
 
-Baker decomposes `match` over DUs into:
+The implementation decomposes a `match` over a discriminated union into the following operations.
 1. `DUGetTag` for tag extraction
 2. Conditional branching on tag value
 3. `DUEliminate` in each branch for payload extraction
@@ -769,7 +742,7 @@ Number = IntVal of int | FloatVal of float
 Storage: { tag: i8, slot: i<W> }   // W settled from hypergraph payload ranges (e.g., 64)
 ```
 
-**Construction:** When the payload type differs from the slot's integer carrier type, the middle end emits thin, completely generalisable portable MLIR using `arith.bitcast` and `memref.store` over the settled slot view (no `llvm.*` dialect operations and no `!llvm.struct` commitment):
+**Construction.** For a payload and integer carrier of equal width but different types, the middle end reinterprets the bits with `arith.bitcast` and writes them through the settled slot view with `memref.store`. This requires neither `llvm.*` operations nor an `!llvm.struct` commitment.
 
 ```mlir
 // FloatVal 3.14 construction — portable middle-end MLIR (width W = 64 from settled hypergraph)
@@ -779,7 +752,7 @@ Storage: { tag: i8, slot: i<W> }   // W settled from hypergraph payload ranges (
 memref.store %bits, %slot[%c0] : memref<1xi64>
 ```
 
-**Elimination:** Symmetric. Read the slot via `memref.load`, then reinterpret the bits back to the case payload type using portable `arith.bitcast`:
+**Elimination.** The middle end reads the slot with `memref.load` and reinterprets its bits at the case payload type with `arith.bitcast`.
 
 ```mlir
 // FloatVal elimination — portable middle-end MLIR
@@ -788,13 +761,13 @@ memref.store %bits, %slot[%c0] : memref<1xi64>
 %f = arith.bitcast %bits : i64 to f64
 ```
 
-CCS/Baker settles the payload representation, hypergraph bit widths, slot layout, and admitted storage access before witnessing. Alex emits this thin portable MLIR without target-specific commitments; every target pathway mechanically realizes `arith.bitcast` and `memref` accesses for its architecture.
+The implementation shall settle payload representation, bit widths, slot layout and admitted storage access before emitting portable MLIR. Each target pathway realizes the `arith.bitcast` and `memref` operations for its architecture.
 
 ---
 
 ## 12. Normative Requirements
 
-1. **View Representation**: A DU value SHALL be a `memref` view of its storage block, whose extent is settled at saturation (§3.1). The block SHALL be placed by the §3.1 lifetime lattice in the storage class whose lifetime covers the value (stack, region, program-lifetime space, or heap). A payload that is itself arena-resident (a nested DU, a recursive case, a collection) SHALL be linked by an `index` satisfying VC-LINK (§3.4), never by an address; no DU value and no link SHALL be null or tested for absence.
+1. **View Representation**: The closed `: struct` lifecycle and fault unions of §3.4 SHALL be stored inline. Each other DU value SHALL be a `memref` view of its storage block, whose extent is settled at saturation (§3.1). The block SHALL be placed by the §3.1 lifetime lattice in the storage class whose lifetime covers the value (stack, region, program-lifetime space, or heap). A payload that is itself arena-resident (a nested DU, a recursive case, a collection) SHALL be linked by an `index` satisfying VC-LINK (§3.4), never by an address. No DU value or link SHALL be null or tested for absence.
 
 2. **Type-Safe Elimination**: Each case SHALL have a dedicated eliminator that returns the payload with its declared type.
 
@@ -802,7 +775,7 @@ CCS/Baker settles the payload representation, hypergraph bit widths, slot layout
 
 4. **Tag Integrity**: The tag value SHALL be set by constructors and read by eliminators; direct tag manipulation is undefined behavior.
 
-5. **Lattice-Driven Placement**: DU construction SHALL place the storage block in the storage class the §3.1 lifetime lattice selects for the value (stack when scope-bounded, a region when region-bounded, static storage when program-lifetime, the heap only when genuinely dynamic). An arena/region SHALL be threaded into construction only for a region-bounded value; it SHALL NOT be a precondition of construction for the other classes. On a target without a heap, a DU value that classifies as dynamic SHALL be a compile-time lifetime error, not a heap allocation.
+5. **Lattice-Driven Placement**: For unions represented by a storage block, DU construction SHALL place the storage block in the storage class the §3.1 lifetime lattice selects for the value (stack when scope-bounded, a region when region-bounded, static storage when program-lifetime, the heap only when genuinely dynamic). An arena/region SHALL be threaded into construction only for a region-bounded value; it SHALL NOT be a precondition of construction for the other classes. On a target without a heap, a DU value that classifies as dynamic SHALL be a compile-time lifetime error, not a heap allocation.
 
 6. **Lifetime Safety**: A DU value SHALL NOT outlive the storage class that holds it. A value whose lifetime is statically known to be the whole program is placed in static storage and MAY be returned and held; a value that escapes into a lifetime no covering class can satisfy SHALL be rejected at compile time.
 
@@ -814,7 +787,7 @@ CCS/Baker settles the payload representation, hypergraph bit widths, slot layout
 
 10. **Inlining Permitted**: Implementations MAY inline eliminators/constructors for optimization while preserving semantics.
 
-11. **JSIR-Pathway Realization**: On the JSIR pathway a union SHALL be realized per §10.2.2. Requirements 1, 5, and the storage figures of requirement 12 bind pathways that realize memory layouts; the remaining requirements, including callable formation, selection and dependency semantics, bind on every pathway, with placement discharged by the host garbage collector on this pathway.
+11. **JSIR-Pathway Realization**: On the JSIR pathway a union SHALL be realized per §10.2.2. Requirements 1 and 5 and the storage layouts of §§3, 9.1 and 10.1 apply to pathways that realize memory layouts. The remaining requirements, including the callable formation, selection and dependency semantics of requirement 12, apply on every pathway. The host garbage collector discharges placement on the JSIR pathway.
 
 12. **Callable Payloads**: A callable payload SHALL follow [Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates) and §9.1: code is fixed by its family or selected by its exact finite selector, never stored as data. Selection SHALL preserve the actual formation's environment, contract and lifetime together with current constructor/tag evidence. Every callable aggregate row SHALL contribute to the dependency account, and stale support SHALL invalidate the selection before witnessing. Interior `Option<FnPtr>` uses this same protocol; C-boundary absence conversion is separate.
 
@@ -828,9 +801,7 @@ CCS/Baker settles the payload representation, hypergraph bit widths, slot layout
 type Color = Red | Green | Blue
 ```
 
-- Tag-only, no payloads
-- Storage: 1 byte (tag only)
-- Eliminators: None (just tag comparison)
+With minimum-width tags, `Color` occupies one byte. Its three cases have no payload. Case selection uses the tag alone.
 
 ### 13.2 DU with Heterogeneous Payloads
 

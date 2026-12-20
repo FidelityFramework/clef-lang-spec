@@ -28,21 +28,23 @@ The six contract keywords use the whitespace and offside rules of [Lexical Analy
 4. In the `ensure` clause of a function that mutates `byref`, `array` or `View` arguments, `Contract.old expr` denotes the entry value of `expr`. The implementation shall reject `Contract.old` outside `ensure` (`CCS8484`).
 5. On a `while`, `while!` or `for` loop, `invariant` and `decreases` shall occur only as leading clauses immediately after `do` (`CCS8484`).
 6. The following declarations introduce reusable predicates, lemmas and facts at the top level or module level.
-   - `require name (p1: T1) ... = P` defines an erasable predicate subject to module visibility and open multi-file merging. It emits no runtime function. A program may call it in `require`, `ensure`, `prove`, `invariant` or `check`. The implementation shall unfold the predicate inline for a retained runtime guard and erase it when proved. A call from ordinary executable code is an error (`CCS8485`).
-   - `prove [rec] name (p1: T1) ... = ...` defines an erasable lemma with erased result type `unit`. A lemma may end in `ensure P` or `prove P` without a trailing `()`. An executable `let` function still requires a value-producing body. Each recursive `prove rec` lemma and each recursive function invoked in a contract shall have a well-founded `decreases` measure (`CCS8486`, `CCS8487`). A call to a named lemma outside `prove` is an error (`CCS8485`).
+   - `require name (p1: T1) ... = P` defines an erasable predicate subject to module visibility and open multi-file merging. It emits no runtime function. A program may call it in `require`, `ensure`, `prove`, `invariant` or `check`. The implementation shall unfold the predicate inline for a retained runtime guard and erase it when proved. A call from ordinary executable code is an error (`CLEF5001`).
+   - `prove [rec] name (p1: T1) ... = ...` defines an erasable lemma with erased result type `unit`. A lemma may end in `ensure P` or `prove P` without a trailing `()`. An executable `let` function still requires a value-producing body. Each recursive `prove rec` lemma and each recursive function invoked in a contract shall have a well-founded `decreases` measure (`CCS8486`, `CCS8487`). A call to a named lemma outside `prove` is an error (`CLEF5001`).
    - A module-level assertion `prove (P)` shall enclose `P` in parentheses immediately after `prove`. The opening parenthesis distinguishes this assertion from a declaration `prove [rec] name ... = ...`. The implementation shall verify it at its declaration, reject a refuted or unsettled assertion (`CCS8482` or `CCS8483`, respectively) and retain a proved `P` as a module fact from that point onward. The assertion emits no runtime instructions.
 7. A `check P then A else B` expression has the precedence and expression positions of `if P then A else B`.
-   - The implementation shall check `P : bool` with `ST_IN_CONTRACT = 2` and unify the branches at result type `'R`. TypeChecker, AccessKinds, Regions and GradeZero shall check both branches even if the guard is elided.
+   - The implementation shall check `P : bool` as a guard that can remain at runtime and unify the branches at result type `'R`. It shall check types, access kinds, regions and grade-zero constraints in both branches even if the guard is elided.
    - If overflow-safe arithmetic proves `P`, the implementation shall emit `A` without guard instructions. If it refutes `P`, the implementation shall reject the expression (`CCS8482`). If `P` is unsettled, the implementation shall emit one runtime branch, assume `P` in `A` and `not P` in `B`, and apply post-branch havoc for both branches. A missing `then` or `else`, or a `check` inside a contract, is an error (`CCS8484`).
 8. Erased helpers have the following scopes.
-   - `require let` binds a non-recursive value, tuple or helper function at module, preamble, loop or local scope. Its uses require `ST_IN_CONTRACT >= 1`. In a `check` predicate the implementation shall unfold it inline by non-destructive call-by-value A-normalization (CBV ANF), preventing divergence and shadowing (`CCS8484`). A reference in executable code is an error (`CCS8485`), as is `require let rec` (`CCS8484`).
-   - `prove let` is available only with `ST_IN_CONTRACT = 1`. A total `prove let rec` binding requires `decreases` and an explicit return type. The implementation shall reject a use in executable code or a `check` predicate (`CCS8485`). The binding emits no runtime symbols.
-9. Type-attached invariants (`CT_TYPE_INVARIANT`) apply to nominal `record` and discriminated union declarations.
-   - A declaration may carry an indented trailing `invariant fun <irrefPat> -> <bool-expr>`. A record may use the bare-field shorthand `invariant (<bool-expr>)`. These forms apply to reference types and `struct` value types (`type T : struct = ...`), including records with `mutable` fields. The implementation shall reject refutable patterns (`CCS8484`), forward or self-referential helpers (`CCS8486`) and first-class unapplied union constructors with payloads (`CCS8485`).
+   - `require let` binds a non-recursive value, tuple or helper function at module, preamble, loop or local scope. A reference shall occur only in a contract, including a `check` predicate. In a `check` predicate the implementation shall unfold it inline by non-destructive call-by-value A-normalization (CBV ANF), preventing divergence and shadowing (`CCS8484`). A reference in executable code is an error (`CLEF5001`), as is `require let rec` (`CCS8484`).
+   - `prove let` is available only in erased contracts (§7.1). A total `prove let rec` binding requires `decreases` and an explicit return type. The implementation shall reject a use in executable code or a `check` predicate (`CLEF5001`). The binding emits no runtime symbols.
+9. Type-attached invariants apply to nominal `record` and discriminated union declarations.
+   - A declaration may carry an indented trailing `invariant fun <irrefPat> -> <bool-expr>`. A record may use the bare-field shorthand `invariant (<bool-expr>)`. These forms apply to reference types and `struct` value types (`type T : struct = ...`), including records with `mutable` fields. The implementation shall reject refutable patterns (`CCS8484`), forward or self-referential helpers (`CCS8486`) and first-class unapplied union constructors with payloads (`CLEF5001`).
    - An invariant on an enumeration, type abbreviation, `JsValue`, `JsRef` or polarized untrusted foreign or JavaScript boundary is an error (`CCS8489`). The same diagnostic applies to a heap-state-dependent predicate. A `struct` record (`type R : struct = { ... }`), including a record with `struct(layout = ...)` or `structOfArrays`, may contain immutable `View<'T>`, `ReadOnlyView<'T>` or `array<'T>` fields when its invariant refers only to immutable header metadata (`.Length` and `View.disjoint`). A writable view on a reference record or an element-dependent predicate such as one reading `v.[i]` is an error (`CCS8489`).
    - The implementation shall discharge `inv_T` at every introduction, including a record literal, copy-and-update expression, union construction or transitive zero-initialization by `Array.zeroCreate` or `NativeDefault.zeroed` (`CCS8482`, `CCS8483`). Zero-initialization when `ZeroInhabited('T) = false` is an error (`CCS8530`).
    - After one or more consecutive assignments to mutable fields of the same record (`x.Lo <- 20; x.Hi <- 30`), the implementation shall discharge `inv_T` once, immediately after the last assignment and before any expression observes or passes that record. It shall not assume `inv_T` during the open update sequence. Each elimination or observation outside such a sequence assumes `inv_T`.
-   - Signature conformance shall establish `impl.inv_T => sig.inv_T` for an abstract type and `impl.inv_T <=> sig.inv_T` for a revealed type (`CCS8460`).
+   - Signature conformance shall establish `impl.inv_T => sig.inv_T` for an abstract type and `impl.inv_T <=> sig.inv_T` for a revealed type (`CLEF6012`).
+
+NOTE  In the reference implementation, `ST_IN_CONTRACT = 2` denotes a `check` predicate, `ST_IN_CONTRACT = 1` an erased contract, and `ST_IN_CONTRACT >= 1` either context. `CT_TYPE_INVARIANT` identifies a type invariant. The corresponding checks are performed by TypeChecker, AccessKinds, Regions and GradeZero.
 
 ## 3. Purity, Guarded Definedness, and Exact Arithmetic
 
@@ -70,37 +72,39 @@ The strict `Reject` policy distinguishes three verdicts for the counterexample q
 1. Each loop `invariant P` generates three obligations independent of the iteration count. The implementation shall establish `P` before entry, its preservation over one iteration under `P && cond` and the exit fact `P && not cond` after the loop.
 2. For `decreases E` the implementation shall establish `E >= 0` on entry and `E_next < E` at each recursive call or loop back-edge (`CCS8487`).
 3. The PHG represents each `List.forall`, `Array.forall`, `Seq.forall`, `View.forall` or corresponding `*.exists` as one quantified collection fact. A `filter` establishes `*.forall p result`. A `map` discharges the element function's `require` clauses once, independently of the collection length.
-4. A module implementing `signature ... end` shall satisfy contravariant preconditions (`sig.require => impl.require`) and covariant postconditions (`impl.ensure => sig.ensure`) or incur `CCS8460`. On a `[<FidelityExtern>] val` declaration, `require` binds Clef callers and `ensure` records a declared foreign boundary assumption.
+4. A module implementing `signature ... end` shall satisfy contravariant preconditions (`sig.require => impl.require`) and covariant postconditions (`impl.ensure => sig.ensure`) or incur `CLEF6012` (`CCS8460`). On a `[<FidelityExtern>] val` declaration, `require` binds Clef callers and `ensure` records a declared foreign boundary assumption.
 
-The implementation shall elide turn-budget fuel checks at loop back-edges and recursive strongly connected component entries when `decreases E` and the loop invariant let the ProofKernel establish the iteration or recursion bound within the turn budget ([Scheduler Contract §4](scheduler-contract.md)). Such checks emit no instructions. A retained check is witnessed as `scf` and `arith` operations. Opaque foreign code with unprovable fuel and no declared watchdog backstop is an error (`CCS8372`, [Prospero Supervision §9](prospero-supervision.md)).
+The implementation shall elide turn-budget fuel checks at loop back-edges and recursive strongly connected component entries when `decreases E` and the loop invariant establish the iteration or recursion bound within the turn budget ([Scheduler Contract §4](scheduler-contract.md)). Such checks emit no instructions. A retained check is witnessed as `scf` and `arith` operations. Opaque foreign code with unprovable fuel and no declared watchdog backstop is an error (`CCS8372`, [Prospero Supervision §9](prospero-supervision.md)).
 
 ## 6. Diagnostics
+
+The implementation shall report the codes specified in [Error Handling](error-handling.md#the-ccs-code-table).
 
 | Code | Name | Condition |
 |---|---|---|
 | `CCS8480` | `ContractImpureExpression` | Side effect, mutation, loop, FFI/MMIO, or non-total call inside a contract |
 | `CCS8481` | `ContractUndefinedOperation` | Unguarded `/`, `%`, shift, `Bits.ctz`, `Bits.popcount`, or indexing inside a contract expression |
 | `CCS8482` | `ContractRefuted` | Statically refuted `require`, `ensure`, `prove`, `check`, or `invariant` |
-| `CCS8483` | `ContractUnsettled` | Unsettled (`unknown`) required proof on a contract (`require`, `ensure`, `prove`, `invariant`) or unguarded partial operation |
-| `CCS8484` | `ContractPlacementInvalid` | Misplaced contract clause, `Contract.old` outside `ensure`, or `check ... else` without continuation |
-| `CCS8485` | `ErasedContractUsedAtRuntime` | Named `require` predicate called in runtime code or named `prove` lemma called outside `prove` |
-| `CCS8486` | `LemmaNotTotal` | Recursive `prove rec` lemma or contract-called recursive function missing `decreases` |
+| `CCS8483` | `ContractUnsettled` | An unsettled required proof of `require`, `ensure`, `prove`, `invariant` or `decreases` (§4). For an unsettled proof combinator step, see §7.2. |
+| `CCS8484` | `ContractPlacementInvalid` | Misplaced clause, `Contract.old` outside `ensure`, `check` inside a contract or with a missing branch, invalid recursive or shadowing `require let`, failure to prevent divergence in `require let` expansion, or refutable type-invariant pattern |
+| `CLEF5001` (`CCS8485`) | `ErasedContractUsedAtRuntime` | Executable use of an erased predicate, helper, lemma or combinator, a named lemma outside `prove`, `prove let` in `check` or an unapplied payload constructor of an invariant-bearing union |
+| `CCS8486` | `LemmaNotTotal` | A recursive lemma, recursive `prove let` or recursive function used in a contract lacks `decreases`, or an erased helper or type invariant contains a forward or cyclic helper call |
 | `CCS8487` | `DecreasesNotWellFounded` | `decreases` measure not non-negative or not strictly falling |
-| `CCS8488` | `KernelProofRejected` | In-process proof kernel rejected a T3/T4 proof certificate, axiom assumption, budget overflow, or lowering-preservation violation |
+| `CCS8488` | `KernelProofRejected` | Unsettled combinator step under §7.2, or rejection by the in-process proof kernel of a T3/T4 proof certificate, axiom assumption, budget overflow, or lowering-preservation violation |
 | `CCS8489` | `TypeInvariantInvalidTarget` | Type-attached `invariant` on a disallowed target (enum, abbreviation, view/`JsValue`/`JsRef` type, heap-dependent predicate, or untrusted foreign boundary) |
 
 ## 7. Inline T3 & T4 Proofs, Erased Standard Combinators, and In-Process Proof Kernel
 
 ### 7.1 Grammar Freeze and Surface Forms
 
-1. The language has 47 active keywords. The set of contract keywords for T3 and T4 proofs shall consist of the six keywords specified in RFC 0004. The grammar provides two additional surface forms.
+1. T3 and T4 proofs shall use the six contract keywords of §1. The grammar provides two additional surface forms.
    - The universal comprehension `for <pat> in <domain> -> <bool-expr>` ranges over a domain, as in `for i in 0 .. xs.Length - 2 -> xs.[i] <= xs.[i + 1]` and `for x in xs -> x > 0`.
    - Composition of `prove` includes bodyless law declarations within `signature ... end`, parenthesized module-level assertions `prove (P)` and local erased bindings `prove let <pat> = <expr>` within executable functions.
-2. A local `prove let` binding shall emit no runtime instructions. Its references shall occur only in erased `require`, `ensure`, `prove`, `invariant` or `decreases` contexts. A reference in executable code is an error (`CCS8485`).
+2. A local `prove let` binding shall emit no runtime instructions. Its references shall occur only in erased `require`, `ensure`, `prove`, `invariant` or `decreases` contexts. A reference in executable code is an error (`CLEF5001`).
 
 ### 7.2 Standard Erased Proof, Trace, and Distribution Combinators
 
-The erased standard library modules `Proof`, `Trace` and `Distribution` supply the T3 calculational and T4 relational and probabilistic proof combinators. A program shall use these combinators only in erased `prove` declarations. The implementation shall emit no runtime instructions for them and reject calls in executable code (`CCS8485`).
+The erased standard library modules `Proof`, `Trace` and `Distribution` supply the T3 calculational and T4 relational and probabilistic proof combinators. A program shall use these combinators only in erased `prove` declarations. The implementation shall emit no runtime instructions for them and reject calls in executable code (`CLEF5001`).
 
 #### 7.2.1 `Proof` Module (Calculational & Refinement Chains)
 
@@ -133,24 +137,30 @@ Relational proofs name two executions through `let` bindings inside `prove`. In 
 
 ### 7.3 In-Process T2, T3, and T4 Proof Kernel Architecture
 
-1. The self-contained, zero-axiom proof kernel in `ClefCompilerService` shall verify T2, T3 and T4 certificates in process. Verification requires no external SAT or SMT solver subprocess. The kernel shall preserve the `Proved`, `Refuted` and `Unsettled` verdicts, reject unchecked axioms (`CCS8488`) and never promote `Unsettled` to `Proved`.
+1. The self-contained, zero-axiom proof kernel shall verify T2, T3 and T4 certificates in process. Verification requires no external SAT or SMT solver subprocess. The kernel shall preserve the `Proved`, `Refuted` and `Unsettled` verdicts, reject unchecked axioms (`CCS8488`) and never promote `Unsettled` to `Proved`.
 2. T2 covers arithmetic, bitvectors and the fact environment.
    - Bounded integer Fourier–Motzkin elimination in `QF_LIA` uses GCD tightening and overflow-safe constant scaling up to $\pm 10^{15}$. It covers multivariable `i32` and `u32` arithmetic. An overflow near `Int64.MaxValue` cannot establish a proof.
-   - Octagon difference closure (`x - y <= c`) uses a `Bits.ctz` worklist.
+   - T2 includes Octagon difference closure (`x - y <= c`).
    - The `QF_BV` analysis uses the modular `tnum` reduced product `(value, mask)` and symbolic bit-slice recovery. Top-level constant folding covers `~~~`, `&&&`, `|||`, `^^^`, `<<<` and `>>>`. Shifts require `0 <= shift < 64`.
-   - The fact environment supports sound nonlinear monotonicity (`nia`), a disequality table (`x <> c`, `x <> y + d`) with invalidation on mutation, unit propagation on `not (A && B)` and `A || B`, depth-1 quantified-fact instantiation (`qFacts`) and evaluation of closed Boolean `=` and `<>` expressions in bounded `for` comprehensions.
+   - The fact environment supports sound nonlinear monotonicity, a disequality table (`x <> c`, `x <> y + d`) with invalidation on mutation, unit propagation on `not (A && B)` and `A || B`, depth-1 quantified-fact instantiation and evaluation of closed Boolean `=` and `<>` expressions in bounded `for` comprehensions.
    - Under `a >= 0 && 0 <= r <= b`, including facts obtained from negated `elif` guards, non-overflow discharge treats `(a - b) + r` and `r + (a - b)` symmetrically. Relational joins of `if`, `elif` and `else` expression values retain lower and upper bounds at `let` bindings and mutable assignments.
-   - Contract verification (`require`, `ensure`, `prove` and type-attached `invariant`), guarded definedness checks for division, modulo and array or view bounds, `Contract.old` collection and loop-mutation monotonicity analysis shall traverse both the callee and the arguments of every `Call` node. This includes directly applied and piped lambdas such as `(fun y -> ...) x` and `x |> fun y -> ...`.
+   - Contract verification (`require`, `ensure`, `prove` and type-attached `invariant`), guarded definedness checks for division, modulo and array or view bounds, `Contract.old` collection and loop-mutation monotonicity analysis shall cover both the callee and the arguments of every call. This includes directly applied and piped lambdas such as `(fun y -> ...) x` and `x |> fun y -> ...`.
 3. T3 covers algebraic reasoning, induction and congruence closure.
-   - Conformance of generic `signature S<'T> ... end` declarations and parameterized modules includes the behavioral laws declared by `prove` (`CCS8460`).
-   - The pooled columnar structure-of-arrays e-graph uses four-lane `Simd.matchEq4` and `Bits.ctz` for hash-consing and congruence rebuilding. It records union-by-rank changes on a trail (`egMark`, `egRollback`).
+   - Conformance of generic `signature S<'T> ... end` declarations and parameterized modules includes the behavioral laws declared by `prove` (`CLEF6012`).
+   - The e-graph supports hash-consing, congruence rebuilding and rollback of union-by-rank changes.
    - Constructor disjointness and injectivity apply to discriminated unions. The kernel shall not assume them for general user functions. T3 uses fuel-bounded beta-reduction of acyclic pure algebraic data types, inversion of the sole non-false arm in Boolean `match` hypotheses and Nelson–Oppen equality sharing between T2 and T3.
    - Termination verification covers structural subterms of algebraic data types and lexicographic tuple measures `decreases (a, b)` (`CCS8487`).
 4. T4 witnesses shall impose MLIR lowering constraints on the verified PHG regions. Numerical refinement and probabilistic privacy carry `PHG_T4_NO_FASTMATH`. Constant-time `branches` and `memoryAddresses` carry `PHG_T4_BRANCHLESS`. In those branchless regions `Bits.select` and `abs` shall lower to bitwise masking without branches or `arith.select`.
 
+NOTE  In the reference implementation, the ProofKernel in `ClefCompilerService` uses a `Bits.ctz` worklist for Octagon closure, `nia` for nonlinear monotonicity and `qFacts` for quantified facts. The pooled columnar structure-of-arrays e-graph uses four-lane `Simd.matchEq4` and `Bits.ctz` for hash-consing and congruence rebuilding. It records union-by-rank changes on a trail (`egMark`, `egRollback`).
+
 ### 7.4 Dual-Audit Verification Model (Inlined Compiler Proofs + External Rocq Auditor)
 
-An invariant from the external Rocq corpus may also be expressed by a local `prove` declaration beside the corresponding Clef definition. The tag `[DIRECT]` identifies a universal or exhaustive symbolic proof. The tag `[DECIDABLE-MODEL]` identifies a decidable finite model of a higher-order `Prop` meta-theorem. An inlined `prove` declaration shall contribute zero bytes to the executable. The external zero-axiom Rocq suite remains the independent normative auditor.
+An invariant from the external Rocq corpus may also be expressed by a local `prove` declaration beside the corresponding Clef definition. An inlined `prove` declaration shall contribute zero bytes to the executable.
+
+**NOTE**  The external zero-axiom Rocq suite provides an independent audit. The tag `[DIRECT]` identifies a universal or exhaustive symbolic proof. The tag `[DECIDABLE-MODEL]` identifies a decidable finite model of a higher-order `Prop` meta-theorem.
+
+**NOTE** [The in-process proof kernel](/docs/internals/verification/proof-composition-and-tooling/#the-in-process-proof-kernel) illustrates the use of relational bounds and the effect of mutation.
 
 ## 8. Mechanized Verification
 

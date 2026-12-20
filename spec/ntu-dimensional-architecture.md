@@ -177,6 +177,8 @@ through a [BAREWire contract](barewire-representation.md). The contract
 specifies the binary encoding, layout, alignment and access semantics at the
 boundary. Section 7.3 specifies the checks on both sides.
 
+**NOTE**  [Heterogeneous computing](/docs/design/types/bcl-to-ntu/#heterogeneous-computing) describes the role of these contracts across targets.
+
 For every such edge that changes numeric representation, the implementation
 shall compute the directional transfer fidelity from the source and
 destination specifications. Fidelity is `1.0` if and only if the destination
@@ -241,11 +243,11 @@ project selection → platform declarations → CCS saturation (per section)
                                           space-appropriate ops
 ```
 
-CCS SHALL resolve required target facts during saturation against each section's
-platform declaration. Facts awaiting a declaration MAY remain pending during
-elaboration. Concrete representation commitment SHALL require those facts to be
-settled; an unresolved required fact SHALL produce a located diagnostic. Alex
-SHALL consume the resulting annotations through the witness contract.
+CCS shall resolve required target facts during saturation against each section's
+platform declaration. Facts awaiting a declaration may remain pending during
+elaboration. At representation commitment, CCS shall issue a located diagnostic
+for any required fact that remains unresolved. Alex shall consume the settled
+annotations through the witness contract.
 
 ---
 
@@ -253,11 +255,11 @@ SHALL consume the resulting annotations through the witness contract.
 
 ### 5.1 CCS (Clef Compiler Service)
 
-CCS SHALL check native kind and dimensional identity and retain that information
-through elaboration. Arithmetic typing SHALL follow the unit equations;
-representation selection SHALL follow the justified operand, intermediate and
+CCS shall check native kind and dimensional identity and retain that information
+through elaboration. Arithmetic typing shall follow the unit equations.
+Representation selection shall follow the justified operand, intermediate and
 result ranges and the applicable declarations. Each value crossing a boundary
-SHALL satisfy that boundary's coverage, dimensional and transfer requirements.
+shall satisfy that boundary's coverage, dimensional and transfer requirements.
 
 ### 5.2 Composer / Alex (Code Generation)
 
@@ -305,13 +307,13 @@ in §2.1 apply to every declared name. The width of an interior value follows
 
 ### 7.2 Dimensional Type Identity
 
-Identity is exact on every dimensional component: unit, memory space, and region. No dimensional component is subtyped. Width, representation, and access permissions are coeffects beside the type ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md), [Access Kinds](access-kinds.md), [Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)):
+Numeric type identity requires exact agreement on kind and measure. Where a storage location is required, the memory space and region shall also agree exactly. No dimensional component admits subtyping. Width, representation and access permissions are coeffects ([NTU Types §1](ntu-types.md), [Width Inference §5](width-inference.md), [Access Kinds](access-kinds.md), [Grade Discipline §4.1](grade-discipline.md#41-two-solver-calls)).
 
-- Two integers of different selected widths meeting at an operator are one kind, and their result's width is selected from the result's range. There are no seals and no conversion sites.
-- `int` at `Stack` and `int` at `Global` are different storage spaces; a value crosses memory spaces only through an explicit transfer.
-- Access permissions (`Neither`, `ReadOnly`, `WriteOnly`, `ReadWrite`) are tracked on the Program Hypergraph as a 2-bit `QF_BV` coeffect lattice (`used ⊆ permitted`) rather than as wrapper type parameters on ordinary interior values; narrowing or forwarding a restricted capability across a binding or call boundary requires an explicit permission-conversion node in the graph ([Access Kinds](access-kinds.md)), and attempting to widen or mismatch permissions is `CCS8022`.
+- Two integer operands of different selected widths have the same kind. The result range determines the result width. No seal or conversion site arises.
+- `int` at `Stack` and `int` at `Global` occupy different storage spaces. A value shall cross memory spaces only through an explicit transfer.
+- The Program Hypergraph tracks access permissions (`Neither`, `ReadOnly`, `WriteOnly`, `ReadWrite`) in a 2-bit `QF_BV` lattice (`used ⊆ permitted`). Ordinary interior values have no wrapper type parameters for permissions. Narrowing or forwarding a restricted capability across a binding or call boundary requires an explicit permission-conversion node in the graph ([Access Kinds](access-kinds.md)). Widening or mismatching permissions gives `CLEF4031`.
 
-The enumeration sort needs no ordering; every check is equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
+Checks on the enumeration sort use only equality ([DTS/DMM §2.5](https://arxiv.org/abs/2603.16437)).
 
 Coordinate frames and dimensioned algebras ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) are Tier-1 nominal dimensional identity components discharged in `QF_UF`: a vector in `ENU` and a vector in `NED` with the same measure are distinct types (`CCS8540`), and no frame is subtyped. Baker's signed-permutation fusion for `Frame.reorient` / `Frame.reflect` and the per-component width selections of the resulting values are Tier-2 PHG coeffects beside the type, retained through saturation and lowering.
 
@@ -321,7 +323,9 @@ Signal and tensor axes (§7.4) are Tier-1 nominal dimensional identity component
 
 #### 7.2.1 Separation from Dependent and Refinement Type Systems
 
-**NORMATIVE:** Clef's source type system is Hindley-Milner extended with the Dimensional Type System (DTS), not a dependent or refinement source type system ([DBC §2](https://arxiv.org/abs/2603.25414), [DTS/DMM §5.2](https://arxiv.org/abs/2603.16437)). Nominal types SHALL NOT be indexed by runtime values or arbitrary term-level propositions (no $\Pi$/$\Sigma$ value-indexed types in type unification). Value ranges, bit-packed field layouts, shared-length equalities, and storage disjointness are compiler-managed Program Hypergraph relations and settled coeffects discharged in decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA`, and DMM region/access lattices). Declared domain boundaries (including record `invariant` predicates where admitted) supply Tier-2 premises to PHG analyses and coeffect settlement; they SHALL NOT alter Hindley-Milner type equality or introduce runtime proof witnesses.
+The source type system extends Hindley-Milner with the Dimensional Type System (DTS) ([DBC §2](https://arxiv.org/abs/2603.25414), [DTS/DMM §5.2](https://arxiv.org/abs/2603.16437)). Nominal types shall not be indexed by runtime values or arbitrary term-level propositions. Unification excludes value-indexed $\Pi$ and $\Sigma$ types.
+
+Value ranges, bit-packed field layouts, shared-length equalities and storage disjointness are Program Hypergraph relations and settled coeffects. Their discharge uses decidable fragments (`QF_LIA`, `QF_BV`, `QF_LRA` and DMM region/access lattices). Declared domain boundaries, including record `invariant` predicates where admitted, supply Tier-2 premises to PHG analyses and coeffect settlement. They shall not alter Hindley-Milner type equality or introduce runtime proof witnesses.
 
 ### 7.3 BAREWire Contract Verification
 
@@ -372,7 +376,7 @@ typar-defn :=
 ```
 
 1. **Axis sort.** `axis t : Time` declares the nominal axis `t` with sampling dimension `Time` ([Units of Measure](units-of-measure.md#sampling-axes-and-signals)). `axis gx = basis North` projects a basis generator and inherits its dimension, but not its metric signature or handedness. `<axis 'A>` and `<axis 'A : D>` bind a type parameter of sort `Axis`. Axes are not subtyped. Supplying a different axis, or a non-axis identifier where sort `Axis` is required, is `CCS8560`.
-2. **Phase 1: signals.** `Signal<axis 'A, measure 'Step, measure 'Val>` is a `: struct` pairing a sample step `float<'Step>` (invariant `Step > 0.0`) with contiguous `ReadOnlyView<float<'Val>>` storage. `dim('Step)` SHALL equal the dimension of `'A` (`QF_LIA`). `Clef.Signal` provides:
+2. **Signals.** `Signal<axis 'A, measure 'Step, measure 'Val>` is a `: struct` pairing a sample step `float<'Step>` (invariant `Step > 0.0`) with contiguous `ReadOnlyView<float<'Val>>` storage. `dim('Step)` SHALL equal the dimension of `'A` (`QF_LIA`). `Clef.Signal` provides:
 
    ```clef
    val Signal.fft<measure 'T : Time, measure 'V>       : Signal<t, 'T, 'V> -> Signal<f, 1 / 'T, Complex<'V * 'T>>
@@ -391,7 +395,9 @@ typar-defn :=
    - `Tensor.flatten<A, B, C>` establishes `len(C) = len(A) * len(B)`, and `Tensor.unflatten` is its inverse. At least one of `len(A)`, `len(B)` SHALL be a compile-time constant. A symbolic-by-symbolic product leaves `QF_LIA` and is rejected with `CCS8564`. Such a reshape needs a constant bound or an explicit checked runtime boundary. Dynamic-rank data remains a contiguous `View<'T>`.
 4. **Logical versus physical layout.** Source axis order is logical. A logical reordering is a zero-copy relabeling of the stride descriptor. Physical rearrangement occurs only at an explicit `Tensor.materialize` or where a downstream SIMD, DMA, or BAREWire contract requires contiguity along a different innermost axis. An operation that requires a copy where a zero-copy contract applies is `CCS8566`.
 5. **Layout settlement.** For each section, Baker settles the contiguous innermost axis, stride permutation, and tiling factors against the section's `PlatformContext` and any pins. Baker attaches them before publication as node-local codata and deliberately reified annotations ([Program Hypergraph §5](program-hypergraph.md#5-emission-transport)). `.fidproj` target sections and BAREWire boundary descriptors MAY pin a logical axis to a hardware axis (`SimdLane`, `WarpLane`, `NpuTile`, `FpgaPipelineStage`) or fix the innermost axis. Clef source types SHALL NOT carry layout annotations. A pin that conflicts with another pin or with platform capability is `CCS8565`.
-6. **Target support.** Signal axes use `--preview:signal-axes`, and named tensors use `--preview:named-tensors`. The CPU/SIMD target uses the portable admitted-MLIR and BAREWire stride contract. GPU, MLIR-AIE and CIRCT sections validate pins (`CCS8565`) and stride contracts (`CCS8567`) at saturation.
+6. **Target support.** The CPU/SIMD target uses the portable admitted-MLIR and BAREWire stride contract. GPU, MLIR-AIE and CIRCT sections validate pins (`CCS8565`) and stride contracts (`CCS8567`) at saturation.
+
+**NOTE** The compiler options for signal axes and named tensors are `--preview:signal-axes` and `--preview:named-tensors`, respectively.
 
 ---
 

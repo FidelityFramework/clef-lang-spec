@@ -7,27 +7,18 @@ status: normative
 
 ## Overview
 
-`ClefExpr` is the CCS (Clef Compiler Service) native typed expression representation. It provides an **expression-centric view** over [the SemanticGraph](program-hypergraph.md), the core intermediate representation used by Clef compilation.
+`ClefExpr` is the typed expression representation of the Clef Compiler Service (CCS). It projects expression trees on demand from the [SemanticGraph](program-hypergraph.md).
 
-### Why ClefExpr Exists
+<a id="why-clefexpr-exists"></a>
+### Native expression metadata
 
-CCS deliberately does NOT use FCS's `FSharpExpr` type. This is a principled architectural decision:
-
-| Aspect | FSharpExpr (FCS) | ClefExpr (CCS) |
-|--------|------------------|-------------------------|
-| **Type System** | CLR types (`System.Int32`, etc.) | Native types (`NativeType.I32`, etc.) |
-| **SRTP Resolution** | .NET method tables | `WitnessResolution` with native witnesses |
-| **Memory Model** | GC-managed, runtime-determined | Arena/stack affinity, compile-time determined |
-| **Dependencies** | BCL, assembly metadata | BCL-free, freestanding capable |
-| **Runtime** | .NET CLR required | No runtime, standalone binaries |
-
-ClefExpr is a **projection** over SemanticGraph - it materializes expression trees on demand from the underlying graph structure.
+The projection uses `NativeType`, native witnesses in `WitnessResolution` and compile-time arena or stack affinity. Appendix B summarizes the representation's dependencies.
 
 ### Relationship to Other Documents
 
-- **[introduction.md](introduction.md)**: CCS architectural overview
-- **[native-type-universe.md](native-type-universe.md)**: The `NativeType` system that ClefExpr uses
-- **[inference-procedures.md](inference-procedures.md)**: How types are inferred and attached
+- [Introduction](introduction.md) gives an overview of CCS.
+- [Native Type Universe](native-type-universe.md) specifies the types of expressions.
+- [Inference Procedures](inference-procedures.md) specifies how CCS infers and attaches types.
 
 ---
 
@@ -35,22 +26,18 @@ ClefExpr is a **projection** over SemanticGraph - it materializes expression tre
 
 ### 1.1 Expression-Centric View
 
-The SemanticGraph stores program structure as a graph of nodes connected by edges. Each node has:
+The SemanticGraph stores program structure as nodes connected by edges. Each node carries the following data.
 - A unique `NodeId`
 - A `SemanticKind` (what construct it represents)
-- A `NativeType` (attached during construction, not post-hoc)
+- A `NativeType` attached during construction
 - Optional `WitnessResolution` (for SRTP calls)
 - Reachability marks (`IsReachable` for soft-delete)
 
-ClefExpr transforms this graph representation into a tree representation that's easier to:
-- Pretty-print for debugging
-- Serialize to JSON for intermediate inspection
-- Navigate for IDE features (hover, go-to-definition)
-- Reason about during Baker nanopass settlement and Clef-owned portable MLIR lowering
+The tree supports pretty-printing, JSON serialization, IDE navigation, Baker nanopass settlement and portable MLIR lowering.
 
 ### 1.2 Key Principle: Projection, Not Transformation
 
-ClefExpr does **not** copy or transform data. It is a **view** that traverses the SemanticGraph and presents it in expression form. The underlying SemanticGraph remains the source of truth.
+The projection shall traverse the graph without copying or transforming the underlying semantic data.
 
 ```
 SemanticGraph (nodes + edges)
@@ -60,10 +47,7 @@ SemanticGraph (nodes + edges)
 ClefExpr (expression tree)
 ```
 
-This design means:
-- No data duplication
-- Changes to SemanticGraph are immediately reflected
-- Expression view can be regenerated at any point
+A projection can be regenerated at any point and shall reflect the current graph.
 
 ---
 
@@ -146,13 +130,17 @@ type NativePattern : requireQualifiedAccess =
     | Null
 ```
 
+The `NativePattern.Null` case represents a [null pattern](patterns.md#null-patterns)
+for diagnostics. The implementation shall reject the pattern with `CCS8010`.
+It does not introduce a null value or a runtime test.
+
 ---
 
 ## Part 3: Key Expression Cases
 
 ### 3.1 Variable References
 
-Variables carry their definition location, enabling navigation and inlining:
+A variable carries its definition location for navigation and inlining.
 
 ```fsharp
 | Variable of name: string * ty: NativeType * isMutable: bool * definitionId: NodeId option
@@ -176,7 +164,7 @@ Example JSON output:
 
 ### 3.2 CCS Intrinsics (Layer 1)
 
-Intrinsics represent calls to CCS-recognized native operations (syscalls, pointer operations, etc.):
+An intrinsic represents a native operation recognized by CCS, such as a system call.
 
 ```fsharp
 | Intrinsic of name: string * args: ClefExpr list * ty: NativeType
@@ -186,9 +174,9 @@ Intrinsics represent calls to CCS-recognized native operations (syscalls, pointe
 - `args`: The argument expressions
 - `ty`: The return type
 
-CCS recognizes these by module pattern (`Sys.*`, `Mmio.*`). CCS/Baker settles
-their source semantics and platform/ABI requirements; Alex witnesses the
-settled operations and Composer's backend supplies target-specific realization.
+CCS recognizes intrinsics by module pattern (`Sys.*`, `Mmio.*`). CCS and Baker settle
+their source semantics and platform and ABI requirements. Alex witnesses the
+settled operations. Composer's backend realizes them for the target.
 
 Example JSON output:
 ```json
@@ -206,7 +194,7 @@ Example JSON output:
 
 ### 3.3 FFI Calls (Layer 2)
 
-FFI calls represent bindings to external libraries with quotation-carried metadata:
+An FFI call represents an external binding with quotation-carried metadata.
 
 ```fsharp
 | FFICall of descriptor: FFIDescriptor * args: ClefExpr list * ty: NativeType
@@ -216,13 +204,11 @@ FFI calls represent bindings to external libraries with quotation-carried metada
 - `args`: The argument expressions
 - `ty`: The return type
 
-These are recognized from binding libraries (Farscape-generated) and compiled with the correct ABI.
-
-> **See**: [Platform Bindings](platform-bindings.md) for the three-layer binding architecture.
+Calls through Farscape-generated binding libraries shall follow the ABI specified by the descriptor. See [Platform Bindings](platform-bindings.md) for the three binding layers.
 
 ### 3.4 SRTP Trait Calls
 
-SRTP (Statically Resolved Type Parameters) are fully resolved at compile time:
+The compiler shall resolve calls through statically resolved type parameters (SRTPs) at compile time.
 
 ```fsharp
 | TraitCall of memberName: string * constrainedTypes: NativeType list *
@@ -239,7 +225,7 @@ type WitnessResolution = {
 }
 ```
 
-When `resolution` is `Some`, the SRTP was successfully resolved. When `None`, resolution failed (a diagnostic is emitted).
+On success `resolution` is `Some`. On failure it is `None` and the compiler shall issue a diagnostic.
 
 ---
 
@@ -261,7 +247,7 @@ module ClefExpr =
 
 ### 4.2 Conversion Rules
 
-Each `SemanticKind` maps to an `ClefExpr` case:
+The following table defines the projection of each listed `SemanticKind`.
 
 | SemanticKind | ClefExpr |
 |--------------|------------------|
@@ -279,11 +265,13 @@ Each `SemanticKind` maps to an `ClefExpr` case:
 
 ## Part 5: Semantic Transformation Invariants
 
-The SemanticGraph (and by extension, ClefExpr) maintains specific **construction invariants** that downstream stages can rely upon. These are enforced during graph construction in CCS - the graph is "correct by construction."
+CCS shall establish the following invariants during SemanticGraph construction. They apply equally to its `ClefExpr` projection.
+
+**NOTE**  [Elaboration and saturation](/docs/internals/pipeline/baker-saturation-engine/#the-landscape-elaboration-and-saturation) covers the stages that consume the graph.
 
 ### 5.1 Lambda Desugaring
 
-F# syntax allows multiple patterns in lambda expressions:
+A lambda expression can have multiple parameter patterns.
 
 ```fsharp
 // Source syntax
@@ -291,7 +279,7 @@ fun x y z -> x + y + z
 fun (a, b) (c, d) -> a + b + c + d
 ```
 
-**Invariant**: Multi-parameter lambdas are unified to a **single canonical Lambda node** with a flat parameter list:
+CCS shall represent a multi-parameter lambda by one `Lambda` node with a flat parameter list. The list gives the arity and corresponds directly to the function type.
 
 | Source Syntax | SemanticGraph Representation |
 |--------------|------------------------------|
@@ -299,18 +287,12 @@ fun (a, b) (c, d) -> a + b + c + d
 | `fun x y -> e` | `Lambda([(x, tx); (y, ty)], body)` |
 | `fun x y z -> e` | `Lambda([(x, tx); (y, ty); (z, tz)], body)` |
 
-**NOT** nested lambdas:
+The following nested form violates the invariant for `fun x y z -> e`.
 ```
-// WRONG - Not how CCS represents this
 Lambda(x, Lambda(y, Lambda(z, body)))
 ```
 
-This invariant means:
-- All function arities are explicit in the Lambda node
-- No need to "peel" nested lambdas during code generation
-- Function types directly match parameter lists
-
-**Pattern Lambda Desugaring**: Lambdas with patterns (not just variable names) elaborate to [pattern matching](patterns.md):
+A pattern parameter elaborates to [pattern matching](patterns.md) on a synthetic variable.
 
 ```fsharp
 // Source
@@ -323,7 +305,7 @@ Lambda([($0, tuple)],
 
 ### 5.2 Curried Call Flattening
 
-Fully-applied curried calls are represented as a **single Application node** with a flat argument list:
+CCS shall represent a fully applied curried call by one `Application` node with a flat argument list. Such a call compiles to a direct multi-argument call without intermediate closures.
 
 ```fsharp
 // Source
@@ -331,23 +313,17 @@ let greet prefix name = printfn "%s, %s!" prefix name
 greet "Hello" "World"
 ```
 
-**Invariant**: The call `greet "Hello" "World"` is represented as:
+The call `greet "Hello" "World"` has the following representation.
 ```
 Application(Var(greet), ["Hello"; "World"])
 ```
 
-**NOT** nested applications:
+The following nested form violates the invariant.
 ```
-// WRONG - Not how CCS represents fully-applied calls
 Application(Application(Var(greet), ["Hello"]), ["World"])
 ```
 
-This invariant means:
-- Fully-applied calls compile to direct multi-argument calls
-- No intermediate closures are created for fully-applied curried functions
-- Code generation receives all arguments at once
-
-**Partial Application**: When a curried function is partially applied, the Application node contains only the supplied arguments, and the result type reflects the remaining curry:
+For a partial application, the `Application` node carries only the supplied arguments. Its result type reflects the remaining parameters.
 
 ```fsharp
 let greetHello = greet "Hello"  // Partial application
@@ -359,7 +335,7 @@ let greetHello = greet "Hello"  // Partial application
 
 ### 5.3 Pipe Operator Reduction
 
-Pipe operators (`|>`, `<|`, `||>`, `<||`) are **fully reduced** during SemanticGraph construction:
+During SemanticGraph construction, CCS shall reduce each pipe operator (`|>`, `<|`, `||>`, `<||`) to direct application. The graph has no `Pipe` node kind.
 
 ```fsharp
 // Source with pipe
@@ -368,21 +344,19 @@ name |> greet prefix
 greet prefix name
 ```
 
-**Invariant**: Pipe expressions are immediately transformed to direct application:
+Both source forms yield the same application.
 ```
 // Both source forms produce the same representation:
 Application(Var(greet), [Var(prefix); Var(name)])
 ```
 
-There is **no** `Pipe` node kind in the SemanticGraph. Pipes are syntactic sugar that is resolved during construction.
-
-**Compound Example**:
+**EXAMPLE** A chain of pipes produces the following nested calls.
 ```fsharp
 // Source
 Console.readln() |> greet prefix
 ```
 
-Desugars to:
+The chain expands as follows.
 ```
 Application(Var(greet),
   [Var(prefix);
@@ -391,10 +365,10 @@ Application(Var(greet),
 
 ### 5.4 Combined Transformation Example
 
-The following demonstrates how multiple transformations combine:
+The following expression combines lambda desugaring, pipe reduction and call flattening.
 
 ```fsharp
-// Source F#
+// Clef source
 let greet prefix name = Console.writeln $"{prefix}, {name}!"
 
 let hello prefix =
@@ -409,7 +383,7 @@ let main argv =
     0
 ```
 
-After CCS construction, the `hello` function body appears as:
+After graph construction, the `hello` function body has the following form.
 ```
 Lambda([(prefix, string)],
   Seq([
@@ -418,38 +392,26 @@ Lambda([(prefix, string)],
   ]))
 ```
 
-Key observations:
-1. `hello` is a single-parameter Lambda (not nested)
-2. The pipe `|> greet prefix` is reduced to a flat `Application(greet, [prefix, readln()])`
-3. The call `greet prefix name` is a single Application with two arguments
-4. No intermediate `Pipe` or nested `Application` nodes exist
+The lambda has one parameter. Its final call to `greet` is a single application with the arguments `prefix` and `readln()`.
 
 ### 5.5 Recursive Binding NodeId Resolution
 
-Recursive bindings (`let rec`) present a unique challenge: the function references itself before its definition is complete.
+For each recursive binding group, CCS shall assign a `NodeId` to every binding and enter the bindings in the environment before checking their bodies.
 
 ```fsharp
 // Source
 let rec factorial n =
     if n <= 1 then 1
-    else n * factorial (n - 1)  // VarRef to 'factorial' - but we're defining it!
- 
+    else n * factorial (n - 1)  // Self-reference to factorial
 ```
 
-**The Problem**: When checking the body of `factorial`, we encounter a `VarRef` to `factorial`. But at that point, we haven't finished creating the Binding node, so we don't have a `NodeId` to link to.
+In this example, the `VarRef` to `factorial` resolves through that environment.
+After checking each body, the implementation shall attach it to the
+corresponding `Binding` node as a child.
 
-**The Solution**: Pre-create Binding nodes to obtain NodeIds before checking bodies:
+**NOTE** CCS records this relation using `SetChildren`.
 
-```fsharp
-// Conceptual flow for let rec bindings:
-// 1. Pre-create Binding nodes (get NodeIds)
-// 2. Add bindings to environment WITH their NodeIds
-// 3. Check body (VarRefs resolve via environment)
-// 4. Connect body to Binding node via SetChildren
- 
-```
-
-**Invariant**: All VarRefs, including self-references in recursive functions, have `defId = Some nodeId`:
+Every `VarRef` in a normalized graph, including a recursive self-reference, shall have `defId = Some nodeId`.
 
 ```
 // CORRECT - Self-reference has defId
@@ -459,18 +421,12 @@ VarRef ("factorial", Some (NodeId 526))
 VarRef ("factorial", None)
 ```
 
-This invariant applies to:
+The rule applies to all three forms of recursion.
 - **Simple recursion**: `let rec f x = ... f ...`
 - **Nested recursion**: `let f x = let rec loop y = ... loop ... in loop x`
 - **Mutual recursion**: `let rec f x = ... g ... and g y = ... f ...`
 
-**Key Principle**: The NodeId must exist before we need to reference it. For recursive bindings:
-1. Create the Binding node (get NodeId)
-2. Add to environment with that NodeId
-3. Check body (VarRefs resolve via environment)
-4. Connect body to Binding node
-
-**Downstream Reliance**: Alex and other consumers can safely assume every VarRef has a valid `defId` for name lookup. There are no "forward reference" special cases to handle.
+Alex and other consumers use `defId` for name lookup, including forward references.
 
 ### 5.6 Invariants Summary
 
@@ -482,7 +438,7 @@ This invariant applies to:
 | Pattern lambda | Elaborated to pattern matching on synthetic variable |
 | Recursive bindings | All VarRefs (including self-references) have valid `defId` |
 
-**Downstream Reliance**: These invariants allow Alex (and any other consumer) to treat the SemanticGraph as already normalized. Code generation does not need to perform additional flattening or reduction - the graph is correct by construction.
+Consumers receive a normalized graph. No additional flattening or pipe reduction is required during emission.
 
 ---
 
@@ -496,7 +452,7 @@ ClefExpr provides a human-readable format for debugging:
 let prettyPrint (indent: int) (expr: ClefExpr) : string
 ```
 
-Example output:
+**EXAMPLE** The following output shows the nesting of two applications.
 ```
 === Entry Point 0 ===
 Module HelloWorldDirect:
@@ -517,7 +473,8 @@ Key features:
 
 ### 6.2 JSON Format
 
-Structured JSON output for programmatic analysis:
+**EXAMPLE** An `Application` with no SRTP witness has a null
+`srtpResolution` field in this JSON representation.
 
 ```json
 {
@@ -533,14 +490,14 @@ Structured JSON output for programmatic analysis:
       "value": "String \"Hello, World!\""
     }
   ],
-  "returnType": "TFun(string -> unit)",
+  "returnType": "unit",
   "srtpResolution": null
 }
 ```
 
 ### 6.3 Intermediate Files
 
-When compiling with `-k` (keep intermediates), CCS emits:
+When invoked with `-k` (keep intermediates), CCS shall emit the following files.
 
 | File | Description |
 |------|-------------|
@@ -552,39 +509,32 @@ When compiling with `-k` (keep intermediates), CCS emits:
 
 ## Part 7: Usage Patterns
 
+The following examples illustrate the use of CCS debugging output.
+
 ### 7.1 Debugging Missing Inlines
 
-When a function appears as an external reference in generated code:
-
-1. Open `ccs_expr.txt` and find the function call
-2. Check the `definitionId` on the Variable
-3. If `null`, the definition wasn't captured in SemanticGraph
-4. If present, trace to that node in `ccs_phase_5_final.json`
+**EXAMPLE** A variable's `definitionId` in `ccs_expr.txt` identifies its
+defining node in the corresponding `ccs_phase_*.json` graph. A missing
+identifier violates §5.5 for a variable reference in a normalized graph.
 
 ### 7.2 Tracing SRTP Resolution
 
-For SRTP operators like `$` (the native string interpolation operator):
-
-1. Find `TraitCall` nodes in `ccs_expr.json`
-2. Check the `resolution` field
-3. If `null`, SRTP resolution failed
-4. If present, shows the resolved member and implementation
+**EXAMPLE** In a `TraitCall` entry, `resolution` gives the resolved member
+and implementation (§3.4). A null value indicates an unresolved call.
+The `srtpResolution` field in §6.2 belongs to an `Application`.
 
 ### 7.3 IDE Integration
 
-ClefExpr enables IDE features:
-
-- **Hover**: Traverse to node, show `ty` field
-- **Go-to-Definition**: Follow `definitionId` to definition node
-- **Find References**: Search for Variables with matching `definitionId`
+**EXAMPLE** An IDE can use `ty` for hover information and `definitionId` to locate the defining node. Variables with the same `definitionId` refer to the same definition.
 
 ---
 
 ## Appendix A: Complete Type Definition
 
-The full type definition is in `ClefExpr.fs` within the CCS source tree (`Compiler/Checking.Native`).
+The complete `ClefExpr` union and supporting pattern and match types are
+defined in [Part 2](#part-2-type-definition). The projection interface
+comprises the following types and operations.
 
-Key modules:
 - `ClefExpr` - The discriminated union type
 - `NativePattern` - Pattern types for match cases
 - `NativeMatchCase` - Match case with pattern, guard, body
@@ -592,18 +542,17 @@ Key modules:
 
 ---
 
-## Appendix B: Comparison with FCS FSharpExpr
+<a id="appendix-b-comparison-with-fcs-fsharpexpr"></a>
+## Appendix B. Native representation properties
 
-| Feature | FSharpExpr | ClefExpr |
-|---------|------------|------------------|
-| Source | FCS typed tree | SemanticGraph projection |
-| Types | `FSharpType` (CLR) | `NativeType` (native) |
-| Null handling | Nullable references | Non-null by design |
-| SRTP | Method table lookup | `WitnessResolution` |
-| Memory | GC semantics | Arena/stack affinity |
-| BCL dependency | Required | None |
-| Freestanding | No | Yes |
-
-ClefExpr is not a port or modification of FSharpExpr - it is a clean-room implementation with native-first semantics.
+| Property | `ClefExpr` |
+|---|---|
+| Source | SemanticGraph projection |
+| Types | `NativeType` |
+| Null handling | Non-null values |
+| SRTP | `WitnessResolution` |
+| Memory | Arena or stack affinity |
+| BCL and assembly metadata dependencies | None |
+| Freestanding compilation | Standalone binary without a managed runtime |
 
 ---

@@ -11,12 +11,11 @@ Sequence operations compose deferred producers and demand-driven consumers over 
 `seq<'T>`. They preserve source NTU types, dimensions, evaluation order, capture
 identity and admitted storage lifetime through the PHG and its proof obligations.
 
-This chapter specifies operation behavior and the representation obligations of
-composition. It extends [Sequence Representation](seq-representation.md) and
-[Closure Representation](closure-representation.md); it does not define a second
-wrapper-layout or callback system. [Lazy Representation](lazy-representation.md)
-shares deferred formation, but sequence enumeration does not memoize a single
-result for all consumers.
+The representation of composed operations follows
+[Sequence Representation](seq-representation.md) and
+[Closure Representation](closure-representation.md). Formation defers the
+body as in [Lazy Representation](lazy-representation.md). Each enumeration
+retains its own progress.
 
 A producer retains its supplied configuration and values when formed. Each
 subsequent enumeration owns independent progress. Referenced mutable storage can
@@ -45,10 +44,9 @@ not license object widening or a substitute physical carrier.
 | `Seq.toList` | `<'T>` | `seq<'T> -> list<'T>` | Demanded consumer |
 | `Seq.tryPick` | `<'T,'U>` | `('T -> option<'U>) -> seq<'T> -> option<'U>` | Demanded selection consumer |
 
-`fold` state and input element types are independent. For example, a folder may
-consume `int<m>` elements and maintain an `int<s>` or `float<1/s>` state, provided
-its argument and result types satisfy the declared scheme. The accumulator's
-physical representation must follow its own range and target facts.
+`fold` state and input element types are independent. The accumulator's physical representation shall follow its own range and target facts.
+
+**EXAMPLE** A folder can consume `int<m>` elements and maintain an `int<s>` or `float<1/s>` state if its argument and result types satisfy the declared scheme.
 
 The `take` count is a dimensionless `int`; it does not select a machine word
 size. Predicate results are `bool`, action results are `unit`, and a `collect`
@@ -63,8 +61,8 @@ Other operations require their own source admission and behavioral contracts.
 
 Ordinary [application and pipeline rules](expressions.md#default-demand-and-sharing)
 preserve each supplied operand's shared deferred identity. Supplying an operand
-does not force it. A recipe must retain the actual value, suspension or storage
-identity rather than replaying its expression at every pull or callback.
+does not force it. A recipe shall retain the actual value, suspension or storage
+identity. It shall not replay the operand expression at each pull or callback.
 
 These are ordinary-operand defaults. Direct explicit
 [`eager` operands](expressions.md#eager-expressions) are demanded at the activated
@@ -104,8 +102,7 @@ producer.
 ## 4. Deferred Producer Behavior
 
 Each successful input pull makes one current value available for that iterator
-and path. The following laws describe observations and demand; they are not
-instructions for an Alex source-body emitter.
+and path.
 
 ### 4.1 Map
 
@@ -127,9 +124,9 @@ predicate once. A true result yields that same selected value; a false result
 continues pulling without an output element. Predicate and yield demands refer
 to the same retained current snapshot.
 
-An all-rejected finite input completes normally. Downstream demand may therefore
-cause multiple upstream pulls for one accepted element, but a downstream stop
-must prevent further pulls and predicate calls.
+An all-rejected finite input completes normally. A single demand for an accepted
+element can cause multiple upstream pulls. A downstream stop shall prevent
+further pulls and predicate calls.
 
 ### 4.3 Append
 
@@ -138,9 +135,9 @@ them at formation. Enumeration demands and pulls the first input until it
 exhausts, then demands the second. It does not force the second initializer or
 pull its body after a downstream consumer has stopped within the first input.
 
-Empty inputs contribute no elements. Their deferred exhaustion effects occur if
-and when enumeration actually pulls them. A chain of empty inputs must preserve
-those effects and proceed to the next input within the same outstanding demand.
+Empty inputs contribute no elements. Their exhaustion effects occur only when
+enumeration pulls them. A chain of empty inputs shall preserve those effects and
+proceed to the next input within the same outstanding demand.
 
 ### 4.4 Collect
 
@@ -150,7 +147,7 @@ exhaustion before advancing the outer input. Inner values retain their order;
 an empty inner result yields nothing and continues to the next outer element.
 
 An outer suspension can retain an active inner iterator and its backing storage.
-The mapper's returned sequence must have an admitted lifetime covering that use.
+The mapper's returned sequence shall have an admitted lifetime covering that use.
 Storing its descriptor or identifying its code alone does not establish it.
 When an inner iterator exhausts, its storage may be reused only under the
 applicable lifetime and non-overlap premises.
@@ -158,15 +155,14 @@ applicable lifetime and non-overlap premises.
 ### 4.5 Take
 
 `Seq.take count input` yields at most `count` elements. A zero or negative count
-causes neither input formation demand nor an input pull. Each attempted pull tests positive remaining demand first;
-a successful pull yields current and consumes one unit of that demand.
-Exhaustion before the requested count completes normally.
+causes neither input formation demand nor an input pull. Each attempted pull
+tests the remaining demand first. A successful pull yields current and consumes
+one unit of demand. A shorter input completes normally without an exception.
 
-After the limit is reached there is no further upstream pull. In particular, the
-operation must not pull first and discard an extra value, or run upstream
-post-yield effects solely to discover that demand is already zero. Its count
-updates require the same range and representation obligations as other integer
-operations. No F#/CLR short-input exception behavior is imported into this law.
+After the limit is reached the operation shall not make another upstream pull,
+discard an extra value or run upstream post-yield effects to check the limit.
+Count updates have the same range and representation obligations as other
+integer operations.
 
 <a id="5-eager-consumer-behavior"></a>
 
@@ -174,8 +170,8 @@ operations. No F#/CLR short-input exception behavior is imported into this law.
 
 These laws apply when the consumer's result or explicit iteration effect is
 demanded. Merely constructing or storing the application does not enumerate its
-input. “Consume to exhaustion” describes required traversal once demanded, not
-an eager default for argument initializers or intermediate accumulator values.
+input. Pulling to exhaustion once demanded does not force argument initializers
+or intermediate accumulator values independently of their own demand.
 
 ### 5.1 Fold
 
@@ -183,16 +179,16 @@ an eager default for argument initializers or intermediate accumulator values.
 For each successful input pull, it retains current once and forms the next shared
 state computation `folder state current`. On exhaustion it returns the last
 state. A demanded final result forces only the state computations and arguments
-required by the folder; an implementation must not force an ignored initial or
-intermediate state merely to place it in an accumulator slot. An empty input
+required by the folder. The implementation shall not force an ignored initial
+or intermediate state merely to store it in an accumulator slot. An empty input
 returns the initial state without demanding the folder. A proven strict fold can
 use an immediate accumulator while preserving these observations.
 
 The accumulator preserves `'S` throughout initialization, reads, callback
 application, writes and the result. It need not share the element's type,
 dimensions, signedness or physical width. Stored integer/real values require
-settled adaptation meets where their held representations differ; the witness
-must not assume a universal accumulator width.
+settled adaptation meets where their held representations differ. The witness
+shall not assume a universal accumulator width.
 
 ### 5.2 Iter
 
@@ -213,7 +209,7 @@ Each consumer invokes the predicate once for each successful pull it requires.
 On the decisive result it returns immediately, with no further input pull or
 predicate invocation. Otherwise it continues until exhaustion. The exhausted
 result also applies to empty input, where no predicate is invoked. In particular,
-`forall` must stop on false; its demand guard must retain that polarity.
+`forall` shall stop on false. Its demand guard shall retain that polarity.
 
 These short-circuit laws preserve the complete input demand trace. Obtaining the
 correct Boolean after unnecessary pulls or callbacks is not conforming behavior.
@@ -228,8 +224,8 @@ performs the effects needed to discover exhaustion.
 input order. A `None` result continues the search. The first `Some value` is
 returned unchanged, with no later pull or chooser invocation. If the input
 exhausts, the result is `None`. The input is demanded for traversal and the chooser
-only when a successful input requires a choice. Testing the returned result must
-not reevaluate the chooser or force an unused `Some` payload.
+only when a successful input requires a choice. Testing the returned result
+shall not re-evaluate the chooser or force an unused `Some` payload.
 
 The input type `'T` and result payload type `'U` are independent, including their
 dimensions. These consumers return the native `option` algebra described in
@@ -254,9 +250,9 @@ No function address is stored as data in either environment.
 The compiler may elide a function half only where its exact implementation is
 established for the use. That proof does not establish an environment instance.
 Two callback formations with the same code can carry different immutable values,
-mutable cells and allocation identities. An invocation must receive the actual
+mutable cells and allocation identities. Each invocation shall receive the
 environment recalled at that use, including after an alias, capture or frame
-read; it must not substitute the environment of another formation.
+read. It shall not receive the environment of another formation.
 
 A function with no environment requires no invented empty address or null state.
 A function whose callable half cannot be elided retains the full pair through
@@ -267,7 +263,7 @@ it is not resolved by storing a numeric address or relabeling a descriptor.
 The flat environment requirement rules out an implicit linked chain of enclosing
 activation environments. It does not require copying every captured sequence or
 callback environment byte-for-byte into every producer. Captured typed views and
-owned child regions must satisfy their explicit source, layout and lifetime
+owned child regions shall satisfy their explicit source, layout and lifetime
 relations. A byte copy is sufficient only when representation compatibility,
 reference validity, required sharing and code availability are established.
 
@@ -293,9 +289,9 @@ NTU types remain intact while target representation is selected.
 
 ### 7.2 Backing storage and independent instances
 
-A view descriptor denotes storage; its own finite size does not establish the
-backing allocation's lifetime or extent. A captured template or callback must
-have backing storage covering every admitted use. Exact activation/region,
+A view descriptor denotes storage. Its finite size does not establish the
+backing allocation's lifetime or extent. The backing storage of a captured
+template or callback shall cover every admitted use. Exact activation/region,
 allocation, capture, iterator and use participants establish that relationship;
 lexical nesting alone does not.
 
@@ -303,8 +299,8 @@ Caller-owned factory destinations and parent-owned child regions may provide
 such storage where their premises hold. Distinct simultaneously retained
 allocation occurrences require distinct storage or an explicit sharing proof.
 Knowing a child layout owner does not identify which runtime instance holds a
-particular iterator's state. A new enumeration must initialize fresh progress
-from the retained template and captures, not copy a prior enumeration's progress.
+particular iterator's state. Each new enumeration shall initialize fresh
+progress from the retained template and captures.
 
 Allocation follows the lifetime classes and target capabilities of
 [Closure Representation §3.3](closure-representation.md#33-escape-analysis).
@@ -316,15 +312,17 @@ Sequence composition SHALL NOT introduce a garbage-collected heap allocation.
 
 ### 7.3 Composed demand
 
-A filter/map/take pipeline combines the operation laws rather than imposing a
-physical nesting formula. While remaining demand is positive, filtering may pull
-and reject multiple source elements; mapping forms one shared deferred result
-for each accepted input, and invokes the mapper only when that result is
-demanded. Take counts the resulting outputs. Once take's limit is reached the entire
-upstream demand chain stops.
+In a filter/map/take pipeline, filtering can pull and reject multiple source
+elements while demand remains positive. Mapping forms one shared deferred
+result for each accepted input. The mapper runs when that result is demanded.
+`take` counts the resulting outputs. Once the limit is reached, all upstream
+demand stops.
+
+**NOTE**  The section on [sequence operations](/docs/internals/concepts/seqing-simplicity/#sequence-operations-ahead)
+illustrates how a pull relates to demand for a mapped value.
 
 Every stage retains its callback/configuration values and admitted environment
-instances. Optimizing composition or sharing storage must preserve operand
+instances. Optimizing composition or sharing storage shall preserve operand
 formation, callback order, current identity, suspension ownership and observable
 pulls, including effects on exhaustion. No fixed number of stages or capture
 slots establishes a bound on total live program storage.
@@ -356,10 +354,11 @@ The following premises remain distinct:
   lowering. A layout proof or a recorded evidence edge does not discharge the
   other obligations.
 
-Invalid source types retain their source diagnostics; target frame synthesis
-must not manufacture additional settlement errors from that rejected premise.
-Admitted source with unresolved control, representation or residence requirements
-still receives the responsible settlement diagnostic before unsupported witnessing.
+Invalid source types shall retain their source diagnostics. Target frame
+synthesis shall not report additional settlement errors from rejected type
+premises. For admitted source with unresolved control, representation or
+residence requirements, the compiler shall issue the applicable settlement
+diagnostic before witnessing.
 
 Alex pulls settled child regions through its positional Huet zipper interface
 and composes standard operations. It does not choose a wrapper layout, recover a
@@ -404,27 +403,30 @@ elide an environment's formation effects or lifetime requirements.
 
 ## 10. Behavioral and Negative Conformance
 
-Conforming implementations SHALL satisfy the following observations:
+Conforming implementations shall preserve the following observations. The concrete inputs and outputs illustrate the stated behavior.
 
 | Contract | Required observation |
 |----------|----------------------|
-| Captured mapping | Scaling `1,2,3` by a retained factor of three produces `3,6,9`; distinct formations preserve their own factors |
-| Filter and take | Taking the first three doubled even values from `1..10` produces `4,8,12` and performs no demand beyond the third output |
+| Captured mapping | Each formation retains its own factor. For example, scaling `1,2,3` by three produces `3,6,9`. |
+| Filter and take | No further input is demanded after the requested number of outputs. For example, taking the first three doubled even values from `1..10` produces `4,8,12`. |
 | Count boundaries | Zero/negative take makes no pull; a shorter input completes without manufacturing elements |
 | Independent enumeration | Two enumerations start with fresh progress while callbacks over the same external mutable binding retain that same cell |
-| Fold | Summing `1..10` produces `55`; an empty input returns the initial state, including a state type different from the element type |
+| Fold | The result is the final state. An empty input returns the initial state, including a state type different from the element type. For example, summing `1..10` produces `55`. |
 | Iter | Actions run once per required element in order; empty input runs no action |
 | Exists/forall | Exists stops on true, forall on false; empty results are false/true respectively, with no predicate call |
 | Collect | Each outer callback runs once; its inner sequence exhausts before the next outer pull, including effectful empty children |
 | Formation and exhaustion | Ordinary operand effects remain deferred until demanded; direct eager operands follow their activated formation frontier; a reached no-yield body performs its exhaustion effects; stopped demand does not execute later input work |
 
-Negative conformance includes wrong count kind/dimension, non-Boolean predicates,
-non-unit actions, callback/element dimension mismatches and inconsistent fold
-state/result types. The gate requires the responsible compiler diagnostic,
-effective severity and source range, not any parse or compilation failure.
+The compiler shall diagnose an incorrect count kind or dimension, a non-Boolean
+predicate, a non-unit action, a callback or element dimension mismatch, or an
+inconsistent fold state and result type. Each diagnostic shall identify the
+applicable reason, effective severity and source range. An unrelated parse or
+compilation failure does not satisfy this requirement.
+
 Missing current, callback-environment, lifetime, range or target-placement
-premises are separate settlement failures. Unknown origins or factory-local
-captured storage must not pass through an accidental native representation.
+premises are separate settlement failures. A matching native representation
+shall not admit an unknown origin or storage local to a returned factory's
+activation.
 
 ## 11. References
 

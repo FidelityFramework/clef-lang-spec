@@ -5,30 +5,27 @@ category: Representation
 status: normative
 ---
 
-> **Normative specification for delimited continuations as a saturated aggregate on the
-> Program Hypergraph, the frame they resume into, the standard-dialect form the
-> witness emits, and the cooperative scheduling that suspend/resume realizes on a
-> single-core target in Clef compilation.**
-
 ## 1. Overview
 
-Delimited continuations are the substrate under `async { }`, actor `receive`, and every synchronous suspension point. This chapter specifies them as **graph structure**: a computation-expression region is elaborated by the suspension recipe (§2) into segments and a frame, its delimiter is the boundary of the subgraph the builder's extent defines, and the whole is settled at saturation before any code exists. What the witness emits is standard dialects only — a discriminant, a byte frame with static views, function values, and `scf.index_switch` (§5). There is no continuation operation surface, and no continuation dialect, above the witness boundary ([Backend Lowering Architecture §2.1](backend-lowering-architecture.md)).
+The implementation shall represent `async { }`, actor `receive` and synchronous suspension points as delimited continuations. The suspension recipe (§2) divides the builder's region into segments and determines its frame. The builder's extent defines the delimiter. Saturation settles this structure before emission.
 
-The semantics reside in the [Program Hypergraph](program-hypergraph.md), judgments discharge over its literals, and MLIR receives the settled decomposition. A `cont`-style vocabulary may exist **below** the boundary as transliteration for a target that natively hosts continuations (§5.2); the front end does not emit it.
+The [Program Hypergraph](program-hypergraph.md) carries the semantic facts and the literals used to discharge the obligations. Above the [witness boundary](backend-lowering-architecture.md) the implementation shall emit standard dialects only (§5). A backend for a target with native continuation support may introduce a `cont` vocabulary below the boundary (§5.2).
 
-The delimited continuation is one instance of the general environment object of [Closure Representation](closure-representation.md): the closure environment, the continuation frame, and the actor state cell are three instances of one node, placed by one fold-in rule. Everything the flat-closure chapter establishes — the finiteness lemma, the enumerated capture set, deterministic layout, the lifetime lattice — is inherited here, and the frame's obligations quantify over enumerated structure for the same reason a closure's do ([Closure Representation §11](closure-representation.md)).
+The continuation frame, closure environment and actor state cell share the environment node and fold-in placement rule of [Closure Representation](closure-representation.md). The finiteness lemma, enumerated capture set, deterministic layout and lifetime lattice apply to all three. The frame obligations quantify over this [enumerated structure](closure-representation.md).
 
 ## 2. The Suspension Recipe
 
-Elaboration carries the continuation as a recipe in the sense of the [Program Hypergraph](program-hypergraph.md) saturation discipline: fan-out elaborates the region into structure; fold-in settles what that structure literally is.
+Elaboration represents the continuation by a recipe in the [Program Hypergraph](program-hypergraph.md). Fan-out elaborates the region and fold-in settles its structure.
 
-**Fan-out: segments at cuts.** A computation-expression region is split at its suspension points. Each `let!` / `do!` (and each construct that lowers to one: an actor `receive`, the reply wait of a [synchronous RPC](synchronous-rpc-liveness.md)) is a **cut**. The code between two cuts is a **segment**; the code from the last cut to the builder's return is the final segment. The **delimiter** is structure: the boundary of the subgraph the builder's extent defines. No operation carries it, so the ill-formed shapes an operation encoding admits cannot arise — there is no op result for a continuation to self-reference, and no region boundary for a live value to cross. Reset is where the region ends, by construction.
+**Fan-out and segments.** A computation-expression region is split at its suspension points. Each `let!` or `do!` and each construct that lowers to one is a **cut**. These include an actor `receive` and the reply wait of a [synchronous RPC](synchronous-rpc-liveness.md). The code between two cuts is a **segment**. The final segment extends from the last cut to the builder's return. The **delimiter** is the boundary of the subgraph defined by the builder's extent. No operation shall carry the delimiter. Reset occurs at the end of the region.
+
+NOTE  [Actor continuations](/docs/design/concurrency/delimited-continuations/#actors-as-sugared-continuations) and [sequential patterns](/docs/design/concurrency/dcont-inet-duality/#sequential-patterns-the-dcont-path) illustrate the segmentation.
 
 **Per-segment liveness.** For each cut, the **live-across set** is the set of bindings live on the path from that suspension point to the region's end. These become frame slots. The frame is not a new object: it is the environment node of [Closure Representation](closure-representation.md), carrying the state-machine slot class fixed in [Closure Representation §7](closure-representation.md) — captures read-only across resumptions, internal state read-modify-write between cuts, the in-flight value and the discriminant written at each cut.
 
 **Resumption sources are an edge class.** The frame's awaited delivery is one edge, the `ResumptionEdge`, with six members: I/O completion, mailbox delivery, interrupt, DMA completion, `RpcReplyReady` (the reply-table entry of a [synchronous RPC](synchronous-rpc-liveness.md) becoming resolved, by reply or by timeout), and `ControlPlaneLifecycle` (a Prospero lifecycle event — cancellation of a cut guard or retirement of the frame — delivered from the control plane of [Prospero Supervision](prospero-supervision.md)). The constructs of §1 differ only in that edge. One recipe serves all of them. Every member is bound to an `IncarnationToken`, and a delivery whose token is stale is dropped ([Prospero Supervision §3](prospero-supervision.md)).
 
-**Fold-in settles three things, all literal at saturation.**
+Fold-in fixes the following values as literals at saturation.
 
 | Settled | Rule |
 |---|---|
@@ -36,7 +33,7 @@ Elaboration carries the continuation as a recipe in the sense of the [Program Hy
 | **Frame layout** | slot assignment by interference colouring over segment liveness: two live-across values whose lifetimes do not overlap share a slot; the result is a byte frame with literal extent and literal offsets |
 | **Placement** | by the lifetime lattice of [Closure Representation §3.3](closure-representation.md): a continuation that does not escape its delimiter lives on the stack; one that does (a mailbox holding suspended receives, a stored future) lives in a region whose lifetime covers it; the escape class is read at fold-in, the same read the closure forms make |
 
-**Nested delimiters resolve statically.** In the saturated graph every suspension point carries an edge to its delimiter by construction: fan-out created the cut inside exactly one builder extent, and the edge records that extent. An inner `async` inside an actor `receive` yields two extents, and each cut belongs to the extent that cut it. The compiled program contains no prompt tag and performs no dynamic search for a matching reset, on any target.
+**Nested delimiters resolve statically.** Each cut in the saturated graph shall have an edge to the delimiter of the builder extent in which it occurs. An inner `async` inside an actor `receive` gives two extents. Each cut belongs to exactly one extent. On every target, including those using §5.2, the compiled program shall contain no prompt tag and shall perform no dynamic search for a matching reset.
 
 ## 3. Relationship to Sequence Expressions and Closures
 
@@ -93,15 +90,13 @@ The witnessed form runs as written: `scf.index_switch` dispatches on the discrim
 resume: (memref<Exi8>, T) -> i1   // true if it suspended again, false at the origin
 ```
 
-This is the first realization to build, and it is the `seq` state machine generalized.
-
 ### 5.2 Stack switching
 
-A target that exposes suspend/resume as a first-class primitive may receive the saturated frame and discriminant transliterated into that primitive by a **backend leg**, below the boundary, in the target's own vocabulary. That vocabulary expresses the target upward ([Backend Lowering Architecture §3.2](backend-lowering-architecture.md)); it never expresses Clef downward, and the front end never emits it. The witnessed form of §5 is unchanged; only the leg differs.
+A backend MAY translate the settled frame and discriminant to a target's native suspension and resumption primitives below the [witness boundary](backend-lowering-architecture.md). The witnessed form of §5 remains unchanged.
 
 ### 5.3 Host coroutines (JSIR pathway)
 
-> This subsection binds implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
+This subsection applies to implementations claiming the **JavaScript Substrate** profile ([Conformance §7](conformance.md)).
 
 On the JSIR pathway the host's suspendable functions are the suspend/resume primitive: each cut is realized by the host's async-function or generator mechanism, and the §4 state is carried by the host coroutine's own frame under the carrier-realization rule of [Backend Lowering Architecture §4.5](backend-lowering-architecture.md). Resume is delivery by the host event loop; the run-to-completion guarantee between cuts is supplied by the single-threaded host and is the substrate-discharged form of the discipline in §7 (see the isolate row of [Scheduler Contract §7](scheduler-contract.md)). A rejection delivered at a cut that a boundary operation awaited is intercepted per [JavaScript Boundary Semantics §6](javascript-boundary.md). The structure of §2 and the state of §4 are unchanged; only the realization differs.
 
@@ -123,7 +118,7 @@ Frame (environment node, state-machine slot class) {
 }
 ```
 
-The frame is minted by the suspension recipe at saturation, in the front end. Its discriminant values, slot offsets, and extent are literals on the graph, projected onto the nodes they govern as annotations the witness reads ([Program Hypergraph §5](program-hypergraph.md)). No code generator assigns them, and no analysis beside the graph recomputes them.
+The front end fixes the frame discriminants, slot offsets and extent as literals during saturation. The witness reads these [node annotations](program-hypergraph.md). Code generation SHALL NOT recompute or assign them.
 
 Every obligation the suspension form generates is quantifier-free, in the discharge regime of [Closure Representation §11](closure-representation.md): at saturation, over the graph's literals, before witnessing. For a frame with slots *s*₀..*s*ₙ₋₁, offsets *off*ᵢ, sizes *size*ᵢ, extent *E*, and cut count *N*:
 
@@ -143,11 +138,13 @@ Every obligation the suspension form generates is quantifier-free, in the discha
 
 **VC-MULTI is quantifier-free.** Multi-shot is well-defined only where it is declared: a frame copy is a byte copy of *E* bytes, legitimate because the frame is flat with literal extent, and each copy carries its own VC-ONE. The obligation is a finite membership check: every live-across slot SHALL have a type in the `PureCopyable` whitelist (immutable values whose byte copy is a semantic copy, holding no linear resource, `pi = 1` region, foreign handle or `ReplyToken`). Multi-shot SHALL NOT be declared on an actor frame, whose exclusive state and reply obligations are single-owner by construction. Violations are rejected with `CCS8366`. Multi-shot is never the silent default.
 
-**VC-ABORT-DROP is compiler-emitted.** At every site where a suspended or running continuation can be abandoned — an abort site in the segment, and every cut, since retirement may claim the frame there — CCS emits a drop map naming the live standalone `pi = 1` regions ([Fractional Permissions and Execution Lanes](fractional-permissions.md)) to release. Foreign handles are finalized by the incarnation's `TeardownLedger` instead, and the two sets SHALL be strictly disjoint: a resource in both would be released twice, a live resource in neither would leak. A drop map that omits a live region or overlaps the ledger is rejected with `CCS8367`.
+**VC-ABORT-DROP.** At each site where a suspended or running continuation can be abandoned, the implementation shall emit a drop map naming the live standalone `pi = 1` regions to release ([Fractional Permissions and Execution Lanes](fractional-permissions.md)). These sites include each abort site in a segment and each cut at which retirement can claim the frame. Foreign handles are finalized by the incarnation's `TeardownLedger`. The two sets shall be disjoint. The implementation shall reject a drop map that omits a live region or overlaps the ledger with `CCS8367`.
 
-## 7. NORMATIVE: Single-Core Cooperative Scheduling
+<a id="7-normative-single-core-cooperative-scheduling"></a>
 
-Delimited continuations are pervasive in Clef and carry no scheduling role of their own; the frame and its resume are what `async`, actor `receive`, and every suspension point saturate to, on every target. On a **single-core** small-form-factor target ([Backend Lowering Architecture](backend-lowering-architecture.md) §5 defines the freestanding pathway), one further fact holds: the suspend/resume semantics **become** the cooperative scheduler. This is a forcing function of the braid, not a property of continuations. With one thread of control and no room for a separate scheduler runtime, a continuation that suspends is the only thing that can hand the core to another, so the braid presses the continuation's own suspend/resume into the scheduler's role — no task queue or preemption mechanism is introduced because none can be. The operative constraint is the single core, not the freestanding host: a freestanding pathway is not inherently single-core, and where the target has more cores the braid coordinates them by other means, out of this section's scope. This section states the single-core discipline normatively so it can be relied upon; it holds regardless of which §5 leg realizes the frame.
+## 7. Single-Core Cooperative Scheduling
+
+On a single-core target, suspension and resumption of continuation frames implement cooperative scheduling for every realization in §5. No separate task queue or preemption mechanism is introduced. The condition is the number of cores. A [freestanding target](backend-lowering-architecture.md) can have more than one core, in which case coordination between cores lies outside this section.
 
 A conforming single-core implementation SHALL observe:
 
@@ -161,16 +158,11 @@ A conforming single-core implementation SHALL observe:
 
 The interrupt handler that delivers a value SHALL be a captureless top-level handler bound directly to the vector-table slot (hardware vectors carry no environment pointer); it reaches the frame through the resume entry point, not through a captured closure. The progress guarantee under this discipline is that every continuation whose awaited value has been delivered is eventually resumed; on a single core with one interrupt source per suspension class this reduces to "the handler resumes the awaiting continuation," and no fairness policy beyond interrupt priority is required.
 
-> This is the sense in which the concurrency model reduces to an event loop *on a single core*:
-> the braided crossing (a cut that spawns an awaited computation and threads its result back
-> through the remainder) is held by the frame, and where the target has one core the frame's
-> own suspend/resume is the whole of the scheduling. The reduction is a property of the core
-> count, not of the freestanding host — the same continuation semantics carry to a multi-core
-> target, where the scheduling is more than one event loop.
+A cut that starts an awaited computation retains the remainder of the computation in the frame and receives the result on resumption. On a single core this defines an event loop.
 
 ## 8. SSA Cost
 
-On the §5.1 leg the resume state machine has the `seq` SSA cost profile ([seq §5](seq-representation.md)): one discriminant load and switch at entry, plus per cut the in-flight store and discriminant store, plus the live-across loads on each resume. No allocation-site cost is added for a scope-bounded frame (stack/region), matching the zero-heap requirement of a freestanding target.
+The resume state machine of §5.1 shall have the SSA cost profile of [seq §5](seq-representation.md). Entry requires one discriminant load and switch. Each cut requires an in-flight store and a discriminant store, with loads of live-across values on resumption. A scope-bounded frame on the stack or in a region shall add no allocation-site cost. The zero-heap requirement applies on freestanding targets.
 
 ## 9. Normative Requirements
 

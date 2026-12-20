@@ -5,18 +5,13 @@ category: Semantics
 status: normative
 ---
 
-> **Normative specification for the `Incremental<'T>` intrinsic type, dependency-tracked change propagation, and target-specific stabilization lowering in Clef compilation.**
-
-> **Acknowledgment**: The design of `Incremental<'T>` takes direct inspiration from the adaptive-computation model of **FSharp.Data.Adaptive** (the `aval`/`cval`/`aset` families and their change-propagation and cutoff semantics), as well as from Jane Street's `Incremental`. The framework's cold-first posture also draws on Jimmy Byrd's [IcedTasks](https://github.com/TheAngryByrd/IcedTasks): deferred, explicitly started work is a foundational influence, distinct from the caching and invalidation supplied by `Incremental`. Clef adopts demand-driven recomputation, cutoff and dependency tracking as compiler-known semantics that the [Program Hypergraph](program-hypergraph.md) preserves through lowering. Computation expressions and the [Reactive Signals](reactive-signals.md) surface express that model. Compiler visibility permits static specialization; it does not eliminate the state or dynamic instances required by the program.
+> **Acknowledgment**. `Incremental<'T>` draws on the `aval`/`cval`/`aset` families, change propagation and cutoff semantics of **FSharp.Data.Adaptive**, and on Jane Street's `Incremental`. Jimmy Byrd's [IcedTasks](https://github.com/TheAngryByrd/IcedTasks) inspired the separate contract for deferred, explicitly started work.
 
 ## 1. Overview
 
-Clef specifies `Incremental<'T>` as a compiler-known intrinsic type for dependency-tracked, demand-driven, change-minimizing computation. Its reactive plan is preserved in the Program Hypergraph through lowering, enabling Composer to generate target-specific code for selective recomputation on CPU, GPU, and NPU hardware. Cached values, invalidation state and dynamically selected graph instances remain runtime facts, realized by the selected target rather than erased by intrinsic status.
+`Incremental<'T>` is an intrinsic type for dependency-tracked, demand-driven computation. The [Program Hypergraph](program-hypergraph.md) shall preserve the reactive plan through lowering. Composer can specialize selective recomputation for CPU, GPU and NPU targets. The selected target shall retain the required cached values, invalidation state and dynamically selected graph instances. Computation expressions and [Reactive Signals](reactive-signals.md) express this model.
 
-Clef is lazy by default: computation is deferred and shared until demand or a
-specified effect boundary requires it. The following intrinsic contracts refine
-that default along separate axes; push delivery does not imply eager source
-activation, and deferral alone does not imply memoization:
+Clef defers and shares computation until demand or a specified effect boundary requires it. The following contracts distinguish activation, delivery and reuse. Push delivery does not imply eager source activation. Deferral alone does not imply memoization.
 
 | Property | Observable&lt;'T&gt; | Lazy&lt;'T&gt; | Incremental&lt;'T&gt; |
 |---|---|---|---|
@@ -27,16 +22,7 @@ activation, and deferral alone does not imply memoization:
 | Change suppression | Explicit operator only | No recomputation after first force | Cutoff suppresses only the unchanged output's propagation |
 | Work guarantee | Preserve every required emission | Preserve single computation and sharing | Selective work; no fixed graph-size or execution-time bound |
 
-These are composable contracts, not a ranking. An `Observable<'T>` requires the
-compiler to preserve every required emission; a deferred `unit -> Observable<'T>` can defer
-its connection without changing push delivery after activation. An
-`Incremental<'T>` exposes dependency and cutoff semantics for selective
-recomputation. Suppressing recomputation requires establishing that every
-relevant observation is unchanged and that skipping the body omits no required
-effect. Read/effect analysis supplies that obligation, including behavior reached
-through calls and captured references. A flat environment enumerates captures,
-not necessarily active reads; environment layout alone does not prove dependency
-completeness or purity ([Closure Representation §2.2](closure-representation.md#22-capture-semantics)).
+A deferred `unit -> Observable<'T>` can defer connection while retaining push delivery after activation. A computation may be skipped only if all relevant observations remain unchanged and no required effect is omitted. Read and effect analysis shall account for calls and captured references. A flat environment enumerates captures. Its layout alone establishes neither the complete set of active reads nor purity ([Closure Representation §2.2](closure-representation.md#22-capture-semantics)).
 
 ### 1.1 Relationship to Lazy Values
 
@@ -44,7 +30,7 @@ completeness or purity ([Closure Representation §2.2](closure-representation.md
 
 ### 1.2 Relationship to Actors
 
-The following structural correspondence can inform integration with the Olivier/Prospero actor system. It is not a one-to-one runtime mapping:
+The table relates incremental computation to the Olivier/Prospero actor model. The correspondence imposes no one-to-one mapping at run time.
 
 | Incremental Concept | Actor Concept |
 |---|---|
@@ -58,24 +44,22 @@ The following structural correspondence can inform integration with the Olivier/
 
 An actor may own many incremental nodes that stabilize locally without a mailbox or actor per node. A node's lifetime is bounded by its owning actor or region; actor retirement disposes the remaining owned graph. Native cached storage follows that region's reclamation rules. Non-actor contexts are also admitted (§6.3).
 
-Actor message ordering and admission do not by themselves establish consistent dependency-ordered recomputation. Local stabilization must preserve §6. A cross-actor or cross-process edge additionally needs a delivery and consistency contract; mailbox coalescing is not equivalent to a local batch. This chapter does not specify a distributed stabilization protocol.
+Local stabilization shall satisfy §6 independently of actor message ordering and admission. A cross-actor or cross-process edge also requires a delivery and consistency contract. Mailbox coalescing does not provide the guarantees of a local batch. A distributed stabilization protocol is outside the scope of this clause.
 
-### 1.3 Rationale for Intrinsic Status
+<a id="13-rationale-for-intrinsic-status"></a>
 
-Deferred computation, cached values, structural equality and tracked observations supply the functional ingredients for incremental computation. Clef's ordinary combinators and computation expressions expose their composition. Dependency discovery must account for actual reads and effects, including calls and captured references; `let!` syntax alone does not establish the complete dependency set.
+### 1.3 Intrinsic operations
 
-Library composition alone does not establish compiler-visible dependency, cutoff or stabilization semantics. Intrinsic status gives the compiler a stable semantic contract under which it can:
+Dependency discovery shall account for actual reads and effects, including calls and captured references (§1). The intrinsic contract permits the compiler to perform the following operations.
 
 1. Determine dependency graph structure statically for applicative subgraphs
 2. Infer cutoff functions from type equality semantics
 3. Lower to target-appropriate execution (CPU inline, GPU wavefront, NPU tile dispatch)
 4. Fuse across intrinsic boundaries (e.g., `Observable<'T>` subscription into `Incremental<'T>` invalidation trigger)
 
-This is the same justification that applies to `MailboxProcessor<'Msg>`: the underlying mechanics (delimited continuations, mutable state, concurrent queues) exist at a lower level, but the named type provides compositional identity that enables compiler-directed optimization.
-
 ### 1.4 Boundary with Differential Compilation
 
-Under `TERMS-DIFFERENTIAL-INCREMENTAL`, `Incremental<'T>` specifies demand-driven
+`Incremental<'T>` specifies demand-driven
 reactive dataflow for runtime and host computations, lowered into target execution
 plans. Differential compilation
 denotes the compiler and language-server mechanics of delta-cone propagation,
@@ -87,10 +71,11 @@ denote a separate classification.
 `SemanticNode`s and Baker saturation nanopasses (`EdgeClass.Range`,
 `NumericCarrier`, `Escape`, `Obligation`, and `Boundary`) SHALL evaluate joint
 multi-source hyperedges as pure, stateless functions scoped to one revision's
-reachable `AffectedCone`. They SHALL NOT be wrapped in stateful per-declaration
-`RowCheck` or `EnvNode` reactive cells, or in cross-revision node-level
-`shareCache`. Cross-revision reuse SHALL occur exclusively at fingerprinted region
-and canonical proof-support boundaries as specified in [Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
+reachable `AffectedCone`. The implementation shall not use stateful
+per-declaration reactive cells or cross-revision node caches for these
+evaluations. Cross-revision reuse shall occur only at fingerprinted region
+and canonical proof-support boundaries under
+[Program Hypergraph §5.1](program-hypergraph.md#51-scoped-re-evaluation-and-witness-authorization).
 
 ## 2. Type Definition
 
@@ -100,7 +85,7 @@ and canonical proof-support boundaries as specified in [Program Hypergraph §5.1
 type Incremental<'T when 'T : equality> = intrinsic
 ```
 
-The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter (`Incremental.map1`, `Incremental.map2`) or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired (`CCS0040`). The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
+The `'T : equality` constraint provides the default cutoff predicate. Structural equality on records and discriminated unions generates the cutoff automatically. A domain-specific cutoff is an ordinary typed function supplied as a cutoff parameter (`Incremental.map1`, `Incremental.map2`) or as the `cutoff` member of a `signature ... end`, as specified in §5.2. The compiler shall reject `[<IncrementalCutoff>]` with `CLEF6003`. The equality constraint and the cutoff's dimensional compatibility are checked at compile time.
 
 `Incremental.var` creates a settable source and `Incremental.set` updates it. `Incremental.map` and `Incremental.zipWith` derive a node from one or two sources under the default structural equality cutoff, while `Incremental.map1` and `Incremental.map2` accept an explicit cutoff function. `Incremental.bind` selects an active dependency from a source value, and `Incremental.returnVal` creates a constant node.
 
@@ -125,7 +110,7 @@ let languageEmbed   : Incremental<Embedding, gpu_cu> = ...         // GPU
  
 ```
 
-When the target measure is absent, the compiler infers it from context or defaults to CPU. When present, it constrains lowering. This follows the general Fidelity pattern of inference by default, explicit annotation when needed.
+A target measure, when present, shall constrain lowering. In its absence the compiler shall infer the target from context or default to CPU.
 
 ### 2.3 NativeType Representation
 
@@ -155,13 +140,13 @@ Each `Incremental<'T>` construct in the PHG describes the following logical fiel
 
 ### 3.2 Arena Allocation
 
-In a native actor context, the cached value is placed in storage owned by the enclosing actor or an admitted shorter-lived region. Its lifetime must cover use across stabilization cycles; it need not equal the whole actor lifetime. This connects directly to the lifetime inference model specified in [Memory Regions](memory-regions.md):
+In a native actor context, the cached value occupies storage owned by the enclosing actor or an admitted shorter-lived region. Its lifetime shall cover all uses across stabilization cycles. The following levels apply the lifetime rules of [Memory Regions](memory-regions.md).
 
 - **Level 1 (inferred):** The compiler determines that the cached value persists across stabilization cycles and chooses storage that covers its inferred lifetime, such as the actor's arena when that lifetime is appropriate.
-- **Level 2 (bounded):** The developer marks a computation as incremental via the CE; the compiler infers arena placement.
-- **Level 3 (explicit):** The developer specifies arena placement directly.
+- **Level 2 (bounded)**. The computation expression specifies the incremental computation. The compiler infers arena placement.
+- **Level 3 (explicit)**. The declaration specifies arena placement directly.
 
-Reclamation of replaced dynamic subgraphs must satisfy the lifetime constraints of [Memory Regions](memory-regions.md#lifetime-constraints). A bump arena reclaimed only at actor retirement does not establish bounded storage for arbitrarily repeated replacement. The JavaScript pathway uses host-managed storage under [Memory Regions' target reachability rules](memory-regions.md#target-reachability), while preserving logical disposal.
+Reclamation of replaced dynamic subgraphs shall satisfy the lifetime constraints of [Memory Regions](memory-regions.md#lifetime-constraints). A bump arena reclaimed only at actor retirement does not establish bounded storage for arbitrarily repeated replacement. The JavaScript pathway uses host-managed storage under [Memory Regions' target reachability rules](memory-regions.md#target-reachability), while preserving logical disposal.
 
 ### 3.3 Memory Layout on CPU Target
 
@@ -252,7 +237,7 @@ When an input node's value is set or an external event invalidates it, staleness
 2. All direct dependents are marked stale.
 3. Propagation continues transitively through dependents.
 
-Staleness propagation is conservative: a node marked stale may not actually need recomputation (the cutoff may determine its output is unchanged). The purpose is to identify the *candidate* recomputation set.
+Staleness identifies candidates for recomputation. Cutoff can leave a candidate's output unchanged.
 
 ### 5.2 Cutoff Semantics
 
@@ -260,7 +245,7 @@ The cutoff predicate determines whether a recomputed value differs from the cach
 
 **Default cutoff:** Structural equality derived from the `'T : equality` constraint. For records and discriminated unions, the compiler generates field-by-field comparison. For primitive types, hardware-native equality instructions are used.
 
-**Custom cutoff:** The developer provides a domain-specific equality predicate as an ordinary typed function. It is associated with an `Incremental<'T>` node in one of two ways: as a typed cutoff function parameter at the node's construction site, or as the `cutoff` member of a `signature ... end` that the element type's module implements.
+**Custom cutoff**. A domain-specific equality predicate is an ordinary typed function. It is supplied as a typed cutoff function parameter at the node's construction site or as the `cutoff` member of a `signature ... end` implemented by the element type's module.
 
 ```clef
 /// Cutoff: same routing decision (set equality on selected expert indices)
@@ -271,8 +256,8 @@ let routingEqual (a: RoutingVector) (b: RoutingVector) =
 let epsilonEqual (a: float<celsius>) (b: float<celsius>) =
     abs (a - b) < 0.01<celsius>
 
-// Typed cutoff function parameter
-let routed = Incremental.withCutoff routingEqual (bitnetRoute input)
+// Typed cutoff for an Incremental.map1 node whose result is a RoutingVector
+let routingCutoff : RoutingVector -> RoutingVector -> bool = routingEqual
 
 // `cutoff` member of a signature
 signature TemperatureCutoff =
@@ -280,11 +265,11 @@ signature TemperatureCutoff =
 end
 ```
 
-**Retired:** The pre-RFC-0008 `[<IncrementalCutoff>]` attribute is retired. Applying it is `CCS0040` (`RemovedAttribute`, [Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)); its replacement is the typed cutoff function parameter or the `signature ... end` `cutoff` member above.
+The compiler shall reject `[<IncrementalCutoff>]` with `CLEF6003` (`RemovedAttribute`, [Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)). The typed cutoff parameter and the `signature ... end` member specify custom cutoffs.
 
 ### 5.3 Dimensional Type Constraints on Cutoff
 
-The DTS (Dimensional Type System) constrains cutoff functions. Two values with incompatible units cannot be compared for equality without explicit conversion. This prevents a class of cutoff bugs: accidentally comparing values in different unit systems and obtaining spurious "unchanged" results.
+The Dimensional Type System (DTS) requires explicit conversion before a cutoff function can compare values with incompatible units.
 
 ```fsharp
 // Compile-time error: cannot compare celsius and fahrenheit
@@ -304,9 +289,9 @@ Stabilization brings the demanded incremental graph up to date in dependency ord
 4. If cutoff reports unchanged, retain the cached value and clear this node's stale state. Suppress output-change propagation from this node only; do not clear another node's unresolved invalidations.
 5. If the output changed, update the cache, clear this node's stale state and preserve the affected demanded dependents for validation at their dependency order.
 
-For example, let `A = X % 2`, `B = Y`, and `C = A + B`. A batch that changes `X` from 0 to 2 and `Y` from 0 to 1 leaves `A` unchanged but changes `B` and `C`. Cutoff at `A` must not remove `C` from the work required by `B`. A downstream subgraph may be skipped only when all relevant paths justify reuse, not merely because one incoming path reached cutoff.
+A downstream subgraph may be skipped only when all relevant paths justify reuse. Implementations may use input versions, invalidation causes or equivalent bookkeeping. Cutoff alone provides no fixed bound on the size or execution time of an arbitrary graph.
 
-Implementations may use input versions, invalidation causes or an equivalent discipline; this chapter does not prescribe that bookkeeping representation. Cutoff reduces work where outputs remain unchanged; it does not by itself provide a fixed bound on the size or execution time of an arbitrary graph.
+EXAMPLE. Let `A = X % 2`, `B = Y`, and `C = A + B`. Changing `X` from 0 to 2 and `Y` from 0 to 1 in one batch leaves `A` unchanged but changes `B` and `C`. After cutoff at `A`, `C` still requires validation because `B` changed.
 
 ### 6.2 Stabilization Scope
 
@@ -321,13 +306,15 @@ The compiler inserts stabilization at context-specific boundaries:
 
 `Incremental.read` demands the node for the read and stabilizes pending changes before returning its value. Completion of an actor turn also triggers stabilization automatically. When explicitly queried for diagnostics, `Incremental.stabilize ()` runs pending stabilization and returns the number of nodes recomputed.
 
-Logical stabilization and frame presentation are distinct. An adapter to another reactive system must establish its read, write, batching, effect, suspension and failure behavior; the stabilization boundary alone does not establish behavioral equivalence.
+Logical stabilization and frame presentation are distinct. An adapter to another reactive system shall establish its read, write, batching, effect, suspension and failure behavior independently of the stabilization boundary.
 
 ### 6.3 Demand Registration
 
 An `Incremental<'T>` node that no downstream consumer observes does not participate in stabilization, even if its inputs are stale. Prospero manages demand registration for actor-based nodes. For non-actor contexts, the compiler derives demand from the PHG plan, with runtime state where observation depends on dynamic instances or lifetimes.
 
 Static observation follows the demand edges in the PHG plan. For dynamic observation, `Incremental.observe` registers demand for a node and its active dependencies. `Incremental.unobserve` withdraws one registration. A shared dependency continues to participate while any observer still demands it.
+
+**NOTE**  [Cold construction and demand](/docs/design/user-interfaces/#cold-construction-and-demand) illustrates demand registration.
 
 ## 7. Computation Expression
 
@@ -447,7 +434,7 @@ Height 2 tiles: Activated when height 1 outputs land in ObjectFIFO
 ...
 ```
 
-Cutoff at a tile suppresses its output update. A downstream tile still needs evaluation when another input changed; the realization must preserve the cached input or equivalent availability information for the unchanged path. Absence of a new ObjectFIFO write alone is not sufficient to decide that a join remains idle.
+Cutoff at a tile suppresses its output update. A downstream tile still needs evaluation when another input changes. The implementation shall preserve the cached input or equivalent availability information for the unchanged path. Absence of a new ObjectFIFO write alone does not establish that a join remains idle.
 
 ### 8.3 GPU Target (RDNA)
 
@@ -542,7 +529,7 @@ These are resolved by the standard coeffect resolution pipeline specified in [In
 
 ### 11.1 Incremental + Lifetime Inference
 
-An `Incremental<'T>` node's cached value persists across stabilization cycles. Lifetime analysis therefore requires storage that outlives a single recompute call. In a native actor context this can be the owning actor's arena or an admitted shorter-lived region (§3.2); escaping the call frame alone does not establish that the cache must live until actor termination.
+An `Incremental<'T>` node's cached value persists across stabilization cycles. Its storage shall outlive a single recompute call. In a native actor context, the owning actor's arena or an admitted shorter-lived region can supply that storage (§3.2). Escaping the call frame alone does not imply that the cache lives until actor termination.
 
 ### 11.2 Incremental + UMX / DTS
 
@@ -553,7 +540,7 @@ Dimensional types on `Incremental<float<meters/seconds>>` constrain the cutoff f
 
 ### 11.3 Incremental + Observable
 
-An `Observable<'T>` feeding into an `Incremental<'T>` is a common pattern: an event source drives a cached derived computation. Because both are intrinsic, the compiler can fuse the observable subscription into the incremental node's invalidation trigger without a mandatory separate bridge allocation. Fusion must preserve required event delivery and effects; marking a cache stale does not itself authorize dropping or coalescing emissions. The `Memo<'T>` of the [Reactive Signals](reactive-signals.md) surface desugars to an `Incremental<'T>`; its dependencies may include settable sources and other incremental nodes, without requiring an observable bridge for every memo.
+An [`Observable<'T>`](observable-computation.md) can supply change events to a cached derived computation. The compiler may fuse the subscription into the incremental node's invalidation trigger without allocating a separate bridge. Fusion shall preserve required event delivery and effects. Cache invalidation alone shall not authorize dropping or coalescing emissions. A `Memo<'T>` in [Reactive Signals](reactive-signals.md) desugars to an `Incremental<'T>` and can depend directly on settable sources and other incremental nodes.
 
 <a id="114-incremental--cold-frosty"></a>
 <a id="incremental--cold"></a>
@@ -576,11 +563,11 @@ Dependency edges between incremental nodes on different hardware targets use BAR
 
 ## 12. Inference Levels
 
-Following the Fidelity convention for compiler inference, `Incremental<'T>` supports three levels of developer involvement:
+`Incremental<'T>` supports explicit, bounded and inferred declarations.
 
 ### 12.1 Level 3: Explicit
 
-The developer declares all incremental structure manually:
+An explicit declaration specifies the entire incremental structure.
 
 ```fsharp
 let router = IncrementalActor.create (arena: byref<Arena<'lifetime>>) {
@@ -592,7 +579,7 @@ let router = IncrementalActor.create (arena: byref<Arena<'lifetime>>) {
 
 ### 12.2 Level 2: Bounded
 
-The developer marks a computation as incremental; the compiler infers dependencies from `let!` bindings:
+The computation expression specifies the incremental computation. The compiler infers dependencies from `let!` bindings subject to §1.3.
 
 ```fsharp
 let router = incremental {
@@ -610,23 +597,22 @@ let routerReceive (input: SensorInput) : RoutingDecision =
     bitnetRoute input  // Compiler infers: cacheable, structural cutoff
 ```
 
-## 13. What Disappears
+<a id="13-what-disappears"></a>
 
-When `Incremental<'T>` is intrinsic, the following library-level operations are subsumed by compiler behavior:
+## 13. Compiler-managed operations
 
-| Library Operation | Compiler Equivalent |
+The compiler derives the reactive plan from the following operations and language constructs.
+
+| Operation or construct | Compiler responsibility |
 |---|---|
-| `Incremental.stabilize()` | Compiler inserts stabilization at context-appropriate boundaries |
-| `Incremental.set_cutoff` | Inferred from type equality semantics, a typed cutoff function parameter, or a `signature ... end` `cutoff` member |
-| `Incremental.bind` / `Incremental.map` / `Incremental.zipWith` / `Incremental.map1` / `Incremental.map2` / `Incremental.returnVal` | `let!`, `and!`, and `return` in `incremental { ... }` CE (alongside direct `Incremental.var` / `Incremental.set` sources and explicit combinator calls); desugars to PHG edges |
-| `Incremental.Observer` | Prospero demand registration for actor nodes |
-| Manual graph construction | Compiler derives the PHG reactive plan and realizes static or dynamic instances |
-| Manual height computation | Compiler assigns heights statically for applicative subgraphs |
+| `Incremental.stabilize ()` | Insert automatic stabilization at the boundaries in §6.2 and preserve explicit diagnostic calls and their recomputation count |
+| Cutoff selection | Derive the default from structural equality, or use the typed cutoff parameter or the `signature ... end` member (§5.2) |
+| `Incremental.bind`, `Incremental.map`, `Incremental.zipWith`, `Incremental.map1`, `Incremental.map2` and `Incremental.returnVal` | Elaborate explicit calls and the `let!`, `and!` and `return` forms of `incremental { ... }` to PHG edges, retaining the source operations `Incremental.var` and `Incremental.set` |
+| `Incremental.observe` and `Incremental.unobserve` | Preserve demand registration and withdrawal (§6.3), including Prospero registration for actor nodes |
+| Graph construction | Derive the PHG reactive plan and realize static or dynamic instances |
+| Height computation | Assign heights statically for applicative subgraphs |
 
-These source-level responsibilities becoming compiler-owned does not erase
-runtime cache, demand, active-dependency or ownership state. It also does not
-establish design-time incremental compiler rechecking: reuse of a checked region
-requires its own dependency, revision and evidence-validity contract.
+Runtime cache, demand, active dependencies and ownership remain subject to §§3–6. Reuse of a checked compiler region requires separate dependency, revision and evidence-validity guarantees (§1.4).
 
 ## 14. Implementation in the CCS/Composer Pipeline
 
@@ -643,9 +629,7 @@ Baker nanopasses elaborate the dependency, demand, invalidation and stabilizatio
 algorithms into semantic graph structure and saturate their admission facts.
 This includes supported dynamic dependency changes, the §6.1 independent-
 invalidation rule, callable signatures, storage residence and any generated
-equality computation. A zipper supplies occurrence and scope context; it does
-not replace these analyses or prove that incremental rechecking of the compiler
-itself has been implemented.
+equality computation. A zipper supplies occurrence and scope context. The analyses are independent of the compiler's differential rechecking.
 
 ### 14.3 Witness Phase
 
@@ -656,16 +640,13 @@ remain distinct operands under the closure contract. Alex does not rediscover
 dependencies, synthesize a different stabilization algorithm or recursively walk
 source bodies as an emission substitute.
 
-Target commitment follows in the backend: LLVM, AIE, GPU and CIRCT pathways
-realize the portable artifact under their own target contracts. Tile placement,
-DMA descriptors, HSA packets and circuit lowering are backend responsibilities,
-not alternate semantic algorithms inside a middle-end witness. Delivery requires
-correspondence from source through the settled graph and admitted witness to the
-transformed artifact; this specification does not certify an untested pathway.
+LLVM, AIE, GPU and CIRCT backends realize the portable artifact under their target contracts. The applicable backend determines tile placement, DMA descriptors, HSA packets or circuit lowering. The middle-end witness shall preserve the settled semantic algorithm. The transformed artifact shall correspond to the source through the settled graph and admitted witness.
 
-## 15. Deterministic Single-Latency-Domain Reactor (Phase B)
+<a id="15-deterministic-single-latency-domain-reactor-phase-b"></a>
 
-A **reactor** is a closed, applicative `Incremental<'T>` subgraph (§7.3) whose every node and edge is known at compile time, executed within one latency domain ([Scheduler Contract §2](scheduler-contract.md)) under logical tags. It unifies the closed applicative fragment of this chapter with the signal and named-tensor axes of [RFC 0014](../rfcs/rfc-0014-signal-and-named-tensor-axes.md) ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)). Monadic subgraphs (§4.1 dynamic structure) are not reactors and remain governed by §6.
+## 15. Deterministic Single-Latency-Domain Reactor
+
+A **reactor** is a closed, applicative `Incremental<'T>` subgraph (§7.3) whose every node and edge is known at compile time, executed within one latency domain ([Scheduler Contract §2](scheduler-contract.md)) under logical tags. It unifies the closed applicative fragment of this chapter with the signal and named-tensor axes ([NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)). Monadic subgraphs (§4.1 dynamic structure) are not reactors and remain governed by §6.
 
 ### 15.1 Compile-Time APG Levelization
 
@@ -682,11 +663,13 @@ A **reactor** is a closed, applicative `Incremental<'T>` subgraph (§7.3) whose 
 4. **Bounded microsteps.** Same-tag re-evaluation proceeds in microsteps whose count SHALL have a compile-time finite bound discharged in `QF_LIA`. Same-tag ordering follows the canonical tie-break of [Scheduler Contract §7](scheduler-contract.md#71-canonical-deterministic-tie-break-phase-b).
 5. **Demand gating.** A reactor node with no downstream observer does not execute (§6.3).
 
-### 15.3 RFC 0014 Payload and Five-Pathway Unification
+<a id="153-rfc-0014-payload-and-five-pathway-unification"></a>
 
-1. **Payloads.** Reactor ports natively carry the RFC 0014 signal type `Clef.Signal.Signal<t, 'Step, 'Val>` and named tensors `Tensor<elem, [axes...]>`, including role-tagged repeated axes (`[Batch; Query: SeqLen; Key: SeqLen]`) and a single tail (`[Batch; ..'Rest]`). `Clef.Signal.Signal` is the sampled, axis-indexed value type of RFC 0014; it is distinct from the settable reactive source `Signal` of [Reactive Signals](reactive-signals.md), which is a surface over `Incremental<'T>` and is not a port payload type.
+### 15.3 Signal and tensor payloads across target pathways
+
+1. **Payloads.** Reactor ports carry [signals and named tensors](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014) of types `Clef.Signal.Signal<t, 'Step, 'Val>` and `Tensor<elem, [axes...]>`, including role-tagged repeated axes (`[Batch; Query: SeqLen; Key: SeqLen]`) and a single tail (`[Batch; ..'Rest]`). `Clef.Signal.Signal` is the sampled, axis-indexed value type. The settable `Signal` of [Reactive Signals](reactive-signals.md) is a reactive source over `Incremental<'T>` and is excluded from port payloads.
 2. **Zero-copy fan-out.** Fractional `ReadOnly` fan-out of a signal or tensor port SHALL be a zero-copy relabeling of the stride descriptor. A consumer that requires contiguity along an axis not contiguous in the producer's view, where this zero-copy contract applies, is rejected with `CCS8566`.
-3. **Federated offload.** Under a Federated authority ([Scheduler Contract §8](scheduler-contract.md)), reactor levels MAY be offloaded across the pathways of §8: LLVM (`SimdLane`), GPU (`WarpLane`), MLIR-AIE (`NpuTile`) and CIRCT (`FpgaPipelineStage`), with the portable CPU pathway as the fifth. Offload SHALL reuse the RFC 0014 `.fidproj` and BAREWire hardware-axis pins; a conflicting pin is `CCS8565`. Physical stride reconciliation at each offload boundary uses the BAREWire stride contract; a mismatch is `CCS8567`. Offload does not change levelization, tag order or port fractions.
+3. **Federated offload.** Under a Federated authority ([Scheduler Contract §8](scheduler-contract.md)), reactor levels MAY be offloaded across the pathways of §8: LLVM (`SimdLane`), GPU (`WarpLane`), MLIR-AIE (`NpuTile`) and CIRCT (`FpgaPipelineStage`), with the portable CPU pathway as the fifth. Offload shall reuse the [hardware-axis pins](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014) of `.fidproj` and BAREWire. A conflicting pin gives `CCS8565`. Physical stride reconciliation at each offload boundary uses the BAREWire stride contract. A mismatch gives `CCS8567`. Offload does not change levelization, tag order or port fractions.
 
 ### 15.4 Associative Parallel Joins
 
@@ -713,13 +696,13 @@ A join whose `combine` lacks a discharged associativity law, or whose fractional
 7. **Cutoff Termination**: When cutoff determines a value is unchanged, propagation attributable to that output change SHALL stop. Independent invalidations of shared dependents SHALL be preserved (§6.1).
 8. **Demand Gating**: Nodes with no downstream observers SHALL NOT participate in stabilization.
 9. **Deterministic Cleanup**: Node lifetime SHALL be bounded by its owning actor or region, with deterministic logical disposal. Native storage reclamation SHALL follow the owning region's lifetime; JavaScript storage reclamation remains host-managed.
-10. **Applicative Detection**: The compiler SHALL detect applicative subgraph structure from CE desugaring and generate static dispatch configurations where applicable.
+10. **Applicative detection.** The compiler shall identify applicative subgraphs from computation expressions and tracked reads through the Signals surface (§4.1). On hardware targets it shall generate static dispatch for applicative subgraphs (§7.3).
 11. **Target Fidelity**: Hardware target annotations via measure types SHALL survive through the PHG to code generation without erasure.
 12. **Dependency Completeness**: Reuse of a cached computation SHALL be justified by its relevant reads and effects, not by lexical capture identity alone. Static specialization and supported dynamic realization SHALL preserve that dependency plan; unsupported behavior SHALL be diagnosed.
-13. **Retired Cutoff Attribute**: `[<IncrementalCutoff>]` SHALL be rejected with `CCS0040`; custom cutoffs SHALL be supplied as a typed cutoff function parameter or a `signature ... end` `cutoff` member (§5.2).
+13. **Excluded cutoff attribute**: `[<IncrementalCutoff>]` SHALL be rejected with `CLEF6003`. Custom cutoffs SHALL be supplied as a typed cutoff function parameter or a `signature ... end` `cutoff` member (§5.2).
 14. **Reactor Levelization**: A reactor SHALL be levelized at compile time into flat SoA level tables with no priority queue, reference-counted token or global RTI, and SHALL be confined to one latency domain (§15.1).
 15. **Reactor Ports**: Reactor ports SHALL follow balanced `QF_LRA` fractional permissions, represent absence as `Option<'T>`, use a per-tag scratch arena, bound microsteps in `QF_LIA`, and respect demand gating (§15.2).
-16. **Reactor Payloads and Offload**: Signal and tensor ports SHALL fan out zero-copy (`CCS8566`), and federated offload SHALL reuse RFC 0014 hardware-axis pins (`CCS8565`) and stride reconciliation (`CCS8567`) (§15.3).
+16. **Reactor Payloads and Offload**: Signal and tensor ports SHALL fan out zero-copy (`CCS8566`), and federated offload SHALL reuse the [hardware-axis pins](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014) (`CCS8565`) and stride reconciliation (`CCS8567`) (§15.3).
 17. **Associative Joins**: Every parallel-join `combine` SHALL carry a discharged associativity law (`CCS8379`) (§15.4).
 
 ## References

@@ -5,40 +5,27 @@ category: Platform
 status: normative
 ---
 
-This chapter defines the Foreign Function Interface (FFI) boundary between Clef code and external C libraries on a target that links a host C runtime (Lane 1, hosted). It establishes the null-safety contract, the opaque-handle representation of a C binding's pointer, and the normative requirements for binding generation tools like Farscape. It is the C instance of the foreign-boundary family; the JavaScript instance is [JavaScript Boundary Semantics](javascript-boundary.md), and the two share the family invariant stated in §1.1. The FFI boundary exists whenever a C runtime is linked, and its presence is independent of whether the target is freestanding:
+The Foreign Function Interface (FFI) specifies the boundary between Clef and external C libraries on targets that link a C runtime. It defines null safety, opaque handles and obligations for binding generators, including Farscape. The C and [JavaScript](javascript-boundary.md) boundaries share the invariant in §1.1. Applicability depends on the runtime linked into the target.
 
-- **Hosted** — libc is linked dynamically; the FFI boundary of this chapter applies as written.
-- **Freestanding with static libc** — libc is linked statically and its resources are accessed directly, with no dynamic linker in the image. The FFI boundary still exists and this chapter still applies; static coupling removes the dynamic-binding step (a supply-chain consideration developed in [Getting to the Heart of Unikernels](https://clef-lang.com/blog/getting-to-the-heart-of-unikernels/), out of scope here).
-- **Bare (no C runtime)** — no libc is linked at all, so there is no FFI boundary and nothing in this chapter applies. Interior memory follows the lifetime lattice defined in `closure-representation.md` §3.3.
+- **Hosted (Lane 1)**. The C runtime is linked dynamically. This clause applies.
+- **Freestanding with static libc**. The C runtime is linked statically and its resources are accessed directly, without a dynamic linker in the image. This clause applies.
+- **Bare**. No C runtime is linked. This clause does not apply. Interior memory follows [Closure Representation §3.3](closure-representation.md).
 
 Interior Clef has no raw pointer type and no NUL-terminated C-string type (`CString`). `nativeptr<'T>`, `voidptr`, and `nativeint`-as-pointer are not denotable in Clef source, at the FFI boundary or anywhere else. Interior `string`, `array<'T>`, and BAREWire `ReadOnlyView<'T>` / `View<'T>` values are _fat pointers_ (`memref<?xi8>` / `memref<?xT>`, carrying base address and explicit byte or element extent via `memref.dim`); neither fat pointers nor interior flat closures `(fn, env)` (`memref<Exi8>`, [Closure Representation](closure-representation.md)) admit a null state, and interior `Option<'T>` remains a tagged union (`{tag, payload}`). Foreign absence (`NULL`) exists ONLY in explicit boundary conversions (§2.4, §4). A C binding that returns an opaque pointer marshals that pointer through `CHandle<'T>`: the handle is non-arithmetic and non-dereferenceable in Clef source, and its only use is to be passed back across the boundary to another C binding. Admitted memory views use `ReadOnlyView<'T>` and `View<'T>` with region, access, bounds, and lifetime obligations carried on the PHG ([Memory Regions](memory-regions.md), [Access Kinds](access-kinds.md)); a C handle cannot be cast into such a view. A register is an opaque `Mmio` handle bound from a declared device grant ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)).
-
-**Implementation checkpoint, October 3, 2026 (informative):** Farscape implements conservative nullable data-pointer generation and refuses unsupported adapters before writing output. CCS rejects raw source addresses, forged handles/function pointers and unavailable foreign lifetime/pointer adapters. Calque rejects the corresponding unsafe or managed-only source mechanisms before formatting writes. Native callable ABI publication through Baker/Fidelity.PHG and general foreign acquisition, retention and release adapters remain incomplete. `FnPtr.fromSymbol` currently produces `CCS8096`; the current native callback fixture is refused for missing target ABI realization. The contracts and examples below specify the required behavior; they do not establish native execution of an unimplemented conversion. Regenerated libraries require complete project checking and native validation for their actual target before adoption.
 
 ## 1. Null Safety Principle
 
 ### 1.1 Core Invariant
 
-> **Null exists ONLY at the FFI boundary. Within Clef code, `CHandle<'T>` and `FnPtr<'F>` are NEVER null.**
-
-This invariant is fundamental to Clef's memory safety guarantees. Unlike C where any pointer may be null, Clef enforces non-nullability at the type level. A C binding hands back an opaque handle rather than a raw pointer, so interior code never holds a dereferenceable address.
-
-The statement above is the C instance of a family invariant that holds at every foreign boundary: a boundary's absence sentinels exist only in its boundary conversions, and no foreign sentinel is representable in interior Clef. The C boundary's sentinel is `NULL`, converted through `Option` as this chapter specifies. The JavaScript boundary's absence alphabet has three states, converted as [JavaScript Boundary Semantics §5](javascript-boundary.md) specifies. Each boundary chapter confines its own sentinels; interior code is identical under both.
+`CHandle<'T>` and `FnPtr<'F>` shall be non-null in Clef. A C binding represents a pointer as an opaque handle. No foreign absence sentinel shall be representable as an interior value. C boundary conversions map `NULL` through `Option` (§4). Any required runtime null check shall precede admission at the C boundary. Storage lifetime, object identity and callable entry availability require the separate evidence specified in §5.6. [JavaScript Boundary Semantics §5](javascript-boundary.md) specifies the conversions for the three JavaScript absence states.
 
 ### 1.2 Rationale
 
-Null pointer dereferences are a leading cause of crashes and security vulnerabilities in native code. By eliminating null from the type system's interior, Clef provides:
-
-1. **Compile-time discipline**: The type checker excludes null from an admitted handle; the boundary must establish admission and the resource's separate validity and lifetime obligations
-2. **Explicit optionality**: `Option<CHandle<'T>>` makes nullability visible in the type signature
-3. **Clean FFI boundary**: Null handling is isolated to the interface with C code
-4. **Boundary checks**: Any required runtime null check occurs before admission, without adding a null state to interior handles
-
-Non-nullness is not evidence that foreign storage remains allocated, that a handle names the expected object, or that a callable entry remains available. Those properties require the boundary obligations of §5.6. The type checker cannot establish them by inspecting a C declaration alone.
+NOTE  The type checker excludes null from admitted handles. `Option<CHandle<'T>>` expresses absence in the signature.
 
 ### 1.3 The FFI Boundary
 
-The FFI boundary is the interface between Clef code and external C functions. At this boundary:
+The interface to external C functions uses the following conversions.
 
 - **Outgoing** (Clef → C): `Option<CHandle<'T>>` converts to nullable C pointer
   - `None` → `NULL`
@@ -74,7 +61,7 @@ The FFI boundary is the interface between Clef code and external C functions. At
 |---------------|--------------|-----------|
 | `CHandle<'T>` | `T*` (non-null) | Opaque typed handle; non-arithmetic and non-dereferenceable; resource validity is a separate obligation |
 | `CHandle<unit>` | `void*` (non-null) | Opaque handle; carries no evidence for reinterpreting the foreign object's type |
-| `FnPtr<'F>` | Function pointer (non-null) | Declared callable entry; its complete ABI and code lifetime must be established |
+| `FnPtr<'F>` | Function pointer (non-null) | Declared callable entry. The implementation shall establish its complete ABI and code lifetime. |
 
 A `CHandle<'T>` carries a C pointer across the boundary but exposes no pointer operations in Clef source: no arithmetic, no dereference, no conversion to an integer. Its only role is to be handed back to another C binding. These types have no null representation, and attempting to construct a null value is a compile-time error.
 
@@ -132,13 +119,13 @@ FnPtr<CHandle<byte> -> int>                       // int (*)(char* _Nonnull)
  
 ```
 
-The type parameter `'F` MUST be a function type (`'a -> 'b`). Using a non-function type is a compile-time error.
+The type parameter `'F` shall be a function type (`'a -> 'b`). Using a non-function type is a compile-time error.
 
 ### 3.2 FnPtr.ofExtern
 
-Admits a declared external function as a typed native entry under its current boundary contract.
+`FnPtr.ofExtern` admits a declared external function as a typed native entry under its boundary contract. Module-level entry storage requires the applicable link or loading contract and code-lifetime evidence (§5.6).
 
-**Implementation status, October 14, 2026 (informative):** Local immutable declared-extern entry formation and invocation are accepted for Linux AMD64 libc under an explicitly selected process-link contract. Module-level entry storage, other ABI/target forms and library loading remain outside that accepted scope. Unsupported forms must issue the located refusal rather than substitute symbol-only lookup.
+NOTE  Local immutable entry formation and invocation for Linux AMD64 libc depend on the selected process-link contract. A contract confined to local formation does not cover module-level storage, other targets, different ABIs or library loading.
 
 **Signature:**
 ```fsharp
@@ -146,11 +133,11 @@ FnPtr.ofExtern : 'F -> FnPtr<'F>
 ```
 
 **Semantics:**
-- The operand MUST resolve to the actual compiler-recognized extern binding. A symbol string, descriptor quotation, ordinary function, lambda or captured closure is not an extern declaration.
-- CCS/Baker SHALL establish the complete function signature, native ABI, passing modes, calling convention, required conversions and code lifetime from that declaration, its exact current descriptor and the selected target. Equal C names or equal physical signatures do not establish declaration or contract identity.
-- Forming the entry does not execute the extern's source placeholder, evaluate its descriptor, or prove the external function's behavior. Any supplied behavioral contract remains a separately recorded external execution hypothesis.
+- The operand shall resolve to the actual compiler-recognized extern binding. A symbol string, descriptor quotation, ordinary function, lambda or captured closure is not an extern declaration.
+- The implementation SHALL establish the complete function signature, native ABI, passing modes, calling convention, required conversions and code lifetime from that declaration, its exact current descriptor and the selected target. Equal C names or equal physical signatures do not establish declaration or contract identity.
+- Forming the entry neither evaluates its descriptor nor establishes the external function's behavior. Any supplied behavioral contract remains a separate external execution hypothesis.
 - Symbol resolution and code residence SHALL follow the actual link/loading contract. Missing, ambiguous, stale or unsupported contracts SHALL be diagnosed before witnessing. Entry formation grants no ownership, retention, unloading or exported-library loading authority.
-- The entry is nonnull only under the admitted declaration/loading contract. `FnPtr.fromSymbol` is retired and SHALL be refused with a located diagnostic naming `FnPtr.ofExtern`.
+- The entry is nonnull only under the admitted declaration/loading contract. `FnPtr.fromSymbol` is retired and SHALL be refused with a located diagnostic (`CCS8096`) naming `FnPtr.ofExtern`.
 
 **Example:**
 ```fsharp
@@ -159,8 +146,9 @@ let private labsEntry = FnPtr.ofExtern NativeLabs.Libc.labs
 let result = FnPtr.invoke labsEntry 5
 ```
 
-**Code Generation:**
-The middle end retains the admitted external `func.func` declaration and a `func.constant` referring to that declaration. Neither symbol spelling nor a source placeholder supplies authority. Target pathways realize the admitted function value through their standard lowerings; the LLVM pathway uses the corresponding native declaration and `llvm.mlir.addressof`. No middle-end pointer/integer cast or raw code-address carrier is introduced.
+**Code generation.** The middle end shall retain the admitted external `func.func` declaration and a `func.constant` referring to that declaration. It shall not introduce a pointer/integer cast or raw code-address carrier. Symbol spelling alone does not establish identity. Target pathways realize the admitted function value through their standard lowerings.
+
+NOTE  The LLVM pathway uses the corresponding native declaration and `llvm.mlir.addressof`.
 
 ### 3.3 FnPtr.invoke
 
@@ -195,14 +183,14 @@ FnPtr.ofFunction : 'F -> FnPtr<'F>
 ```
 
 **Constraints:**
-- The argument MUST be a reference to a module-level `let` binding
-- Lambdas and closures are REJECTED at compile time
-- The function must not capture any environment
-- The complete parameter and result representations, conversions and code lifetime MUST be settled from the binding, its receiving contract and the selected target
+- The argument shall be a reference to a module-level `let` binding
+- The implementation shall reject lambdas and closures at compile time
+- The function shall not capture any environment
+- The complete parameter and result representations, conversions and code lifetime shall be settled from the binding, its receiving contract and the selected target
 
-For a compiler-owned family, CCS/Baker MAY establish a portable interior calling
+For a compiler-owned family, the implementation MAY establish a portable interior calling
 convention from the selected target's declared capabilities. Every supplying
-origin and indirect invocation MUST agree with that contract. Baker SHALL record
+origin and indirect invocation shall agree with that contract. Baker SHALL record
 identity conversions explicitly where the selected representations already
 agree. Code-lifetime evidence SHALL retain the actual declaration and its
 residence in the containing program image. Aggregate transport follows §3.6 and
@@ -211,12 +199,12 @@ preserves these premises.
 A portable interior convention authorizes operations within Clef. Crossing a
 foreign boundary additionally requires the declared foreign contract, a settled
 native ABI and any Baker-established adaptation. An entry awaiting those facts
-MUST be refused at that crossing. The middle end retains a portable function
+shall be refused at that crossing. The middle end retains a portable function
 value, and the target pathway realizes its address only at an admitted extern
 boundary. Loading and retention obligations follow the actual loading contract
 under §5.6.
 
-**Rationale:** A C callback requires both a stable entry and its declared native ABI. An interior flat closure's code value and environment are not automatically a C entry and `void*` pair. A captured callback requires an admitted adapter and retention/release proof under §5.6; `FnPtr.ofFunction` itself does not supply that mechanism.
+A C callback requires a stable entry and its declared native ABI. An interior closure's code value and environment do not establish a C entry and `void*` pair. A captured callback requires an admitted adapter and retention and release proof under §5.6. `FnPtr.ofFunction` does not provide that adapter.
 
 **Example:**
 ```fsharp
@@ -264,7 +252,7 @@ fields retain their flat environments under that same protocol. Callable union
 payloads use it as specified in
 [Discriminated Union Representation §9.1](discriminated-union-representation.md#91-callable-payloads).
 
-1. **Component representation.** CCS/Baker settles the complete finite family
+1. **Component representation.** The implementation shall settle the complete finite family
    of alternatives that construction, copy or assignment can supply to a slot.
    A single-entry family needs no code storage. A family of `n > 1` alternatives
    stores a finite selector with logical domain exactly `[0, n)`. Reading the
@@ -289,14 +277,14 @@ payloads use it as specified in
    requires source-settled dispatch; comparing function values to reconstruct
    that dispatch is not permitted. Reads retain their established snapshot;
    later reassignment does not change an earlier read's value.
-4. **Complete evidence.** Every supplying origin and write must participate in
+4. **Complete evidence.** Every supplying origin and write shall participate in
    the slot's settled account. Equal implementation symbols do not merge
    formation occurrences or discharge code lifetime. An entry of unknown
    origin, including one supplied dynamically by foreign code, cannot be
    assumed to belong to a finite family. Storing it requires a separately
-   admitted representation preserving its contract and lifetime. Until that
-   representation is admitted, the store is diagnosed at commitment. This is
-   an admission limit, not permission to represent an interior entry as data.
+   admitted representation preserving its contract and lifetime. If that
+   representation is absent, the implementation shall diagnose the store
+   at commitment. It shall not represent an interior entry as data.
 5. **No implicit C layout.** Interior record byte placement covers its data,
    selectors and any ordinary closure environment views under the settled Clef
    layout. Foreign code SHALL NOT read or write this interior form as a C
@@ -343,10 +331,10 @@ When a function parameter has type `Option<CHandle<'T>>` or `Option<FnPtr<'F>>`:
 | `None` | `NULL` (0) |
 | `Some handle` | the pointer the handle carries |
 
-**Optimization:** When the argument is a compile-time `None` literal, the compiler directly emits null without runtime checks.
+For an admitted conversion of a compile-time `None` literal, the compiler shall emit null directly without runtime checks.
 
-The supported explicit-promise callback profile records foreign acceptance of
-absence separately from callback activation, through a
+For an optional callback, the implementation shall record the foreign
+acceptance of absence separately from callback activation through a
 [`CallbackAbsenceContract`](platform-bindings.md#optional-callback-absence-contracts).
 Without that premise, a `None` conversion remains `Pending`. The promise alone
 does not discharge the source-to-target conversion obligation. `Some` retains
@@ -361,37 +349,37 @@ When a function return type is `Option<CHandle<'T>>` or `Option<FnPtr<'F>>`:
 | `NULL` (0) | `None` |
 | Non-null | `Some handle` |
 
-**Code Generation (portable dialects):**
-For an optional data handle, the middle end may express an admitted native-word
-comparison with portable operations such as `func.call`, `index` and
-`arith.cmpi`, then construct the settled logical option. An optional native
-entry instead requires an admitted boundary conversion whose callable result
-remains a function value. It SHALL NOT convert that function value to `index`
+**Code generation.** For an optional data handle, the middle end may compare
+the admitted native word and construct the settled logical option. For an
+optional native entry, the boundary conversion shall preserve the callable
+result as a function value. It SHALL NOT convert that function value to `index`
 or compare it with integer zero to implement absence. Native address/null
 realization belongs to the target pathway. An unsupported conversion is
 diagnosed at the crossing. Neither form permits reinterpreting a generic tagged
 option as a native word; any single-word specialization requires representation
 equivalence evidence. Interior `Option<FnPtr>` remains governed by §3.5 and §3.6.
 
+NOTE  Portable operations for the data-handle comparison include `func.call`, `index` and `arith.cmpi`.
+
 ### 4.3 Non-Marshalled Types
 
 Scalar values and admitted nonnull handles do not require an absence conversion:
 
-- `CHandle<'T>`: passed as-is (must be non-null)
-- `FnPtr<'F>`: passed as-is (must be non-null)
+- `CHandle<'T>`: passed as-is (non-null under §1.1)
+- `FnPtr<'F>`: passed as-is (non-null under §1.1)
 - `int`, `float`, etc.: passed as-is (value types)
 
 Their ABI widths, signedness, passing modes and result convention remain declared boundary facts. A logical value's source kind does not establish its native representation.
 
 ## 5. Farscape Binding Generation Contract
 
-This section defines normative requirements for Farscape and other binding generation tools.
+These requirements apply to Farscape and other binding generators.
 
-> *Informative.* The [C++ Binding via Farscape](https://clef-lang.com/docs/internals/farscape/binding-cpp-to-clef-in-farscape/) guide describes how these requirements are applied in practice.
+NOTE  [Boundary contracts and admission](/docs/internals/farscape/binding-cpp-to-clef-in-farscape/#boundary-contracts-and-admission) describes the Farscape implementation.
 
 ### 5.1 C Nullability Annotation Mapping
 
-Farscape MUST interpret C nullability annotations as follows:
+Farscape shall interpret C nullability annotations as follows:
 
 | C Annotation | Platform | Clef Output |
 |-------------|----------|------------------|
@@ -410,7 +398,7 @@ An annotation read from a native header is contract evidence with identified pro
 
 ### 5.2 Default Policy (Unannotated Pointers)
 
-When C code lacks nullability annotations, Farscape MUST apply these defaults:
+When C code lacks nullability annotations, Farscape shall apply these defaults:
 
 **Function Parameters:**
 - Default: `Option<CHandle<'T>>` for a data pointer, or `Option<FnPtr<'F>>` for a function-pointer slot
@@ -422,26 +410,30 @@ When C code lacks nullability annotations, Farscape MUST apply these defaults:
 
 These defaults also apply to pointer fields in an admitted native value-record projection and to every native argument and result within a callback signature. A qualifier on a callback argument does not establish that the callback slot is nonnull. A qualifier on an inner pointer does not establish that an outer pointer or output cell is nonnull.
 
-**Rationale:** Absence of an annotation does not prove that C never returns or accepts `NULL`. An opaque pointer typedef follows the same default as an explicit `T*`; its spelling does not remove nullability. An implementation unable to realize a required optional function-pointer or callback-entry conversion SHALL diagnose that unsupported contract before emitting a binding, rather than silently substituting a nonnull carrier.
+An opaque pointer typedef follows the same default as an explicit `T*`. If a required optional function-pointer or callback-entry conversion is unsupported, the implementation shall diagnose the unsupported contract before emitting a binding. It shall not substitute a non-null carrier.
 
 ### 5.3 Generated Binding Structure
 
-Farscape-generated bindings MUST be expressed as standard `.clef` binding files paired with checked [BAREWire](barewire-representation.md) interchange descriptors — never P/Invoke (`DllImport`), never proprietary sidecar source formats, and never raw C pointer arithmetic past Layer 2. Every foreign C ABI crossing decomposes into the closed **5-primitive boundary calculus** mechanized in `ClefSpec.Boundary.FarscapeBoundary`:
+Layer 1 contains raw `[<FidelityExtern>]` declarations. Layer 2 contains typed Clef resource and buffer wrappers. Layer 3 contains packages that compose libraries.
+
+Farscape shall generate standard `.clef` binding files paired with checked [BAREWire](barewire-representation.md) interchange descriptors. It shall not generate P/Invoke (`DllImport`), proprietary sidecar source formats or raw C pointer arithmetic past Layer 2. Every C ABI crossing shall be expressed using the following five primitives of `ClefSpec.Boundary.FarscapeBoundary`.
 
 1. **`AbiCarrier`** — concrete C carrier (`CSint`/`CUint`/`CFloat` with canonical `8|16|32|64`-bit widths, `COpaqueHandle`, `CFnEntry`, `CBool`, `CVoid`, or `CStruct` layout index; no raw pointer arithmetic).
-2. **`ParamRole`** — `ByValue`, `ByRef` carrying an explicit [Access Kind](access-kinds.md) (`ReadOnly`, `WriteOnly`, `ReadWrite`), or `FixedConst` sentinel value. In Clef source a `ByRef` role is written with the nominal passing types `inref<'T>` (`ReadOnly`), `outref<'T>` (`WriteOnly`), or `byref<'T>` (`ReadWrite`) ([Access Kinds, Access and Passing Types](access-kinds.md#access-and-passing-types)); the former `[<ByRef(...)>]`, `[<In>]`, and `[<Out>]` parameter attributes are removed ([RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md)).
+2. **`ParamRole`** — `ByValue`, `ByRef` carrying an explicit [Access Kind](access-kinds.md) (`ReadOnly`, `WriteOnly`, `ReadWrite`), or `FixedConst` sentinel value. In Clef source a `ByRef` role is written with the nominal passing types `inref<'T>` (`ReadOnly`), `outref<'T>` (`WriteOnly`), or `byref<'T>` (`ReadWrite`) ([Access Kinds, Access and Passing Types](access-kinds.md#access-and-passing-types)). The parameter attributes `[<ByRef(...)]`, `[<In>]` and `[<Out>]` shall not be used.
 3. **`ExtentRelation`** — `Scalar`, `NulTerminated`, `CountedByParam`, or `CompanionFn`.
 4. **`LifetimeScope`** — `Undeclared` (mandatory when ownership is unknown; generators SHALL NOT invent ownership), `DuringCall`, `OwnedReturn`, `BorrowedFrom`, `RetainedUntil`, or `ProcessExit`.
 5. **`Nullability`** — `NonNull` or `Nullable` with identified provenance hypothesis.
 
 Binding generation SHALL additionally obey:
 
-- **Three-layer output isolation**: Layer 1 (raw `[<FidelityExtern>]` declarations) and Layer 2 (typed Clef resource/buffer wrappers) for a library SHALL NOT depend on another generated library; cross-library composition belongs exclusively in Layer 3 packages.
-- **Bodyless foreign-extern `val` declarations**: A foreign-extern binding in a module implementation SHALL be declared with `val` paired with a declared foreign-extern attribute (such as `[<FidelityExtern(...)>]`) and SHALL NOT have a body (`= expr`). Callable externs use `let`-style parenthesized parameters (`val name (p1: T1) ... : Ret`, or `val name () : Ret` for zero-argument functions) so named parameters, per-parameter boundary attributes (`[<Abi(...)>]`, `[<CountedBy(...)>]`, `[<NullTerminated>]`, `[<Callback(...)>]`), and by-reference passing types (`inref<'T>`, `outref<'T>`, `byref<'T>`) remain attached directly to each parameter. For example, a C out-parameter `sqlite3 **ppDb` is declared `(ppDb: outref<CHandle<Sqlite3>>)`. Optional `Ret = Uint8 | Sint8 | Uint16 | Sint16 | Uint32 | Sint32` ABI qualifiers on `[<FidelityExtern(...)>]` SHALL lower to exact `i8`/`i16`/`i32` extern declarations with unsigned (`extui`) or signed (`extsi`) widening to interior `i64`. Multiple Clef extern `val` wrappers aliasing the same C symbol name SHALL emit a single canonical extern declaration per CGU, bridging `index` and `i64` parameter carriers when distinct wrappers present compatible integer/handle views of the same C symbol. Value-form externs (`val name : Type`) are permitted by the language grammar for host-value boundaries (such as JavaScript host singletons); on the C FFI boundary, non-function `[<FidelityExtern>]` declarations SHALL be rejected fail-closed until external C data-symbol ABI semantics are specified. Pairing a foreign-extern attribute with `let`, providing a placeholder body such as `NativeDefault.zeroed ()`, applying `mutable`/`inline` to an extern `val`, or writing a module-level `val` outside `signature ... end` without a foreign-extern attribute SHALL be rejected at compile time.
-- **Strict provenance strata**: `measured` (Clang record-layout dump) > `derived` > `declared` (pilot/overlay file) > `inferred`. Lower strata MAY refine higher strata and SHALL NEVER contradict measurement.
-- **Clang scope boundary**: Clang is permitted strictly for C/C++ header parsing, macro evaluation, layout measurement, and compiling independent C/C++ test fixtures or static archives; generated Clef/Composer IR SHALL NEVER be routed through Clang or `llc` ([Backend Lowering Architecture §7](backend-lowering-architecture.md#7-normative-requirements)).
+- **Three-layer output isolation**. Layers 1 and 2 of a binding library SHALL NOT depend on another generated library. Cross-library composition belongs exclusively in Layer 3 packages.
+- **Bodyless foreign-extern `val` declarations**: A foreign-extern binding in a module implementation SHALL be declared with `val` paired with a declared foreign-extern attribute (such as `[<FidelityExtern(...)>]`) and SHALL NOT have a body (`= expr`). Callable externs use `let`-style parenthesized parameters (`val name (p1: T1) ... : Ret`, or `val name () : Ret` for zero-argument functions) so named parameters, per-parameter boundary attributes (`[<Abi(...)>]`, `[<CountedBy(...)>]`, `[<NullTerminated>]`, `[<Callback(...)>]`), and by-reference passing types (`inref<'T>`, `outref<'T>`, `byref<'T>`) remain attached directly to each parameter. For example, a C out-parameter `sqlite3 **ppDb` is declared `(ppDb: outref<CHandle<Sqlite3>>)`. Optional `Ret = Uint8 | Sint8 | Uint16 | Sint16 | Uint32 | Sint32` ABI qualifiers on `[<FidelityExtern(...)>]` SHALL lower to exact `i8`/`i16`/`i32` extern declarations with unsigned (`extui`) or signed (`extsi`) widening to interior `i64`. Multiple Clef extern `val` wrappers aliasing the same C symbol name SHALL emit a single canonical extern declaration per CGU, bridging `index` and `i64` parameter carriers when distinct wrappers present compatible integer/handle views of the same C symbol. Value-form externs (`val name : Type`) are permitted by the language grammar for host-value boundaries (such as JavaScript host singletons); on the C FFI boundary, non-function `[<FidelityExtern>]` declarations SHALL be rejected at compile time. Pairing a foreign-extern attribute with `let`, providing a placeholder body such as `NativeDefault.zeroed ()`, applying `mutable`/`inline` to an extern `val`, or writing a module-level `val` outside `signature ... end` without a foreign-extern attribute SHALL be rejected at compile time.
+- **Strict provenance strata**: `measured` (Clang record-layout dump) > `derived` > `declared` (pilot/overlay file) > `inferred`. Lower strata MAY refine higher strata and SHALL NOT contradict measurement.
+- **Clang scope boundary**: Clang is permitted strictly for C/C++ header parsing, macro evaluation, layout measurement, and compiling independent C/C++ test fixtures or static archives; generated Clef/Composer IR SHALL NOT be routed through Clang or `llc` ([Backend Lowering Architecture §7](backend-lowering-architecture.md#7-normative-requirements)).
 
-Farscape-generated bindings MUST declare the native symbol, complete C ABI, permitted absence conversions, and the resource contract before exposing a Clef operation. A binding MAY use compiler-recognized extern declarations with `FunctionDescriptor` metadata and declared `CallbackDescriptor` entries, and MAY expose a typed entry through `FnPtr.ofExtern`/`FnPtr.invoke` only after that same declared contract is admitted. Entry formation supplies no alternative symbol-only authority and does not weaken representation, lifetime or preservation obligations.
+NOTE  [Farscape binding generation](/docs/design/interop/library-binding/#farscape-binding-generation) describes the three layers.
+
+Farscape-generated bindings shall declare the native symbol, complete C ABI, permitted absence conversions, and the resource contract before exposing a Clef operation. A binding MAY use compiler-recognized extern declarations with `FunctionDescriptor` metadata and declared `CallbackDescriptor` entries, and MAY expose a typed entry through `FnPtr.ofExtern`/`FnPtr.invoke` only after that same declared contract is admitted. Entry formation supplies no alternative symbol-only authority and does not weaken representation, lifetime or preservation obligations.
 
 Source signatures use Clef value kinds and opaque carriers. Native integer widths and signedness, pointer widths, calling convention and passing modes belong to the descriptor and selected target declaration. An opaque C pointer typedef supplies a nominal marker for `CHandle<Marker>`, not a record exposing an integer address, a null constructor, or a dereference operation.
 
@@ -464,7 +456,7 @@ alike; it is never compiler-established evidence that the binding honours it.
 
 ### 5.4 Ambiguity Handling
 
-When nullability is ambiguous, Farscape MUST retain the nullable default or diagnose an unsupported conversion. It SHOULD:
+When nullability is ambiguous, Farscape shall retain the nullable default or diagnose an unsupported conversion. It SHOULD:
 
 1. Identify missing evidence and the nullable policy applied
 2. Support a hints file for manual override
@@ -484,23 +476,23 @@ return = "nullable"  # Override: may return NULL if key not found
 
 ### 5.5 Callback Function Types
 
-For C functions accepting callbacks, Farscape MUST:
+For C functions accepting callbacks, Farscape shall:
 
 1. Generate `FnPtr<'F>` for non-null callback parameters
 2. Generate `Option<FnPtr<'F>>` for nullable callback parameters
 3. Admit a captured closure as a native callback only through an admitted callback adapter under the **Callback environments** obligations of §5.6 (associating the `void*` userdata slot with one declared environment type and its actual producer, callback entry and release/retirement operation; retaining the flat environment across registration and every possible invocation; releasing that retained environment exactly once via a native destroy hook after the last possible invocation, undoing retention on registration failure, or establishing explicit retirement and release when no destroy hook exists), while preserving the restriction that `FnPtr.ofFunction` (§3.4) applies only to closed module-level functions without captures and that a native callback slot without an associated userdata context argument admits closed entries only
 
-The complete callback signature includes the nullability of every native input and result, independently of whether the callback slot itself is optional. A narrower API may require a supplied nonnull entry where the C API also permits an absent slot; it SHALL document that restriction. Native values arriving through the entry still require their own admission evidence or adapter. Where the implementation cannot convert an optional slot, a nullable incoming value, or a captured callback environment, it MUST reject that contract; a bare `FnPtr`, `CHandle`, or closed-only entry is not a substitute for the missing adapter or obligation.
+The complete callback signature includes the nullability of every native input and result, independently of whether the callback slot itself is optional. A narrower API may require a supplied nonnull entry where the C API also permits an absent slot; it SHALL document that restriction. Native values arriving through the entry still require their own admission evidence or adapter. Where the implementation cannot convert an optional slot, a nullable incoming value, or a captured callback environment, it shall reject that contract; a bare `FnPtr`, `CHandle`, or closed-only entry is not a substitute for the missing adapter or obligation.
 
-When a C API accepts or retains a struct of callback function pointers as a native callback or listener table, Farscape and the compiler MUST enforce the table projection and contract obligations of §3.6 (items 2, 3, 5 and 6), §5.3 and §5.6 and refuse any violation with its `REC-TABLE` diagnostic code ([Error Handling](error-handling.md#callable-aggregate-and-ordinary-demand-diagnostics)): a crossing without a separately declared and admitted table projection or via a pointer hop (`REC-TABLE-PROJECTION`, `CCS8418`), a projection whose layout disagrees with the target's measured `StructDescriptor` (`REC-TABLE-LAYOUT`, `CCS8419`), a field lacking its declared `CallbackDescriptor` or receiving contract identity, mismatching a parameter or result representation or calling convention, or supplying `None` or narrowing nullability without established absence evidence (`REC-TABLE-CONTRACT`, `CCS8420`), a post-initialization entry write, zero-filled entry or non-snapshot read (`REC-TABLE-WRITE`, `CCS8421`), table storage or a captured environment that is borrowed beyond the call, fails to outlive every foreign read or invocation interval, or lacks required environment retirement or release (`REC-TABLE-RESIDENCE`, `CCS8422`), or a projection that selects between alternative callback fields without a declared discriminant (`REC-TABLE-DISCRIMINANT`, `CCS8423`).
+When a C API accepts or retains a struct of callback function pointers as a native callback or listener table, Farscape and the compiler shall enforce the table projection and contract obligations of §3.6 (items 2, 3, 5 and 6), §5.3 and §5.6 and refuse any violation with its `REC-TABLE` diagnostic code ([Error Handling](error-handling.md#callable-aggregate-and-ordinary-demand-diagnostics)): a crossing without a separately declared and admitted table projection or via a pointer hop (`REC-TABLE-PROJECTION`, `CCS8418`), a projection whose layout disagrees with the target's measured `StructDescriptor` (`REC-TABLE-LAYOUT`, `CCS8419`), a field lacking its declared `CallbackDescriptor` or receiving contract identity, mismatching a parameter or result representation or calling convention, or supplying `None` or narrowing nullability without established absence evidence (`REC-TABLE-CONTRACT`, `CCS8420`), a post-initialization entry write, zero-filled entry or non-snapshot read (`REC-TABLE-WRITE`, `CCS8421`), table storage or a captured environment that is borrowed beyond the call, fails to outlive every foreign read or invocation interval, or lacks required environment retirement or release (`REC-TABLE-RESIDENCE`, `CCS8422`), or a projection that selects between alternative callback fields without a declared discriminant (`REC-TABLE-DISCRIMINANT`, `CCS8423`).
 
 ### 5.6 Boundary Proof Obligations
 
-The following requirements concern admitted bindings. They do not assert that any particular generator or compiler implements every case.
+The following requirements apply to admitted bindings.
 
-The buffer-return example in [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §6.4, develops this boundary's evidence chain: the actual call, success branch, out-parameter, destination and consumer remain associated. A bound on a different counter cannot establish that this call initialized the prefix being consumed. The paper's tiered account is informative; the requirements below govern admitted bindings.
+**NOTE 1**  The buffer-return example in [*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §6.4, develops this boundary's evidence chain. The actual call, success branch, out-parameter, destination and consumer remain associated. A bound on a different counter cannot establish that this call initialized the prefix being consumed.
 
-For their application to a callback completing a stateful-service request, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.3, 10.4 and 10.6. The research account binds completion to its invocation and captured environment, and distinguishes retiring an actor identity from reclaiming storage still reachable by outstanding foreign or device work.
+**NOTE 2**  For a callback completing a stateful-service request, see [*Coexponential Exploration in the Clef Programming Language*](https://arxiv.org/abs/2610.12911), §§4.3, 10.4 and 10.6. The research account binds completion to its invocation and captured environment, and distinguishes retiring an actor identity from reclaiming storage still reachable by outstanding foreign or device work.
 
 **Resource identity and ownership.** A returned foreign handle's contract SHALL identify whether the resource is owned, borrowed from a named owner, or static, the operations permitted on it, and any release or retention obligation. An owned acquisition SHALL be paired with its release operation, including cleanup on failure. A borrowed handle's owner SHALL outlive every use. A static classification requires an established lifetime covering all uses. Missing ownership information SHALL NOT be reported as proof that a resource is borrowed or needs no release.
 
@@ -557,7 +549,7 @@ above, never a generic reinterpretation of the opaque handle.
 
 For a captured callback, the retained flat environment SHALL outlive registration and every possible invocation. A native destroy hook SHALL release that same retained environment exactly once after the last possible invocation; registration failure SHALL undo any retention already performed. Without a destroy hook, the binding SHALL establish explicit retirement and release. A closed module entry has no captured environment to retain; a no-op release hook for that entry does not establish captured-callback support.
 
-**PHG settlement and preservation.** CCS/Baker SHALL derive the applicable ABI, absence, resource, spatial and callback-environment obligations during elaboration, with the actual acquisition, call, callback, alias and release participants. Saturation SHALL retain unresolved premises and settle the admitted representation and lifetime coeffects before emission ([Closure Representation §11](closure-representation.md#11-proof-extraction-at-closure-sites), [Program Hypergraph](program-hypergraph.md)). A declaration or recorded proposition is not its proof. Required unresolved obligations SHALL be diagnosed at the commitment boundary; lowering SHALL preserve or recheck discharged properties under [Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering). Reliance on foreign code or an execution environment SHALL remain distinguishable from compiler-established evidence.
+**PHG settlement and preservation.** The implementation SHALL derive the applicable ABI, absence, resource, spatial and callback-environment obligations during elaboration, with the actual acquisition, call, callback, alias and release participants. Saturation SHALL retain unresolved premises and settle the admitted representation and lifetime coeffects before emission ([Closure Representation §11](closure-representation.md#11-proof-extraction-at-closure-sites), [Program Hypergraph](program-hypergraph.md)). A declaration or recorded proposition is not its proof. Required unresolved obligations SHALL be diagnosed at the commitment boundary; lowering SHALL preserve or recheck discharged properties under [Conformance §6](conformance.md#6-the-preservation-obligation-through-lowering). Reliance on foreign code or an execution environment SHALL remain distinguishable from compiler-established evidence.
 
 **Inferred coverage.** For each required boundary claim `C`, the implementation
 SHALL derive a sound overapproximation `R` of reachable states at the actual
@@ -671,13 +663,13 @@ or rechecking at lowering remains required by Conformance §6.
 > that lower bound, although both satisfy `(r - 1) ≤ 1023`. Assuming `r ≥ 1`
 > in a query does not establish that the source excludes those outcomes.
 
-**Foreign handles under supervision.** A foreign handle acquired by an actor is recorded in that incarnation's `TeardownLedger` and finalized during stage 2 of [Prospero Supervision §7](prospero-supervision.md). In this phase the ledger is confined to a single actor: a handle sent in a message, stored in a shared region, or captured by another actor's frame is rejected with `CCS8371`. The ledger is strictly disjoint from the compiler-emitted `VC-ABORT-DROP` drop maps of [DCont Representation §6](dcont-representation.md), which release `pi = 1` regions only; overlap is `CCS8367`.
+**Foreign handles under supervision.** A foreign handle acquired by an actor is recorded in that incarnation's `TeardownLedger` and finalized during stage 2 of [Prospero Supervision §7](prospero-supervision.md). The ledger is confined to a single actor. The implementation shall reject a handle sent in a message, stored in a shared region or captured by another actor's frame with `CCS8371`. The ledger is strictly disjoint from the compiler-emitted `VC-ABORT-DROP` drop maps of [DCont Representation §6](dcont-representation.md), which release `pi = 1` regions only; overlap is `CCS8367`.
 
 ## 6. Examples
 
 ### 6.1 GTK Bindings
 
-This example spells the native transport signatures. `GtkExtern` denotes an imported module of compiler-recognized extern declarations with their complete descriptors; it is a schematic module name, not a symbol lookup or a claim that a regenerated GTK library has passed acceptance. Admission also requires the target ABI descriptors and resource contracts of §5.6, including the window's owner and retirement operation. Returning a nonnull window handle alone does not establish its usable lifetime.
+This example spells the native transport signatures. `GtkExtern` is the schematic name of an imported module of compiler-recognized extern declarations with their complete descriptors. Admission also requires the target ABI descriptors and resource contracts of §5.6, including the window's owner and retirement operation. Returning a nonnull window handle alone does not establish its usable lifetime.
 
 ```fsharp
 module Platform.GTK
@@ -751,7 +743,7 @@ type IdleEntry = { Invoke: FnPtr<GSourceFunc> }
 type IdleReleaseEntry = { Release: FnPtr<GDestroyNotify> }
 ```
 
-The binding SHALL declare a `CallbackDescriptor` for each entry, including `gboolean`'s native integer representation and the release entry's C `void` result. It SHALL pass an actual admitted `IdleContext` resource to `g_idle_add_full`, keep that resource live for every invocation, and connect native source teardown to the matching release entry. A captured handler additionally requires the retained flat-environment obligation of §5.6. Supplying `None` as userdata requires a nullable callback-input adapter; it cannot be combined with the nonnull signatures above. An implementation lacking the necessary conversion or retention mechanism SHALL reject the registration.
+The `CallbackDescriptor` for each entry records the native representation of `gboolean` or the release entry's C `void` result. The binding passes an admitted `IdleContext` to `g_idle_add_full`, keeps it live for every invocation and connects native source teardown to the matching release entry. A captured handler is subject to the retained flat-environment obligation of §5.6. `None` as userdata requires a nullable callback-input adapter and is incompatible with these non-null signatures. Without the necessary conversion or retention mechanism, registration fails under §5.5.
 
 The ordinary application handler receives values converted by the binding. The native context and release entries remain within the binding; their opaque carriers do not authorize a userdata cast or application-side pointer operation.
 
@@ -760,21 +752,21 @@ The ordinary application handler receives values converted by the binding. The n
 1. A C binding's pointer marshals through the opaque `CHandle<'T>`; interior Clef has no raw pointer type, and `nativeptr<'T>`/`voidptr`/`nativeint`-as-pointer are not denotable anywhere. `CHandle<'T>` and `FnPtr<'F>` are NEVER null within Clef code
 2. `Option<CHandle<'T>>` and `Option<FnPtr<'F>>` represent nullable pointers at the FFI boundary
 3. `FnPtr.ofExtern` admits an existing extern declaration under its complete current ABI and code-lifetime contract; symbol-only `FnPtr.fromSymbol` is refused
-4. `FnPtr.invoke` calls through function pointers with automatic Option↔NULL marshalling
+4. `FnPtr.invoke` calls through function pointers and performs admitted `Option` ↔ `NULL` conversions under §§4 and 5.5
 5. `FnPtr.ofFunction` converts top-level functions only (no closures)
-6. Farscape MUST follow the nullability annotation mapping and default policies defined herein
+6. Farscape shall follow the nullability annotation mapping and default policies defined herein
 7. This chapter applies wherever a host C runtime is linked, whether dynamically (hosted) or statically (freestanding with static libc); a bare target with no C runtime has no FFI boundary, and its interior memory follows the lifetime lattice of `closure-representation.md` §3.3
 8. Unannotated foreign pointers are nullable; nonnull admission requires explicit contract evidence or a checked conversion. Unsupported required conversions SHALL be diagnosed rather than replaced by a nonnull carrier
-9. Non-nullness does not discharge resource validity, ownership, alias retirement, spatial extent or callback-environment lifetime. CCS/Baker SHALL carry and settle the applicable obligations on the PHG, and lowering SHALL preserve or recheck them under Conformance §6
+9. Non-nullness does not discharge resource validity, ownership, alias retirement, spatial extent or callback-environment lifetime. The implementation SHALL carry and settle the applicable obligations on the PHG, and lowering SHALL preserve or recheck them under Conformance §6
 10. Sharing memory with C or C++ code without copying SHALL establish all four §5.6 shared-memory obligations on the PHG before emission: bounded extent, compatible alignment and byte order, lifetime covering the foreign retention class, and access excluding conflicting use. Retained sharing SHALL keep the backing region and allocation live through all foreign, asynchronous and device access until admitted retirement
 11. A matching layout supplies schema and byte-offset facts only and SHALL NOT suffice for zero-copy sharing, authorize dereferencing a `CHandle<'T>`, or authorize converting it to a `View<'T>`, `ReadOnlyView<'T>`, or any interior reference
-12. Interior Clef strings, arrays, views and callables are zero-null fat pointers and flat closures (§2.4); `BoundaryScalar` SHALL NOT admit C-string or nullable-pointer scalars. Split `(ptr, count)` crossings (`ReadOnlyBufferDescriptor`, positional `WritableBufferDescriptor`) SHALL cross zero-copy (`copies = 0`) without NUL termination and discharge `BUF-EXTENT`/`BUF-RETENTION`/`BUF-ACCESS` (`CCS8424`–`CCS8426`); `EntrySentinel` retention (`SQLITE_STATIC`) requires dominating lifetime through retirement; inbound `BorrowedResultViewDescriptor`/`CountedEntryArrayDescriptor` views convert `NULL -> None` strictly at the boundary; uncounted C path crossings use zero-copy trailing-`0x00` `StaticStringPool` literals or call-scoped `[len + 1]` staging (refusing interior `0x00`); and optional `None` buffer crossings require `BufferAbsenceContract` (`CCS8427`, `BUF-ABSENCE`)
+12. Interior Clef strings, arrays, views and callables are zero-null fat pointers and flat closures (§2.4). The PHG boundary scalar model (`BoundaryScalar`) SHALL NOT admit C-string or nullable-pointer scalars. Split `(ptr, count)` crossings (`ReadOnlyBufferDescriptor`, positional `WritableBufferDescriptor`) SHALL cross zero-copy (`copies = 0`) without NUL termination and discharge `BUF-EXTENT`/`BUF-RETENTION`/`BUF-ACCESS` (`CCS8424`–`CCS8426`); `EntrySentinel` retention (`SQLITE_STATIC`) requires dominating lifetime through retirement; inbound `BorrowedResultViewDescriptor`/`CountedEntryArrayDescriptor` views convert `NULL -> None` strictly at the boundary; uncounted C path crossings use zero-copy trailing-`0x00` `StaticStringPool` literals or call-scoped `[len + 1]` staging (refusing interior `0x00`); and optional `None` buffer crossings require `BufferAbsenceContract` (`CCS8427`, `BUF-ABSENCE`)
 
 ## 8. Mechanized Verification
 
-The FFI boundary calculus, BAREWire wire encoding, and PHG extern lowering invariants of this chapter are mechanized with zero axioms under `theories/` and verified via `./build.ps1 proofs verify`:
+**NOTE**  The boundary model relates the following ABI, wire encoding and PHG lowering properties.
 
-- [FarscapeBoundary.v](../theories/Boundary/FarscapeBoundary.v) (`ClefSpec.Boundary.FarscapeBoundary`): canonical ABI widths (`abi_width_valid_canonical`), dense boundary store well-formedness (`boundary_store_well_formed`), struct layout alignment (`struct_layout_wf`), lossless BARE boundary round-trip (`bare_boundary_roundtrip_exact`), opaque handle niche bijection (`handle_opaque_and_niche_bijective`), closed callback discipline (`entry_callback_closed`), and proved 4-state borrowed-view and owned-handle typestate automata (`borrowed_view_never_used_after_invalidation`, `owned_handle_released_exactly_once`).
-- [BareWireCodec.v](../theories/Boundary/BareWireCodec.v) (`ClefSpec.Boundary.BareWireCodec`): 7-bit ULEB128 and ZigZag byte-stream round-trips (`uleb128_roundtrip_exact`, `sleb_zigzag_byte_roundtrip`), length-prefixed framing (`bare_frame_roundtrip_exact`), sticky `Cursor.Fault` propagation, and zero-copy `MemView` sub-slice bounds & permission safety (`view_subslice_bounds_and_perm_safe`).
-- [SaturationInvariants.v](../theories/Phg/SaturationInvariants.v) (`ClefSpec.Phg.SaturationInvariants`): S4 carrier width-bounds containment eliding runtime range guards (`s4_interval_elides_carrier_range_guard`).
-- [WorkspaceBridge.v](../theories/EndToEnd/WorkspaceBridge.v) (`ClefSpec.EndToEnd.WorkspaceBridge`): exact PHG ↔ Farscape handle niche congruence (`phg_farscape_handle_niche_congruent`), extern ABI width/arity lowering preservation (`farscape_to_phg_extern_abi_correspondence`), and boundary `AccessKind` ↔ 2-bit `AccessMask` operational safety (`boundary_wire_narrow_and_ops_safe`).
+- `ClefSpec.Boundary.FarscapeBoundary` covers canonical ABI widths (`abi_width_valid_canonical`), dense boundary store well-formedness (`boundary_store_well_formed`), struct layout alignment (`struct_layout_wf`), lossless BARE boundary round-trip (`bare_boundary_roundtrip_exact`), opaque handle niche bijection (`handle_opaque_and_niche_bijective`), closed callback discipline (`entry_callback_closed`), and four-state borrowed-view and owned-handle typestate automata (`borrowed_view_never_used_after_invalidation`, `owned_handle_released_exactly_once`).
+- `ClefSpec.Boundary.BareWireCodec` covers 7-bit ULEB128 and ZigZag byte-stream round-trips (`uleb128_roundtrip_exact`, `sleb_zigzag_byte_roundtrip`), length-prefixed framing (`bare_frame_roundtrip_exact`), sticky `Cursor.Fault` propagation, and zero-copy `MemView` sub-slice bounds and permission safety (`view_subslice_bounds_and_perm_safe`).
+- `ClefSpec.Phg.SaturationInvariants` covers elision of runtime range guards when the inferred interval lies within the carrier bounds (`s4_interval_elides_carrier_range_guard`).
+- `ClefSpec.EndToEnd.WorkspaceBridge` covers exact PHG ↔ Farscape handle niche congruence (`phg_farscape_handle_niche_congruent`), extern ABI width/arity lowering preservation (`farscape_to_phg_extern_abi_correspondence`), and boundary `AccessKind` ↔ 2-bit `AccessMask` operational safety (`boundary_wire_narrow_and_ops_safe`).

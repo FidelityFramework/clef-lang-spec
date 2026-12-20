@@ -23,11 +23,11 @@ pat :=
     pat as ident                        -- "as" pattern
     pat '|' pat                         -- disjunctive pattern
     pat '&' pat                         -- conjunctive pattern
-    pat :: pat                          -- "cons" pattern
+    pat :: pat                          -- list cons or contiguous head and tail
     pat : type                          -- pattern with type constraint
     pat , ... , pat                     -- tuple pattern
     ( pat )                             -- parenthesized pattern
-    list-pat                            -- list pattern
+    list-pat                            -- empty list
     array-pat                           -- array pattern
     record-pat                          -- record pattern
     :? atomic-type                      -- legacy syntax rejected in native Clef (CCS8500; see closed-set-type-constraints.md)
@@ -36,12 +36,11 @@ pat :=
     attributes pat                      -- pattern with attributes
 
 list-pat :=
-    [ ]
-    [ pat ; ... ; pat ]
+    Empty
 
 array-pat :=
-    [| |]
-    [| pat ; ... ; pat |]
+    '[' ']'
+  | '[' pat ( (';' | newline-at-col) pat )* ';'? ']'
 
 record-pat :=
     { field-pat ; ... ; field-pat }
@@ -81,7 +80,9 @@ native operation; in particular, see [Null Patterns](#null-patterns).
 - Value definitions
 - An array of pattern-match targets referred to by index
 
-> **Note (Static Type Matching):** Native Clef has no runtime type-test conditionals (`:?` / `:?>` are rejected with `CCS8500`). For static compile-time dispatch over finite closed-set type parameters, see [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md).
+The implementation shall reject runtime type tests and downcasts
+(`:?` and `:?>`) with `CCS8500`. [Static type matching](closed-set-type-constraints.md)
+dispatches at compile time over finite closed sets.
 
 ## Simple Constant Patterns
 
@@ -91,10 +92,10 @@ example:
 ```fsharp
 let rotate3 x =
     match x with
-    | 0 -> "two"
-    | 1 -> "zero"
-    | 2 -> "one"
-    | _ -> failwith "rotate3"
+    | 0 -> Some "two"
+    | 1 -> Some "zero"
+    | 2 -> Some "one"
+    | _ -> None
 ```
 
 In this example, the constant patterns are 0, 1, and 2. A constant pattern follows
@@ -121,32 +122,23 @@ Long-ident pat
 Long-ident pat-params pat
 ```
 
-If `long-ident` is a single identifier that does not begin with an uppercase character, it is interpreted
-as a _variable pattern_. During checking, the variable is assigned the same value and type as the
-pattern input.
+An unqualified identifier beginning with a character outside Unicode
+category `Lu` denotes a _variable pattern_. It binds the input value and
+has the input type.
 
-If `long-ident` is more than one character long or begins with an uppercase Unicode character (Unicode category `Lu`), it is resolved by using _Name Resolution in Patterns_ ([§](inference-name-resolution.md#name-resolution-in-patterns)). This algorithm produces one of the following:
-
-- A union case
-- An active pattern case name
-- A literal value
-
-Otherwise, `long-ident` must be a single uppercase identifier `ident`. In this case, `pat` is a variable pattern. A conforming implementation MAY emit a warning if a variable pattern identifier is uppercase.
-
-After name resolution, the subsequent treatment of the named pattern is described in the following
-sections.
+For a qualified name or a name beginning with an uppercase letter,
+[pattern name resolution](inference-name-resolution.md#name-resolution-in-patterns)
+determines whether the name denotes a union case, active pattern case or
+literal value. If the name is a single uppercase identifier and does not
+resolve, it denotes a variable pattern. The implementation may issue a
+warning for such a binding.
 
 ### Union Case Patterns
 
-If `long-ident` from [§](patterns.md#named-patterns) resolves to a union case, [the pattern is a union case pattern](discriminated-union-representation.md). If `long-ident`
-resolves to a union case `Case` , then `long-ident` and `long-ident pat` are patterns that match pattern
-inputs that have union case label `Case`. The `long-ident` form is used if the corresponding case takes
-no arguments, and the `long-ident pat` form is used if it takes arguments.
-
-At runtime, if the pattern input is an object that has the corresponding union case label, the data
-values carried by the union are matched against the given argument patterns.
-
-For example:
+A [union case pattern](discriminated-union-representation.md) has the form
+`long-ident` for a case with no payload and `long-ident pat` for a case
+with arguments. Selection tests the case label and, if it matches,
+matches the payload against the argument patterns.
 
 ```fsharp
 type Data =
@@ -161,11 +153,8 @@ let result =
     | Kind2 (s1, s2) -> s1.Length + s2.Length
 ```
 
-In this case, result is given the value 5.
-
-When a union case has named fields, these names may be referenced in a union case pattem. When
-using pattern matching with multiple fields, semicolons are used to delimit the named fields. For
-example
+In the example, `result` is `5`. A pattern may refer to named case fields.
+Semicolons separate multiple field names.
 
 ```fsharp
 type Shape =
@@ -198,7 +187,7 @@ let result =
     | _ -> "Some other case"
 ```
 
-In this case, `result` is given the value `Case2`.
+The result is the string `"Case2"`.
 
 ### Active Patterns
 
@@ -208,31 +197,25 @@ associated with an _active pattern function `f`_ in one of the following forms:
 
 - `(| CaseName |) inp`
 
-  Single case. The function accepts one argument (the value being matched) and can return any
-type.
+  Single case. The function shall accept the value being matched as its sole argument. Its result may have any type.
 
 - `(| CaseName |_|) inp`
 
-  Partial. The function accepts one argument (the value being matched) and must return a value
-  of type `option<_>`.
+  Partial. The function shall accept the value being matched as its sole argument and return a value of type `option<_>`.
 
 - `(| CaseName1 | ...| CaseNamen |) inp`
 
-  Multi-case. The function accepts one argument (the value being matched), and must return a
-  value of type `Choice<_,...,_>` based on the number of case names (up to `n <= 7`).
+  Multi-case. The function shall accept the value being matched as its sole argument and return a value of type `Choice<_,...,_>` with one alternative per case name (`n <= 7`).
 
 - `(| CaseName |) arg1 ... argn inp`
 
-  Single case with parameters. The function accepts `n+1` arguments, where the last argument (`inp`)
-  is the value to match, and can return any type.
+  Single case with parameters. The function shall accept `n+1` arguments. The last argument (`inp`) is the value being matched. The result may have any type.
 
 - `(| CaseName |_|) arg1 ... argn inp`
 
-  Partial with parameters. The function accepts `n+1` arguments, where the last argument (`inp`) is
-  the value to match, and must return a value of type `option<_>`.
+  Partial with parameters. The function shall accept `n+1` arguments and return a value of type `option<_>`. Its last argument (`inp`) is the value being matched.
 
-Other active pattern functions are not permitted. In particular, multi-case, partial functions such as
-the following are not permitted:
+No other active pattern form is permitted. The following partial multi-case form is invalid.
 
 ```fsharp
 (|CaseName1| ... |CaseNamen|_|)
@@ -247,7 +230,7 @@ At runtime, the function `f` is applied to the pattern input, along with any par
 matches if the active pattern function returns `v` , `ChoicekOfN v` , or Some `v` , respectively, when applied
 to the pattern input. If the pattern argument `pat` is present, it is then matched against `v`.
 
-The following example shows how to define and use a partial active pattern function:
+**EXAMPLE 1**  Two partial active patterns distinguish positive and negative inputs.
 
 ```fsharp
 let (|Positive|_|) inp = if inp > 0 then Some(inp) else None
@@ -259,7 +242,7 @@ match 3 with
 | _ -> printfn "zero"
 ```
 
-The following example shows how to define and use a multi-case active pattern function:
+**EXAMPLE 2**  A multi-case active pattern selects one of three cases.
 
 ```fsharp
 let (|A|B|C|) inp = if inp < 0 then A elif inp = 0 then B else C
@@ -267,56 +250,42 @@ let (|A|B|C|) inp = if inp < 0 then A elif inp = 0 then B else C
 match 3 with
 | A -> "negative"
 | B -> "zero"
-| C - > "positive"
+| C -> "positive"
 ```
 
-The following example shows how to define and use a parameterized active pattern function:
+**EXAMPLE 3**  The parameterized pattern takes a divisor as its first argument.
 
 ```fsharp
-let (|MultipleOf|_|) n inp = if inp%n = 0 then Some (inp / n) else None
+let (|MultipleOf|_|) n inp =
+    if n <> 0 && inp % n = 0 then Some (inp / n) else None
 
 match 16 with
 | MultipleOf 4 n -> printfn "x = 4*%d" n
 | _ -> printfn "not a multiple of 4"
 ```
 
-An active pattern function is executed only if a left-to-right, top-to-bottom reading of the entire
-pattern indicates that execution is required. For example, consider the following active patterns:
+An active pattern function shall execute only when required by left-to-right,
+top-to-bottom pattern selection. It may execute more than once for the same
+input in a single match. The precise count is implementation-dependent.
 
-```fsharp
-let (|A|_|) x =
-    if x = 2 then failwith "x is two"
-    elif x = 1 then Some()
-    else None
+**EXAMPLE 4**  For input `0` the constant pattern succeeds without either
+function executing. For input `1` only `A` is needed. For input `2`, `B` is
+tried after `A` fails.
 
-let (|B|_|) x =
-    if x=3 then failwith "x is three" else None
-
-let (|C|) x = failwith "got to C"
+```clef
+let (|A|_|) x = if x = 1 then Some () else None
+let (|B|_|) x = if x = 2 then Some () else None
 
 let f x =
     match x with
     | 0 -> 0
     | A -> 1
     | B -> 2
-    | C -> 3
-    | _ -> 4
+    | _ -> 3
 ```
 
-These patterns evaluate as follows:
-
-```fsharp
-f 0 // 0
-f 1 // 1
-f 2 // failwith "x is two"
-f 3 // failwith "x is three"
-f 4 // failwith "got to C"
- 
-```
-
-An active pattern function may be executed multiple times against the same pattern input during
-resolution of a single overall pattern match. The precise number of times that the active pattern
-function is executed against a particular pattern input is implementation-dependent.
+NOTE  [Active patterns for compositional recognition](/docs/design/language/standing-art-clef-metaprogramming/#active-patterns-for-compositional-recognition)
+illustrates their use in a compiler traversal.
 
 ## “As” Patterns
 
@@ -336,7 +305,7 @@ printfn "%d-%d-%A" x y t2 // 1- 2 - (1, 2)
  
 ```
 
-This example binds the identifiers `x`, `y`, and `t1` to the values `1` , `2` , and `(1,2)`, respectively.
+This pattern binds `x` to `1`, `y` to `2` and `t2` to `(1, 2)`.
 
 ## Wildcard Patterns
 
@@ -345,7 +314,7 @@ The pattern `_` is a wildcard pattern and matches any input. For example:
 ```fsharp
 let categorize x =
     match x with
-    | 1 - > 0
+    | 1 -> 0
     | 0 -> 1
     | _ -> 0
 ```
@@ -360,9 +329,9 @@ A disjunctive pattern matches an input value against one or the other of two pat
 pat | pat
 ```
 
-At runtime, the pattern input is matched against the first pattern. If that fails, the pattern input is
-matched against the second pattern. Both patterns must bind the same set of variables with the
-same types. For example:
+The implementation shall try the first pattern and, if it fails, the second pattern against the same input. Both patterns shall bind the same variables with the same types.
+
+**EXAMPLE**
 
 ```fsharp
 type Date = Date of int * int * int
@@ -375,30 +344,28 @@ let isYearLimit date =
 let result = isYearLimit (Date (2010,12,31))
 ```
 
-In this example, `result` is given the value `true`, because the pattern input matches the second
-pattern.
+The second alternative matches, so `result` is `Some 2010`.
 
 ## Conjunctive Patterns
 
-A conjunctive pattern matches the pattern input against two patterns.
+A conjunctive pattern succeeds if both subpatterns match the same input. A successful match supplies the bindings of both subpatterns.
 
 ```fsgrammar
 pat1 & pat2
 ```
 
-For example:
+**EXAMPLE**  Both patterns match `56`. They bind `m` to `14` and `n` to `8`,
+so `result` is `22`.
 
-```fsharp
-let (|MultipleOf|_|) n inp = if inp%n = 0 then Some (inp / n) else None
+```clef
+let (|MultipleOf|_|) n inp =
+    if n <> 0 && inp % n = 0 then Some (inp / n) else None
 
 let result =
-match 56 with
+    match 56 with
     | MultipleOf 4 m & MultipleOf 7 n -> m + n
-    | _ -> false
+    | _ -> 0
 ```
-
-In this example, `result` is given the value `22` (= 16 + 8), because the pattern input match matches
-both patterns.
 
 ## List Patterns
 
@@ -431,10 +398,10 @@ cons-pat :=
 - **Fixed-length patterns (`[]`, `[ p1; ...; pn ]`):** Match `array<'T>`, `View<'T>`, or `ReadOnlyView<'T>` when `memref.dim = n` (`0` for `[]`). All element loads `0 <= k < n` are dominated by `memref.dim = n` and discharged statically in `QF_LIA`. Deprecated `[| pat ; ... ; pat |]` emits **`CCS8520`**.
 - **Zero-copy `head :: tail` lens (`p1 :: ... :: pk :: tailPat`):**
   - Coalesces `k` consecutive heads into a single `memref.dim >= k` guard, `k` bounds-elided element loads, and a single O(1) `memref.subview %xs[k][dim - k][1]` (or O(1) `{ buf, off + k, len - k }` on JSIR) with zero allocation.
-  - **Coeffect-independent tail nominal type (`CCS8503` preserved):** On `array<'T>` and `View<'T>`, `tailPat` ALWAYS has Tier 1 nominal type **`View<'T>`** with `tail.permitted = projectPerm scrut.permitted ReadWrite` (blocking writes on tails of `ReadOnly` `[ ... ]` with `CCS8020`); on `ReadOnlyView<'T>`, `tailPat` has nominal type **`ReadOnlyView<'T>`** (`ReadOnly`).
+  - **Tail type and access (`CCS8503`).** For `array<'T>` and `View<'T>`, the Tier 1 nominal type of `tailPat` shall be `View<'T>` regardless of access coeffects. Its effective access is the intersection of the input's permission and `ReadWrite` (`tail.permitted = projectPerm scrut.permitted ReadWrite`). A write through the tail of a `ReadOnly` array is rejected with `CLEF4029`. For `ReadOnlyView<'T>`, the tail type shall be `ReadOnlyView<'T>` with `ReadOnly` access.
   - **Termination & `QF_LIA` exhaustiveness:** ProofKernel records `tail.Length = scrut.Length - k` and `scrut.Length >= k`, discharging `decreases (View.length xs)` and `QF_LIA` exhaustiveness (`dim = 0 \/ dim >= 1`, or `dim = 0 \/ ... \/ dim = k - 1 \/ dim >= k`) without requiring a `_` catch-all. Non-exhaustive contiguous matches fail closed with **`CCS8521 [NonExhaustiveContiguousMatch]`**.
   - **Fail-closed unannotated disambiguation:** Matching an unannotated, unconstrained parameter solely against `h :: t` (with no `[]`, `Empty`, annotation, or closed-set constraint) fails closed with **`CCS8522 [AmbiguousConsPattern]`**.
-  - **Transitive access propagation:** Extracted head and tail bindings inherit `parent.permitted &&& child.intrinsicPermitted`, blocking nested writes through `ReadOnly` containers with `CCS8020`.
+  - **Transitive access propagation.** An extracted head or tail inherits the intersection of the parent's permission and the child's intrinsic permission (`parent.permitted &&& child.intrinsicPermitted`). A nested write through a `ReadOnly` container is rejected with `CLEF4029`.
 
 ```fsharp
 let rec sumView (xs: ReadOnlyView<int>) : int =
@@ -462,14 +429,11 @@ For example:
 ```fsharp
 let rec sum xs =
     match xs with
-    | [] -> 0
+    | Empty -> 0
     | (h : int) :: t -> h + sum t
 ```
 
-In this example, the initial type of `h` is asserted to be equal to `int` before the pattern `h` is checked.
-Through type inference, this in turn implies that `xs` and `t` have static type `int list`, and `sum` has
-static type
-`int list -> int`.
+The type annotation constrains `h` to `int` before checking the pattern. `Empty` selects a list, so `xs` and `t` have type `list<int>` and `sum` has type `list<int> -> int`.
 
 ## Record Patterns
 
@@ -486,14 +450,12 @@ type Data = { Header:string; Size: int; Names: string list }
 
 let totalSize data =
     match data with
-    | { Header = "TCP"; Size = size; Names = names } -> size + names.Length * 12
-    | { Header = "UDP"; Size = size } -> size
-    | _ -> failwith "unknown header"
+    | { Header = "TCP"; Size = size; Names = names } -> Some (size + List.length names * 12)
+    | { Header = "UDP"; Size = size } -> Some size
+    | _ -> None
 ```
 
-The `long-identi` are resolved in the same way as field labels for record expressions and must
-together identify a single, unique Clef record type. Not all record fields for the type need to be
-specified in the pattern.
+The implementation shall resolve each `long-identi` as a field label in a record expression. Together the labels shall identify a unique Clef record type. A pattern may omit fields.
 
 ## Array Patterns
 
@@ -501,15 +463,13 @@ See [Array and View Patterns](#array-and-view-patterns) above. Legacy `[| pat ; 
 
 ## Null Patterns
 
-The parser retains `null` in pattern grammar for compatibility with existing
-F# tooling. It is not an admitted native Clef pattern. Under
-[Null-Freedom](error-handling.md#null-freedom), a native null pattern receives
-the same `CCS8010` source error as an invalid null expression; it does not become
-a wildcard, a constructor tag or a runtime null test.
+The grammar retains `null` for diagnostics. Under
+[Null-Freedom](error-handling.md#null-freedom), the implementation shall
+reject a null pattern with `CCS8010`. It shall not interpret the pattern
+as a wildcard, constructor tag or runtime null test.
 
-Foreign or optional absence must be represented through its declared boundary
-contract and an admitted optional value. A retained grammar production cannot
-introduce a null inhabitant into the native type system.
+A program shall represent absence through its declared boundary contract
+and an admitted optional value.
 
 ## Guarded Pattern Rules
 
@@ -605,10 +565,7 @@ layout use the instantiated source record declaration.
 
 ### Selected Binding and Guard Order
 
-**Critical invariant**: A guard can use its pattern-bound variables only after the corresponding
-pattern facts admit their extraction. Bindings are available before that guard, within the
-selected pattern's scope. They cannot be hoisted ahead of a refutable constructor or component
-test merely to make an operand available to emission.
+The implementation shall extract the pattern-bound variables used by a guard after establishing the corresponding pattern facts and before evaluating the guard. Each binding belongs to the selected pattern's scope. The implementation shall not hoist a binding ahead of a refutable constructor or component test.
 
 ```fsharp
 match person with
@@ -633,7 +590,7 @@ Sequential [
 For a refutable pattern, the order is instead: test the pattern, enter the selected scope,
 extract the required bindings, then evaluate the guard. A false guard follows the original
 later rules, including another rule for the same constructor. Baker constructs these scopes
-and continuations during saturation; a later physical traversal must preserve them.
+and continuations during saturation. A later physical traversal shall preserve them.
 
 ### Union Case Pattern Extraction
 
@@ -664,6 +621,4 @@ IfThenElse(
 ```
 
 The `DUEliminate` operation projects the selected case's payload using its instantiated type.
-The constructor test must dominate that projection. A payload belonging to another case is
-never read speculatively to prepare bindings or guards. The same rule applies recursively to
-union patterns inside tuples, records and other union payloads.
+The constructor test shall dominate the projection. The implementation shall not read another case's payload speculatively to prepare bindings or guards. This rule applies recursively to union patterns inside tuples, records and other union payloads.

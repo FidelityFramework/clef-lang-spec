@@ -5,14 +5,9 @@ category: Representation
 status: normative
 ---
 
-> **Depends On**: [Native Type Universe § 5.5 Set](native-type-universe.md#55-set), [Closure Representation §3.3](closure-representation.md#33-escape-analysis), [Access Kinds](access-kinds.md)
-
 ## 1. Overview
 
-Clef implements `Set<'T>` as a persistent immutable AVL tree. Set is structurally similar to `Map<'T, unit>` but with an optimized layout that omits the value field.
-
-Sets use the same AVL balancing operations as maps. Each node stores a
-single element.
+A [`Set<'T>`](native-type-universe.md#55-set) is a persistent immutable AVL tree. The layout follows `Map<'T, unit>` with the value field omitted (§2.3). Each node stores one element. Sets use the same balancing operations as maps.
 
 ## 2. Memory Layout
 
@@ -57,9 +52,9 @@ sentinel image for Set<'T>   (one per element type; program lifetime; immutable)
 
 **Residence (VC-RES)**: the image resides in the platform's declared immutable program-lifetime space, cited by name from the platform description through a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. It is the program-lifetime point of the lifetime lattice ([Closure Representation §3.3](closure-representation.md)) and is never allocated.
 
-**Offset 0**: every arena that hosts `Set<'T>` nodes carries the sentinel at offset 0, initialised from the image when the arena is created (a `memref.copy` of one node; a static initialiser for a static-backed arena). A link is therefore always a plain arena-relative offset, `0` is the sentinel, and no read ever selects between buffers: there is no absence branch and no redirect at the witness. `Set.empty<'T>` is the index literal `0`; it allocates nothing. The copy occupies the arena's first `sizeof(node)` bytes, the arena's **floor**: a hosting arena's bump position begins at the floor and never returns below it (a reset of a hosting arena returns the position to the floor, not to 0), so every index `node` returns is ≥ `sizeof(node)` and the sentinel slot is never a placement target. The image is all-zero, so one slot at offset 0 serves every collection type the arena hosts; the slot's size is the arena's **floor**, below which `alloc` never returns and to which `reset` returns ([Memory Regions](memory-regions.md), Floor).
+**Offset 0**. Each arena hosting `Set<'T>` nodes shall reserve offset 0 for the sentinel. On creation, the arena initializes the slot from the all-zero image (`memref.copy` of one node or a static initializer for a static-backed arena). A link is a plain arena-relative offset. `Set.empty<'T>` is the index literal `0` and allocates nothing. Reads require no absence branch or buffer redirection. The shared [arena floor](memory-regions.md#arena) is the largest node size among the collection types the arena hosts. The bump position starts at the floor and returns there on reset. Every allocation returns an index at or above the floor, so no node can overwrite the sentinel.
 
-**Immutability (VC-RO)**: the sentinel slot `[0, sizeof(node))` of the arena is `ReadOnly` ([Access Kinds](access-kinds.md)); no store site targets it, and a store through it is the compile-time diagnostic CCS8020. `Set.add` on the sentinel places a fresh arena node whose links are 0; the sentinel is never mutated in place.
+**Immutability (VC-RO)**: the sentinel slot `[0, sizeof(node))` of the arena is `ReadOnly` ([Access Kinds](access-kinds.md)); no store site targets it, and a store through it is the compile-time diagnostic CLEF4029. `Set.add` on the sentinel places a fresh arena node whose links are 0; the sentinel is never mutated in place.
 
 **isEmpty**: `Set.isEmpty` is a literal comparison: one `memref.load` of `height` and one compare with 0, equivalently `index = 0`. It is never a null check, and two empty sets are equal by that test, not by identity across arenas.
 
@@ -76,7 +71,7 @@ sentinel image for Set<'T>   (one per element type; program lifetime; immutable)
 | empty | one sentinel image per instantiation `Map<'K, 'V>`, at offset 0 of each hosting arena; height 0, links 0 | one sentinel image per element type `'T`, at offset 0 of each hosting arena; height 0, links 0 |
 | **Total overhead** | 2 words + 1 byte + sizeof(K) + sizeof(V) | 2 words + 1 byte + sizeof(T) |
 
-Set saves `sizeof(V)` per node compared to `Map<T, unit>`. On x86-64 the fixed overhead is 17 bytes per node; on thumbv8m/M33 it is 9. The sentinel, the link form, and the obligations of §2.4 are the same for both; only the slot set differs.
+The `Set<'T>` node contains the element and no separate map value field. Its two links and height occupy 17 bytes on x86-64 and 9 bytes on thumbv8m/M33. The sentinel, link form and obligations of §2.4 are the same for both collections.
 
 ### 2.4 Layout Obligations
 
@@ -87,7 +82,7 @@ Every obligation the layout generates is quantifier-free, in the discharge regim
 | VC-LINK | every link store site writes a value *i* with 0 ≤ *i* < *E*; *i* = 0 is the sentinel | QF_LIA | one conjunct per link store site in the recipe bodies, never one per link word: the stored operand is the literal `0`; or the index `node` returned, which is ≥ `sizeof(node)` by the floor of §2.2 and < *E* by the bump's capacity fact `Position + sizeof(node) ≤ Capacity` ([Memory Regions](memory-regions.md)), *E* being the hosting arena's capacity literal; or a value loaded from a link slot, which inherits the obligation discharged at the site that stored it. A link load carries no check of its own |
 | VC-GUARD | every read of `value` of a node value *n* is guarded: it lies in the arm selected by `height n ≠ 0` of a match on the same SSA value *n* (§5), or under a balance-factor test that entails `height n ≥ 2` (the rotations of §4, [Map Representation §4.3](map-representation.md#43-rebalance-algorithm)) | none; graph for §5, QF_LIA over two loaded heights for §4 | per read site within one recipe body; a recursive call re-establishes the guard because the callee matches its own parameter, and no user function receives a node value |
 | VC-RES | the sentinel image `Resides` in the platform's declared immutable program-lifetime space | none; declaration | cited by name from the platform description |
-| VC-RO | no store site after the initialising copy targets the sentinel slot `[0, sizeof(node))` of the arena | none; structural | by construction, per store site: every store into a node slot is emitted by `node` at the index the bump returns, and a hosting arena's bump position begins at the floor `sizeof(node)` (§2.2) and never returns below it, so every store target is ≥ `sizeof(node)` without reasoning about any runtime index value; CCS8020 diagnoses the one remaining store form, a store through a `ReadOnly` view of the image |
+| VC-RO | no store site after the initialising copy targets the sentinel slot `[0, sizeof(node))` of the arena | none; structural | by construction, per store site: every store into a node slot is emitted by `node` at the index the bump returns, and a hosting arena's bump position begins at the floor `sizeof(node)` (§2.2) and never returns below it, so every store target is ≥ `sizeof(node)` without reasoning about any runtime index value; CLEF4029 diagnoses the one remaining store form, a store through a `ReadOnly` view of the image |
 
 The AVL balance invariant is a schema lemma, proven once per recipe shape (the `add` recipe of §5.1 and the rotation and rebalance recipes of §4; `remove` has the same shape), never a per-program fixpoint. A program that instantiates a recipe inherits the lemma and discharges only the literal obligations above.
 
@@ -136,14 +131,9 @@ call on a set of unknown cardinality supplies no such proof.
 
 ## 4. AVL Tree Algorithms
 
-Set uses identical AVL balancing algorithms to Map. See [Map Representation § 4](map-representation.md#4-avl-tree-algorithms) for:
+The [AVL algorithms for maps](map-representation.md#4-avl-tree-algorithms) govern balance factors, left and right rotations, left-right and right-left double rotations, and rebalancing.
 
-- Balance factor calculation
-- Left and right rotations
-- Left-right and right-left double rotations
-- Rebalance algorithm
-
-The sentinel has height 0, so `balanceFactor` and the rotations read `left` and `right` unconditionally: a leaf's links index the sentinel, and its balance factor is computed from two height-0 children. No rotation or rebalance step tests a link for absence; every link is a valid node (§2.2).
+The sentinel has height 0. A leaf's links index the sentinel, so its balance factor is computed from two height-0 children. `balanceFactor` and each rotation read `left` and `right` unconditionally. No rotation or rebalance step tests a link for absence (§2.2).
 
 ## 5. HOF Decomposition Specifications
 
@@ -173,6 +163,9 @@ let rec add value set =
 
 **Complexity**: O(log n)
 
+**NOTE**  [Structural sharing](/docs/design/language/collect-yourself/#structural-sharing-immutability-without-the-cost)
+illustrates how path copying preserves unchanged subtrees.
+
 ### 5.2 Set.contains
 
 ```fsharp
@@ -201,7 +194,7 @@ Set.toList : Set<'T> -> 'T list
 **Decomposition** (in-order traversal):
 ```fsharp
 let rec toList set =
-    if isEmpty set then []
+    if isEmpty set then Empty
     else
         let leftList = toList (left set)
         let current = setValue set
@@ -209,7 +202,7 @@ let rec toList set =
         append leftList (current :: rightList)
 ```
 
-**Note**: Returns elements in sorted order.
+`Set.toList` shall return the elements in sorted order.
 
 ### 5.4 Set.fold
 
@@ -348,7 +341,7 @@ Every result of `remove` is an index: `0` when the last element is removed, a ch
 5. **Structural Sharing**: Unchanged subtrees SHALL be shared between versions. Sharing is index aliasing within one arena: a version derived from a non-empty set resides in that set's arena; a tree grown from `Set.empty` is placed in the arena the lifetime lattice selects at its first `add`, where index 0 is already the sentinel (a version derived only from `Set.empty` resides in the arena the lifetime lattice selects for it), and the lifetime class of that arena SHALL be the join, over the graph's derivation edges at saturation, of the classes of every version derived from it; a join with no home on the target SHALL be the lifetime error of [Discriminated Union Representation §8.2](discriminated-union-representation.md), never a cross-arena link
 6. **Empty Set**: `Set.empty<'T>` SHALL be the index literal `0`: the sentinel at offset 0 of the hosting arena (§2.2), initialised at arena creation from the one program-lifetime, immutable sentinel image per element type, with height 0 and both links `0`. It SHALL NOT be a null value, an absent link, or a distinguished address
 7. **Sentinel Residence**: The sentinel image SHALL reside in the platform's declared immutable program-lifetime space, cited by name from the platform description as a `Resides` edge (VC-RES, §2.4), and SHALL NOT be allocated; every arena that hosts `Set<'T>` nodes SHALL carry a copy of the image at offset 0, initialised when the arena is created (§2.2)
-8. **Sentinel Immutability**: The sentinel SHALL reside ReadOnly; a store through it SHALL be diagnosed at compile time (CCS8020, [Access Kinds](access-kinds.md)). `Set.add` on the sentinel SHALL place a fresh arena node
+8. **Sentinel Immutability**: The sentinel SHALL reside ReadOnly; a store through it SHALL be diagnosed at compile time (CLEF4029, [Access Kinds](access-kinds.md)). `Set.add` on the sentinel SHALL place a fresh arena node
 9. **Links**: Every `left` and `right` word SHALL be an `index` into the arena the tree resides in and SHALL satisfy VC-LINK (§2.4). No algorithm SHALL test a link for absence
 10. **Guarded Reads**: Every read of `value` SHALL be dominated by the test `height ≠ 0` (VC-GUARD, §2.4); the sentinel's `value` slot SHALL NOT be read
 11. **Comparison**: Element comparison SHALL use `compare` function from `'T : comparison` constraint
@@ -356,6 +349,8 @@ Every result of `remove` is an index: `0` when the last element is removed, a ch
 13. **Discharge**: The obligations of §2.4 SHALL be discharged at saturation, over the graph's literals, before witnessing
 
 ## 7. SSA Cost Formulas
+
+The operation counts illustrate a scalar realization of each traversal.
 
 | Operation | Complexity | SSA Operations |
 |-----------|------------|----------------|
@@ -373,6 +368,5 @@ A link read (`Set.left`, `Set.right`) is one `memref.load` of an `index`. No row
 - [Native Type Universe § 5.5 Set](native-type-universe.md#55-set) - Set memory layout
 - [Map Representation](map-representation.md) - AVL algorithms (shared)
 - [Closure Representation §3.3](closure-representation.md#33-escape-analysis) - Lifetime lattice; arena placement of nodes and static placement of the sentinel
-- [Access Kinds](access-kinds.md) - ReadOnly residence of the sentinel; CCS8020
+- [Access Kinds](access-kinds.md) - ReadOnly residence of the sentinel; CLEF4029
 - [Program Hypergraph §6](program-hypergraph.md) - `Resides` edge; the platform description as declared authority
-- Baker SetRecipes.fs - Implementation reference

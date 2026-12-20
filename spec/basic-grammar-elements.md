@@ -5,11 +5,9 @@ category: Language
 status: normative
 ---
 
-This section defines grammar elements that are used repeatedly in later sections.
-
 ## Operator Names
 
-Several places in the grammar refer to an `ident-or-op` rather than an `ident` :
+An `ident-or-op` denotes an identifier or a parenthesized operator name.
 
 ```fsgrammar
 ident-or-op :=
@@ -29,24 +27,24 @@ active-pattern-op-name :=
     | | ident | ... | ident | _ |
 ```
 
-In operator definitions, the operator name is placed in parentheses. For example:
+An operator definition shall enclose the operator name in parentheses.
 
 ```fsgrammar
 let (+++) x y = (x, y)
 ```
 
-This example defines the binary operator `+++`. The text `(+++)` is an `ident-or-op` that acts as an
-identifier with associated text `+++`. Likewise, for active pattern definitions (§ 7), the active pattern
-case names are placed in parentheses, as in the following example:
+In this definition, `(+++)` acts as an identifier whose text is `+++`.
+An [active pattern definition](namespaces-and-modules.md#active-pattern-definitions-in-modules)
+encloses the sequence of case names in parentheses.
 
 ```fsgrammar
 let (|A|B|C|) x = if x < 0 then A elif x = 0 then B else C
 ```
 
-Because an `ident-or-op` acts as an identifier, such names can be used in expressions. For example:
+An `ident-or-op` may occur in an expression.
 
 ```fsgrammar
-List.map ((+) 1) [ 1; 2; 3 ]
+List.map ((+) 1) (List.of [ 1; 2; 3 ])
 ```
 
 A program shall not redefine a built-in language operator in a `let` binding (`CLEF4034`).
@@ -60,8 +58,8 @@ let ( *+* ) x y = (x + y)
 let (>=>) f g x = Result.bind g (f x)
 ```
 
-Symbolic operators and some symbolic keywords have a compiled name that is visible in the
-compiled form of F# programs. The compiled names are shown below.
+The following table gives the compiled names associated with symbolic
+operators and symbolic keywords.
 
 ```fsgrammar
 []    op_Nil
@@ -108,7 +106,7 @@ compiled form of F# programs. The compiled names are shown below.
 ||    op_BooleanOr
 &&    op_BooleanAnd
 +=    op_AdditionAssignment
-- =   op_SubtractionAssignment
+-=    op_SubtractionAssignment
 *=    op_MultiplyAssignment
 /=    op_DivisionAssignment
 ..    op_Range
@@ -137,7 +135,6 @@ name `op_LessMultiply`:
 !   Bang
 ?   Qmark
 /   Divide
-.   Dot
 :   Colon
 (   LParen
 ,   Comma
@@ -178,13 +175,13 @@ const :=
 
 ## Attributes, Traits, and Modifiers
 
-The `attributes~opt` element used throughout the grammar denotes zero or more bracketed attribute
-lists. Following [RFC 0008](../rfcs/rfc-0008-attribute-rationalization.md), an attribute name SHALL
-be drawn from the closed retained set of [Special Attributes and Types](special-attributes-and-types.md)
-(14 user-usable attributes and the 3 `Clef.Core`-reserved markers); moved or pruned attribute names,
-including `[<Measure>]` (retired by [RFC 0011](../rfcs/rfc-0011-dimension-and-measure.md) in favor of
-contextual `measure Name` declarations and `<measure 'U>` parameters), are rejected with
-`CCS0040 [RemovedAttribute]`.
+The grammar element `attributes~opt` denotes zero or more bracketed
+attribute lists. An attribute name shall be one of the 14 user attributes
+or three `Clef.Core` markers specified in [Special Attributes and Types](special-attributes-and-types.md).
+The implementation shall reject a name listed under
+[Removed Attribute Diagnostics](special-attributes-and-types.md#removed-attribute-diagnostics),
+including `[<Measure>]`, with `CLEF6003 [RemovedAttribute]` (`CCS0040`).
+Measure declarations and parameters use `measure Name` and `<measure 'U>`.
 
 ```fsgrammar
 attributes :=
@@ -194,15 +191,14 @@ attribute-list :=
     '[<' attribute ( ';' attribute )* '>]'
 
 attribute :=
-    long-ident ( '(' attribute-args ')' )~opt   -- retained attribute names only
+    long-ident ( '(' attribute-args ')' )~opt   -- recognized attribute names only
 
 param-type :=
     inline-function-type
     type                          -- without a leading inline modifier
 ```
 
-Language semantics that were formerly attributes use native grammar elements defined in their
-governing chapters:
+The following grammar elements specify properties of declarations.
 
 | Element | Form | Defined In |
 | --- | --- | --- |

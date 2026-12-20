@@ -5,14 +5,10 @@ category: Compiler
 status: normative
 ---
 
-This chapter describes how Clef resolves names in various contexts during type inference. This is a component of the overall [Inference Procedures](inference-procedures.md).
-
-The following sections describe how F# resolves names in various contexts.
-
 ### Name Environments
 
-Each point in the interpretation of an F# program is subject to an environment. The environment
-encompasses:
+Each program point has a name resolution environment with the following
+components.
 
 - All referenced source packages and native libraries.
 - _ModulesAndNamespaces_ : a table that maps dotted module paths (`long-ident`s) to module signatures (Clef has no `namespace` construct; dotted paths such as `Fidelity.Collections` are modules).
@@ -37,19 +33,20 @@ encompasses:
 
 The dot notation is resolved during type checking by consulting these tables.
 
-### Name Resolution in Module and Namespace Paths
+<a id="name-resolution-in-module-and-namespace-paths"></a>
 
-Given an input `long-ident` and environment `env`, _Name Resolution in Module and Namespace Paths_
-computes the result of interpreting `long-ident` as a module path. The procedure returns the matching
-module signatures in scope.
+### Name Resolution in Module Paths
 
-_Name Resolution in Module and Namespace Paths_ proceeds through the following steps:
+Given a `long-ident` and an environment `env`, _Name Resolution in Module
+Paths_ returns the module signatures in scope that match the path.
 
 1. Consult the _ModulesAndNamespaces_ table to resolve the `long-ident` prefix to module signatures.
 2. If any identifiers remain unresolved, recursively consult the declared sub-modules of those modules.
 3. Concatenate all the results.
 
-### Opening Modules and Namespace Declaration Groups
+<a id="opening-modules-and-namespace-declaration-groups"></a>
+
+### Opening Modules
 
 An explicit `open` declaration introduces accessible names within its enclosing lexical scope.
 These imported names are not declarations exported by that scope, and the import does not carry
@@ -109,7 +106,7 @@ proceeds as follows:
     - Consider each division of `long-ident` into `[module-path].ident[.rest]`, in
     which `module-path` becomes successively longer.
     - For each such division, consider each module signature `F` in the list produced by resolving
-    `module-path` via _Name Resolution in Module and Namespace Paths_.
+    `module-path` via _Name Resolution in Module Paths_.
     - For each such `F`, attempt to resolve `ident[.rest]` in the following order. If any resolution
     succeeds, then terminate the search:
         - A value in `F`. Return this item and `rest`.
@@ -136,8 +133,7 @@ proceeds as follows:
     resolved symbolic operator.
 6. Otherwise, fail.
 
-If the expression contains ambiguities, _Name Resolution in Expressions_ returns the first result that
-the process generates. For example, consider the following cases:
+For an ambiguous expression, resolution returns the first result in this order.
 
 ```fsharp
 module M =
@@ -151,6 +147,8 @@ module M =
         member x.Prop1 = 3
         member x.Prop2 = 3
     let C = 5
+
+module Client =
     open M
     let C = 4
     let D = 6
@@ -166,68 +164,19 @@ module M =
  
 ```
 
-The following example shows the resolution behavior for type lookups that are ambiguous by
-generic arity:
+Generic arity participates in type lookup. The following table assumes
+that each candidate provides a static member `P` of type `int`.
 
-```fsharp
-module M =
-    type C<'T>() =
-        static member P = 1
+| Candidates | Expression | Result |
+| --- | --- | --- |
+| `M.C<'T>`, `M.C<'T,'U>` | `M.C.P` | Ambiguous |
+| `M.C<'T>`, `M.C<'T,'U>` | `M.C<int>.P` or `M.C<_>.P` | The one-parameter type |
+| `M.C<'T>`, `M.C<'T,'U>` | `M.C<int,int>.P` or `M.C<_,_>.P` | The two-parameter type |
+| `M.C`, `M.C<'T>` | `M.C.P` or `M.C< >.P` | The non-generic type |
+| `M.C`, `M.C<'T>` | `M.C<_>.P` | The one-parameter type |
+| `M.C<'T>` alone | `M.C.P` | The one-parameter type, with a warning because the type of `P` does not determine `'T` |
 
-    type C<'T,'U>() =
-        static member P = 1
-
-    let _ = new M.C() // gives an error
-    let _ = new M.C<int>() // no error, resolves to C<'T>
-    let _ = M.C() // gives an error
-    let _ = M.C<int>() // no error, resolves to C<'T>
-    let _ = M.C<int,int>() // no error, resolves to C<'T,'U>
-    let _ = M.C<_>() // no error, resolves to C<'T>
-    let _ = M.C<_,_>() // no error, resolves to C<'T,'U>
-    let _ = M.C.P // gives an error
-    let _ = M.C<_>.P // no error, resolves to C<'T>
-    let _ = M.C<_,_>.P // no error, resolves to C<'T,'U>
- 
-```
-
-The following example shows how the resolution behavior differs slightly if one of the types has no generic arguments.
-
-```fsharp
-module M =
-    type C() =
-        static member P = 1
-
-    type C<'T>() =
-        static member P = 1
-
-    let _ = new M.C()       // no error, resolves to C
-    let _ = new M.C<int>()  // no error, resolves to C<'T>
-    let _ = M.C()           // no error, resolves to C
-    let _ = M.C< >()        // no error, resolves to C
-    let _ = M.C<int>()      // no error, resolves to C<'T>
-    let _ = M.C< >()        // no error, resolves to C
-    let _ = M.C<_>()        // no error, resolves to C<'T>
-    let _ = M.C.P           // no error, resolves to C
-let _ = M.C< >.P            // no error, resolves to C
-    let _ = M.C<_>.P        // no error, resolves to C<'T>
- 
-```
-
-In the following example, the procedure issues a warning for an incomplete type. In this case, the
-type parameter `'T` cannot be inferred from the use `M.C.P`, because `'T` does not appear at all in the
-type of the resolved element `M.C<'T>.P`.
-
-```fsharp
-module M =
-    type C<'T>() =
-        static member P = 1
-
-    let _ = M.C.P // no error, resolves to C<'T>.P, warning given
- 
-```
-
-The effect of these rules is to prefer value names over module names for single identifiers. For
-example, consider this case:
+For a single identifier a value takes precedence over a module.
 
 ```fsharp
 let Foo = 1
@@ -238,16 +187,13 @@ let x1 = Foo // evaluates to 1
  
 ```
 
-The rules, however, prefer type names over value names for single identifiers, because type names
-appear in the _ExprItems_ table. For example, consider this case:
+A static member may be selected through a type name.
 
-```fsharp
-let Foo = 1
-type Foo() =
+```clef
+type Foo = { Value: int }
+with
     static member ABC = 2
-let x1 = Foo.ABC // evaluates to 2
-let x2 = Foo() // evaluates to a new Foo()
- 
+let x1 = Foo.ABC
 ```
 
 ### Name Resolution for Members
@@ -266,30 +212,24 @@ _Name Resolution for Members_ resolves `member-ident` on `type` in the following
 6. A method group of extension members of `type`, by consulting the _ExtensionsInScope_ table.
 7. A nested type `type-nested` of `type`. Recursively resolve `.rest` if it is present, otherwise return `type-nested`.
 
-```fsharp
-type A() =
-    member this.Foo(i : int) = 0
+**EXAMPLE**  An instance member is resolved on the receiver's type.
 
-type B() =
-    inherit A()
-    member this.Foo(s : string) = 1
+```clef
+type Entry = { Text: string }
+with
+    member e.Append(s: string) = { Text = e.Text + s }
 
-let b = new B()
-b.Foo(1)        // resolves to method in A
-b.Foo("abc")    // resolves to method in B
- 
+let entry = { Text = "abc" }
+let result = entry.Append("d")
 ```
 
 ### Name Resolution in Patterns
 
-_Name Resolution for Patterns_ is used to resolve `long-ident` in the context of pattern expressions.
-The `long-ident` must resolve to a union case, exception label, literal value, or active pattern case
-name. If it does not, the `long-ident` may represent a new variable definition in the pattern.
-
-_Name Resolution for Patterns_ follows the same steps to resolve the `member-ident` as _Name
-Resolution in Expressions_ ([§](inference-name-resolution.md#name-resolution-in-expressions)) except that it consults the _PatItems_ table instead of the _ExprItems_
-table. As a result, values are not present in the namespace that is used to resolve identifiers in
-patterns. For example:
+Pattern resolution follows [expression name resolution](#name-resolution-in-expressions)
+with the _PatItems_ table in place of _ExprItems_. A name may resolve to
+a union case, a literal value or an active pattern case. Otherwise a single
+identifier may introduce a [pattern variable](patterns.md#named-patterns).
+Ordinary value definitions have no entry in _PatItems_.
 
 ```fsharp
 let C = 3
@@ -298,8 +238,8 @@ match 4 with
 | _ -> sprintf "no match, C = %d" C
 ```
 
-results in `"matched, C = 4"`, because `C` is _not_ present in the _PatItems_ table, and hence becomes a
-value pattern. In contrast,
+The result is `"matched, C = 4"`. The pattern binds `C` to the input.
+In the following example, `C` is a literal definition.
 
 ```fsharp
 let literal C = 3
@@ -309,7 +249,7 @@ match 4 with
 | _ -> sprintf "no match, C = %d" C
 ```
 
-results in `"no match, C = 3"`, because `C` is a literal and therefore _is_ present in the _PatItems_ table.
+The result is `"no match, C = 3"` because `C` is present in _PatItems_.
 
 ### Name Resolution for Types
 
@@ -324,10 +264,9 @@ _Name Resolution for Types_ proceeds through the following steps:
 
     - Divide `long-ident` into `[module-path].ident[.rest]`, in which `module-path` becomes successively longer.
     - For each such division, consider each module `F` in the list
-    that results from resolving `module-path` by using _Name Resolution in Module
-    and Namespace Paths_ ([§](inference-name-resolution.md#name-resolution-in-module-and-namespace-paths)).
-    - For each such `F` , attempt to resolve `ident[.rest]` in the following order. Terminate the
-    search when the expression is successfully resolved.
+    that results from resolving `module-path` by [name resolution in module paths](#name-resolution-in-module-paths).
+    - For each such `F`, attempt to resolve `ident[.rest]` in the following order.
+      Stop when the type is resolved.
         1) A type in `F`. Return this type and residue `rest`.
         2) A [sub-]module in `F`. Recursively resolve `rest` against the contents of this module.
 
@@ -349,17 +288,14 @@ let x : C<int, string> = (1, 1, "abc")
 
 ### Name Resolution for Type Variables
 
-Whenever the F# compiler processes syntactic types and expressions, it assumes a context that
-maps identifiers to inference type variables. This mapping ensures that multiple uses of the same
-type variable name map to the same type inference variable. For example, consider the following
-function:
+Within a type variable environment, each occurrence of a type variable
+name denotes the same inference variable.
 
 ```fsharp
 let f x y = (x:'T), (y:'T)
 ```
 
-In this case, the compiler assigns the identifiers `x` and `y` the same static type - that is, the same type
-inference variable is associated with the name `'T`. The full inferred type of the function is:
+Both `x` and `y` have the type denoted by `'T`. The inferred signature is
 
 ```fsharp
 val f<'T> : 'T -> 'T -> 'T * 'T
@@ -383,11 +319,9 @@ be type `string`.
 
 ### Field Label Resolution
 
-_Field Label Resolution_ specifies how to resolve identifiers such as `field1` in `{field1 = expr; ... fieldN = expr}`.
-
-> **Clef Extension**: Unlike standard F# where memory layout is delegated to the CLR runtime, Clef computes deterministic memory layouts at compile time. Field Label Resolution therefore encompasses both type resolution AND layout determination. See [§](native-type-universe.md#32-records-named-products) for memory layout principles.
-
-_Field Label Resolution_ proceeds through the following steps:
+Resolution of `field1` through `fieldN` in `{ field1 = expr; ...; fieldN = expr }`
+determines the record type and its [layout](native-type-universe.md#32-records-named-products)
+at compile time.
 
 #### Step 1: Candidate Set Construction
 
@@ -421,9 +355,13 @@ When more than one admissible record type remains in `R_candidates` (whether for
 
 For the resolved record type `R`, verify that every field defined in `R` has exactly one corresponding `field-label_i` in the expression. Missing fields result in error CCS8705.
 
-#### Step 4: Layout Computation (Clef Extension)
+<a id="step-4-layout-computation-clef-extension"></a>
 
-> **Core Principle**: "Field order determines memory layout" ([§](native-type-universe.md#32-records-named-products)). The compiler controls layout, not MLIR, not LLVM.
+#### Step 4. Layout Computation
+
+For a record with natural sequential layout, the compiler shall determine
+offsets in declaration order. [Type traits](type-definitions.md#type-traits)
+specify other layouts.
 
 For the resolved record type `R` with fields `f_1, f_2, ..., f_n` in declaration order:
 

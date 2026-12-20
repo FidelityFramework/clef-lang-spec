@@ -13,10 +13,14 @@ Clef has **no user-denotable raw pointer type and no `Ptr.*` pointer-arithmetic 
 
 The implementation shall infer interior access permissions on the Program Hypergraph and represent permission conversions at binding and forwarding boundaries.
 
+**NOTE** [Access kinds](/docs/design/types/bcl-to-ntu/#access-kinds) relates these permissions to device registers.
+
 1. **Interior expressions.** Non-volatile read-only scalars in `Flash`, `Stack` and `Sram` retain their ordinary value types, such as `int`. Assignments to writable cells and buffer slots use `v <- 5` and `buf.[i] <- 5`, respectively.
-2. **Hypergraph coeffect lattice (`QF_BV`).** CCS tracks both **permitted** and **used** access masks on every PHG node (outside Hindley-Milner generalization, following the same coeffect discipline as [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect) and [Grade Discipline §3.6 & §4.1](grade-discipline.md#36-support-is-a-coeffect-not-a-type-parameter)), and surfaces the settled permissions live in editor tooling (Lattice / LSP).
+2. **Hypergraph coeffect lattice (`QF_BV`).** The implementation shall track both **permitted** and **used** access masks on every PHG node (outside Hindley-Milner generalization, following the same coeffect discipline as [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect) and [Grade Discipline §3.6 & §4.1](grade-discipline.md#36-support-is-a-coeffect-not-a-type-parameter)).
 3. **Binding and forwarding.** Narrowing a capability or forwarding a restricted capability across a function or module boundary requires an explicit conversion node.
 4. **Explicit external boundary contracts.** Opaque boundaries where the compiler cannot inspect foreign code or silicon — **Farscape / BAREWire** FFI descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `BorrowedResultViewDescriptor`, `CHandle<'T>`) and **`DeviceRegion` / `DeviceRegister` / `DeviceGrant`** (`Mmio`) hardware declarations — carry explicit access contracts.
+
+**NOTE** Lattice displays the settled access permissions through the language server.
 
 Access kinds prevent:
 - Writing to read-only storage (`Flash`, immutable bindings and strings, arena floor sentinels, `ReadOnly` containers and nested mutable fields projected through them, input registers).
@@ -122,7 +126,7 @@ let summarize (buf: View<int>) =
 
 At parameter and handle boundaries, each nominal passing type specifies a fixed `permitted` access kind. The access lattice applies to these types.
 
-| Type | `permitted` | Replaces | Use |
+| Type | `permitted` | Rejected attribute form | Use |
 |------|-------------|----------|-----|
 | `byref<'T>` | `ReadWrite` (`11`) | `[<ByRef>]` | Mutable by-reference parameter |
 | `inref<'T>` | `ReadOnly` (`01`) | `[<ByRef(ReadOnly)>]`, `[<In>]`, `[<NoCopy>]` on parameters | Read-only by-reference parameter (pass large `noCopy` structs without copying) |
@@ -197,8 +201,10 @@ The value of `total` is `3`. The call `sum big` is rejected because it omits the
 
 An immutable `struct` record (`type R : struct = { ... }`) with `K >= 2` `View<'T>` / `ReadOnlyView<'T>` / `array<'T>` fields settles to:
 - **Tier 1 (`SharedLength`)** when its header-only `invariant` proves equal column lengths (sound even when columns alias): canonical `(K + 1)`-word `{ len, bare_ptr_0..K-1 }` layout and unified bounds proof across sibling columns, retaining per-column `(AccessPerm_j, MemoryRegion_j, Lifetime_j)` coeffects.
-- **Tier 2 (`DisjointColumns`)** when Tier 1 holds and `View.disjoint` is proved for every column pair where at least one column permits `Write` (two `ReadOnlyView` columns may safely alias): additionally licenses `noalias` SIMD (`DpLoopSimd4`), concurrent `and!` fractional splits, independent FPGA BRAM banks, parallel AIE DMA BDs, and single-slab aligned `Arena` fusion.
+- **Tier 2 (`DisjointColumns`)** when Tier 1 holds and `View.disjoint` is proved for every column pair where at least one column permits `Write` (two `ReadOnlyView` columns may safely alias): additionally permits SIMD execution with non-aliasing column accesses (`noalias`), concurrent `and!` fractional splits, independent FPGA BRAM banks, parallel AIE DMA BDs, and single-slab aligned `Arena` fusion.
 - **Ordinary `Sequential Views`** when no equal-length invariant is proved (or a column field is `mutable`).
+
+**NOTE** The compiler identifies the four-lane SIMD loop form as `DpLoopSimd4`.
 
 The inferred tiers above apply without annotation. A record may additionally request the explicit Struct-of-Arrays representation with the `structOfArrays` / `structOfArrays(alignment = ...)` type trait ([Type Definitions](type-definitions.md#type-traits)).
 
@@ -206,9 +212,11 @@ The inferred tiers above apply without annotation. A record may additionally req
 
 ### Device Register Permissions (`Peripheral`)
 
-Hardware register access combines static `DeviceRegion`, `DeviceRegister`, `DeviceMapping`, and `DeviceGrant` declarations checked under [Platform Predicates §4](platform-predicates.md#4-device-access-consumer). Unlike non-volatile `int` values in `Flash`/`Sram`, `Peripheral` accesses are **volatile bus transactions**:
+The implementation shall check `DeviceRegion`, `DeviceRegister`, `DeviceMapping`
+and `DeviceGrant` declarations under [Platform Predicates §4](platform-predicates.md#4-device-access-consumer).
+Each `Peripheral` access is a volatile bus transaction.
 
-- Reads may be side-effecting (clearing status flags or popping FIFOs) and SHALL NOT be deduplicated, hoisted, or elided as pure `int` values.
+- A read can clear status flags or remove a FIFO element. The implementation shall not deduplicate, hoist or elide such reads.
 - Writes SHALL emit the exact `TransactionBits` declared on `DeviceRegister` (never shrunk to a narrower width even if the written literal fits in fewer bits); CCS checks range coverage of the written value against that declared transaction width.
 - Both the register's hardware `AccessKind` (`ReadOnly`, `WriteOnly`, `ReadWrite`) and the workload's `DeviceGrant` permission shall admit every `Mmio.read*` or `Mmio.write*` operation before lowering (`CLEF4029`/`CLEF4030`/`CLEF7024`).
 

@@ -5,7 +5,7 @@ category: Semantics
 status: normative
 ---
 
-This chapter specifies error handling semantics in Clef, including the relationship between compile-time error propagation through tooling and runtime error handling in compiled applications.
+Clef distinguishes application failures from compiler diagnostics.
 
 ## Overview
 
@@ -13,10 +13,10 @@ Clef encodes fallibility explicitly in the type system:
 
 | Aspect | Clef |
 |--------|------|
-| Optional values | `option<'T>` (`Some`/`None`), stack-allocated tagged union with no null |
+| Optional values | `option<'T>` (`Some`/`None`), a tagged union with no interior null |
 | Failure handling | `Result<'T, 'E>` (`Ok`/`Error`) with explicit propagation |
-| Null values | Not permitted; null-free by construction (`CCS8010`) |
-| Runtime type errors | Cannot occur; prevented by static typing |
+| Null values | The `null` literal is prohibited (`CCS8010`) |
+| Runtime type errors | Static typing excludes type mismatches in admitted Clef values |
 
 ## The Dual Nature of Error Handling
 
@@ -31,21 +31,15 @@ to diagnostics. It has no effect on the result of an expression.
 
 The [`Result<'T, 'E>` type](discriminated-union-representation.md) is the primary mechanism for representing operations that may fail:
 
-```fsharp
+```clef
 type Result<'T, 'E> =
     | Ok of 'T
     | Error of 'E
 ```
 
-Operations that can fail return `Result` values rather than raising exceptions:
+A recoverable failure is expressed as a `Result` value.
 
-```fsharp
-// Managed F# style (NOT used in Clef applications)
-let divide x y =
-    if y = 0 then raise (DivideByZeroException())
-    else x / y
-
-// Clef style
+```clef
 let divide x y : Result<int, DivisionError> =
     if y = 0 then Error DivisionByZero
     else Ok (x / y)
@@ -56,7 +50,7 @@ let divide x y : Result<int, DivisionError> =
 The operations below use the canonical `Result<'a, 'e>` identity and independently
 quantified NTU payload types:
 
-```fsharp
+```clef
 Result.map : ('a -> 'b) -> Result<'a, 'e> -> Result<'b, 'e>
 Result.mapError : ('e -> 'f) -> Result<'a, 'e> -> Result<'a, 'f>
 Result.bind : ('a -> Result<'b, 'e>) -> Result<'a, 'e> -> Result<'b, 'e>
@@ -74,7 +68,7 @@ Explicit type arguments are ordered `Result.map<'a, 'b, 'e>`,
 
 Their case behavior is:
 
-```fsharp
+```clef
 let map mapper input =
     match input with
     | Ok value -> Ok (mapper value)
@@ -180,7 +174,7 @@ allocation rule: placement follows the settled
 
 Clef defines standard error types for common failure modes:
 
-```fsharp
+```clef
 type ArithmeticError =
     | DivisionByZero
     | Overflow
@@ -226,7 +220,7 @@ type Option<'T> =
 type option<'T> = Option<'T>
 ```
 
-The `Option<'T>` type has an explicit discriminator tag (`None = 0`, `Some = 1`) with no null representation.
+The interior `Option<'T>` discriminator assigns `None = 0` and `Some = 1`. Neither case denotes null. [Option Operations Representation](option-operations-representation.md) specifies the permitted physical representations.
 
 ```clef
 // Looking up a value that may not exist
@@ -240,7 +234,7 @@ let tryFind key (map: Map<'K, 'V>) : Option<'V> =
 
 Clef provides computation expression syntax for Result propagation:
 
-```fsharp
+```clef
 result {
     let! x = Int.parse "42"
     let! y = Int.parse "17"
@@ -250,7 +244,7 @@ result {
 
 This is equivalent to explicit binding:
 
-```fsharp
+```clef
 match Int.parse "42" with
 | Error e -> Error e
 | Ok x ->
@@ -261,13 +255,13 @@ match Int.parse "42" with
 
 ### Exception Syntax Rejection
 
-Clef does not support exceptions or stack unwinding. Native compilation uses `Result<'T, 'E>` values and exhaustive pattern matching for recoverable failures. Any use of exception-handling constructs (`try`/`with`/`finally`, `raise`, `reraise`) is diagnosed with `CCS8300`.
+Clef has no exceptions or stack unwinding. Native compilation uses `Result<'T, 'E>` values and exhaustive pattern matching for recoverable failures. The implementation shall diagnose exception-handling constructs (`try`/`with`/`finally`, `raise`, `reraise`) with `CCS8300`.
 
 ### Null-Freedom
 
 [Clef is null-free by construction](special-attributes-and-types.md). The `null` literal is rejected at compile time (`CCS8010`):
 
-```fsharp
+```clef
 let x : string = null  // ERROR CCS8010: 'null' is not permitted in Clef
 ```
 
@@ -293,10 +287,11 @@ src/Main.clef(12,5)-(12,15): error CCS8010: 'null' is not permitted in Clef; use
 
 #### Error Codes
 
-The following ranges group diagnostics with a `CCS` identifier.
+The tables in this section assign `CLEF`, `CCS` and `AX` diagnostic identifiers.
 
 | Range | Category |
 |-------|----------|
+| CLEF | Language diagnostics, including the aliases listed below |
 | CCS0000-CCS0999 | Lexer, offside indentation, and parser diagnostics |
 | CCS8000-CCS8099 | Type system: identity, measures, boundary representations and ranges, null-freedom (`CCS8010`, [Types and Type Constraints](types-and-type-constraints.md)), [access kinds](access-kinds.md) |
 | CCS8100-CCS8199 | Memory management (regions, lifetimes) |
@@ -304,12 +299,17 @@ The following ranges group diagnostics with a `CCS` identifier.
 | CCS8300-CCS8399 | Effect system and disallowed exception constructs |
 | CCS8400-CCS8499 | Code generation, witness lowering, and FFI/BAREWire buffer obligations |
 | CCS8500-CCS8599 | Closed-set type constraints and static type matching (`CCS8500`–`CCS8514`, [Closed-Set Type Constraints and Static Type Matching](closed-set-type-constraints.md)), native contiguous array/view syntax & exhaustiveness (`CCS8520`–`CCS8522`, [Expressions](expressions.md), [Patterns](patterns.md)), geometric bases, dimensioned algebras, and coordinate frames (`CCS8540`–`CCS8546`, [Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)), static-basis tensor symmetry and sparsity packing (`CCS8550`–`CCS8555`, [Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)), and signal and named tensor axes (`CCS8560`–`CCS8567`, [NTU Dimensional Architecture §7.4](ntu-dimensional-architecture.md#74-signal-and-named-tensor-axes-rfc-0014)) |
+| CCS8700-CCS8799 | Name resolution and constraints |
+| AX | Witness diagnostics for native callable components |
 
-#### The CCS code table
+<a id="the-ccs-code-table"></a>
+
+#### Diagnostic code table
 
 The compiler service shall identify each diagnostic by its assigned code.
-Where a row includes an earlier `CCS` identifier in parentheses, the service
-shall report the corresponding `CLEF` code. The service shall not emit
+A `CCS` identifier in parentheses in this table denotes the same diagnostic
+throughout the specification as the corresponding `CLEF` identifier. The
+service shall report the `CLEF` code in such cases. It shall not emit
 `FS`-prefixed codes.
 
 | Code | Severity | Meaning |
@@ -334,8 +334,8 @@ shall report the corresponding `CLEF` code. The service shall not emit
 | CLEF4030 (CCS8021) | Error | A read targets storage with no read permission. |
 | CLEF4031 (CCS8022) | Error | A conversion widens an [access kind](access-kinds.md) or exchanges `ReadOnly` and `WriteOnly`. |
 | CLEF4034 | Error | An operator definition attempts to redefine a language operator. |
-| CLEF5001 (CCS8485) | Error | `ErasedContractUsedAtRuntime`: Erased `require`/`require let`/`prove`/`prove let` symbol used in runtime code, `prove`/`prove let` used in `check` tier, or unapplied payload DU constructor on an invariant-bearing DU ([Erasable Contracts §6](erasable-contracts.md)) |
-| CLEF6003 (CCS0040) | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([Units of Measure](units-of-measure.md)), and the pre-RFC-0008 `[<IncrementalCutoff>]`, whose replacement is a typed cutoff function parameter or a `signature ... end` `cutoff` member ([Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics)) |
+| CLEF5001 (CCS8485) | Error | `ErasedContractUsedAtRuntime`: Erased `require`/`require let`/`prove`/`prove let` symbol or proof combinator used in runtime code, named lemma outside `prove`, `prove let` used in `check`, or unapplied payload DU constructor on an invariant-bearing DU ([Erasable Contracts §6](erasable-contracts.md)) |
+| CLEF6003 (CCS0040) | Error | `RemovedAttribute`: a moved or pruned attribute is applied ([Special Attributes and Types](special-attributes-and-types.md#removed-attribute-diagnostics)), including `[<Measure>]`, whose replacement is `measure Name` or `<measure 'U>` ([Units of Measure](units-of-measure.md)), and `[<IncrementalCutoff>]`, whose replacement is a typed cutoff function parameter or a `signature ... end` `cutoff` member ([Incremental Computation §5.2](incremental-computation.md#52-cutoff-semantics)) |
 | CLEF6012 (CCS8460) | Error | A module fails to satisfy its [signature](namespace-and-module-signatures.md), or a client accesses a member hidden by the signature. |
 | CLEF6014 | Error | An [`inline` function type](special-attributes-and-types.md#inline-callback-parameters) occurs outside a parameter declaration. |
 | CLEF7001 | Error | The target cannot access the cell atomically at the selected representation and alignment. |
@@ -362,8 +362,8 @@ shall report the corresponding `CLEF` code. The service shall not emit
 | CCS8014 | Info | A declared boundary representation wider than the range requires; the representation the open argmin would select is named |
 | CCS8015 | retired | "sealed arithmetic may wrap": arithmetic on analysed ranges never overflows |
 | CCS8016 | Warning (error under `--warnaserror`) | An analysed range exceeds a higher-provenance claim, a library law's range or a declaration ([Numeric Selection §3.4](numeric-selection.md)) |
-| CCS8017 | retired | "a conversion cannot hold the range": there are no conversions |
-| CCS8019 | Warning | A compatibility alias uses a width-named spelling (`uint32`, `byte`, `float32`, ...) or a width suffix on a literal (`0L`, `5u`, `1.0f`, ...); the alias denotes the numeric kind with a declared boundary representation |
+| CCS8017 | retired | A conversion cannot hold the range |
+| CCS8019 | Warning | A compatibility alias uses a width-named spelling (`uint32`, `byte`, `float32`, ...). The alias denotes the numeric kind with a declared boundary representation. Literal width suffixes are errors (`CLEF2006`). |
 | CCS8031–CCS8033 | Error | Platform intrinsics ([Platform Bindings](platform-bindings.md)) |
 | CCS8040, CCS8042–CCS8047, CCS8049–CCS8050 | Error | Units of measure ([Units of Measure](units-of-measure.md)): mismatch (`CCS8040`), not in scope (`CCS8042`), cyclic abbreviation (`CCS8043`), variable in a literal (`CCS8044`), sort mismatch (`CCS8045`), no dimension (`CCS8046`), unresolved at a non-generalisable module-level binding (`CCS8047`; local leftover measure variables default to `1`), parameterised definition (`CCS8049`), arity (`CCS8050`). (`CCS8041` no-integer-solution and `CCS8048` rational-exponent are retired: rational exponents in $\mathbb{Q}$ are permitted.) |
 | CCS8051 | Error | `MeasureScaleDimensionMismatch`: the right-hand side of a measure scale definition does not have the declared dimension (`measure bad : Time = 1000 * m`) ([Units of Measure](units-of-measure.md#dimension-homomorphism)) |
@@ -385,7 +385,7 @@ shall report the corresponding `CLEF` code. The service shall not emit
 | CCS8091 | Warning | A nullable annotation is ignored; native types are null-free by design |
 | CCS8092 | Warning | Type arguments applied to a value that is not a type scheme |
 | CCS8096 | Error | Invalid closed callback adapter declaration or application: factory/adapter are not unique immutable module functions, the factory body is not the exact zeroed placeholder, the native listener ABI is missing or incompatible, a handler is not a known closed module function, an adapter captures its handler in a nested closure, or a declared factory escapes without static specialization |
-| CCS8100 | Error | Region mismatch ([Memory Regions](memory-regions.md)) |
+| CCS8100 | Error | A handle has region `{r1}` where `{r2}` is required ([Memory Regions](memory-regions.md)) |
 | CCS8101 | Error | Lifetime error |
 | CCS8102 | Error | A reference escapes its region |
 | CCS8200 | Error | Platform binding error |
@@ -399,7 +399,7 @@ shall report the corresponding `CLEF` code. The service shall not emit
 | CCS8208 | Error | A second platform description of one form among the platform binding's sources; the first is read, each other is reported at its declaration |
 | CCS8209 | Error | Malformed, inconsistent or ambiguous device-access declaration or plan selection |
 | CCS8300 | Error | Exception-style error handling detected; use the Result-based pattern |
-| CCS8350 | Error | `ActTrapFrontend`: unchanged; a `sat` obligation trapped in the front end ([Obligation Elision and Bootstrap](obligation-elision-and-bootstrap.md)) |
+| CCS8350 | Error | `ActTrapFrontend`: a `sat` obligation trapped in the front end ([Obligation Elision and Bootstrap](obligation-elision-and-bootstrap.md)) |
 | CCS8360 | Info / Warning | `RpcSupervisedTimeoutInfo`: a synchronous RPC uses the supervised timeout path ([Synchronous RPC and Wait Classification](synchronous-rpc-liveness.md#diagnostics)) |
 | CCS8361 | Error | `RpcFeasibleDeadlockCycle`: a synchronous wait cycle with established simultaneous blocking |
 | CCS8362 | Error | `RpcPriorityContradicted`: the ordering obligation of `Actor.postAndReplyWithPriority` is contradicted or unproved |
@@ -445,11 +445,11 @@ shall report the corresponding `CLEF` code. The service shall not emit
 | CCS8480 | Error | `ContractImpureExpression`: Side effect, mutation, loop, FFI/MMIO, or non-total call inside an erased contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8481 | Error | `ContractUndefinedOperation`: Unguarded `/`, `%`, shift, `Bits.ctz`, `Bits.popcount`, or indexing inside a contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8482 | Error | `ContractRefuted`: Statically refuted `require`, `ensure`, `prove`, `check`, loop `invariant`, or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
-| CCS8483 | Error | `ContractUnsettled`: Unsettled (`unknown`) required proof on a contract (`require`, `ensure`, `prove`, loop `invariant`, type `invariant`) or unguarded partial operation ([Erasable Contracts §6](erasable-contracts.md)) |
-| CCS8484 | Error | `ContractPlacementInvalid`: Misplaced contract clause, `Contract.old` outside `ensure`, malformed `check P then A else B`, refutable type `invariant` pattern, or `require let` anti-divergence/shadowing violation ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8483 | Error | `ContractUnsettled`: Unsettled (`unknown`) required proof on a contract (`require`, `ensure`, `prove`, loop `invariant`, type `invariant` or `decreases`). For unguarded partial operations see `CCS8481`. For unsettled proof combinator steps see `CCS8488`. ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8484 | Error | `ContractPlacementInvalid`: Misplaced contract clause, `Contract.old` outside `ensure`, malformed `check P then A else B` or `check` inside a contract, refutable type `invariant` pattern, or invalid recursion, divergence or shadowing in `require let` ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8486 | Error | `LemmaNotTotal`: Recursive `prove rec`/`prove let rec` or contract-called recursive function missing `decreases`, or forward/cyclic helper call in an erased helper or type `invariant` ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8487 | Error | `DecreasesNotWellFounded`: `decreases` measure not non-negative or not strictly falling ([Erasable Contracts §6](erasable-contracts.md)) |
-| CCS8488 | Error | `KernelProofRejected`: In-process proof kernel rejected a proof certificate, budget/capacity overflow, or lowering-preservation violation ([Erasable Contracts §6](erasable-contracts.md)) |
+| CCS8488 | Error | `KernelProofRejected`: Unsettled combinator step, rejected proof certificate, unchecked axiom, budget/capacity overflow or lowering-preservation violation ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8489 | Error | `TypeInvariantInvalidTarget`: Type-attached `invariant` on a disallowed target (enum, abbreviation, view/`JsValue`/`JsRef` type, heap-dependent predicate, or untrusted foreign boundary) ([Erasable Contracts §6](erasable-contracts.md)) |
 | CCS8520 | Warning | `DeprecatedArrayPipeSyntax`: Legacy `[| ... |]` delimiter is deprecated; use `[ ... ]` (`ReadOnly`) or `mutable [ ... ]` (`ReadWrite`) ([Expressions](expressions.md), [Patterns](patterns.md)) |
 | CCS8521 | Error | `NonExhaustiveContiguousMatch`: Pattern match over `array<'T>`, `View<'T>`, or `ReadOnlyView<'T>` does not provably cover all lengths `dim >= 0` in `QF_LIA` ([Patterns](patterns.md)) |
@@ -468,7 +468,7 @@ shall report the corresponding `CLEF` code. The service shall not emit
 | CCS8546 | Error | `BasisSortMismatch`: A non-`basis` or non-`frame` identifier supplied where sort `Basis` or `Frame` is required ([Grade Discipline §8](grade-discipline.md#8-basis-declarations-dimensioned-algebras-and-coordinate-frames)) |
 | CCS8550 | Error | `SymmetryRequirementNotEstablished`: A declared symmetry or sparsity requirement (`Symmetric`, `Diagonal`, `UpperTriangular`, `LowerTriangular`, `Antisymmetric`) is not established by the inferred element-support mask and symmetry quotient $(\beta, \sim)$ at elaboration ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) |
 | CCS8551 | Error | `UnresolvableTensorSupport`: The element-support mask of a static-basis tensor cannot be bounded statically; no silent dense fallback ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) |
-| CCS8552 | Info | `TighterTensorSupportDerived`: Analysis derived a support or symmetry strictly tighter than declared; Baker packs to the derived coeffect (mirrors `CLEF9625`) ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) |
+| CCS8552 | Info | `TighterTensorSupportDerived`: Analysis derived a support or symmetry strictly tighter than declared. The implementation packs to the derived coeffect. See the `CLEF9625` advisory in [Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013). |
 | CCS8553 | Error | `AsymmetricPackedMutationDisallowed`: Single-cell mutation (e.g., `S[i, j] <- v` with $i \neq j$) of an immutable packed `Symmetric`, `Antisymmetric`, or `Diagonal` static-basis tensor ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) |
 | CCS8554 | Error | `StaticBasisCardinalityExceeded`: Element-level `QF_BV` packing requested on a space exceeding the static-basis ceiling $K_{\max} = 64$ ($k \le 8$); use standard-library structured matrix types ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) |
 | CCS8555 | Error | `IncompatibleBasisTensorDimensions`: Per-slot dimensional mismatch $\dim(b_i) \cdot \dim(b_j)$ in a heterogeneous-basis tensor contraction or addition (`QF_LIA`) ([Grade Discipline §9](grade-discipline.md#9-static-basis-tensor-symmetry-and-qf_bv-sparsity-packing-rfc-0013)) |
@@ -507,8 +507,6 @@ realization is a deferred carrier.
 [Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates),
 [Discriminated Union Representation §9.1](discriminated-union-representation.md#91-callable-payloads)
 and [FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components).
-These allocations state the required meanings; they do not establish that a
-compiler version implements the protocol or emits these codes.
 
 At a source commitment requiring the property, the diagnostic SHALL identify
 the aggregate construction, assignment, projection or invocation that requires
@@ -525,11 +523,10 @@ with `N > 0` alternatives, `CCS8411` requires its selector domain to be exactly
 without a callable payload requires no callable selector. `CCS8412` applies to
 each formation even when two formations share an implementation or produce
 equal values. `CCS8413` compares contract identity, not only a function type or
-equal contract content; an adaptation must be established before the slot is
+equal contract content. An adaptation shall be established before the slot is
 accepted. `CCS8414` includes incomplete dependency accounts and duplicated
 evidence where the protocol requires a unique row. A known lifetime or region
-violation retains `CCS8100`–`CCS8102`; these new codes do not replace those
-diagnostics.
+violation retains `CCS8100`–`CCS8102`.
 
 The absence of a proof that an ordinary body is inactive, or that an ordinary
 binding is unused, SHALL normally preserve its demand obligations. It SHALL NOT
@@ -640,12 +637,10 @@ The diagnostic SHALL identify the aggregate construction, assignment or
 projection and its resolved slot. It SHALL retain source location information
 when available and state which witness realization is unsupported. The witness
 SHALL refuse the operation without emitting operations or binding a result.
-This allocation does not establish that a compiler version implements native
-callable-component reconstruction.
 
 #### LSP Compatibility
 
-CCS implements the Language Server Protocol for editor integration. Key considerations:
+**NOTE**  CCS uses the Language Server Protocol for editor integration. The following examples illustrate the correspondence between features and protocol messages.
 
 1. **Diagnostic Publishing**: Errors are published via `textDocument/publishDiagnostics` in standard LSP format
 2. **Code Actions**: Quick fixes (e.g., "Insert the explicit conversion", "Add the measure annotation") are provided via `textDocument/codeAction`
@@ -653,7 +648,7 @@ CCS implements the Language Server Protocol for editor integration. Key consider
 
 ### Lattice Integration Model
 
-Lattice, the Clef editor tooling, connects directly to CCS over LSP:
+**NOTE**  Lattice connects directly to CCS over LSP for [versioned editor results](/docs/tooling/clef-editor-integration/#versioned-editor-results).
 
 ```
 Lattice ←→ LSP ←→ CCS ←→ Composer ←→ Portable MLIR ←→ Target Backend
@@ -661,18 +656,20 @@ Lattice ←→ LSP ←→ CCS ←→ Composer ←→ Portable MLIR ←→ Target
 
 #### Extension Points
 
-CCS provides extension points for Lattice integration:
+**EXAMPLE**  Lattice integration uses the following CCS extension points.
 
 1. **Project Recognition**: `.fidproj` files identify Clef projects and their target platform descriptors.
 2. **Direct Semantic Checking**: Type checking, width/range inference, memory region verification, and code generation run natively in CCS and Composer.
-3. **Diagnostic and Hover Reporting**: Diagnostics report `CCS` codes; hover, completion, and go-to-definition display resolved Clef types, ranges, and regions.
+3. **Diagnostic and Hover Reporting**. Diagnostics carry their assigned `CLEF`, `CCS` or `AX` codes. Hover, completion and go-to-definition display resolved Clef types, ranges and regions.
 
 ### Editor Experience
+
+**EXAMPLE**  An editor can present diagnostics and type information as follows.
 
 | Feature | Behavior |
 |---------|----------|
 | Syntax highlighting | Clef / ML-family syntax highlighting |
-| Error underlining | Red squiggles for errors, yellow for warnings (`CCS` series) |
+| Error underlining | Red squiggles for errors, yellow for warnings |
 | Hover types | Shows Clef types, settled ranges, and memory regions |
 | Autocomplete | Suggests in-scope Clef modules, members, and platform bindings |
 | Go to definition | Navigates to Clef source and declared bindings |
@@ -682,9 +679,9 @@ CCS provides extension points for Lattice integration:
 
 ### Railway-Oriented Programming
 
-Clef encourages railway-oriented programming with Result:
+**EXAMPLE 1**  Composition of `Result` operations through `bind`.
 
-```fsharp
+```clef
 let processOrder orderId =
     orderId
     |> validateOrderId
@@ -696,9 +693,9 @@ let processOrder orderId =
 
 ### Error Aggregation
 
-For operations that may produce multiple errors:
+**EXAMPLE 2**  Aggregation of multiple errors.
 
-```fsharp
+```clef
 type ValidationErrors = ValidationErrors of ValidationError list
 
 let validateAll validators input =
@@ -709,9 +706,9 @@ let validateAll validators input =
 
 ### Partial Success
 
-For operations where partial results are meaningful:
+**EXAMPLE 3**  Partial results with failures.
 
-```fsharp
+```clef
 type PartialResult<'T, 'E> =
     | Complete of 'T
     | Partial of 'T * 'E list
@@ -723,7 +720,10 @@ type PartialResult<'T, 'E> =
 ```fsgrammar
 result-type := Result < type , type >
 
-option-type := option < type >
+option-type :=
+    Option < type >
+    option < type >
+    type option
 
 result-expr :=
     Ok expr
@@ -733,18 +733,17 @@ option-expr :=
     Some expr
     None
 
+result-computation := result { comp-expr }
+
 result-bind := let! pattern = expr in expr
 
 result-return := return expr
 ```
 
+The `comp-expr` production is defined in [Expressions](expressions.md). [Computation Expressions](computation-expressions.md) specifies binding and control flow inside the braces.
+
 ## Diagnostics
 
-Null-freedom is by construction and has exactly one diagnostic, `CCS8010` (the `null` keyword is not permitted, [Types and Type Constraints](types-and-type-constraints.md)). There is no second null diagnostic: no type "supports null", no value is uninitialised, and `Unchecked.defaultof` is BCL surface rejected as such. The codes this chapter contributes:
+The [diagnostic code table](#diagnostic-code-table) specifies the errors for null literals (`CCS8010`), region mismatches (`CCS8100`) and exception constructs (`CCS8300`). `CCS8010` is the sole null-freedom diagnostic. No type admits null or uninitialized values. The implementation shall reject `Unchecked.defaultof` as a BCL construct.
 
-| Code | Severity | Message |
-|------|----------|---------|
-| CCS8100 | Error | Region mismatch: a handle of region '{r1}' where region '{r2}' is required ([Memory Regions](memory-regions.md)) |
-| CCS8300 | Error | Exception-style error handling detected; use the Result-based pattern |
-
-Both codes are errors. `CCS8300` is not a warning and is not subject to warning policy; exception constructs are rejected unconditionally, as in the live `Diagnostics.clef`. More generally, a warning is promoted to an error under the `--warnaserror` policy, the rule every warning in the framework follows (the FPGA timing budget's `CCS0100` is the reference case).
+The implementation shall reject exception constructs independently of warning policy. With `--warnaserror`, it shall promote each warning to an error, including the FPGA timing budget warning `CCS0100`.

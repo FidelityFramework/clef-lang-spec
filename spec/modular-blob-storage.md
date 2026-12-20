@@ -5,27 +5,40 @@ category: Representation
 status: normative
 ---
 
-This chapter defines **Modular Blob Storage (MBS)**. A target's instantiation — for the EK-RA6M5, the *Credential Store* — is documented with that target.
+This chapter defines **Modular Blob Storage (MBS)**. A target's instantiation is documented with that target.
+
+**EXAMPLE** The EK-RA6M5 instantiation is the *Credential Store*.
 
 > **Profile**: This chapter belongs to the **Freestanding Substrate** profile ([Conformance §7](conformance.md)). Its requirements bind an implementation that claims that profile; an implementation that delegates persistence to a hosting environment does not claim the profile, and these requirements do not apply to it.
 
 ## 1. Overview
 
-Modular Blob Storage persists values whose lifetime exceeds a single program run. It is the durable rung of the [lifetime lattice](closure-representation.md): an MBS value survives power cycles, at a known location, under an access policy.
+A Modular Blob Storage (MBS) record persists across program runs and
+power cycles at a known location under an access policy. A record may
+contain several parts. The implementation shall address, read and write
+the sealed record as a unit.
 
-MBS is a persistence substrate. It supplies durable storage, handle addressing, a small index, and sealing. A filesystem adds four things over such a substrate — an open namespace, a path hierarchy, run-time storage growth, and a mutable metadata tree — and a target that needs them builds them above MBS. A freestanding, no-heap target uses the substrate directly. MBS is thus the first step toward a filesystem, stopping at the layer a constrained target can afford.
+MBS supplies opaque handles and an index. [Namespace Storage](namespace-storage.md)
+defines naming and paths above that interface. A freestanding target
+without a heap may use MBS directly.
 
-The name records the model. **Modular**: a record may be composed of sub-parts stored and addressed as a unit. **Blob**: a record is an opaque sealed object, written and read whole. **Storage**: the medium is persistent, reached through an API.
+The [Program Hypergraph](program-hypergraph.md) carries the requirements
+for persistence after power loss, atomic writes and sealing at rest
+as a durability coeffect. Target binding shall establish these properties
+as specified in §7 and §9.
 
-MBS realizes a *durability coeffect* — that a value survive power loss, that its write be atomic, and that it be sealed at rest — carried on the [Program Hypergraph](program-hypergraph.md) beside the region, width, and representation coeffects and committed at target-binding (§8).
+**NOTE** [Storage on Metal](/docs/internals/hardware/storage-on-metal/#the-sealed-floor)
+describes freestanding storage.
 
 ## 2. The Stored Unit
 
 A single MBS instance holds records of one shape, written `MBS<'Record>`. An instance is provisioned for that shape, so its slot sizes and index attributes are known ahead of time; this is the extent of the shape's role, and no type discipline operates over stored objects at run time.
 
-A record is written and read whole. The target must implement that operation with a durable commit protocol: a completed write makes the new record retrievable, while an interrupted write leaves the previous committed state retrievable. Copy-on-write slots or another target-supported atomic mechanism can satisfy this requirement. The API's record granularity alone does not make flash writes atomic. A reader reaches a slot only through a handle the store issues on a completed write.
+A record is written and read whole. The target shall implement that operation with a durable commit protocol. A completed write makes the new record retrievable, while an interrupted write leaves the previous committed state retrievable. Copy-on-write slots or another target-supported atomic mechanism can satisfy this requirement. The API's record granularity alone does not make flash writes atomic. A reader reaches a slot only through a handle the store issues on a completed write.
 
-A record may be composed of sub-parts — for the Credential Store, an identity record of a signing keypair, a KEM keypair, a certificate chain, and attributes. The index addresses whole records; storage granularity underneath may be per-sub-part.
+A record may be composed of sub-parts. The index addresses whole records. Storage granularity underneath may be per-sub-part.
+
+**EXAMPLE** A Credential Store identity record comprises a signing keypair, a KEM keypair, a certificate chain and attributes.
 
 ## 3. Addressing
 
@@ -41,7 +54,9 @@ A record may carry a human-readable **label** among its index attributes (§4). 
 
 ## 4. The Index
 
-MBS keeps one **index entry** per record, holding the handle and a fixed set of non-secret attributes — for the Credential Store, an optional label, a usage class, and a creation epoch. The attribute set is fixed at provision time and carries no secret material. The index makes a record selectable without unsealing it.
+MBS keeps one **index entry** per record, holding the handle and a set of non-secret attributes fixed at provision time. The index makes a record selectable without unsealing it.
+
+**EXAMPLE** The Credential Store attributes include an optional label, a usage class and a creation epoch.
 
 ```clef
 Mbs.list : MBS<'R> -> Handle<'R> array                        // every present handle
@@ -54,7 +69,7 @@ Mbs.find : MBS<'R> -> (IndexEntry -> bool) -> Handle<'R> array // scan the index
 
 Every crossing of the store boundary passes through a **seal**: a record is sealed on `put` and unsealed on `get`, under a key rooted in the target's device-bound custody. The persisted blob is ciphertext; the plaintext record exists only transiently in a secure region after an unseal.
 
-A target may place sealed blobs in bulk storage without confidentiality protection from the medium itself. The seal must authenticate the record and its binding to the store. The target must separately state its freshness and rollback guarantees. Valid older ciphertext remains replayable unless trusted state distinguishes it from the current record. Encryption also leaves deletion and availability concerns to the storage design.
+A target may place sealed blobs in bulk storage without confidentiality protection from the medium itself. The seal shall authenticate the record and its binding to the store. The target shall separately state its freshness and rollback guarantees. Valid older ciphertext remains replayable unless trusted state distinguishes it from the current record. Encryption also leaves deletion and availability concerns to the storage design.
 
 ```clef
 Mbs.put   : MBS<'R> -> 'R -> Handle<'R>       // seal, write whole, return the handle
@@ -70,9 +85,9 @@ Post-quantum KEMs and signatures serve key establishment and credential authenti
 
 ### 5.2 Custody and providers
 
-The root of sealing-key custody is device-bound and non-exportable. The selected provider may operate through a protected key handle, or the target may authorize a documented derivation route to a software-accessible working key. A software cipher cannot directly consume a hardware key that the CPU cannot read. Export and derivation permissions must therefore be stated separately from AES availability.
+The root of sealing-key custody is device-bound and non-exportable. The selected provider may operate through a protected key handle, or the target may authorize a documented derivation route to a software-accessible working key. A software cipher cannot directly consume a hardware key that the CPU cannot read. Export and derivation permissions shall be stated separately from AES availability.
 
-Fidelity.Cryptography owns the sealing operation contract. Fidelity.Platform supplies hardware capabilities and bindings. Hardware acceleration is an admitted implementation choice with explicit device assumptions, conformance evidence and resource constraints. Software implementations carry their own arithmetic, secret-handling and lowering obligations. The target selects a provider satisfying the same suite and custody policy, as described in the [provider contract](../../Fidelity.Cryptography/docs/platform-providers.md).
+Fidelity.Cryptography owns the sealing operation contract. Fidelity.Platform supplies hardware capabilities and bindings. Hardware acceleration is an admitted implementation choice with explicit device assumptions, conformance evidence and resource constraints. Software implementations carry their own arithmetic, secret-handling and lowering obligations. The target selects a provider satisfying the same suite and custody policy, as described in the Fidelity.Cryptography provider contract.
 
 MBS owns persistent nonce reservations and record commits. Provider substitution preserves the record format and does not reset nonce state. Unsupported custody or operations produce a capability failure rather than a silent key export or suite downgrade.
 
@@ -80,7 +95,7 @@ MBS owns persistent nonce reservations and record commits. Provider substitution
 
 An MBS instance is a fixed set of slots, sized at provision time. Its footprint is a program-lifetime fact, placed in static storage (the program-lifetime point of the [lifetime lattice](closure-representation.md#33-escape-analysis)); the working set of an unsealed record is placed in a bounded secure region. Neither the store nor the seal path allocates on a heap, which admits MBS on a freestanding target.
 
-`put` into a store with no free slot of the record's class is a reported error, in the manner of an unobservable range under [width inference](width-inference.md).
+If `put` encounters no free slot of the record's class, the store shall report an error (§9, item 5).
 
 ## 7. The Durability Coeffect
 
@@ -102,7 +117,7 @@ diagnostic before commitment.
 - [Memory Regions](memory-regions.md) — the sealed medium, the index, and the secure working region are distinct regions with distinct access kinds; MBS storage is placed by region and lifetime.
 - [Closure Representation](closure-representation.md) — the lifetime lattice's program-lifetime point places the store's own structure; MBS extends persistence one rung further, to lifetimes that outlive the process.
 - [Credential Authority](credential-authority.md) — the layer that mints, derives, and delegates the credentials MBS persists.
-- [Fidelity.Cryptography](../../Fidelity.Cryptography/README.md) defines sealing operations, provider contracts and verification requirements.
+- [Fidelity.Cryptography](https://github.com/FidelityFramework/Fidelity.Cryptography) defines sealing operations, provider contracts and verification requirements.
 - [Namespace Storage](namespace-storage.md) — the layer above: names, history, and growth as an append-only ledger checkpointed into sealed segments, all stored as MBS records. Its §7 carries the server-scale generalization; MBS is the closed, fixed-slot floor beneath both.
 
 ## 9. Normative Requirements
