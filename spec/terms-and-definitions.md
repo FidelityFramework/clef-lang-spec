@@ -113,6 +113,16 @@ requirements.
 
 **atomic operation** — indivisible access to a shared storage location, subject to a specified memory ordering. See [Atomic Operations](atomic-operations.md).
 
+**acquire operation** — an atomic load or read-modify-write with the ordering `Acquire`, `AcquireRelease` or `SeqCst`. See [Memory Fences](atomic-operations.md#memory-fences).
+
+**release operation** — an atomic store or read-modify-write with the ordering `Release`, `AcquireRelease` or `SeqCst`. See [Memory Fences](atomic-operations.md#memory-fences).
+
+**chain (of an atomic write)** — the value written by an atomic write together with the values written by subsequent read-modify-write operations on the same cell, each reading the immediately preceding value without a gap. See [Memory Fences](atomic-operations.md#memory-fences).
+
+**synchronizes with** — the cross-stream ordering relation established between a release operation or `fenceRelease` and an acquire operation or `fenceAcquire` when an acquire-side read observes a value in the release-side write's chain. Defined in [Memory Fences](atomic-operations.md#memory-fences).
+
+**happens before** — the transitive ordering relation induced by execution-stream order and the `synchronizes with` relation, constraining which values a load may observe and where a store sits in a cell's write order. Defined in [Memory Fences](atomic-operations.md#memory-fences).
+
 **escape class** — the classification (e.g. stack-scoped, closure-capture, return-escape, by-ref-escape) of where an allocation's lifetime reaches, determining its placement. Defined in [Memory Regions](memory-regions.md) and [Access Kinds](access-kinds.md).
 
 **arena** — a region whose entire contents are reclaimed as a unit when its owner (e.g. an actor) terminates.

@@ -85,6 +85,8 @@ A program shall not perform an atomic store or read-modify-write operation witho
 
 For an integer cell with settled hardware atomic carrier width `w`, `fetchAdd` and `fetchSub` shall atomically return the prior value and store the sum or difference, respectively, with two's-complement wrap-around modulo `2^w`. This is an exception to the [ordinary integer overflow rule](width-inference.md#71-encoding-intermediate-capacity-and-modular-arithmetic). It applies to the atomic update only.
 
+A `compareExchange` that does not store the desired value shall be an atomic load of the cell and not a read-modify-write operation. Under `Release`, this load shall have the ordering `Relaxed`. Under `AcquireRelease`, it shall have the ordering `Acquire`. Under `SeqCst`, `Acquire` and `Relaxed`, it shall have the selected ordering.
+
 **EXAMPLE 1**
 
 ```clef
@@ -201,6 +203,19 @@ module Atomic =
     val fenceSeqCst : unit -> unit
 ```
 
+An *acquire operation* is an atomic load or read-modify-write with the ordering `Acquire`, `AcquireRelease` or `SeqCst`. A *release operation* is an atomic store or read-modify-write with the ordering `Release`, `AcquireRelease` or `SeqCst`. The *chain* of an atomic write consists of its value and of the values that read-modify-write operations write after it, each reading the value before it, without a gap.
+
+The implementation shall preserve the following relations on every target.
+
+1. A release operation synchronizes with an acquire operation that reads a value of its chain.
+2. A `fenceRelease` stands for a release: if an atomic write comes after it on its execution stream, it synchronizes with an acquire operation that reads a value of the chain of that write.
+3. A `fenceAcquire` stands for an acquire: if an atomic load or read-modify-write before it on its execution stream reads a value of the chain of a release operation, or of a write after a `fenceRelease`, then that release operation or that `fenceRelease` synchronizes with it.
+4. A `fenceSeqCst` is also a `fenceRelease` and a `fenceAcquire`.
+
+If A synchronizes with B, then A and everything before it on its execution stream happen before B and everything after it on its stream. The order is transitive. A load never reads a value older, in the order of the writes to its cell, than one that was written, or read, by an access that happens before it. A store is later than every value of its cell that was written, or read, by an access that happens before it.
+
+All `SeqCst` operations and all `fenceSeqCst` have one total order. If one `fenceSeqCst` comes before another in it, then an atomic load after the second reads, for each cell, the value that an atomic access before the first wrote or read, or a later one; and an atomic store or read-modify-write after the second, to such a cell, writes a later one. The same holds with a `SeqCst` access in place of a fence together with the access next to it. "Before" and "after" mean the execution stream of the fence. The total order agrees with the order of each execution stream.
+
 ## Hardware Mapping
 
 ### x86-64
@@ -314,7 +329,7 @@ let enqueue (q: byref<SPSCQueue<'T>>) (item: 'T) =
 
 The actor model provides sequentially consistent message passing without shared mutable actor state. The runtime and channel implementations use the `Atomic` module for synchronization, including lock-free channel operations where supported.
 
-**`Split32Seqlock` telemetry carrier.** On a 32-bit target, the per-carrier SPSC telemetry rings of [Scheduler Contract §9](scheduler-contract.md) shall use `Split32Seqlock` for entries and sequence numbers exceeding one atomic word. The single writer shall store an odd sequence with `Release`, write the payload words and store the next even sequence with `Release`. The writer shall not wait, including in Handler mode. The reader shall load the sequence with `Acquire` before and after reading the payload and discard the slot if either sequence is odd or the two differ.
+**`Split32Seqlock` telemetry carrier.** On a 32-bit target, the per-carrier SPSC telemetry rings of [Scheduler Contract §9](scheduler-contract.md) shall use `Split32Seqlock` for entries and sequence numbers exceeding one atomic word. The single writer shall store an odd sequence with `Release`, then store each payload word atomically with `Release`, then store the next even sequence with `Release`. The writer shall not wait, including in Handler mode. The reader shall load the sequence with `Acquire`, then load each payload word atomically with `Acquire`, then load the sequence again with `Acquire`, and discard the slot if either sequence is odd or the two differ. The payload words may instead be stored and loaded with `Relaxed` if the writer calls `Atomic.fenceRelease ()` between the store of the odd sequence and the first payload store, and the reader calls `Atomic.fenceAcquire ()` between the last payload load and the second load of the sequence. In both forms the protocol presumes that the reader's two loads of the sequence take their values from stores of one commit, or of two commits of which the later is fewer than $2^{31}$ commits after the earlier. The initial contents of the slot count as commit zero.
 
 The first-claim words of [Prospero Supervision §2](prospero-supervision.md) (`IncarnationFate`) and [DCont Representation §6](dcont-representation.md) (`cutClaim`) shall use single-word `SeqCst` compare-and-swap.
 
