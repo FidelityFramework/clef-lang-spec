@@ -81,54 +81,32 @@ govern generic calls in Clef.
 
 ## Byref Safety Analysis
 
-A `byref` argument refers to storage that can be confined to a stack
-frame. The implementation shall enforce the following restrictions.
+A `byref<'T>`, `inref<'T>` or `outref<'T>` passing reference refers to storage whose lifetime is resolved on the [Program Hypergraph](program-hypergraph.md) and confined to a call or enclosing storage extent without source lifetime annotations. The implementation shall enforce the following restrictions (`CLEF7003`).
 
-- A byref type shall not be a generic argument, a field type or the type
-  of a module-bound value.
-- A byref value shall not occur in the argument types or body of a
-  function expression, in the implementation of an object-expression
-  member or in the signature or body of a locally `let`-bound function.
-  This restriction includes functions introduced when elaborating
-  sequence expressions, computation expressions and partial applications
-  of module functions and members.
+- A passing-reference type (`byref<'T>`, `inref<'T>` or `outref<'T>`) shall not be a generic argument, a field type of a record, union, tuple or array, or the type of a module-bound value.
+- A passing-reference value shall not be captured in a function expression or closure, nor occur in the signature or body of a locally `let`-bound function that outlives its backing storage. This restriction includes functions introduced when elaborating sequence expressions, computation expressions and partial applications of module functions.
 
-A byref expression may occur only as an argument to a module-defined
-function or method or on the right side of a byref local definition,
-subject to [access and passing types](access-kinds.md#access-and-passing-types).
-The prefix `&&` form is excluded by the
-[raw-pointer restrictions](special-attributes-and-types.md#platform-specific-types).
+A passing-reference expression may occur as an argument to a function, on the right side of a local reference binding, or as the return value of a function when every return path derives the reference solely from input references or views whose backing region outlives the call, subject to [access and passing types](access-kinds.md#access-and-passing-types) and [lifetime constraints](memory-regions.md#lifetime-constraints). The prefix `&&` form is excluded by the [raw-pointer restrictions](special-attributes-and-types.md#platform-specific-types).
 
 <a id="promotion-of-escaping-mutable-locals-to-objects"></a>
 
-## Promotion of Escaping Mutable Locals to Reference Cells
+## Promotion of Escaping Mutable Locals to Region-Backed Cells
 
-If the address of a captured mutable local would violate
-[byref safety](#byref-safety-analysis), the implementation shall treat the
-definition as an implicit [reference cell](expressions.md#reference-cells).
+Where a mutable local binding is captured by a flat closure whose lifetime would exceed a stack-confined passing reference under [byref safety](#byref-safety-analysis), the Program Hypergraph shall resolve its storage in a covering [memory region](memory-regions.md) as a shared mutable cell ([reference cells](expressions.md#reference-cells)), preventing a stack reference from escaping its frame.
 
-**EXAMPLE**  The callback captures `total`.
+**EXAMPLE**  The callback captures `total`. The Program Hypergraph places `total` in a covering region without requiring explicit lifetime annotations or raw pointers.
 
-```fsharp
+```clef
 let sumSquares n =
     let mutable total = 0
     [ 1 .. n ] |> Array.iter (fun x -> total <- total + x*x)
     total
 ```
 
-The equivalent explicit cell is
+Returning the address of a stack local still violates passing-reference safety (`CLEF7003`), because `&total` forms an explicit passing reference to frame-local storage.
 
-```fsharp
-let sumSquares n =
-    let total = ref 0
-    [ 1 .. n ] |> Array.iter (fun x -> total := !total + x*x)
-    !total
-```
-
-Returning the address of the stack local would violate byref safety.
-
-```fsharp
-let sumSquares n =
+```clef
+let badRef () : byref<int> =
     let mutable total = 0
     &total
 ```

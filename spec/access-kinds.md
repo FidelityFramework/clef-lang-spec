@@ -5,7 +5,7 @@ category: Representation
 status: normative
 ---
 
-Access kinds define the compile-time read/write permission coeffect on [memory regions](memory-regions.md), mutable and immutable bindings, arrays and borrowed views, arena sentinels, FFI shared buffers, and hardware device grants ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)). They are inferred and checked on the [Program Hypergraph](program-hypergraph.md) without exposing raw pointer arithmetic in Clef source or portable MLIR.
+Access kinds define the compile-time read/write permission coeffect on [memory regions](memory-regions.md), mutable and immutable bindings, arrays and region-backed views, arena sentinels, FFI shared buffers, and hardware device grants ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)). They are inferred and checked on the [Program Hypergraph](program-hypergraph.md) without exposing raw pointer arithmetic or source lifetime annotations in Clef source or portable MLIR.
 
 ## Overview
 
@@ -66,7 +66,7 @@ child.permitted = parent.permitted &&& child.intrinsicPermitted
 
 For a `ReadOnly` container, writes through nested projections such as `c.mutableField <- 5` and `c.items.[i] <- 5` violate `used ⊆ permitted` (`CLEF4029`). The implementation shall track record-field writes through indexed stores, `Array.blit`, local field aliases and mutating callees. It shall reject initialization of a mutated record field with a `ReadOnly` array or buffer (`CLEF4031`) and mutation of a `ReadOnly` function result on any `Block`, `If` or `Match` return path (`CLEF4029`).
 
-While a `ReadOnly` view borrows from writable backing storage (`Stack`, `Sram`, `Arena` or a shared FFI buffer), a program shall not write through a conflicting mutable alias ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
+While a `ReadOnly` view references writable backing storage (`Stack`, `Sram`, `Arena` or a shared FFI buffer), a program shall not write through a conflicting mutable alias ([FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations)).
 
 ## Interior Usage Semantics
 
@@ -131,9 +131,9 @@ At parameter and handle boundaries, each nominal passing type specifies a fixed 
 | `byref<'T>` | `ReadWrite` (`11`) | `[<ByRef>]` | Mutable by-reference parameter |
 | `inref<'T>` | `ReadOnly` (`01`) | `[<ByRef(ReadOnly)>]`, `[<In>]`, `[<NoCopy>]` on parameters | Read-only by-reference parameter (pass large `noCopy` structs without copying) |
 | `outref<'T>` | `WriteOnly` (`10`) | `[<ByRef(WriteOnly)>]`, `[<Out>]` | Write-only by-reference out-parameter |
-| `View<'T>` | `ReadWrite` (`11`) | — | Borrowed writable view |
-| `ReadOnlyView<'T>` | `ReadOnly` (`01`) | `[<ReadOnly>]` on a view parameter | Borrowed read-only view |
-| `WriteOnlyView<'T>` | `WriteOnly` (`10`) | `[<WriteOnly>]` on a view parameter | Borrowed write-only view |
+| `View<'T>` | `ReadWrite` (`11`) | — | Region-backed writable view |
+| `ReadOnlyView<'T>` | `ReadOnly` (`01`) | `[<ReadOnly>]` on a view parameter | Region-backed read-only view |
+| `WriteOnlyView<'T>` | `WriteOnly` (`10`) | `[<WriteOnly>]` on a view parameter | Region-backed write-only view |
 | `JsRef<'T>` | `ReadWrite` (`11`) | — | JavaScript host handle ([JavaScript Boundary](javascript-boundary.md)) |
 | `ReadOnlyJsRef<'T>` | `ReadOnly` (`01`) | `[<ReadOnly>]` on a `JsRef<'T>` parameter | Read-only JavaScript host handle |
 
@@ -141,11 +141,13 @@ Bindings are immutable and read-only by default. A function can expose a read-on
 
 The implementation shall apply the [explicit permission conversions](#explicit-permission-conversions-for-binding-and-forwarding) to passing types. It shall not coerce one passing type to another implicitly. A program may narrow `byref<'T>` to `inref<'T>` or `outref<'T>`, `View<'T>` to `ReadOnlyView<'T>` or `WriteOnlyView<'T>` (`View.asReadOnly`, `View.asWriteOnly`), and `JsRef<'T>` to `ReadOnlyJsRef<'T>`. The implementation shall reject reverse conversions (`CLEF4031`), writes through read-only references, views or their projections (`CLEF4029`) and reads through write-only references or views (`CLEF4030`).
 
-A borrow expression `&e` forms a reference to the storage of `e` without copying its value. For each `byref<'T>`, `inref<'T>` or `outref<'T>` parameter, the implementation shall require an explicit `&e` at the call site or an existing reference of the same passing type. A program shall not form a `byref<'T>` or `outref<'T>` unless `e` names mutable storage whose access kind permits writing (`CLEF4029`).
+Clef separates explicit call-boundary passing references from escaping storage. The types `byref<'T>`, `inref<'T>` and `outref<'T>` are call-boundary passing types whose lifetimes and aliasing are resolved on the Program Hypergraph without source lifetime annotations; escaping mutable captures, arenas, views and concurrent shares are resolved through [Memory Regions](memory-regions.md), [Promotion of Escaping Mutable Locals](inference-supplementary.md#promotion-of-escaping-mutable-locals-to-objects) and [Fractional Permissions](fractional-permissions.md).
 
-A program shall not hold overlapping borrows simultaneously if either one permits writing (`CLEF7002`). The implementation shall treat simultaneous borrows of provably distinct fields at non-overlapping storage offsets of the same mutable record or struct as disjoint. A field and its enclosing record overlap, as do two fields whose explicit storage intervals intersect. The [alignment restrictions on explicitly placed fields](type-definitions.md#field-modifiers) apply even to disjoint borrows (`CLEF7044`).
+An address-of expression `&e` forms a passing reference to the storage of `e` without copying its value. For each `byref<'T>` or `outref<'T>` parameter, the implementation shall require an explicit `&e` at the call site or an existing reference of the same passing type, and `e` shall name mutable storage whose access kind permits writing (`CLEF4029`). For an `inref<'T>` parameter, the implementation shall accept an existing `inref<'T>`, an explicit `&e`, or a value expression whose storage the Program Hypergraph resolves directly without copying.
 
-A program shall not let a borrowed reference outlive its storage, capture it in a function value or store it in a record, union, tuple or array (`CLEF7003`). The [lifetime constraints](memory-regions.md#lifetime-constraints) govern references returned from a function.
+The Program Hypergraph resolves aliasing among active passing references at Clef call sites. A program shall not hold overlapping active passing references simultaneously if either one permits writing (`CLEF7002`). The implementation shall treat simultaneous references to provably distinct fields at non-overlapping storage offsets of the same mutable record or struct as disjoint. A field and its enclosing record overlap, as do two fields whose explicit storage intervals intersect. The [alignment restrictions on explicitly placed fields](type-definitions.md#field-modifiers) apply even to disjoint field references (`CLEF7044`). At an exported or foreign-callable boundary, the implementation shall not assume that two writable `byref<'T>` or `outref<'T>` parameters are disjoint unless an explicit boundary contract establishes non-aliasing.
+
+A program shall not let a passing reference (`byref<'T>`, `inref<'T>` or `outref<'T>`) outlive its storage, capture it in a function value or store it in a record, union, tuple or array (`CLEF7003`). The [lifetime constraints](memory-regions.md#lifetime-constraints) govern references returned from a function.
 
 The implementation shall supply `View.itemRef : View<'T> -> int -> byref<'T>` under the same required bounds proof as indexing. For `View.itemRef v i` the obligation is `0 <= i < v.Length`. The reference denotes the element in place, including an element whose type has the `noCopy` trait.
 
@@ -182,7 +184,7 @@ let update () =
     r <- 9
 ```
 
-The swap exchanges the fields. The final assignment sets `p.First` to `9`. With `let mutable n = 0`, `inc &n` sets `n` to `1`. The calls `swap &n &n` and `swap &p.First &p.First` each overlap two writable borrows (`CLEF7002`). With `let n = 0`, `inc &n` attempts a writable borrow of immutable storage (`CLEF4029`).
+The swap exchanges the fields. The final assignment sets `p.First` to `9`. With `let mutable n = 0`, `inc &n` sets `n` to `1`. The calls `swap &n &n` and `swap &p.First &p.First` each overlap two writable passing references (`CLEF7002`). With `let n = 0`, `inc &n` attempts a writable reference to immutable storage (`CLEF4029`).
 
 **EXAMPLE 3**
 
@@ -190,10 +192,11 @@ The swap exchanges the fields. The final assignment sets `p.First` to `9`. With 
 type Big : struct, noCopy = { A: int; B: int }
 let sum (v: inref<Big>) = v.A + v.B
 let big : Big = { A = 1; B = 2 }
-let total = sum &big
+let total1 = sum big
+let total2 = sum &big
 ```
 
-The value of `total` is `3`. The call `sum big` is rejected because it omits the borrow. Two simultaneous `inref` borrows of `big` can share its storage.
+Both `total1` and `total2` evaluate to `3` without copying `big`: the Program Hypergraph resolves read-only storage access for `inref<Big>` directly from `big`, and explicit `&big` remains accepted. Two simultaneous `inref` references to `big` can share its storage.
 
 ## View Disjointness (`View.disjoint`) and Two-Tier Inferred `StructOfArrays`
 
@@ -252,8 +255,8 @@ access-passing-type :=
 | CLEF4029 | Write through storage lacking write permission, or formation of a writable reference to immutable or read-only storage |
 | CLEF4030 | Read through storage, a reference or a view lacking read permission |
 | CLEF4031 | Widening or incompatible conversion of an access kind |
-| CLEF7002 | Simultaneous overlapping borrows where at least one permits writing |
-| CLEF7003 | Borrowed reference escapes its storage or is captured or stored in an aggregate |
+| CLEF7002 | Simultaneous overlapping passing references where at least one permits writing |
+| CLEF7003 | Passing reference escapes its storage or is captured or stored in an aggregate |
 
 ## Mechanized Verification
 
