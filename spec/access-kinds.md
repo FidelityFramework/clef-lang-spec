@@ -18,7 +18,7 @@ The implementation shall infer interior access permissions on the Program Hyperg
 1. **Interior expressions.** Non-volatile read-only scalars in `Flash`, `Stack` and `Sram` retain their ordinary value types, such as `int`. Assignments to writable cells and buffer slots use `v <- 5` and `buf.[i] <- 5`, respectively.
 2. **Hypergraph coeffect lattice (`QF_BV`).** The implementation shall track both **permitted** and **used** access masks on every PHG node (outside Hindley-Milner generalization, following the same coeffect discipline as [Width Inference §5](width-inference.md#5-width-and-representation-as-a-coeffect) and [Grade Discipline §3.6 & §4.1](grade-discipline.md#36-support-is-a-coeffect-not-a-type-parameter)).
 3. **Binding and forwarding.** Narrowing a capability or forwarding a restricted capability across a function or module boundary requires an explicit conversion node.
-4. **Explicit external boundary contracts.** Opaque boundaries where the compiler cannot inspect foreign code or silicon — **Farscape / BAREWire** FFI descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `BorrowedResultViewDescriptor`, `CHandle<'T>`) and **`DeviceRegion` / `DeviceRegister` / `DeviceGrant`** (`Mmio`) hardware declarations — carry explicit access contracts.
+4. **Explicit external boundary contracts.** Opaque boundaries where the compiler cannot inspect foreign code or silicon — **Farscape / BAREWire** FFI descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `ResultViewDescriptor`, `CHandle<'T>`) and **`DeviceRegion` / `DeviceRegister` / `DeviceGrant`** (`Mmio`) hardware declarations — carry explicit access contracts.
 
 **NOTE** Lattice displays the settled access permissions through the language server.
 
@@ -227,7 +227,7 @@ Raw numeric addresses and pointer casts are never used to construct register han
 
 ### Farscape and BAREWire FFI Boundaries
 
-At C FFI boundaries, CCS cannot inspect foreign implementations. Access permissions are therefore declared explicitly through Farscape and BAREWire boundary descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `BorrowedResultViewDescriptor`, and opaque `CHandle<'T>`), and enforced against interior hypergraph coeffects under [FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations) (`CCS8426`).
+At C FFI boundaries, CCS cannot inspect foreign implementations. Access permissions are therefore declared explicitly through Farscape and BAREWire boundary descriptors (`ReadOnlyBufferDescriptor`, `WritableBufferDescriptor`, `ResultViewDescriptor`, and opaque `CHandle<'T>`), and enforced against interior hypergraph coeffects under [FFI Boundary §5.6](ffi-boundary.md#56-boundary-proof-obligations) (`CCS8426`).
 
 ## Grammar
 

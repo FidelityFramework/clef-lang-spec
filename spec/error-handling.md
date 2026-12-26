@@ -436,10 +436,10 @@ service shall report the `CLEF` code in such cases. It shall not emit
 | CCS8419 | Error | `REC-TABLE-LAYOUT`: A declared native callback table projection disagrees with the selected target's measured `StructDescriptor` layout in size, alignment, field count or field byte offsets ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.3](ffi-boundary.md#53-generated-binding-structure)) |
 | CCS8420 | Error | `REC-TABLE-CONTRACT`: A native callback table field lacks its declared `CallbackDescriptor` or receiving contract identity, mismatches a parameter or result representation or calling convention, or supplies `None` or narrows nullability without established absence evidence ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.5](ffi-boundary.md#55-callback-function-types)) |
 | CCS8421 | Error | `REC-TABLE-WRITE`: A native callback table entry is mutated after initialization, initialized from a non-admitted or zero-filled entry, or read other than as an immutable snapshot ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components)) |
-| CCS8422 | Error | `REC-TABLE-RESIDENCE`: A native callback table's storage or an entry's captured environment is borrowed beyond the call, placed in a region that does not outlive every interval in which foreign code may read the table or invoke an entry, or lacks its required environment retirement or release obligation ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
+| CCS8422 | Error | `REC-TABLE-RESIDENCE`: A native callback table's storage or an entry's captured environment is retained beyond the call, placed in a region that does not outlive every interval in which foreign code may read the table or invoke an entry, or lacks its required environment retirement or release obligation ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
 | CCS8423 | Error | `REC-TABLE-DISCRIMINANT`: A native callback table projection selects between alternative callback fields without a declared discriminant establishing which field is active ([FFI Boundary Semantics §3.6](ffi-boundary.md#36-interior-records-and-callable-components), [§5.5](ffi-boundary.md#55-callback-function-types)) |
 | CCS8424 | Error | `BUF-EXTENT`: A foreign buffer or string crossing lacks an established spatial extent proof (`0 <= count <= extent`), loses precision or sign under target integer-width conversion, or contains an interior `0x00` byte on a NUL-terminated path ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
-| CCS8425 | Error | `BUF-RETENTION`: Storage backing a zero-copy foreign buffer, `EntrySentinel` retention (`SQLITE_STATIC`), or borrowed result view fails to dominate every retained interval or invalidation frontier (`OwnerCall`/`AnyOwnerCall`), or outlives its region ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
+| CCS8425 | Error | `BUF-RETENTION`: Storage backing a zero-copy foreign buffer, `EntrySentinel` retention (`SQLITE_STATIC`), or foreign result view fails to dominate every retained interval or invalidation frontier (`OwnerCall`/`AnyOwnerCall`), or outlives its region ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
 | CCS8426 | Error | `BUF-ACCESS`: A foreign buffer crossing violates `ReadOnly` vs `ReadWrite` access exclusivity, aliases conflicting Clef or foreign mutation during the shared interval, or writes through `ReadOnly` storage ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [§5.6](ffi-boundary.md#56-boundary-proof-obligations)) |
 | CCS8427 | Error | `BUF-ABSENCE`: An optional foreign buffer parameter supplies `None` without an admitted `BufferAbsenceContract`, conflicts with declared nonnull evidence, or attempts to lower a null pointer outside the immediate foreign boundary ([FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling), [Platform Bindings](platform-bindings.md#buffer-absence-contracts)) |
 | CCS8480 | Error | `ContractImpureExpression`: Side effect, mutation, loop, FFI/MMIO, or non-total call inside an erased contract or `check` expression ([Erasable Contracts §6](erasable-contracts.md)) |
@@ -564,7 +564,7 @@ callback and listener table projections under
   non-admitted or zero-filled entry, or read other than as an immutable
   snapshot.
 - `CCS8422` (`REC-TABLE-RESIDENCE`) enforces §3.6 item 5 and §5.6 when a native
-  callback table's storage or an entry's captured environment is borrowed beyond
+  callback table's storage or an entry's captured environment is retained beyond
   the call, placed in a stack or region allocation that does not outlive every
   interval in which foreign code may read the table or invoke an entry, or lacks
   its required environment release or retirement obligation (including
@@ -584,7 +584,7 @@ table construction regions and discharges under §3.6 item 6 and §5.6.
 #### Zero-copy buffer and sentinel marshaling diagnostics
 
 `CCS8424`–`CCS8427` are the `BUF` diagnostics allocated for zero-copy
-fat-pointer buffer marshaling, `EntrySentinel` retention, borrowed result views,
+fat-pointer buffer marshaling, `EntrySentinel` retention, foreign result views,
 and explicit buffer absence under
 [FFI Boundary Semantics §2.4](ffi-boundary.md#24-zero-copy-fat-pointer-and-flat-closure-marshaling),
 [§5.6](ffi-boundary.md#56-boundary-proof-obligations), and
@@ -600,7 +600,7 @@ and explicit buffer absence under
 - `CCS8425` (`BUF-RETENTION`) enforces §2.4 items 3 and 4 and §5.6 when storage
   backing a zero-copy `ReadOnlyBufferDescriptor`, an `EntrySentinel` static
   retention sentinel (`SQLITE_STATIC = 0`), or an inbound
-  `BorrowedResultViewDescriptor` / `CountedEntryArrayDescriptor` fails to
+  `ResultViewDescriptor` / `CountedEntryArrayDescriptor` fails to
   dominate every retained interval until admitted retirement or crosses an
   `OwnerCall` / `AnyOwnerCall` invalidation frontier.
 - `CCS8426` (`BUF-ACCESS`) enforces §2.4 item 2 and §5.6 when a buffer crossing

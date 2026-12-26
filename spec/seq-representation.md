@@ -113,8 +113,8 @@ establish their deferred computations when execution reaches them in the
 generator and evaluate when demanded, not when the sequence is created or by
 default stores before the first pull.
 
-Both immutable and mutable bindings may be live across a suspension. A borrowed
-cell can need persistent storage even after its enclosing computation's last
+Both immutable and mutable bindings may be live across a suspension. A captured
+mutable cell can need persistent storage even after its enclosing computation's last
 scalar read. Those requirements are established by the graph's liveness and
 residence contracts.
 
@@ -161,14 +161,14 @@ of those fields is assumed as an admission premise.
 
 A mutable-cell capture stores its original cell view. Reading/writing the captured
 scalar goes through that view; it does not copy the scalar into a replacement
-cell. Borrowing an inline scalar slot exposes the exact placed cell view.
+cell. Referencing an inline scalar slot exposes the exact placed cell view.
 A buffer value does not acquire mutable-cell semantics without an explicit
 admitted access contract.
 
 A retained aggregate current value shall preserve its selected case and payload
 semantics across later pulls. This does not require a byte copy on each
 observation. Direct destination construction,
-ownership transfer or a borrowed view may satisfy it when the graph establishes
+ownership transfer or a region-backed view may satisfy it when the graph establishes
 allocation identity, covering lifetime and absence of interfering overwrites
 for every retained use. Otherwise the retained value needs independent storage.
 Reference-bearing payloads retain their own sharing and lifetime contracts.
@@ -187,7 +187,7 @@ A sequence may capture a surrounding sequence template when the source
 allocation's activation covers every use of the capturing sequence and its
 iterators. Lexical containment alone is insufficient. Baker evidence
 retains the allocation, covering activation, captured declaration, capturing
-generator and constructor identities in `SequenceTemplateBorrow`. Nested and
+generator and constructor identities in `SequenceTemplateCapture`. Nested and
 repeated uses can preserve that covering lifetime; returned, stored, opaque or
 ambiguously owned uses require additional settlement. Capturing the template
 preserves its mutable capture identities while each enumeration gets fresh
@@ -257,7 +257,7 @@ owns elaboration. It retains the following distinct contracts:
 - **Availability and storage:** Definite assignment and live-across equations
   identify the values live across each cut. Placement retains their exact
   types, ranges and storage requirements. Values used only within a pull can
-  occupy activation scratch; borrowed storage retains its own lifetime premise.
+  occupy activation scratch; region-backed storage retains its own lifetime premise.
 - **Machine and evidence:** Recipe fan-out/fold-in creates typed state/frame
   accesses, dispatch and Boolean completion, retaining reference participants
   and provenance. Resident relations connect owner/generator, cut, payload,

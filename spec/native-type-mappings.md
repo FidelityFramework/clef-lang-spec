@@ -411,7 +411,7 @@ known range is refused. Neither case is tested at runtime or yields `None`.
 Well-formed UTF-8 follows [RFC 3629, sections 3–4](https://www.rfc-editor.org/rfc/rfc3629.html#section-4),
 including U+0000. Malformed sequences produce `None`; valid ones produce
 `Some` of an independent immutable snapshot. No replacement or encoding
-exception occurs. The copy uses the existing borrow, snapshot allocation and
+exception occurs. The copy uses the existing view, snapshot allocation and
 lifetime authority of fromBytes; otherwise it is refused. The same private copy
 is validated and returned on success, or retired under that authority on failure.
 The runtime validator is an explicit trusted-base component, not a proof

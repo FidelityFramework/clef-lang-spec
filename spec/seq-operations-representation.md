@@ -346,8 +346,8 @@ The following premises remain distinct:
   under the current-read premise. Unknown alternatives cannot justify narrowing.
   Mutable accumulator ranges incorporate writes and call effects rather than
   reusing a prior observation's bounds.
-- **Storage and lifetime:** definite assignment, live-across values, borrowed
-  cells, callback environments and child instances have their required placed
+- **Storage and lifetime:** definite assignment, live-across values, captured
+  mutable cells, callback environments and child instances have their required placed
   storage and complete-use residence premises.
 - **Proof and provenance:** layout, discriminant, application and residence
   obligations retain their exact participants through recipe fan-out/fold-in and

@@ -333,5 +333,5 @@ Turn budgets are logical fuel checks settled on the PHG ([Scheduler Contract §4
 - [Discriminated Union Representation](discriminated-union-representation.md) — inline-value layout of the §2 unions.
 - [Atomic Operations](atomic-operations.md) — first-claim and the `Split32Seqlock` telemetry carrier.
 - [FFI Boundary](ffi-boundary.md) and [Memory Regions](memory-regions.md) — `TeardownLedger` confinement and region reset.
-- [Fractional Permissions and Execution Lanes](fractional-permissions.md) — intra-actor payload borrowing versus `pi = 1` moves.
+- [Fractional Permissions and Execution Lanes](fractional-permissions.md) — intra-actor fractional payload sharing versus `pi = 1` moves.
 - [Erasable Contracts](erasable-contracts.md) — `CT_TYPE_INVARIANT` and `decreases`-based fuel elision.

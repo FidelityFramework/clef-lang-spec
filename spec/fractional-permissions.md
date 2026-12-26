@@ -33,7 +33,7 @@ The implementation shall record an exact rational share $\pi \in (0, 1]$ on the 
 5. **The `AccessLattice` conversion rules** apply independently of the share. A program shall not widen `ReadOnly` to `ReadWrite` by a cast (`CLEF4031`, `CCS8022`). Only balanced recombination at a structured join restores exclusive ownership.
 6. **Scope exit** requires $\pi = 1$ for each resource owned by a `use` or `use!` scope. The implementation shall reject a share that escapes or fails to recombine (`CCS8471`). The resource is reclaimed once, without reference counting or garbage collection.
 
-**Actor payloads**. Within one actor a message payload may be borrowed with share $0 < \pi < 1$ across the cuts of a turn. The corresponding obligation shall be discharged in `QF_LRA`. A payload sent to another actor or returned in `RpcOwnedFault<'Req>` shall move with full ownership ($\pi = 1$). The `VC-ABORT-DROP` drop map releases each live standalone region with $\pi = 1$ at an abort site or cut ([DCont Representation §6](dcont-representation.md), [Prospero Supervision §7](prospero-supervision.md)).
+**Actor payloads**. Within one actor a message payload may be shared with fractional share $0 < \pi < 1$ across the cuts of a turn. The corresponding obligation shall be discharged in `QF_LRA`. A payload sent to another actor or returned in `RpcOwnedFault<'Req>` shall move with full ownership ($\pi = 1$). The `VC-ABORT-DROP` drop map releases each live standalone region with $\pi = 1$ at an abort site or cut ([DCont Representation §6](dcont-representation.md), [Prospero Supervision §7](prospero-supervision.md)).
 
 ## 3. Separate Solver Discharge
 
@@ -50,7 +50,7 @@ For a split of the full share, the conservation obligation is $\sum_{i=1}^k \pi_
 
 ## 5. Normative Requirements
 
-1. The implementation shall issue no fractional-permission solver queries for a compilation unit with no `use` or `use!` resources, `Owner`-scoped allocations, fractional `and!` splits or borrowed actor payloads (§2).
+1. The implementation shall issue no fractional-permission solver queries for a compilation unit with no `use` or `use!` resources, `Owner`-scoped allocations, fractional `and!` splits or fractional actor payloads (§2).
 2. Each `and!` split shall conserve the total share ($\sum_{i=1}^k \pi_i = \pi$).
 3. An arm holding $0 < \pi < 1$ shall have neither write nor disposal authority (`CCS8470`).
 4. The predicate `canConvert source target` denotes permission for an [explicit access conversion](access-kinds.md#explicit-permission-conversions-for-binding-and-forwarding). The value of `canConvert ReadOnly ReadWrite` shall remain `false`. Only a balanced sibling join restores exclusive ownership.

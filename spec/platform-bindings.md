@@ -205,7 +205,7 @@ let mallocFirstResourceDescriptor : Expr<ResourceDescriptor> = <@
 handle at ordinal zero. Its native result shall be `Void` or a signed
 32-bit `int` status. The protocol authorizes only the declared release as
 a foreign operation on the acquired handle. It grants no spatial access,
-loading, foreign retention, transfer of ownership or borrowed or static
+loading, foreign retention, transfer of ownership or owner-scoped or static
 classification.
 
 For an extern paired with this descriptor, the implementation shall convert
@@ -359,7 +359,7 @@ type FunctionDescriptor = {
     Parameters: ParameterInfo[]   // Parameter types and passing
     ReturnType: TypeRef           // Return type reference
     CallingConvention: CallConv   // CDecl | StdCall | FastCall
-    OwnershipTransfer: Transfer   // CallerOwns | CalleeOwns | Borrowed
+    OwnershipTransfer: Transfer   // CallerOwns | CalleeOwns | NonOwning
 }
 
 /// Hardware register descriptor (for embedded)
@@ -454,7 +454,7 @@ positional `BAREWire.Descriptors` contracts rather than hardcoded parameter
 positions or NUL-only C-string assumptions:
 
 ```fsharp
-type BorrowedContent =
+type BufferContent =
     | Utf8Text
     | RawBytes
 
@@ -474,7 +474,7 @@ type ReadOnlyBufferDescriptor = {
     Binding: string
     Parameter: int
     Extent: ReadOnlyBufferExtent
-    Content: BorrowedContent
+    Content: BufferContent
     Retention: BufferRetention
     Hypothesis: ExternalExecutionHypothesis
 }
@@ -509,34 +509,34 @@ type WritableBufferDescriptor = {
 3. **Uncounted legacy C path mode.** When `Extent = UncountedNulTerminated`
    (such as `open`, `fopen`, `sqlite3_open_v2`), static `StaticStringPool`
    (`rodata`/`Flash`) literals proven free of interior `0x00` and emitted with
-   a trailing `0x00` byte immediately beyond `memref.dim` SHALL borrow their
+   a trailing `0x00` byte immediately beyond `memref.dim` SHALL pass their
    base pointer zero-copy; dynamic strings and `memref.subview` slices SHALL
    stage a call-scoped stack or region buffer of capacity `len + 1` with
    trailing `0x00`, refusing any interior `0x00` (`CCS8424`).
 
-### Borrowed Result Views and Counted Entry Arrays
+### Result Views and Counted Entry Arrays
 
-A C binding that returns a borrowed foreign byte span or NUL-terminated text, or
+A C binding that returns an owner-scoped foreign byte span or NUL-terminated text, or
 that passes a counted pointer-to-pointer array to a callback entry, MAY project
 zero-copy into an interior `Option<ReadOnlyView<'T>>`, `Option<string>`, or
-callback view via the canonical quoted `BorrowedResultViewDescriptor` or
+callback view via the canonical quoted `ResultViewDescriptor` or
 `CountedEntryArrayDescriptor` records in `BAREWire.Descriptors`:
 
 ```fsharp
-type BorrowedExtent =
+type ResultViewExtent =
     | CompanionCall of binding: string * arguments: int array
     | NulTerminated
 
-type BorrowInvalidation =
+type ViewInvalidation =
     | OwnerCall of ResourceRelease
     | AnyOwnerCall
 
-type BorrowedResultViewDescriptor = {
+type ResultViewDescriptor = {
     Binding: string
-    Content: BorrowedContent
-    Extent: BorrowedExtent
+    Content: BufferContent
+    Extent: ResultViewExtent
     Owner: int
-    InvalidatedBy: BorrowInvalidation array
+    InvalidatedBy: ViewInvalidation array
     Hypothesis: ExternalExecutionHypothesis
 }
 
@@ -557,14 +557,14 @@ type CountedEntryArrayDescriptor = {
 
 Native `NULL` SHALL convert to `None` strictly at the foreign boundary (`copies = 0`
 for `Some`), never exposing a nullable handle or raw pointer to interior Clef.
-On `BorrowedResultViewDescriptor`, CCS/Baker SHALL enforce every declared
+On `ResultViewDescriptor`, CCS/Baker SHALL enforce every declared
 `InvalidatedBy` frontier (`OwnerCall` or `AnyOwnerCall` on `Owner`) so that all
 reads or uses of the derived view strictly precede any invalidating call on that
 owning handle (`CCS8425`, `BUF-RETENTION`). On `CountedEntryArrayDescriptor`,
 `Parameter` identifies the receiving extern's callback function-pointer ordinal
 and `Argument` and `CountArgument` identify the zero-based callback entry
 ordinals (such as `sqlite3_exec` row values and column names or `sqlite3_value`
-argument vectors); every element and the outer array are strictly borrowed until
+argument vectors); every element and the outer array are strictly call-scoped until
 that callback entry returns, never written and never retained past entry return.
 
 ### Entry Sentinel Retention Contracts
