@@ -421,7 +421,7 @@ Farscape shall generate standard `.clef` binding files paired with checked [BARE
 1. **`AbiCarrier`** — concrete C carrier (`CSint`/`CUint`/`CFloat` with canonical `8|16|32|64`-bit widths, `COpaqueHandle`, `CFnEntry`, `CBool`, `CVoid`, or `CStruct` layout index; no raw pointer arithmetic).
 2. **`ParamRole`** — `ByValue`, `ByRef` carrying an explicit [Access Kind](access-kinds.md) (`ReadOnly`, `WriteOnly`, `ReadWrite`), or `FixedConst` sentinel value. In Clef source a `ByRef` role is written with the nominal passing types `inref<'T>` (`ReadOnly`), `outref<'T>` (`WriteOnly`), or `byref<'T>` (`ReadWrite`) ([Access Kinds, Access and Passing Types](access-kinds.md#access-and-passing-types)). The parameter attributes `[<ByRef(...)]`, `[<In>]` and `[<Out>]` shall not be used.
 3. **`ExtentRelation`** — `Scalar`, `NulTerminated`, `CountedByParam`, or `CompanionFn`.
-4. **`LifetimeScope`** — `Undeclared` (mandatory when ownership is unknown; generators SHALL NOT invent ownership), `DuringCall`, `OwnedReturn`, `OwnerScoped`, `RetainedUntil`, or `ProcessExit`.
+4. **`LifetimeScope`** — `Undeclared` (mandatory when ownership is unknown; generators SHALL NOT invent ownership), `DuringCall`, `OwnedReturn`, `ScopedToOwner`, `RetainedUntil`, or `ProcessExit`.
 5. **`Nullability`** — `NonNull` or `Nullable` with identified provenance hypothesis.
 
 Binding generation SHALL additionally obey:

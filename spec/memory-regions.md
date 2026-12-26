@@ -105,7 +105,7 @@ Arena.reset &arena  // Position back to the arena's floor (0, or the sentinel sl
 
 **Backing Alignment & Single-Slab SoA Fusion.** CCS settles `arena.backingAlign = max(naturalAlign, max_{alloc} align(alloc))` alongside `arena.floor` (`CLEF7026` if `Arena.fromArray` wraps an under-aligned external array). Consecutive same-arena allocations with identical pure capacity `cap` for a Tier-2 `StructOfArrays` record fuse into one capacity check and bump ($p_0 = \mathrm{alignUp}(\text{Position}, A_0)$, $p_{j+1} = \mathrm{alignUp}(p_j + \mathrm{cap} \cdot \mathrm{stride}(T_j), A_{j+1})$, $p_{\text{next}} = \mathrm{alignUp}(p_K, A_{\text{struct}})$), preserving `arena.floor <= Position <= p_0`, per-column alignment, trailing false-sharing padding, and automatic pairwise `View.disjoint` discharge.
 
-Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`. For inferred allocation, the implementation selects storage according to the [lifetime constraints](#lifetime-constraints) and [escape analysis](special-attributes-and-types.md#inline-functions-and-escape-analysis).
+Allocation can be explicit through `Arena.fromArray` and `Arena.alloc &arena`. While an arena created by `Arena.fromArray mem`, or any view allocated from it, remains live, a program shall not read, write, or form another view of `mem` through another name. For inferred allocation, the implementation selects storage according to the [lifetime constraints](#lifetime-constraints) and [escape analysis](special-attributes-and-types.md#inline-functions-and-escape-analysis).
 
 **Properties**:
 - No individual deallocation

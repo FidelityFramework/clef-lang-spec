@@ -514,14 +514,16 @@ invent a lifetime from the physical shape.
 
 ### 10.2 Recompute Function Coeffects
 
-The recompute function associated with an incremental node has the following coeffect requirements:
+The recompute function associated with an incremental node (including `Memo.create`) has the following exhaustive coeffect requirements:
 
 | Coeffect | Description |
 |---|---|
-| Read | Read capability on all dependency nodes |
+| Read | Read capability on all dependency nodes and immutable storage |
 | Write | Write capability on the cached value slot |
 | Allocate | Allocation capability for temporaries (within arena scope) |
 | Target | Hardware target constraint from measure annotation |
+
+A recompute function shall not perform external side effects, including console or file I/O, device or atomic writes, signal writes, actor sends, or creating or detaching effects or subscriptions; side-effecting reactive computations shall use `Effect.create` ([Reactive Signals §5](reactive-signals.md#5-effect-reactive-side-effect)).
 
 These are resolved by the standard coeffect resolution pipeline specified in [Inference Procedures](inference-procedures.md).
 

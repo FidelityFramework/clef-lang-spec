@@ -622,9 +622,9 @@ zero representation. The following types permit default initialization.
 - **Enum types**: Zero of the underlying type, subject to `ZeroInhabited`
 - **Arrays**: Initialized with default values for element type
 
-The implementation shall reject zero-initialization of the following types (`CCS8530` on `Array.zeroCreate` or zero-filling `Arena.alloc`).
+The implementation shall reject zero-initialization of the following types (`CCS8530` on `Array.zeroCreate`, `NativeDefault.zeroed`, or zero-filling `Arena.alloc`).
 
-- **Non-zero-inhabited types**: Types whose `BitPacked` field range or attached `invariant` excludes logical zero (`ZeroInhabited('T) = false`)
+- **Non-zero-inhabited types**: Types where all-zero storage bits do not decode to a valid logical zero satisfying every field constraint and attached `invariant` (`ZeroInhabited('T) = false`). For a `BitPacked` field storing offset `f - a`, all-zero bits decode to the lower bound `a`; a `BitPacked` type therefore satisfies `ZeroInhabited('T)` only when every packed field has lower bound `0` and the resulting zero value satisfies any attached `invariant`.
 - **Function types**: No default function value
 
 `Unchecked.defaultof<'T>` is not available in Clef (`CCS8083`). `Array.zeroCreate` and `Arena.alloc` require compiler-derived `ZeroInhabited('T)` (`CCS8530` otherwise; use `Array.create`, `Arena.allocFill`, or `Arena.allocInit`).
