@@ -4,7 +4,7 @@
 
 The normative specification of the Clef programming language.
 
-Clef is a concurrent, natively compiled language in the ML family, rooted in F#. This document specifies its lexical structure, grammar, type system, semantics, the representation of its constructs on a target, and the diagnostics a conforming implementation reports. The rendered specification is published at [clef-lang.com/spec/draft/](https://clef-lang.com/spec/draft/).
+Clef is a concurrent, natively compiled language in the ML family. This document specifies its lexical structure, grammar, type system, semantics, the representation of its constructs on a target, and the diagnostics a conforming implementation reports. The rendered specification is published at [clef-lang.com/spec/](https://clef-lang.com/spec/).
 
 ## Repository layout
 
@@ -18,6 +18,8 @@ Clef is a concurrent, natively compiled language in the ML family, rooted in F#.
 Implementations cite a requirement by its anchor and the revision they conform to, for example `@spec-rule: rule.region.lifetime-containment@0167`. A requirement whose text changed after the cited revision is reported as stale by the implementation's own trace check.
 
 ## Checking a change
+
+The specification consistency checker is an F# script. The .NET SDK is needed for this repository check. The self-hosted Clef compiler has its own native build.
 
 ```sh
 dotnet fsi --nologo --exec scripts/check-spec.fsx
