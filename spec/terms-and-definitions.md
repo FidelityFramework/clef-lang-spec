@@ -107,7 +107,7 @@ requirements.
 
 ## Memory and concurrency
 
-**borrow expression** — expression `&e` that forms an `inref<'T>`, `byref<'T>` or `outref<'T>` reference to the storage of `e` without copying its contents. See [The AddressOf Operator](expressions.md#the-addressof-operator).
+**address-of expression** — expression `&e` that forms an `inref<'T>`, `byref<'T>` or `outref<'T>` passing reference to the storage of `e` without copying its contents. See [The AddressOf Operator](expressions.md#the-addressof-operator).
 
 **reference cell** — record of type `ref<'T>` containing a single mutable field `contents` of type `'T`. See [Reference cells](expressions.md#reference-cells).
 

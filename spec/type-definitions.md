@@ -279,7 +279,7 @@ Generic type parameters and `when` constraints precede the trait list: `type Map
 | `struct` | Records, unions | Inline value layout. |
 | `struct(layout = Sequential \| Explicit \| BitPacked, alignment = Natural \| CacheLine \| Page, pack = 1)` | Same as `struct` | Single-struct layout. See [Special Attributes and Types](special-attributes-and-types.md#memory-and-layout-traits) for argument, packing and field-bound diagnostics `CCS8531`, `CCS8532`, `CCS8533` and `CCS8535`. |
 | `structOfArrays` / `structOfArrays(alignment = Natural \| CacheLine \| Page)` | Records | Explicit columnar layout with the value layout of `struct`. See [Access Kinds](access-kinds.md). |
-| `noCopy` | Struct types | Values cannot be copied by value; callers pass an explicit `&x` borrow (`inref<'T>`) (replaces `[<NoCopy>]`). |
+| `noCopy` | Struct types | Values cannot be copied by value; callers pass them via `inref<'T>` (directly or with `&x`) (replaces `[<NoCopy>]`). |
 | `noEquality` | Any type | No structural equality or ordering is generated; implies `noComparison` ([Equality Traits](#equality-traits)). |
 | `noComparison` | Any type | No structural comparison is generated ([Comparison Traits](#comparison-traits)). |
 | `customEquality` | Structural types | The type supplies its own `static member (=)` equality witness. |
@@ -343,7 +343,7 @@ required by its carrier.
 
 For a misaligned field, the implementation shall use unaligned accesses for
 ordinary value reads and writes. A program shall not form a `byref`, `inref`
-or `outref` borrow of a misaligned field or perform an atomic or `volatile`
+or `outref` passing reference to a misaligned field or perform an atomic or `volatile`
 access to it (`CLEF7044`).
 
 **EXAMPLE 1** The record and field representations below have four-byte
@@ -356,7 +356,7 @@ type UartRegs : struct(layout = Explicit) = {
 }
 ```
 
-**EXAMPLE 2** On a target where the tag occupies one byte and the payload has natural alignment four, placing the payload at offset 1 gives it an established alignment of one byte. Reading `header.Payload` by value uses an unaligned load. The borrow `&header.Payload` is rejected with `CLEF7044`.
+**EXAMPLE 2** On a target where the tag occupies one byte and the payload has natural alignment four, placing the payload at offset 1 gives it an established alignment of one byte. Reading `header.Payload` by value uses an unaligned load. The passing reference `&header.Payload` is rejected with `CLEF7044`.
 
 ```clef
 type WireHdr : struct(layout = Explicit) = {
@@ -880,7 +880,7 @@ default values. The implementation shall reject `[<OptionalArgument>]`,
 
 ### No Implicit Member Conversions or Overloading
 
-- **Explicit borrows (`&x`) only:** Clef performs no implicit conversion from `ref<T>` or ordinary values to `byref<T>`, `inref<T>`, or `outref<T>` at member calls; callers SHALL write explicit `&x` borrows ([Access Kinds](access-kinds.md)).
+- **Explicit writable references (`&x`) only:** Clef performs no implicit conversion from `ref<T>` or ordinary values to writable `byref<T>` or `outref<T>` at member calls; callers SHALL write explicit `&x` address-of expressions for writable reference parameters, while `inref<T>` storage is resolved directly on the Program Hypergraph ([Access Kinds](access-kinds.md)).
 - **No implicit quotation:** Clef has no `[<ReflectedDefinition>]` and no implicit quotation conversion; quotations are written `<@ expr @>` explicitly and exist only as compile-time data ([Expressions](expressions.md)).
 - **No method overloading:** Every member on a single type definition SHALL have a distinct name (no overloading by arity or parameter type; operators use static member dispatch). A member in a record type SHALL NOT share a name with a field of that record.
 

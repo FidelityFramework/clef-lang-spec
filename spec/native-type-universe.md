@@ -482,7 +482,7 @@ let span : Span<int> = Span(arr, 2, 3)  // View into arr[2..4]
 let roSpan : ReadOnlySpan<int> = ReadOnlySpan(bytes)
 ```
 
-**Memory Layout** (borrowed view):
+**Memory Layout** (region-backed view):
 ```
 Span<'T> = memref<?xT> view with a dynamic offset
 ┌──────────┬──────────┬─────┬────────────┐
@@ -493,12 +493,12 @@ Span<'T> = memref<?xT> view with a dynamic offset
 
 | Property | Value |
 |----------|-------|
-| **Ownership** | Borrowed (does not own memory) |
+| **Ownership** | Non-owning (references backing region) |
 | **Lifetime** | Shall not outlive source |
 | **Stack only** | Cannot be stored in heap structures |
 | **MLIR** | `memref<?xT>` with a dynamic offset, a `memref.subview` of the source (no ownership) |
 
-A span borrows its source array, string or region without allocation or copying.
+A span views its source array, string or region without allocation or copying.
 The implementation shall reject a span whose lifetime exceeds that of its source.
 
 ---

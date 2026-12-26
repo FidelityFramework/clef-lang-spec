@@ -232,10 +232,11 @@ Method application resolution checks a member `M` against initial type `ty`.
 Its optional inputs are the type arguments `<ActualTypeArgs>`, receiver
 `obj` and argument `arg`. The rules apply only to admitted
 [member declarations and calls](type-definitions.md#no-implicit-member-conversions-or-overloading).
-The implementation shall resolve named and optional arguments and require an
-explicit borrow or reference expression for `byref`, `inref` and `outref`.
-Candidate construction shall not introduce an implicit borrow, an unsupported
-attribute or a runtime subtype conversion.
+The implementation shall resolve named and optional arguments, require an
+explicit address-of or reference expression for writable `byref` and `outref`
+parameters, and resolve `inref` parameters directly on the Program Hypergraph
+without copying. Candidate construction shall not introduce an implicit
+writable reference, an unsupported attribute or a runtime subtype conversion.
 
 If no syntactic argument is supplied, _Method Application Resolution_ resolves the use of the
 member as a first-class function value, such as in the following example:
@@ -420,8 +421,8 @@ _Method Application Resolution_ proceeds through the following steps:
     the property.
     - If `arg` is not present, return a function expression that represents a first class function value.
 
-A member call shall not convert a delegate, implicitly borrow an `inref<ty>`
-or implicitly convert `ref<ty>` to `byref<ty>`. Each member on a type has
+A member call shall not convert a delegate, implicitly form a writable
+`byref<ty>` or `outref<ty>`, or implicitly convert `ref<ty>` to `byref<ty>`. Each member on a type has
 a distinct name. [Optional parameters](type-definitions.md#optional-arguments-to-method-members)
 may be supplied explicitly or omitted.
 

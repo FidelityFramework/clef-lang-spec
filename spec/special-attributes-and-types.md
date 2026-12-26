@@ -289,9 +289,9 @@ boundary, libc or `malloc` and therefore has no binding-boundary handle.
 
 Memory references carry region and access coeffects without exposing raw pointer arithmetic:
 
-- `ReadOnlyView<'T>` — borrowed read-only view (`ReadOnly` access; `memref<?xT>`).
-- `View<'T>` — borrowed writable view (`ReadWrite` access; `memref<?xT>`).
-- `WriteOnlyView<'T>` — borrowed write-only view (`WriteOnly` access; `memref<?xT>`).
+- `ReadOnlyView<'T>` — region-backed read-only view (`ReadOnly` access; `memref<?xT>`).
+- `View<'T>` — region-backed writable view (`ReadWrite` access; `memref<?xT>`).
+- `WriteOnlyView<'T>` — region-backed write-only view (`WriteOnly` access; `memref<?xT>`).
 - `inref<'T>`, `outref<'T>`, `byref<'T>` — by-reference parameter passing with `ReadOnly`, `WriteOnly`, and `ReadWrite` access respectively (replacing the former `[<ByRef(...)>]`, `[<In>]`, and `[<Out>]` attributes).
 - `ReadOnlyJsRef<'T>` — read-only JavaScript host handle at JSIR boundaries (`ReadOnly` narrowing of `JsRef<'T>`).
 - `Mmio` handles (`Mmio.bind8/16/32`) — opaque register handles checked against `DeviceRegister` and `DeviceGrant` permissions (`ReadOnly`, `WriteOnly`, `ReadWrite`).

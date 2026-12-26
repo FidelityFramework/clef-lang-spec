@@ -42,7 +42,7 @@ Stack-allocated values have automatic lifetime bounded by their lexical scope. T
 let example () =
     // Fixed-size stack array; storage is allocated in the Stack region
     let buffer : array<int> = Array.zeroCreate 1024
-    // Borrowed writable view into the stack buffer, valid until the function returns
+    // Region-backed writable view into the stack buffer, valid until the function returns
     let view : View<int> = View.ofArray buffer
     View.length view
 ```
@@ -118,7 +118,7 @@ Each allocation shall advance `Position` by the aligned size. The implementation
 
 **Floor.** An arena that hosts nodes of a collection type ([List Operations §5.2](list-operations-representation.md), [Map Representation §2.2](map-representation.md), [Set Representation §2.2](set-representation.md)) shall reserve offset 0 for the sentinel. On creation the arena copies the program-lifetime sentinel image. Each image is all-zero, including the `Empty` tag, height, links and payload slots. The arena's **floor** is the size of the largest sentinel slot among the node types it hosts, or zero if it hosts none.
 
-`Position` shall start at the floor. `Arena.alloc` shall not return an index below the floor. `Arena.reset` shall restore `Position` to the floor and invalidate the views and borrowed references to the reclaimed allocations. These layout properties establish the collection store lower bound for `VC-RO`.
+`Position` shall start at the floor. `Arena.alloc` shall not return an index below the floor. `Arena.reset` shall restore `Position` to the floor and invalidate the views and passing references to the reclaimed allocations. These layout properties establish the collection store lower bound for `VC-RO`.
 
 ### Peripheral
 
@@ -130,7 +130,7 @@ let current = Mmio.read32 gpioModer
 Mmio.write32 gpioModer (current ||| 1)
 ```
 
-The `mutable volatile` modifier specifies volatile field access. Wire and register images use `struct(layout = Explicit)` with `with offset(n)` for explicit placement ([Type Definitions, Field Modifiers](type-definitions.md#field-modifiers)). The attributes `[<VolatileField>]`, `[<StructLayout(...)>]` and `[<FieldOffset(...)>]` are unavailable. The implementation shall enforce the field alignment restrictions on borrows, atomic operations and volatile access (`CLEF7044`). A layout declaration does not authorize a hardware access. A program shall use `Mmio` handles for that access.
+The `mutable volatile` modifier specifies volatile field access. Wire and register images use `struct(layout = Explicit)` with `with offset(n)` for explicit placement ([Type Definitions, Field Modifiers](type-definitions.md#field-modifiers)). The attributes `[<VolatileField>]`, `[<StructLayout(...)>]` and `[<FieldOffset(...)>]` are unavailable. The implementation shall enforce the field alignment restrictions on passing references, atomic operations and volatile access (`CLEF7044`). A layout declaration does not authorize a hardware access. A program shall use `Mmio` handles for that access.
 
 **Properties**:
 - Volatile loads and stores
@@ -191,9 +191,9 @@ The implementation shall infer the required lifetime of each value by [escape an
 
 A non-escaping buffer is eligible for stack placement only if its statically bounded extent fits the target's stack budget. The implementation can infer a scoped arena for allocations with a common lifetime. A target without a heap shall reject heap placement at compile time.
 
-On a hosted native target, the implementation shall reclaim a uniquely owned dynamic allocation (`pi = 1`) exactly once, on exit from the final owner's scope after all borrows have ended. A transfer of ownership shall transfer the reclamation obligation to the receiving owner. The former owner shall not reclaim the transferred allocation.
+On a hosted native target, the implementation shall reclaim a uniquely owned dynamic allocation (`pi = 1`) exactly once, on exit from the final owner's scope after all active views and passing references have ended. A transfer of ownership shall transfer the reclamation obligation to the receiving owner. The former owner shall not reclaim the transferred allocation.
 
-**NOTE** [Escape classification and placement](/docs/internals/verification/memory-coeffect-algebra/#escape-classification) illustrates the lifetime of a borrowed slice and the effect of returning its owner.
+**NOTE** [Escape classification and placement](/docs/internals/verification/memory-coeffect-algebra/#escape-classification) illustrates the lifetime of a region-backed slice and the effect of returning its owner.
 
 A region shall outlive every value placed in it. Each use of a value shall fall within the extent of its backing region. The implementation shall discharge these lifetime orderings as proof obligations on the [Program Hypergraph §7.1](program-hypergraph.md#71-standard-coeffect-analyses).
 
@@ -208,7 +208,7 @@ let choose (a: byref<int>) (b: byref<int>) c : byref<int> =
     if c then a else b
 ```
 
-The reference returned by `choose` is usable only while both contributing inputs remain live. In `let bad () : byref<int> = let mutable n = 0 in &n` the local storage expires on return (`CLEF7003`). In `let badCapture () = let mutable n = 0 in let r = &n in fun () -> r` the closure captures a borrow (`CLEF7003`). For a record `Pair` with mutable field `First`, `let badWrite (p: inref<Pair>) : byref<int> = &p.First` attempts a writable borrow through read-only storage (`CLEF4029`).
+The reference returned by `choose` is usable only while both contributing inputs remain live. In `let bad () : byref<int> = let mutable n = 0 in &n` the local storage expires on return (`CLEF7003`). In `let badCapture () = let mutable n = 0 in let r = &n in fun () -> r` the closure captures a passing reference (`CLEF7003`). For a record `Pair` with mutable field `First`, `let badWrite (p: inref<Pair>) : byref<int> = &p.First` attempts a writable reference through read-only storage (`CLEF4029`).
 
 **NOTE** During live replacement, active and candidate versions can coexist. Layout and capacity evidence for the candidate alone does not establish that every permitted use of retired storage has ended ([*Decidable by Construction*](https://arxiv.org/abs/2603.25414), §§3.1 and 4.4).
 

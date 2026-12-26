@@ -339,14 +339,14 @@ service shall report the `CLEF` code in such cases. It shall not emit
 | CLEF6012 (CCS8460) | Error | A module fails to satisfy its [signature](namespace-and-module-signatures.md), or a client accesses a member hidden by the signature. |
 | CLEF6014 | Error | An [`inline` function type](special-attributes-and-types.md#inline-callback-parameters) occurs outside a parameter declaration. |
 | CLEF7001 | Error | The target cannot access the cell atomically at the selected representation and alignment. |
-| CLEF7002 | Error | Two active borrows overlap and at least one permits writing. |
-| CLEF7003 | Error | A borrowed reference outlives its storage, is captured by a function value or is stored in a record, union, tuple or array ([Access Kinds](access-kinds.md#access-and-passing-types)). |
+| CLEF7002 | Error | Two active passing references overlap and at least one permits writing. |
+| CLEF7003 | Error | A passing reference outlives its storage, is captured by a function value or is stored in a record, union, tuple or array ([Access Kinds](access-kinds.md#access-and-passing-types)). |
 | CLEF7020 (CCS8030) | Error | A reachable platform intrinsic is unavailable on the selected target. |
 | CLEF7021 | Error | An owned foreign handle reaches an exit without its declared release or is used after release. |
 | CLEF7022 (CCS8066) | Error | A quotation referenced from executed code: a quotation has no run-time value; reported at each reachable reference, or at the quotation when it stands in executed expression position |
 | CLEF7024 (CCS8210) | Error | A used MMIO operation lacks established access evidence, including a contradicted or pending required predicate |
 | CLEF7026 (CCS8534) | Error | `ArenaAlignmentInsufficient`: `Arena.fromArray` wraps an under-aligned external array whose backing alignment cannot satisfy an aligned `Arena` or `StructOfArrays` allocation ([Memory Regions](memory-regions.md)) |
-| CLEF7044 | Error | A borrow, atomic access or `volatile` access to a field with explicit layout requires greater alignment than the field provides. |
+| CLEF7044 | Error | A passing reference, atomic access or `volatile` access to a field with explicit layout requires greater alignment than the field provides. |
 | CCS0039 | Error | Undefined identifier or member ([Interactive Development](interactive-development.md)), `Clef.Core`-restricted attribute outside `Clef.Core` ([Special Attributes and Types](special-attributes-and-types.md)), or direct user access to compiler-internal `Clef.Core` runtime modules (`DContRuntime`, `ActorRuntime`, `IncrementalRuntime`) ([Prospero Supervision](prospero-supervision.md), [Scheduler Contract](scheduler-contract.md)) |
 | CCS8000 | Error | An operator's operand is not numeric ([Width Inference](width-inference.md), the numeric constraint) |
 | CCS8001 | Error | The kind of an operator's operands cannot be determined at a binding that is not generalisable |

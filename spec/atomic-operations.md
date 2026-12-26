@@ -81,7 +81,7 @@ The implementation shall supply the following operations. It shall reject an ope
 
 For `SeqCst`, `Acquire` and `Relaxed`, the implementation shall accept either `inref<'T>` (`ReadOnly`) or `byref<'T>` (`ReadWrite`) for `load`. The signature blocks below show the `byref` form. The other form for each of these orderings is `val load<'T> : cell:inref<'T> -> 'T`. Loading through an `inref` preserves its read-only access kind.
 
-A program shall not perform an atomic store or read-modify-write operation without a `byref<'T>` with `ReadWrite` access (`CLEF4029`). The [borrowing rules](access-kinds.md#access-and-passing-types) apply to all cell arguments. An existing reference of the required passing type can be passed directly.
+A program shall not perform an atomic store or read-modify-write operation without a `byref<'T>` with `ReadWrite` access (`CLEF4029`). The [access and passing rules](access-kinds.md#access-and-passing-types) apply to all cell arguments. An existing reference of the required passing type can be passed directly.
 
 For an integer cell with settled hardware atomic carrier width `w`, `fetchAdd` and `fetchSub` shall atomically return the prior value and store the sum or difference, respectively, with two's-complement wrap-around modulo `2^w`. This is an exception to the [ordinary integer overflow rule](width-inference.md#71-encoding-intermediate-capacity-and-modular-arithmetic). It applies to the atomic update only.
 

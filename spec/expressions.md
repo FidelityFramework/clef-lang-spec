@@ -1142,12 +1142,14 @@ r <-- "Message One"
 
 ### The AddressOf Operator
 
-A borrow expression `&e` denotes a reference to the storage of `e`. It does
+An address-of expression `&e` denotes a passing reference to the storage of `e`. It does
 not copy the stored value. The expected passing type determines whether the
-borrow is an `inref<'T>`, `byref<'T>` or `outref<'T>`.
+reference is an `inref<'T>`, `byref<'T>` or `outref<'T>`.
 
 A caller shall supply `&e` or an existing reference of the required passing
-type for a reference parameter. The storage may be a local variable, an
+type for a writable reference parameter (`byref<'T>` or `outref<'T>`); for an
+`inref<'T>` parameter, the Program Hypergraph also resolves a value expression
+directly without copying. The storage may be a local variable, an
 argument, a field, an array element or a mutable global. Its access kind
 shall admit the requested operations. These restrictions apply to the
 prefix address-of intrinsic `(~&)`.
@@ -1155,13 +1157,13 @@ prefix address-of intrinsic `(~&)`.
 The implementation shall apply the [aliasing and access rules](access-kinds.md#access-and-passing-types)
 to the storage denoted by each path. It shall infer the lifetime of a
 returned reference from the [contributing inputs](memory-regions.md#lifetime-constraints).
-A program shall not store a borrowed reference in a tuple, heap object or
+A program shall not store a passing reference in a tuple, heap object or
 escaping closure. A function parameter or result of reference type does
 not itself store a reference in a closure.
 
 **EXAMPLE**  For a mutable record `p` whose fields `X` and `Y` occupy disjoint
-storage, `swap &p.X &p.Y` borrows two distinct locations. `swap &p.X &p.X`
-attempts two writable borrows of the same location.
+storage, `swap &p.X &p.Y` forms passing references to two distinct locations. `swap &p.X &p.X`
+attempts two writable passing references to the same location.
 
 ### Lookup Expressions
 
@@ -1195,7 +1197,7 @@ instead of Item.
 
 ### Slice Expressions
 
-For native contiguous containers (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`, and `string` as an immutable array of `char`), 1-D slice expressions `arr.[lo..hi]`, `arr.[lo..]`, `arr.[..hi]`, and `arr.[*]` **SHALL** return a **zero-copy borrowed view** lowered directly to `memref.subview` (and O(1) `{ buf, off, len }` on JSIR), never copying elements:
+For native contiguous containers (`array<'T>`, `View<'T>`, `ReadOnlyView<'T>`, and `string` as an immutable array of `char`), 1-D slice expressions `arr.[lo..hi]`, `arr.[lo..]`, `arr.[..hi]`, and `arr.[*]` **SHALL** return a **zero-copy region-backed view** lowered directly to `memref.subview` (and O(1) `{ buf, off, len }` on JSIR), never copying elements:
 
 - Slicing `array<'T>` or `View<'T>` produces nominal Tier 1 type **`View<'T>`** (coeffect-independent) with `slice.permitted = projectPerm parent.permitted ReadWrite` (blocking writes on slices of `ReadOnly` `[ ... ]` with `CLEF4029`, alias `CCS8020`).
 - Slicing `ReadOnlyView<'T>` produces nominal Tier 1 type **`ReadOnlyView<'T>`** (`permitted = ReadOnly (01)`), and slicing `string` produces `string` (immutable zero-copy codepoint slice).
@@ -2052,11 +2054,11 @@ method or property calls on receivers of variable and value types.
 
 The following rules specify the internal `AddressOf` operation used during
 elaboration. A temporary introduced by this operation does not extend the
-lifetime of an explicit [borrow](#the-addressof-operator) and shall not be
+lifetime of an explicit [address-of reference](#the-addressof-operator) and shall not be
 returned as a reference.
 
 - If `path` names a mutable value, the elaborated form is `&path`. If `path` is already a reference of type `byref<ty>`, the elaborated form is `path`.
-- An explicit [borrow](#the-addressof-operator) of immutable storage as `inref<'T>` denotes the original storage.
+- An explicit [address-of reference](#the-addressof-operator) of immutable storage as `inref<'T>` denotes the original storage.
 - For a mutable field `expra.field`, the elaborated form is `&(AddressOf(expra, mutation).field)`.
 - For an array lookup `expra.[exprb]`, the elaborated form is `&(AddressOf(expra, mutation).[exprb])`.
 - For other forms requiring a temporary, the elaborated form is `&v`, where `v` is a fresh mutable local
