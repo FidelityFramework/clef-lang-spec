@@ -1,0 +1,6 @@
+*.clef text eol=lf
+*.clefx text eol=lf
+*.clefc text eol=lf
+
+# Exclude helper validation script from language statistics
+scripts/*.fsx linguist-detectable=false
