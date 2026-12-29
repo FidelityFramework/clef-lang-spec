@@ -2,7 +2,7 @@
   "schema_version": 1,
   "prefix": "CLEF",
   "digits": 4,
-  "updated_at": "2026-12-19T04:07:43-05:00",
+  "updated_at": "2026-12-29T00:00:00-05:00",
   "bands": {
     "program": {
       "start": 1001,
@@ -43,7 +43,7 @@
     "representation": {
       "start": 7001,
       "end": 7999,
-      "next_number": 7046,
+      "next_number": 7056,
       "label": "Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR \u0026 Durability"
     }
   },
@@ -3433,7 +3433,7 @@
       "raised_by": [
         "rule.fractional.tiered-discharge"
       ],
-      "summary": "A \u0060Frac.discharge\u0060 value-equality obligation is proved unsatisfiable by a solver counterexample (\u0060FractionalValueDischargeUnsat\u0060)."
+      "summary": "The two values of a \u0060Frac.discharge\u0060 are proved never to be equal (\u0060FractionalValueDischargeUnsat\u0060)."
     },
     {
       "code": "CLEF7019",
@@ -3943,6 +3943,23 @@
         "rule.actor.duration-positive"
       ],
       "summary": "A supervised synchronous call timeout or a timer delay is not provably greater than \u00600\u003Cms\u003E\u0060 at the call site."
+    },
+    {
+      "code": "CLEF7055",
+      "key": "diag.fractional.not-comparable",
+      "band": "representation",
+      "chapter": "ch.representation",
+      "section": "sec.representation.negative-fractional",
+      "added_in_set": 214,
+      "file_name": "0214-negative-and-fractional-types.md",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2026-12-27",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.fractional.alloc-type"
+      ],
+      "summary": "\u0060Frac.alloc\u0060 is used at a type that has no \u0060=\u0060, that has the \u0060noCopy\u0060 trait, or that holds mutable storage."
     }
   ],
   "retired": [
@@ -6765,6 +6782,14 @@
       "key": "diag.actor.duration-not-positive",
       "band": "representation",
       "details": "Assigned CLEF7045 to diag.actor.duration-not-positive."
+    },
+    {
+      "timestamp": "2026-12-27T06:27:13\u002B08:00",
+      "action": "assigned",
+      "code": "CLEF7055",
+      "key": "diag.fractional.not-comparable",
+      "band": "representation",
+      "details": "Assigned CLEF7055 to diag.fractional.not-comparable."
     }
   ]
 }

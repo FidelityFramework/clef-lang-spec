@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "latest": 240,
+  "latest": 241,
   "revisions": [
     {
       "number": 1,
@@ -1196,6 +1196,11 @@
       "number": 240,
       "date": "2026-12-19",
       "subject": "Provably positive supervised RPC timeouts and timer delays"
+    },
+    {
+      "number": 241,
+      "date": "2026-12-29",
+      "subject": "Fractional discharge linearity (Result<unit, Frac<'A>>), Never-only CCS8477, CLEF7055 on Frac.alloc, and nested fractional join restoration"
     }
   ],
   "rules": {
@@ -3994,6 +3999,20 @@
       "impacts": [],
       "hash": "0acc1ccf2a56400d"
     },
+    "rule.fractional.alloc-type": {
+      "added": 241,
+      "party": "program",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "856c4a213edca6b5"
+    },
+    "rule.fractional.discharge-result": {
+      "added": 241,
+      "party": "implementation",
+      "diagnostic": false,
+      "impacts": [],
+      "hash": "daf4c087d668499e"
+    },
     "rule.fractional.full-share-at-exit": {
       "added": 175,
       "party": "program",
@@ -4026,15 +4045,25 @@
       "added": 175,
       "party": "implementation",
       "diagnostic": false,
-      "impacts": [],
-      "hash": "25e25ba75001ca01"
+      "impacts": [
+        {
+          "revision": 241,
+          "reason": "text revised"
+        }
+      ],
+      "hash": "21a6ea5ab15004cc"
     },
     "rule.fractional.tiered-discharge": {
       "added": 214,
       "party": "program",
       "diagnostic": true,
-      "impacts": [],
-      "hash": "568fa071ae39a7dc"
+      "impacts": [
+        {
+          "revision": 241,
+          "reason": "text revised"
+        }
+      ],
+      "hash": "418683bca1447025"
     },
     "rule.frame.reorient-proper": {
       "added": 174,

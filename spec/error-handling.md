@@ -347,6 +347,7 @@ service shall report the `CLEF` code in such cases. It shall not emit
 | CLEF7024 (CCS8210) | Error | A used MMIO operation lacks established access evidence, including a contradicted or pending required predicate |
 | CLEF7026 (CCS8534) | Error | `ArenaAlignmentInsufficient`: `Arena.fromArray` wraps an under-aligned external array whose backing alignment cannot satisfy an aligned `Arena` or `StructOfArrays` allocation ([Memory Regions](memory-regions.md)) |
 | CLEF7044 | Error | A passing reference, atomic access or `volatile` access to a field with explicit layout requires greater alignment than the field provides. |
+| CLEF7055 | Error | `Frac.alloc` is applied to a type that lacks `=`, carries the `noCopy` trait, or holds mutable storage ([Negative and Fractional Types](negative-and-fractional-types.md)). |
 | CCS0039 | Error | Undefined identifier or member ([Interactive Development](interactive-development.md)), `Clef.Core`-restricted attribute outside `Clef.Core` ([Special Attributes and Types](special-attributes-and-types.md)), or direct user access to compiler-internal `Clef.Core` runtime modules (`DContRuntime`, `ActorRuntime`, `IncrementalRuntime`) ([Prospero Supervision](prospero-supervision.md), [Scheduler Contract](scheduler-contract.md)) |
 | CCS8000 | Error | An operator's operand is not numeric ([Width Inference](width-inference.md), the numeric constraint) |
 | CCS8001 | Error | The kind of an operator's operands cannot be determined at a binding that is not generalisable |

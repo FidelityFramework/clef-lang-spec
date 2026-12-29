@@ -288,8 +288,8 @@ When a builder defines `Init` (and `[<CustomOperation>]`s) without `ceFlatYield`
    - The implementation shall reduce constructor-applied `match` postconditions (`ensure (fun r -> match r with | Ok i -> P | Error _ -> true)`) statically at `Ok`/`Error`/`Some` return sites.
    - When a caller matches on a `Result`/`Option` returned by a contracted callee — including through beta-inlined `let! i = callee ...` — the implementation shall project the callee's matching arm predicate `P` into the caller's `Ok`/`Some` branch for static verification of bounds and divisors across `let!`.
 3. **Fractional Permissions on `and!` ([Fractional Permissions](fractional-permissions.md)):**
-   Sibling arms of `let! p_1 = e_1 and! ... and! p_k = e_k` share outer bindings under split read permissions (`1 -> 1/k`).
-   - Concurrent reads across sibling arms are permitted and recombine to full permission at the join point.
+   Sibling arms of `let! p_1 = e_1 and! ... and! p_k = e_k` share outer bindings under split read permissions ($\pi \mapsto \pi/k$, with $\pi = 1$ at top level).
+   - Concurrent reads across sibling arms are permitted and recombine to the parent share $\pi$ at the join point, restoring exclusive `ReadWrite` permission only when $\pi = 1$.
    - Writing (`<-`) to any outer variable, array, or record field also read or written by a sibling arm shall be rejected statically with **`CCS8470 [LinearInverseMultiplicityError]`**.
 
 NOTE  In the reference implementation, the ProofKernel verifies builder laws, state transitions and postconditions.
