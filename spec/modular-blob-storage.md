@@ -87,7 +87,7 @@ Post-quantum KEMs and signatures serve key establishment and credential authenti
 
 The root of sealing-key custody is device-bound and non-exportable. The selected provider may operate through a protected key handle, or the target may authorize a documented derivation route to a software-accessible working key. A software cipher cannot directly consume a hardware key that the CPU cannot read. Export and derivation permissions shall be stated separately from AES availability.
 
-Fidelity.Cryptography owns the sealing operation contract. Fidelity.Platform supplies hardware capabilities and bindings. Hardware acceleration is an admitted implementation choice with explicit device assumptions, conformance evidence and resource constraints. Software implementations carry their own arithmetic, secret-handling and lowering obligations. The target selects a provider satisfying the same suite and custody policy, as described in the Fidelity.Cryptography provider contract.
+Cryptography owns the sealing operation contract. Platform supplies hardware capabilities and bindings. Hardware acceleration is an admitted implementation choice with explicit device assumptions, conformance evidence and resource constraints. Software implementations carry their own arithmetic, secret-handling and lowering obligations. The target selects a provider satisfying the same suite and custody policy, as described in the Cryptography provider contract.
 
 MBS owns persistent nonce reservations and record commits. Provider substitution preserves the record format and does not reset nonce state. Unsupported custody or operations produce a capability failure rather than a silent key export or suite downgrade.
 
@@ -117,7 +117,7 @@ diagnostic before commitment.
 - [Memory Regions](memory-regions.md) — the sealed medium, the index, and the secure working region are distinct regions with distinct access kinds; MBS storage is placed by region and lifetime.
 - [Closure Representation](closure-representation.md) — the lifetime lattice's program-lifetime point places the store's own structure; MBS extends persistence one rung further, to lifetimes that outlive the process.
 - [Credential Authority](credential-authority.md) — the layer that mints, derives, and delegates the credentials MBS persists.
-- [Fidelity.Cryptography](https://github.com/FidelityFramework/Fidelity.Cryptography) defines sealing operations, provider contracts and verification requirements.
+- [Cryptography](https://github.com/FidelityFramework/Cryptography) defines sealing operations, provider contracts and verification requirements.
 - [Namespace Storage](namespace-storage.md) — the layer above: names, history, and growth as an append-only ledger checkpointed into sealed segments, all stored as MBS records. Its §7 carries the server-scale generalization; MBS is the closed, fixed-slot floor beneath both.
 
 ## 9. Normative Requirements

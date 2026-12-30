@@ -215,7 +215,7 @@ type PlatformContext = {
 
 ### 4.2 Platform Authority
 
-Fidelity.Platform declarations SHALL supply the target's dimensions, available
+Platform declarations SHALL supply the target's dimensions, available
 representations, storage spaces and boundary constraints. CCS SHALL derive each
 section's platform context from the applicable declarations and SHALL retain
 their provenance in dependent graph facts. Project configuration selects the
@@ -256,9 +256,9 @@ annotations directly when emitting witnesses. The
 [preservation requirement](ntu-types.md#33-width-is-never-erased-by-the-checker)
 applies to each target section.
 
-### 5.3 Fidelity.Platform
+### 5.3 Platform
 
-Project configuration selects the Fidelity.Platform declarations from which
+Project configuration selects the Platform declarations from which
 CCS derives `PlatformContext` (§4.2). These declarations include target-specific
 dimensions for FPGA and NPU targets.
 

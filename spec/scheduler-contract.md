@@ -57,7 +57,7 @@ Control-plane actions SHALL NOT contend with data-plane traffic for the same bou
 
 On the native profile, Prospero runs on an elevated thread with supervision executed as direct calls rather than as messages competing for data-plane capacity. On the freestanding single-core profile the separation is hardware exception priority rather than a thread: dispatch runs in the processor's thread mode, and supervision, timer expiry, and turn-budget enforcement execute at reserved handler priorities with capacities set at build time. A freestanding implementation SHALL arm the control-plane tier, its timer, its watchdog, and its vector entries, before dispatching the first turn. Other profiles satisfy the clause by equivalent separation. The control-plane state and the pure step that advances it are specified in [Prospero Supervision §5](prospero-supervision.md).
 
-On hosted Linux, `Fidelity.Ariel.Region` remains the synchronous parallel-region pool: a fork-join pool whose work items run to their join within one caller's turn. Actor dispatch does not replace it. It adds asynchronous event-loop dispatch (and, on the freestanding profile, interrupt dispatch) beside it, and the two share no ready queue.
+On hosted Linux, `Ariel.Region` remains the synchronous parallel-region pool: a fork-join pool whose work items run to their join within one caller's turn. Actor dispatch does not replace it. It adds asynchronous event-loop dispatch (and, on the freestanding profile, interrupt dispatch) beside it, and the two share no ready queue.
 
 ## 6. Admission
 

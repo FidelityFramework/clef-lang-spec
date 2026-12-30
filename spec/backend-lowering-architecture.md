@@ -72,7 +72,7 @@ Structured `scf` and explicit-block `cf` forms can suit different profiles. Alex
 An admission SHALL identify the source operation family, selected platform/backend profile and exact witness form, including operations, types, attributes, regions and successor relationships. It SHALL record:
 
 1. The governing language contract and Baker nanopasses that establish the required graph facts, joint constraints, coeffects and proof premises.
-2. The target capabilities and selection rule that make the form suitable, with declaration/quotation provenance and validity conditions. BAREWire, Fidelity.Platform, applicable Fidelity.UI expressions and program declarations contribute these facts through Baker.
+2. The target capabilities and selection rule that make the form suitable, with declaration/quotation provenance and validity conditions. BAREWire, Platform, applicable UI expressions and program declarations contribute these facts through Baker.
 3. Complete typed Elements/Patterns/Witnesses and the declared downstream consumer/pass sequence. Witnessing SHALL remain a passive observation through the Huet zipper; missing semantic prerequisites SHALL be reported, not reconstructed in Alex.
 4. A carrier for every fact required downstream: an operation/type/attribute or an accessible correlated graph projection, retaining graph identity and proof correspondence through rewrites. Textual MLIR alone is sufficient only where it carries all facts required by that consumer.
 5. Positive and negative source, graph, witness, verifier and backend acceptance evidence for the named scope, including relevant tool versions and target configuration. A verifier result alone SHALL NOT establish semantic preservation.
@@ -205,7 +205,7 @@ endianness = "little"
 
 The project and platform description establish the word size. This gives four-byte words on Cortex-M33 and eight-byte words on x86-64. Layouts and width-dependent operations follow the applicable declarations and settled ranges.
 
-1. `Fidelity.Platform` supplies the target's `PlatformDescriptor`, checked for consistency against `.fidproj` `word_size` (`CCS8205` on conflict)
+1. `Platform` supplies the target's `PlatformDescriptor`, checked for consistency against `.fidproj` `word_size` (`CCS8205` on conflict)
 2. CCS/Baker settles hypergraph ranges, widths, [type layouts](type-representation-architecture.md), and intrinsic typing against that boundary, rejecting any unproven or out-of-range obligation
 3. Alex emits portable MLIR with the settled widths on width-dependent operations
 4. The target pathway mechanically realizes that portable IR for the selected target

@@ -718,7 +718,7 @@ The [platform descriptor](/docs/internals/hardware/bring-up-beyond-the-cpu/#the-
 CCS shall inspect the quoted record structurally by type and field name
 without evaluating it. CCS shall derive the section's width dimensions,
 available representations and boundary constraints from the selected
-`Fidelity.Platform` declarations. The [NTU alignment qualifiers](ntu-dimensional-architecture.md#24-alignment-dimension)
+`Platform` declarations. The [NTU alignment qualifiers](ntu-dimensional-architecture.md#24-alignment-dimension)
 use the target's type layouts, cache-line size and page size. These facts
 are settled on the Program Hypergraph before witness emission.
 
@@ -875,7 +875,7 @@ The managed-substrate capability requirements in [Platform Predicates §6](platf
 
 ### Compile-Time Resolution
 
-CCS reads the selected `Fidelity.Platform` descriptor at compile time.
+CCS reads the selected `Platform` descriptor at compile time.
 For freestanding hosted ELF, the generated `_start` wrapper uses
 `Sys.emptyStringArray` and `Sys.exit`. Bare-metal M33 uses the reset
 handler described under [Freestanding Startup](#freestanding-startup).

@@ -18,7 +18,7 @@ in the handshake (RFC 6455), Base64 encoding for the accept key and byte
 order conversion for network protocols.
 
 This chapter's `Cryptography` module is the narrow SHA-1/Base64 protocol surface.
-`Fidelity.Cryptography` is the peer library for the broader algorithm portfolio,
+`Cryptography` is the peer library for the broader algorithm portfolio,
 key custody, authenticated encryption, and post-quantum implementations; its
 hardware providers bind through [Platform Bindings](platform-bindings.md).
 SHA-1 here serves the WebSocket handshake and is not the credential-signature or

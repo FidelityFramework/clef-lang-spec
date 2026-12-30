@@ -16,7 +16,7 @@ or infer hardware capabilities from architecture names.
 
 ## 2. Source declaration
 
-Fidelity.Platform.Contracts declares:
+Platform.Contracts declares:
 
 ```clef
 type ClefPredicate = {
@@ -70,7 +70,7 @@ be established. A runtime guard SHALL NOT substitute for the required evidence.
 
 ## 4. Device access consumer
 
-`Fidelity.Platform.Contracts` distinguishes `DeviceRegion`, `DeviceRegister`, `DeviceMapping`,
+`Platform.Contracts` distinguishes `DeviceRegion`, `DeviceRegister`, `DeviceMapping`,
 `DeviceGrant` and `DeviceAccessPlan`. Regions reference the actual BAREWire
 `MemorySpace` declarations in the selected platform. Register availability shall not imply permission to use the register. A workload requires a `DeviceGrant`.
 

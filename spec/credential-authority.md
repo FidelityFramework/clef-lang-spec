@@ -13,9 +13,9 @@ The **Credential Authority** issues, derives, holds and delegates on-device cred
 
 The Credential Authority is a device-resident root of trust. It shall generate and derive credential material on the device, retain the roots in device custody and issue bounded derived credentials only to trusted companion devices. The target's key custody service shall hold the device-bound key.
 
-The authority shall use the algorithm and key-operation contracts of Fidelity.Cryptography. Hardware providers bind through Fidelity.Platform. Evidence for the selected implementation and target shall cover algorithm conformance, secret independence and resource behavior.
+The authority shall use the algorithm and key-operation contracts of Cryptography. Hardware providers bind through Platform. Evidence for the selected implementation and target shall cover algorithm conformance, secret independence and resource behavior.
 
-NOTE  [Fidelity.Cryptography](https://github.com/FidelityFramework/Fidelity.Cryptography) describes the algorithm and key-operation interfaces.
+NOTE  [Cryptography](https://github.com/FidelityFramework/Cryptography) describes the algorithm and key-operation interfaces.
 
 ## 2. The PKI Object Model
 
@@ -63,4 +63,4 @@ EXAMPLE  A touchscreen console issues credentials to a pocket device for use by 
 
 The authority shall persist each object in sealed fixed-slot [Modular Blob Storage](modular-blob-storage.md). Roots and unsealed material shall reside only in the secure region ([Memory Regions](memory-regions.md)). Only derived material may cross the device boundary (§3).
 
-NOTE  Fidelity.Cryptography defines the algorithm contracts and verification requirements. WireGuard ceremony channels cover short-lived delegation transport and persistent overlay responsibilities. Merkle Tree Certificates define the library boundary for proof operations and offline trust updates.
+NOTE  Cryptography defines the algorithm contracts and verification requirements. WireGuard ceremony channels cover short-lived delegation transport and persistent overlay responsibilities. Merkle Tree Certificates define the library boundary for proof operations and offline trust updates.
