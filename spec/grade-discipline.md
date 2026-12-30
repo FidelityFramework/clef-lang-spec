@@ -486,7 +486,7 @@ Where a static-basis frame carries heterogeneous axis dimensions (§8.2; for exa
 ### 9.8 Stage and pathway separation
 
 1. **Baker packs and elaborates.** CCS/Baker settles $(\beta, \sim)$, computes the canonical $\lvert \beta / {\sim} \rvert$ slot layout, selects the width and representation of each slot independently from its analyzed range ([Numeric Selection](numeric-selection.md), [Width Inference](width-inference.md)), and elaborates the sparse $i \le j$ contractions and their quire premises ([Numeric Selection §10.2](numeric-selection.md#102-the-quire-pass)) onto the PHG before publication.
-2. **`Fidelity.PHG` publishes.** The published graph exposes the settled slot layout and elaborated contraction nodes as immutable data ([Program Hypergraph](program-hypergraph.md)).
+2. **`PHG` publishes.** The published graph exposes the settled slot layout and elaborated contraction nodes as immutable data ([Program Hypergraph](program-hypergraph.md)).
 3. **Alex passively witnesses.** Alex witnesses the $\lvert \beta / {\sim} \rvert$ settled values, packed carriers, and quire operations in admitted portable MLIR. It reads no $(\beta, \sim)$ mask and computes no layout, width, or contraction. $(\beta, \sim)$ is absent from emitted MLIR (§3.3.1).
 4. **Composer backends realize.** Composer's target-committing backends realize per-slot widths mechanically under §5.5: native sizes on LLVM, exact $w$-bit flip-flops per slot on CIRCT, packed tile lanes on MLIR-AIE, and binary64 or documented wide-integer forms with capability-gated quires on JSIR. The slot count $\lvert \beta / {\sim} \rvert$ is pathway-invariant.
 
