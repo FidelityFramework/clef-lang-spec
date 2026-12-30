@@ -89,7 +89,7 @@ dispatches at compile time over finite closed sets.
 The pattern `const` is a _constant pattern_ which matches values equal to the given constant. For
 example:
 
-```fsharp
+```clef
 let rotate3 x =
     match x with
     | 0 -> Some "two"
@@ -140,7 +140,7 @@ A [union case pattern](discriminated-union-representation.md) has the form
 with arguments. Selection tests the case label and, if it matches,
 matches the payload against the argument patterns.
 
-```fsharp
+```clef
 type Data =
     | Kind1 of int * int
     | Kind2 of string * string
@@ -156,7 +156,7 @@ let result =
 In the example, `result` is `5`. A pattern may refer to named case fields.
 Semicolons separate multiple field names.
 
-```fsharp
+```clef
 type Shape =
     | Rectangle of width: float * height: float
     | Square of width: float
@@ -217,7 +217,7 @@ associated with an _active pattern function `f`_ in one of the following forms:
 
 No other active pattern form is permitted. The following partial multi-case form is invalid.
 
-```fsharp
+```clef
 (|CaseName1| ... |CaseNamen|_|)
 ```
 
@@ -232,7 +232,7 @@ to the pattern input. If the pattern argument `pat` is present, it is then match
 
 **EXAMPLE 1**  Two partial active patterns distinguish positive and negative inputs.
 
-```fsharp
+```clef
 let (|Positive|_|) inp = if inp > 0 then Some(inp) else None
 let (|Negative|_|) inp = if inp < 0 then Some(-inp) else None
 
@@ -244,7 +244,7 @@ match 3 with
 
 **EXAMPLE 2**  A multi-case active pattern selects one of three cases.
 
-```fsharp
+```clef
 let (|A|B|C|) inp = if inp < 0 then A elif inp = 0 then B else C
 
 match 3 with
@@ -255,7 +255,7 @@ match 3 with
 
 **EXAMPLE 3**  The parameterized pattern takes a divisor as its first argument.
 
-```fsharp
+```clef
 let (|MultipleOf|_|) n inp =
     if n <> 0 && inp % n = 0 then Some (inp / n) else None
 
@@ -298,7 +298,7 @@ pat as ident
 The “as” pattern defines `ident` to be equal to the pattern input and matches the pattern input
 against `pat`. For example:
 
-```fsharp
+```clef
 let t1 = (1, 2)
 let (x, y) as t2 = t1
 printfn "%d-%d-%A" x y t2 // 1- 2 - (1, 2)
@@ -311,7 +311,7 @@ This pattern binds `x` to `1`, `y` to `2` and `t2` to `(1, 2)`.
 
 The pattern `_` is a wildcard pattern and matches any input. For example:
 
-```fsharp
+```clef
 let categorize x =
     match x with
     | 1 -> 0
@@ -333,7 +333,7 @@ The implementation shall try the first pattern and, if it fails, the second patt
 
 **EXAMPLE**
 
-```fsharp
+```clef
 type Date = Date of int * int * int
 
 let isYearLimit date =
@@ -371,7 +371,7 @@ let result =
 
 Singly-linked arena cons lists (`list<'T>`) match exclusively against the canonical empty constructor **`Empty`** (tag `0` arena sentinel) and right-associative **`pat :: pat`** (`Cons`, tag `1`):
 
-```fsharp
+```clef
 let rec sumList (xs: list<int>) : int =
     match xs with
     | Empty -> 0
@@ -403,7 +403,7 @@ cons-pat :=
   - **Fail-closed unannotated disambiguation:** Matching an unannotated, unconstrained parameter solely against `h :: t` (with no `[]`, `Empty`, annotation, or closed-set constraint) fails closed with **`CCS8522 [AmbiguousConsPattern]`**.
   - **Transitive access propagation.** An extracted head or tail inherits the intersection of the parent's permission and the child's intrinsic permission (`parent.permitted &&& child.intrinsicPermitted`). A nested write through a `ReadOnly` container is rejected with `CLEF4029`.
 
-```fsharp
+```clef
 let rec sumView (xs: ReadOnlyView<int>) : int =
     match xs with
     | [] -> 0
@@ -426,7 +426,7 @@ pat : type
 
 For example:
 
-```fsharp
+```clef
 let rec sum xs =
     match xs with
     | Empty -> 0
@@ -445,7 +445,7 @@ The following is a _record pattern_ :
 
 For example:
 
-```fsharp
+```clef
 type Data = { Header:string; Size: int; Names: string list }
 
 let totalSize data =
@@ -481,7 +481,7 @@ pat when expr
 
 For example:
 
-```fsharp
+```clef
 let categorize x =
     match x with
     | _ when x < 0 -> - 1
@@ -495,7 +495,7 @@ rule prevents later guards and bodies from being evaluated. A guard's effects ar
 neither unconditional match setup nor work that may be moved ahead of the pattern test.
 For example, the following evaluates to `2` with no output.
 
-```fsharp
+```clef
 match (1, 2) with
 | (3, x) when (printfn "not printed"; true) -> 0
 | (_, y) -> y
@@ -522,7 +522,7 @@ retains one shared identity throughout those decisions.
 
 For example:
 
-```fsharp
+```clef
 match x with
 | Case1 -> body1
 | Case2 -> body2
@@ -553,7 +553,7 @@ Because every admitted `match` expression has its exhaustiveness proved statical
 
 Record patterns extract field values using `FieldGet` operations. For example:
 
-```fsharp
+```clef
 match person with
 | { Name = n; Age = a } -> ...
 ```
@@ -567,7 +567,7 @@ layout use the instantiated source record declaration.
 
 The implementation shall extract the pattern-bound variables used by a guard after establishing the corresponding pattern facts and before evaluating the guard. Each binding belongs to the selected pattern's scope. The implementation shall not hoist a binding ahead of a refutable constructor or component test.
 
-```fsharp
+```clef
 match person with
 | { Age = a } when a < 18 -> "minor"
 | _ -> "adult"
@@ -596,7 +596,7 @@ and continuations during saturation. A later physical traversal shall preserve t
 
 Union case patterns with payloads compile similarly:
 
-```fsharp
+```clef
 match opt with
 | Some x when x > 0 -> x
 | Some _ -> -1

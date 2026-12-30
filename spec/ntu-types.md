@@ -35,7 +35,7 @@ boundaries, as specified in [NTU Dimensional Architecture §2.1](ntu-dimensional
 
 **NOTE**  [Width and representation inference](/docs/design/types/bcl-to-ntu/#from-erased-width-to-inferred-width-and-representation) describes how the target's offerings affect the result.
 
-```fsharp
+```clef
 /// A width dimension is a name the platform description declares
 /// (ntu-dimensional-architecture.md §7.1). CPU descriptions declare
 /// Pointer and Register; a fabric binding declares its port widths.
@@ -95,7 +95,7 @@ Neither selected width nor representation contributes to type identity.
 Integers of different analysed ranges have the same kind. At an arithmetic
 operation the result range determines the result width.
 
-```fsharp
+```clef
 let add (x: int) (y: int) = x + y          // one kind; the result's width is the result range's
 let a = 1 + 100000                         // range [100001, 100001]
 ```
@@ -155,7 +155,7 @@ let write (fd: int) (buf: ReadOnlyView<int>) : int =
 
 ## 5. NTUKind Implementation
 
-```fsharp
+```clef
 /// A width dimension is a name the platform description declares; the
 /// well-known CPU names are Pointer and Register (ntu-dimensional-architecture.md §7.1).
 type WidthDimension = WidthDimension of name: string
@@ -184,7 +184,7 @@ type NTUKind : requireQualifiedAccess =
 
 **EXAMPLE** This platform context uses the declared width names as keys, as in [NTU Dimensional Architecture §4.1](ntu-dimensional-architecture.md#41-width-context).
 
-```fsharp
+```clef
 type PlatformContext = {
     PlatformId: string
     /// The width dimensions the description declares, by declared name (bits)
@@ -227,7 +227,7 @@ reduce the range or change the numeric kind ([Width Inference §7](width-inferen
 **EXAMPLE** For a non-negative integer `x` and an integer `v`, the following
 expressions have the indicated ranges.
 
-```fsharp
+```clef
 let lo = x % 256              // range [0, 255]: an 8-bit representation is selected
 let s  = clamp 0 255 v        // range [0, 255], saturating by construction
 let n  = truncate 3.7         // real to integer, range [3, 3]
@@ -245,30 +245,26 @@ specifies the separate obligations for real transfers and fixed-point rescaling.
 
 ### 7.1 Resolution Flow
 
-```
-Clef source (int, float<m>, int<m>)
-    ↓
-CCS Elaboration: kind and dimension inferred and unified; literals seed point ranges
-    ↓
-CCS Saturation, per section: ranges propagated to a fixed point; widths and representations
-    selected from PlatformContext.Dimensions / Representations; boundaries coverage-checked
-    ↓
-PHG: kind, dimension, range, width and representation on the node, as coeffects
-    ↓
-Alex: reads the width and representation the node carries, emits the MLIR type
-    ↓
-MLIR: i30 (a counter on fabric), i64 (a word-wide boundary on x86_64), i32 (on ARM32)
+```mermaid
+flowchart TB
+    Src["Clef source (int, float&lt;m&gt;, int&lt;m&gt;)"]
+    Elab["CCS Elaboration<br/>kind and dimension inferred and unified; literals seed point ranges"]
+    Sat["CCS Saturation (per section)<br/>ranges propagated to fixed point; widths/representations selected<br/>from PlatformContext; boundaries coverage-checked"]
+    PHG["PHG<br/>kind, dimension, range, width, and representation as coeffects"]
+    Alex["Alex<br/>reads width and representation from the node, emits MLIR type"]
+    MLIR["MLIR<br/>i30 (fabric counter), i64 (x86_64 word boundary), i32 (ARM32)"]
+    Src --> Elab --> Sat --> PHG --> Alex --> MLIR
 ```
 
 ### 7.2 The Declaration
 
 The description declares its widths by name and its representations with family, bits, exact range, capability and boundary semantics, inside a quotation or a plain record ([Platform Bindings, Platform Descriptor](platform-bindings.md)):
 
-```fsharp
+```clef
 let platform: Expr<PlatformDescriptor> = <@
     { ...
       Widths = [ { Name = "Pointer"; Bits = 64 }; { Name = "Register"; Bits = 64 } ]
-      Representations = [ (* each offered representation *) ] }
+      Representations = [ //{ each offered representation }// ] }
 @>
 ```
 

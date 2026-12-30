@@ -355,14 +355,14 @@ denoted by its `string-elem` elements. The escape `\n` denotes a newline.
 A backslash at the end of a line suppresses the newline and any leading
 whitespace on the next line. The following binding gives `s` the value `"abcdef"`.
 
-```fsharp
+```clef
 let s = "abc\
     def"
 ```
 
 Without the backslash, the newline and indentation are part of the string.
 
-```fsharp
+```clef
 let s = "abc
     def"
 ```
@@ -372,7 +372,7 @@ Here `s` has the value `"abc\010    def"`, where `\010` denotes U+000A.
 The prefix `@` introduces a verbatim string. In this example the backslash
 between `abc` and `def` is part of the value.
 
-```fsharp
+```clef
 let s = @"abc\def"
 ```
 
@@ -382,7 +382,7 @@ Direct characters in octet literals SHALL have codepoint `0`–`127`; octet valu
 Triple quotation marks (`"""`) delimit a verbatim string that can contain
 embedded quotation marks, as in this XML fragment.
 
-```fsharp
+```clef
 let catalog = """
 <book id="book">
     <title>Clef</title>
@@ -527,7 +527,7 @@ The `-` token introduces a negative integer such as `-3`. The following rules ap
   For example, the `-` and `b` tokens in the following sequence are not merged if all three tokens
   are adjacent:
 
-```fsharp
+```clef
     a-b
 ```
 

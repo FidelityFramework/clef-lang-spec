@@ -70,7 +70,7 @@ whose required session semantics it cannot provide.
 
 The native interactive pathway is:
 
-```fsother
+```clef
 Clef source
   -> CCS and Baker
   -> versioned semantic graph and required evidence

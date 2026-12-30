@@ -35,22 +35,21 @@ The interface to external C functions uses the following conversions.
   - `NULL` → `None`
   - Non-null → `Some handle`
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  Clef World                                        │
-│                                                         │
-│  CHandle<'T>            - NEVER null, opaque           │
-│  FnPtr<'F>              - NEVER null                   │
-│  Option<CHandle<'T>>    - explicit nullability         │
-│  Option<FnPtr<'F>>      - explicit nullability         │
-└─────────────────────────────────────────────────────────┘
-                         ↕ FFI Boundary
-┌─────────────────────────────────────────────────────────┐
-│  C World                                                │
-│                                                         │
-│  T*                    - may be NULL                   │
-│  void (*f)(...)        - may be NULL                   │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Clef["Clef World"]
+        direction TB
+        CH["CHandle&lt;'T&gt; — never null, opaque"]
+        FP["FnPtr&lt;'F&gt; — never null"]
+        OCH["Option&lt;CHandle&lt;'T&gt;&gt; — explicit nullability"]
+        OFP["Option&lt;FnPtr&lt;'F&gt;&gt; — explicit nullability"]
+    end
+    subgraph CWorld["C World"]
+        direction TB
+        CP["T* — may be NULL"]
+        CFP["void (*f)(...) — may be NULL"]
+    end
+    Clef <-->|"FFI Boundary"| CWorld
 ```
 
 ## 2. Pointer Types at FFI Boundary
@@ -110,12 +109,12 @@ Clef's interior representation is fat-pointer and flat-closure based rather than
 
 `FnPtr<'F>` is a function pointer type where `'F` is the full function signature:
 
-```fsharp
+```clef
 FnPtr<unit -> unit>                              // void (*)(void)
 FnPtr<int -> int>                                // int (*)(int)
-FnPtr<Option<CHandle<byte>> -> int -> int>        // int (*)(char*, int)
+FnPtr<Option<CHandle<int>> -> int -> int>        // int (*)(char*, int)
 FnPtr<Option<CHandle<int>> -> unit>               // void (*)(int*)
-FnPtr<CHandle<byte> -> int>                       // int (*)(char* _Nonnull)
+FnPtr<CHandle<int> -> int>                       // int (*)(char* _Nonnull)
  
 ```
 
@@ -128,7 +127,7 @@ The type parameter `'F` shall be a function type (`'a -> 'b`). Using a non-funct
 NOTE  Local immutable entry formation and invocation for Linux AMD64 libc depend on the selected process-link contract. A contract confined to local formation does not cover module-level storage, other targets, different ABIs or library loading.
 
 **Signature:**
-```fsharp
+```clef
 FnPtr.ofExtern : 'F -> FnPtr<'F>
 ```
 
@@ -140,7 +139,7 @@ FnPtr.ofExtern : 'F -> FnPtr<'F>
 - The entry is nonnull only under the admitted declaration/loading contract. `FnPtr.fromSymbol` is retired and SHALL be refused with a located diagnostic (`CCS8096`) naming `FnPtr.ofExtern`.
 
 **Example:**
-```fsharp
+```clef
 // NativeLabs.Libc.labs is an existing generated extern with its ABI descriptor.
 let private labsEntry = FnPtr.ofExtern NativeLabs.Libc.labs
 let result = FnPtr.invoke labsEntry 5
@@ -155,7 +154,7 @@ NOTE  The LLVM pathway uses the corresponding native declaration and `llvm.mlir.
 Calls a function through a function pointer.
 
 **Signature:**
-```fsharp
+```clef
 FnPtr.invoke : FnPtr<'F> -> 'F
 ```
 
@@ -165,7 +164,7 @@ FnPtr.invoke : FnPtr<'F> -> 'F
 - Return values matching `Option<CHandle<'T>>` are marshalled (NULL → None)
 
 **Example:**
-```fsharp
+```clef
 // Call external function
 let len = FnPtr.invoke strlen_ptr myStringPtr
 
@@ -178,7 +177,7 @@ FnPtr.invoke gtk_init_ptr None None
 Admits a module-level Clef function as a native-entry value with a settled receiving contract.
 
 **Signature:**
-```fsharp
+```clef
 FnPtr.ofFunction : 'F -> FnPtr<'F>
 ```
 
@@ -207,7 +206,7 @@ under §5.6.
 A C callback requires a stable entry and its declared native ABI. An interior closure's code value and environment do not establish a C entry and `void*` pair. A captured callback requires an admitted adapter and retention and release proof under §5.6. `FnPtr.ofFunction` does not provide that adapter.
 
 **Example:**
-```fsharp
+```clef
 // OK - top-level function
 let myCallback (x: int) : int = x + 1
 let callbackPtr = FnPtr.ofFunction myCallback
@@ -226,7 +225,7 @@ let ptr = FnPtr.ofFunction (fun x -> x * multiplier)  // Compile error
 An absent function pointer is represented by `None` of type `Option<FnPtr<'F>>`.
 Pattern matching distinguishes absence from a callable value.
 
-```fsharp
+```clef
 let maybeCallback : Option<FnPtr<int -> unit>> = None
 match maybeCallback with
 | Some cb -> FnPtr.invoke cb 42
@@ -671,11 +670,11 @@ or rechecking at lowering remains required by Conformance §6.
 
 This example spells the native transport signatures. `GtkExtern` is the schematic name of an imported module of compiler-recognized extern declarations with their complete descriptors. Admission also requires the target ABI descriptors and resource contracts of §5.6, including the window's owner and retirement operation. Returning a nonnull window handle alone does not establish its usable lifetime.
 
-```fsharp
+```clef
 module Platform.GTK
 
 // Entries from declared extern bindings; native contracts remain attached.
-let private gtk_init_ptr : FnPtr<Option<CHandle<int>> -> Option<CHandle<CHandle<byte>>> -> unit> =
+let private gtk_init_ptr : FnPtr<Option<CHandle<int>> -> Option<CHandle<CHandle<int>>> -> unit> =
     FnPtr.ofExtern GtkExtern.gtk_init
 
 let private gtk_window_new_ptr : FnPtr<int -> CHandle<GtkWindow>> =
@@ -707,11 +706,11 @@ This example is hosted-libc (Lane 1). `malloc`/`free` exist only where a C runti
 
 The binding contract classifies a successful `malloc` acquisition as owned, pairs it with `free`, and retires every affected alias on release. A `strlen` argument requires an admitted byte extent with a terminator inside that extent. `LibcExtern` below is a schematic imported module containing compiler-recognized extern declarations and their descriptors. The private entries illustrate native carriers; they do not create those declarations, supply these proofs or expose an unchecked allocation/release API to application code.
 
-```fsharp
+```clef
 module Platform.Libc
 
 // strlen: accepts a live, admitted NUL-terminated byte sequence
-let private strlen_ptr : FnPtr<CHandle<byte> -> int> =
+let private strlen_ptr : FnPtr<CHandle<int> -> int> =
     FnPtr.ofExtern LibcExtern.strlen
 
 // malloc: may return NULL on failure
@@ -728,7 +727,7 @@ let private free_ptr : FnPtr<Option<CHandle<unit>> -> unit> =
 
 A GLib `gpointer` userdata argument is a foreign `void*`, never a Clef integer. A binding that admits a nonnull typed context uses matching callback and release signatures:
 
-```fsharp
+```clef
 module Platform.GLib
 
 type IdleContext = private | Opaque_IdleContext

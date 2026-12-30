@@ -28,7 +28,7 @@ MBS sealing policy. Base64 is an encoding operation.
 
 ### 2.1 Module Definition
 
-```fsharp
+```clef
 module Cryptography
 ```
 
@@ -36,7 +36,7 @@ The Cryptography module provides cryptographic primitives. All operations are pu
 
 ### 2.2 SHA-1 Hash
 
-```fsharp
+```clef
 val sha1 : array<int> -> array<int>   // octet-ranged elements [0, 255]
 ```
 
@@ -52,14 +52,14 @@ val sha1 : array<int> -> array<int>   // octet-ranged elements [0, 255]
 - Composer's backend realizes the witnessed form for its target, including any declared platform cryptography call and linkage.
 
 **Example:**
-```fsharp
+```clef
 let hash = Cryptography.sha1 data  // hash.Length = 20
  
 ```
 
 ### 2.3 Base64 Encoding
 
-```fsharp
+```clef
 val base64Encode : array<int> -> string   // octet-ranged elements [0, 255]
 ```
 
@@ -73,15 +73,15 @@ val base64Encode : array<int> -> string   // octet-ranged elements [0, 255]
 - `ceil(inputLength / 3) * 4` characters
 
 **Example:**
-```fsharp
-let encoded = Cryptography.base64Encode [| 72; 101; 108; 108; 111 |]
+```clef
+let encoded = Cryptography.base64Encode [ 72; 101; 108; 108; 111 ]
 // encoded = "SGVsbG8="
  
 ```
 
 ### 2.4 Base64 Decoding
 
-```fsharp
+```clef
 val base64Decode : string -> array<int>   // octet-ranged elements [0, 255]
 ```
 
@@ -95,9 +95,9 @@ val base64Decode : string -> array<int>   // octet-ranged elements [0, 255]
 - Invalid characters: Returns empty array (or runtime error in debug mode)
 
 **Example:**
-```fsharp
+```clef
 let decoded = Cryptography.base64Decode "SGVsbG8="
-// decoded = [| 72; 101; 108; 108; 111 |]
+// decoded = [ 72; 101; 108; 108; 111 ]
  
 ```
 
@@ -105,7 +105,7 @@ let decoded = Cryptography.base64Decode "SGVsbG8="
 
 ### 3.1 Module Definition
 
-```fsharp
+```clef
 module Bits
 ```
 
@@ -117,7 +117,7 @@ Network protocols use big-endian (network byte order). These intrinsics convert 
 
 #### 3.2.1 Host to Network (16-bit)
 
-```fsharp
+```clef
 val htons : int -> int   // protocol boundary width: 16-bit unsigned
 ```
 
@@ -142,7 +142,7 @@ val htons : int -> int   // protocol boundary width: 16-bit unsigned
 
 #### 3.2.2 Network to Host (16-bit)
 
-```fsharp
+```clef
 val ntohs : int -> int   // protocol boundary width: 16-bit unsigned
 ```
 
@@ -152,7 +152,7 @@ val ntohs : int -> int   // protocol boundary width: 16-bit unsigned
 
 #### 3.2.3 Host to Network (32-bit)
 
-```fsharp
+```clef
 val htonl : int -> int   // protocol boundary width: 32-bit unsigned
 ```
 
@@ -161,7 +161,7 @@ val htonl : int -> int   // protocol boundary width: 32-bit unsigned
 
 #### 3.2.4 Network to Host (32-bit)
 
-```fsharp
+```clef
 val ntohl : int -> int   // protocol boundary width: 32-bit unsigned
 ```
 
@@ -197,7 +197,7 @@ recorded fidelity under [Rounding §6](rounding.md) and
 
 ### 3.4 Portable 4-Lane SIMD Intrinsics (`Simd` Module)
 
-```fsharp
+```clef
 module Simd
 ```
 
@@ -214,7 +214,7 @@ The `Simd` intrinsic module exposes portable 4-lane word-vector operations (`vec
 
 The `IntrinsicModule` enumeration includes the following variants.
 
-```fsharp
+```clef
 type IntrinsicModule =
     // ... existing variants ...
     | Cryptography  // Cryptographic operations
@@ -269,7 +269,7 @@ All operations are `Pure` category - no side effects, deterministic output.
 
 CCS/Baker resolves the declared platform byte order from the platform quotation:
 
-```fsharp
+```clef
 // Platform.fs quotation
 let byteOrder: Expr<Endianness> = <@ Endianness.LittleEndian @>
 ```
@@ -314,35 +314,18 @@ publishes its required facts before Alex witnesses it.
 
 The following example illustrates the flow from CCS to Alex for an intrinsic operation.
 
-```
-Clef Source: Cryptography.sha1 data
-    ↓
-CCS Type Checking
-    - Coordinator dispatches to Intrinsics module for intrinsic resolution
-    - Recognizes "Cryptography.sha1" pattern
-    - Creates IntrinsicInfo { Module=Cryptography, Operation="sha1", Category=Pure }
-    - Assigns type: array<int> -> array<int> (octet-ranged [0, 255])
-    - Creates PHG node with SemanticKind.Intrinsic(info)
-    ↓
-PHG Construction (complete graph)
-    ↓
-Reachability Analysis (narrows graph)
-    ↓
-CCS/Baker nanopass recipes
-    - Elaborate the admitted algorithm or external binding
-    - Settle byte order, demand, storage, representation and ABI
-    - Retain joint proof premises, scope and rewrite correspondence
-    ↓
-Settled graph publication
-    ↓
-Alex / Huet Elements, Patterns and Witnesses
-    - Observe the admitted facts at their authorized occurrences
-    - Compose typed portable operations and operands
-    ↓
-MLIR Builder accumulates portable emissions
-    ↓
-Target pathway (target commitment): LLVM dialect → Native Binary (CPU/MCU),
-                                 or CIRCT (FPGA), or MLIR-AIE (NPU)
+```mermaid
+flowchart TB
+    Src["Clef Source: Cryptography.sha1 data"] --> CCS["CCS Type Checking<br/>• Dispatches to Intrinsics module<br/>• Recognizes Cryptography.sha1 pattern<br/>• Creates IntrinsicInfo (Pure)<br/>• Type: array&lt;int&gt; -&gt; array&lt;int&gt; ([0, 255])<br/>• Node: SemanticKind.Intrinsic(info)"]
+    CCS --> PHG["PHG Construction (complete graph)"]
+    PHG --> Reach["Reachability Analysis (narrows graph)"]
+    Reach --> Baker["CCS / Baker nanopass recipes<br/>• Elaborate algorithm or external binding<br/>• Settle byte order, demand, storage, representation, ABI<br/>• Retain proof premises, scope, rewrite correspondence"]
+    Baker --> Pub["Settled graph publication"]
+    Pub --> Alex["Alex / Huet Elements, Patterns, Witnesses<br/>• Observe admitted facts at authorized occurrences<br/>• Compose typed portable operations and operands"]
+    Alex --> Builder["MLIR Builder accumulates portable emissions"]
+    Builder --> LLVM["LLVM dialect → Native Binary (CPU/MCU)"]
+    Builder --> CIRCT["CIRCT (FPGA)"]
+    Builder --> AIE["MLIR-AIE (NPU)"]
 ```
 
 **Key Architectural Points:**

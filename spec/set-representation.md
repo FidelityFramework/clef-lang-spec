@@ -15,23 +15,16 @@ A [`Set<'T>`](native-type-universe.md#55-set) is a persistent immutable AVL tree
 
 A set node is a flat aggregate with a settled layout. Its storage is a `memref` view into the arena buffer the tree resides in; the arena is chosen by the lifetime lattice of [Closure Representation §3.3](closure-representation.md#33-escape-analysis) (a region when region-bounded, static storage when program-lifetime; never a GC heap). Each link is an `index` into that arena buffer, an arena-relative offset. Which arena is a saturated annotation on the value, never runtime data: every slot load or store a recipe emits is issued against that arena's `memref`, index `0` is valid in every arena, and a recipe is instantiated for the arena of the tree it operates on, so the extent *E* of §2.4 is a literal at each site. A link is never an address and never a null: interior Clef has no null and no raw pointer ([Types and Type Constraints](types-and-type-constraints.md)).
 
-```
-Set<'T> node
-┌─────────────────────────────────────────────────────────────────────────────────────┐
-│ value: 'T                 (sizeof<'T> bytes)  - node value                          │
-├─────────────────────────────────────────────────────────────────────────────────────┤
-│ left: index (arena link)  (1 platform word)   - left subtree (values < this value)  │
-├─────────────────────────────────────────────────────────────────────────────────────┤
-│ right: index (arena link) (1 platform word)   - right subtree (values > this value) │
-├─────────────────────────────────────────────────────────────────────────────────────┤
-│ height: i8                (1 byte)            - subtree height for AVL balancing    │
-└─────────────────────────────────────────────────────────────────────────────────────┘
-
-Field Indices:
-  [0] = value
-  [1] = left
-  [2] = right
-  [3] = height
+```mermaid
+flowchart TB
+    subgraph Node["Set&lt;'T&gt; node"]
+        direction TB
+        F0["[0] value: 'T (sizeof&lt;'T&gt; bytes) — node value"]
+        F1["[1] left: index (1 platform word) — left subtree (values &lt; value)"]
+        F2["[2] right: index (1 platform word) — right subtree (values &gt; value)"]
+        F3["[3] height: i8 (1 byte) — subtree height for AVL balancing"]
+        F0 --- F1 --- F2 --- F3
+    end
 ```
 
 > **Platform word**: `index` is one platform word, 8 bytes on x86-64 and 4 bytes on thumbv8m/M33.
@@ -141,12 +134,12 @@ In every decomposition below, `isEmpty` is the height test of §2.2 and `empty` 
 
 ### 5.1 Set.add
 
-```fsharp
+```clef
 Set.add : 'T -> Set<'T> -> Set<'T>
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec add value set =
     if isEmpty set then
         node value empty empty 1  // at the sentinel: a fresh arena node, both links indexing the sentinel
@@ -168,12 +161,12 @@ illustrates how path copying preserves unchanged subtrees.
 
 ### 5.2 Set.contains
 
-```fsharp
+```clef
 Set.contains : 'T -> Set<'T> -> bool
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec contains value set =
     if isEmpty set then false
     else
@@ -187,12 +180,12 @@ let rec contains value set =
 
 ### 5.3 Set.toList
 
-```fsharp
+```clef
 Set.toList : Set<'T> -> 'T list
 ```
 
 **Decomposition** (in-order traversal):
-```fsharp
+```clef
 let rec toList set =
     if isEmpty set then Empty
     else
@@ -206,12 +199,12 @@ let rec toList set =
 
 ### 5.4 Set.fold
 
-```fsharp
+```clef
 Set.fold : ('S -> 'T -> 'S) -> 'S -> Set<'T> -> 'S
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec fold folder state set =
     if isEmpty set then state
     else
@@ -222,12 +215,12 @@ let rec fold folder state set =
 
 ### 5.5 Set.forall
 
-```fsharp
+```clef
 Set.forall : ('T -> bool) -> Set<'T> -> bool
 ```
 
 **Decomposition** (short-circuit):
-```fsharp
+```clef
 let rec forall predicate set =
     if isEmpty set then true
     else
@@ -238,12 +231,12 @@ let rec forall predicate set =
 
 ### 5.6 Set.exists
 
-```fsharp
+```clef
 Set.exists : ('T -> bool) -> Set<'T> -> bool
 ```
 
 **Decomposition** (short-circuit):
-```fsharp
+```clef
 let rec exists predicate set =
     if isEmpty set then false
     else
@@ -254,12 +247,12 @@ let rec exists predicate set =
 
 ### 5.7 Set.union
 
-```fsharp
+```clef
 Set.union : Set<'T> -> Set<'T> -> Set<'T>
 ```
 
 **Decomposition** (fold-based):
-```fsharp
+```clef
 let union set1 set2 = fold (fun acc x -> add x acc) set1 set2
 ```
 
@@ -267,31 +260,31 @@ let union set1 set2 = fold (fun acc x -> add x acc) set1 set2
 
 ### 5.8 Set.intersect
 
-```fsharp
+```clef
 Set.intersect : Set<'T> -> Set<'T> -> Set<'T>
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let intersect set1 set2 =
     fold (fun acc x -> if contains x set2 then add x acc else acc) empty set1
 ```
 
 ### 5.9 Set.difference
 
-```fsharp
+```clef
 Set.difference : Set<'T> -> Set<'T> -> Set<'T>
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let difference set1 set2 =
     fold (fun acc x -> if not (contains x set2) then add x acc else acc) empty set1
 ```
 
 ### 5.10 Set.isEmpty
 
-```fsharp
+```clef
 Set.isEmpty : Set<'T> -> bool
 ```
 
@@ -299,12 +292,12 @@ Set.isEmpty : Set<'T> -> bool
 
 ### 5.11 Set.remove
 
-```fsharp
+```clef
 Set.remove : 'T -> Set<'T> -> Set<'T>
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec remove value set =
     if isEmpty set then set                                    // value absent: the sentinel's index, unchanged
     else

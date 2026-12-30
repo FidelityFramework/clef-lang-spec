@@ -380,11 +380,13 @@ Numeric selection emits check-time diagnostics during continuous Lattice elabora
 
 **EXAMPLE 1** A target comparison for a checked range. The posit error depends on the actual range endpoints (§2.2).
 
-```
-force: float<newtons>
-  Dimensional range: [1e-11, 1e30] (from a checked gravitation law and justified mass and separation bounds)
-  ├── x86_64:  f64              (worst-case rel error: 1.11e-16)  [WideDynamic → IEEE]
-  └── xilinx:  posit<32, es=2>  (precision tapers away from 1.0)   [NearUnityTaper]
+```mermaid
+flowchart LR
+    F["force: float&lt;newtons&gt;<br/>Dimensional range: [1e-11, 1e30]"]
+    X86["x86_64: f64<br/>worst-case rel error: 1.11e-16<br/>[WideDynamic → IEEE]"]
+    XIL["xilinx: posit&lt;32, es=2&gt;<br/>precision tapers away from 1.0<br/>[NearUnityTaper]"]
+    F --> X86
+    F --> XIL
 ```
 
 **EXAMPLE 2** A boundary coverage diagnostic.

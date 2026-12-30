@@ -122,7 +122,7 @@ A type signature that gives a representation — `type T = { ... }`, `type T = u
 `type T = ty` — reveals that representation to clients. A type signature that gives **only the type
 name**, with no `=` and no representation, exposes the type _abstractly_:
 
-```fsharp
+```clef
 signature
     type Handle                       // name visible, representation hidden
     val create : unit -> Handle
@@ -398,7 +398,7 @@ implementation shall check the following conditions.
 A module signature may declare explicit type parameters (`signature Monoid<'T> = ... end`)
 and bodyless `prove` laws alongside its `val` declarations.
 
-```fsharp
+```clef
 signature Monoid<'T> =
     val empty : 'T
     val combine : 'T -> 'T -> 'T

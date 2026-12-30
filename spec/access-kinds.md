@@ -74,7 +74,7 @@ While a `ReadOnly` view references writable backing storage (`Stack`, `Sram`, `A
 
 Non-volatile `ReadOnly` scalars are ordinary Clef values (e.g., `int`, `string`), with `permitted = ReadOnly` recorded on the hypergraph. No store operations are emitted against `ReadOnly` storage, sentinels, or register grants.
 
-```fsharp
+```clef
 // Program-lifetime immutable values live in Flash with permitted = ReadOnly
 let threshold = 1024
 let lookupTable = [ 0; 1; 4; 9; 16 ]
@@ -89,7 +89,7 @@ let readEntry (i: int) : int =
 
 `WriteOnly` targets permit store operations (`v <- 5`, `buf.[i] <- 5`, or `Mmio.write*`) only. CCS infers `used = Write (10)` and emits no load instructions. Any read (`let x = v`, `v <- v + 1`) contributes `Read (01)` and is rejected with `CLEF4030`.
 
-```fsharp
+```clef
 // Writing uses ordinary assignment; CCS checks used = Write (10) <= WriteOnly (10)
 let writePulse (output: outref<int>) =
     output <- 5             // OK: store only (no load emitted)
@@ -115,7 +115,7 @@ Within a function body, CCS infers `used` automatically without source annotatio
 
 The implementation shall represent narrowing and forwarding explicitly in the graph ([NTU Dimensional Architecture §7.2](ntu-dimensional-architecture.md#72-dimensional-type-identity)). Forwarding a `WriteOnly` location shall preserve `used = Neither (00)` at the forwarding site and shall not emit a load. An actual read violates the permission (`CLEF4030`).
 
-```fsharp
+```clef
 // Explicit narrowing at binding / forwarding boundary
 let summarize (buf: View<int>) =
     let ro = View.asReadOnly buf   // Explicit ReadWrite (11) -> ReadOnly (01) graph node
@@ -157,7 +157,7 @@ The implementation shall supply `View.itemRef : View<'T> -> int -> byref<'T>` un
 let fill (dst: WriteOnlyView<int>) (v: int) =
     for i in 0 .. dst.Length - 1 do dst.[i] <- v
 
-let tryParse (src: ReadOnlyView<byte>) (result: outref<int>) : bool = ...
+let tryParse (src: ReadOnlyView<int>) (result: outref<int>) : bool = ...
 
 let norm (p: inref<Vec3>) : float = sqrt (p.X * p.X + p.Y * p.Y + p.Z * p.Z)
 

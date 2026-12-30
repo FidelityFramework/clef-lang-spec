@@ -19,23 +19,20 @@ A closure is a function value with an environment of variables captured from its
 
 The pair `(fn, env)` comprises a function value naming the implementation and a flat structure containing its captures.
 
-```
-Closure with captures [c₁: T₁, ..., cₘ: Tₘ]  =  (fn, env)
-
-fn:  a function value (func.constant @lifted), never stored in env
-env:
-┌─────────────────────────────────────────────────────────┐
-│ c₁: T₁  (sizeof(T₁) bytes, aligned)                     │
-├─────────────────────────────────────────────────────────┤
-│ c₂: T₂  (sizeof(T₂) bytes, aligned)                     │
-├─────────────────────────────────────────────────────────┤
-│ ...                                                     │
-├─────────────────────────────────────────────────────────┤
-│ cₘ: Tₘ  (sizeof(Tₘ) bytes, aligned)                     │
-└─────────────────────────────────────────────────────────┘
-
-Field Indices:
-  [0..m-1] = captured values
+```mermaid
+flowchart TB
+    Pair["Closure with captures [c1: T1, ..., cm: Tm] = (fn, env)"]
+    Fn["fn: func.constant @lifted<br/>(never stored in env)"]
+    subgraph Env["env (Field Indices [0..m-1] = captured values)"]
+        direction TB
+        C1["[0] c1: T1 (sizeof(T1) bytes, aligned)"]
+        C2["[1] c2: T2 (sizeof(T2) bytes, aligned)"]
+        Dots["..."]
+        Cm["[m-1] cm: Tm (sizeof(Tm) bytes, aligned)"]
+        C1 --- C2 --- Dots --- Cm
+    end
+    Pair --> Fn
+    Pair --> Env
 ```
 
 Each capture is accessible directly in the environment. Section 10 prohibits linked environment chains. In the portable middle end, the function value and the environment `memref` are separate SSA values (§6.3). The function value occupies no field in the environment.
@@ -158,7 +155,7 @@ The Clef Compiler Service (CCS) distinguishes a direct function without captures
 
 During type checking, CCS computes the capture set for each closure:
 
-```fsharp
+```clef
 type CaptureInfo = {
     Name: string              // Variable name
     SourceNodeId: NodeId      // PHG node where defined
@@ -288,7 +285,7 @@ their defining scope use the flat closure representation.
 
 **EXAMPLE** The returned lambda captures `n`.
 
-```fsharp
+```clef
 let makeAdder n =
     fun x -> x + n  // Anonymous lambda, can escape
 ```
@@ -302,7 +299,7 @@ as ordinary parameters.
 
 **EXAMPLE** The call to `loop` passes `n` as an additional parameter.
 
-```fsharp
+```clef
 let sumTo n =
     let rec loop acc i =
         if i > n then acc     // 'n' captured from enclosing scope

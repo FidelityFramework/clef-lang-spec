@@ -12,7 +12,7 @@ non-primitive constraints to normalized primitive constraints on type
 variables. For a given inference environment, the _normalized form_ is a
 list of the following constraints, where `typar` is an inference variable.
 
-```fsother
+```clef
 ( type or ... or type ) : ( member-sig )
 typar : struct
 typar : unmanaged
@@ -55,7 +55,7 @@ constructors do not carry runtime covariance or contravariance. Constraints of t
 New constraints in any of the following forms, where `type` is not a variable type, are checked
 directly against the resolved type definition:
 
-```fsother
+```clef
 type : struct
 type : not struct
 type : comparison
@@ -71,7 +71,7 @@ The compiler resolves them according to the requirements listed in
 
 New constraints in the following form are solved as _member constraints_ ([§](types-and-type-constraints.md#member-constraints)):
 
-```fsother
+```clef
 (type1 or ... or typen) : (member-sig)
 ```
 
@@ -107,7 +107,7 @@ The intrinsic numeric kinds (`int`, `float`) and `string` provide built-in stati
 
 A conforming Clef implementation SHALL emit a warning if a type inference variable resulting from a user type annotation is constrained to a concrete type other than another type inference variable. For example, the following produces a warning because `'T` is constrained to `string`:
 
-```fsharp
+```clef
 let f (x:'T) = (x:string)
 ```
 
@@ -149,7 +149,7 @@ For a member definition on a record, union, or enumeration type:
 
 The form `ident pat = expr` is ambiguous when `ident` also names a union case.
 
-```fsharp
+```clef
 type OneInteger = Id of int
 
 let Id x = x
@@ -159,7 +159,7 @@ The implementation shall interpret `let Id x = x` as a function definition.
 Parenthesizing the pattern gives a value definition, as in this alternative
 using the same union type.
 
-```fsharp
+```clef
 let v = if 3 = 4 then Id 1 else Id 0
 let (Id answer) = v
 ```
@@ -168,7 +168,7 @@ let (Id answer) = v
 
 Value definitions may be marked as mutable. For example:
 
-```fsharp
+```clef
 let mutable v = 0
 while v < 10 do
     v <- v + 1
@@ -238,7 +238,7 @@ right-hand side of the definitions.
 
 For example:
 
-```fsharp
+```clef
 let rec twoForward count =
     printfn "at %d, taking two steps forward" count
     if count = 1000 then "got there!"
@@ -257,7 +257,7 @@ are generalized incrementally. In addition, any use of an ungeneralized recursiv
 immediate constraints on the recursively defined construct. For example, consider the following
 declaration:
 
-```fsharp
+```clef
 let rec countDown count x =
     if count > 0 then
         let a = countDown (count - 1) 1 // constrains "x" to be of type int
@@ -272,7 +272,7 @@ The recursive calls to `countDown` constrain `x` to both `int` and `string`. The
 If a definition has a full signature, early generalization applies and recursive calls at different types
 are permitted ([§](inference-constraint-solving.md#generalization)). For example:
 
-```fsharp
+```clef
 module M =
     let rec f<'T> (x:'T) : 'T =
         let a = f 1
@@ -287,7 +287,7 @@ recursive uses of `f` do not result in inconsistent constraints on `x`.
 
 A set of recursive definitions may include value definitions. For example:
 
-```fsharp
+```clef
 type Reactor = React of (int -> Reactor) * int
 
 let rec zero = React((fun c -> zero), 0)
@@ -299,7 +299,7 @@ let constant n =
 
 Recursive value definitions may result in invalid recursive cycles, such as the following:
 
-```fsharp
+```clef
 let rec x = x + 1
 ```
 
@@ -333,7 +333,7 @@ check. A runtime check shall detect self-reference during initialization.
 
 **EXAMPLE**  The reference to `node` occurs inside a callback.
 
-```fsharp
+```clef
 let rec node : TreeNode =
     { Value = 42
       OnVisit = fun () -> printfn "Visiting node with value %d" node.Value
@@ -351,21 +351,21 @@ function and is not executed at declaration time.
 
 **EXAMPLE 1**  The following immediate dependency cycle is an error.
 
-```fsharp
+```clef
 let rec A = B + 1
 and B = A + 1
 ```
 
 **EXAMPLE 2**  Both right-hand sides are generalizable.
 
-```fsharp
+```clef
 let rec a = b
 and b = a
 ```
 
 The corresponding generic functions are equivalent to the following.
 
-```fsharp
+```clef
 let rec a<'T>() = b<'T>()
 and b<'T>() = a<'T>()
 ```
@@ -374,7 +374,7 @@ Calling either function recurses indefinitely. With explicit `int`
 annotations the definitions are monomorphic and subject to immediate
 dependency analysis.
 
-```fsharp
+```clef
 let rec a : int = b
 and b : int = a
 ```
@@ -383,7 +383,7 @@ The cycle is now a compile-time error.
 
 **EXAMPLE**  The following recursive records initialize fields in declaration order.
 
-```fsharp
+```clef
 type Foo = {
     x: int
     y: int

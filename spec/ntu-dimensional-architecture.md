@@ -35,7 +35,7 @@ declared for the section (`Selected`). It shall resolve a `WidthDimension`
 only at a hardware, ABI or atomic-carrier boundary (`Resolved`). It shall not
 widen an interior value to the carrier width away from that boundary.
 
-```fsharp
+```clef
 /// A width dimension is a name the platform description declares.
 /// CPU descriptions declare Pointer and Register. A fabric description declares port widths.
 type WidthDimension = WidthDimension of name: string
@@ -121,29 +121,20 @@ A target section is the subgraph assigned to one compilation target.
 
 **EXAMPLE** A program with CPU, GPU and FPGA sections has two BAREWire contracts.
 
-```
-┌─────────────────────────────────────────────────────┐
-│                 Clef Source Program                  │
-│                                                     │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐          │
-│  │ CPU      │  │ GPU      │  │ FPGA     │          │
-│  │ Section  │  │ Section  │  │ Section  │          │
-│  │          │  │          │  │          │          │
-│  │ LP64     │  │ CUDA/    │  │ Dataflow │          │
-│  │ Cache:64B│  │ SPIR-V   │  │ HLS      │          │
-│  │ LLVM IR  │  │ Warp:32  │  │ Custom   │          │
-│  │          │  │ Shared:  │  │ widths   │          │
-│  │          │  │ 48KB/SM  │  │          │          │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘          │
-│       │             │             │                  │
-│       └──────┬──────┘             │                  │
-│              │                    │                  │
-│       ┌──────┴──────┐     ┌──────┴──────┐           │
-│       │  BAREWire   │     │  BAREWire   │           │
-│       │  Contract   │     │  Contract   │           │
-│       │  (CPU↔GPU)  │     │  (CPU↔FPGA) │           │
-│       └─────────────┘     └─────────────┘           │
-└─────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Prog["Clef Source Program"]
+        direction TB
+        CPU["CPU Section<br/>LP64 · Cache: 64B<br/>LLVM IR"]
+        GPU["GPU Section<br/>CUDA / SPIR-V · Warp: 32<br/>Shared: 48KB/SM"]
+        FPGA["FPGA Section<br/>Dataflow HLS<br/>Custom widths"]
+        CG["BAREWire Contract<br/>(CPU ↔ GPU)"]
+        CF["BAREWire Contract<br/>(CPU ↔ FPGA)"]
+        CPU --- CG
+        GPU --- CG
+        CPU --- CF
+        FPGA --- CF
+    end
 ```
 
 The platform contexts in this example have the following values. Widths
@@ -210,7 +201,7 @@ range `[1e-11, 1e72]` exceeds `f32` coverage and the result is `CLEF3064`.
 
 **EXAMPLE** A platform context can use the declared width names as keys.
 
-```fsharp
+```clef
 type PlatformContext = {
     PlatformId: string
     Dimensions: Map<WidthDimension, int>  // Pointer → 64, Register → 64
@@ -232,15 +223,12 @@ applicable declarations.
 
 ### 4.3 Dimension Resolution Flow
 
-```
-project selection → platform declarations → CCS saturation (per section)
-                                                      ↓
-                                          resolved widths, layouts and spaces
-                                          as literal annotations on the PHG
-                                                      ↓
-                                          Alex reads them and witnesses MLIR
-                                          with concrete widths, aligned layouts,
-                                          space-appropriate ops
+```mermaid
+flowchart LR
+    PS["project selection"] --> PD["platform declarations"]
+    PD --> Sat["CCS saturation<br/>(per section)"]
+    Sat --> Ann["resolved widths, layouts, and spaces<br/>as literal annotations on the PHG"]
+    Ann --> Alex["Alex witnesses MLIR<br/>concrete widths, aligned layouts,<br/>space-appropriate ops"]
 ```
 
 CCS shall resolve required target facts during saturation against each section's
@@ -360,19 +348,19 @@ axis-defn :=
     'axis' access~opt ident '=' 'basis' long-ident
 
 axis-dim-annot :=
-    ':' dimension-expr                                -- optional sampling dimension
+    ':' dimension-expr                  -- optional sampling dimension
 
 axis-slot :=
-    long-ident                                        -- bare axis (Batch)
-    ident ':' long-ident                              -- role-tagged axis (Query: SeqLen)
-    '..' typar                                        -- single tail row variable
+    long-ident                          -- bare axis (Batch)
+    ident ':' long-ident                -- role-tagged axis (Query: SeqLen)
+    '..' typar                          -- single tail row variable
 
 axis-list :=
-    '[' axis-slot ( ';' axis-slot )* ';'~opt ']'       -- at most one '..' typar slot
+    '[' axis-slot ( ';' axis-slot )* ';'~opt ']'  -- at most one '..' slot
 
 typar-defn :=
     ...
-    'axis' typar axis-dim-annot~opt                   -- sort Axis
+    'axis' typar axis-dim-annot~opt     -- sort Axis
 ```
 
 1. **Axis sort.** `axis t : Time` declares the nominal axis `t` with sampling dimension `Time` ([Units of Measure](units-of-measure.md#sampling-axes-and-signals)). `axis gx = basis North` projects a basis generator and inherits its dimension, but not its metric signature or handedness. `<axis 'A>` and `<axis 'A : D>` bind a type parameter of sort `Axis`. Axes are not subtyped. Supplying a different axis, or a non-axis identifier where sort `Axis` is required, is `CCS8560`.

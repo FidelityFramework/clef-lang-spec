@@ -35,7 +35,7 @@ An `Observable<'T>` is **opaque**. The producer determines when values arrive. T
 
 `Observable<'T>` supplies producer-driven delivery. [`Incremental<'T>`](incremental-computation.md) propagates invalidation from changed inputs and gates cache validation and recomputation on demand.
 
-```fsharp
+```clef
 // An event source (push) driving a cached derivation (demand)
 let sensorEvents : Observable<Reading> = sensorStream
 let fused        : Incremental<Decision> =
@@ -83,7 +83,7 @@ The intrinsic contract permits the compiler to perform the following operations.
 
 ### 2.1 Core Type
 
-```fsharp
+```clef
 type Observable<'T> = intrinsic
 ```
 
@@ -95,7 +95,7 @@ type Observable<'T> = intrinsic
 
 ### 2.3 NativeType Representation
 
-```fsharp
+```clef
 type NativeType =
     // ...
     | TObservable of elementType: NativeType
@@ -130,15 +130,15 @@ Physical reclamation shall account for pending invocations and shared captured r
 
 The following CPU layout illustrates the source reference and a flat list of `N` observer closures. Dynamic registration, safe removal and active delivery require additional bookkeeping:
 
-```
-Observable<T>
-┌──────────────────────────────────────────────────────────────────┐
-│ source_ptr: ptr         (1 platform word)                       │
-├──────────────────────────────────────────────────────────────────┤
-│ observer_count: i32     (4 bytes)                               │
-├──────────────────────────────────────────────────────────────────┤
-│ observer_ptrs: ptr[N]   (N platform words; flat closures)       │
-└──────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Obs["Observable&lt;T&gt;"]
+        direction TB
+        F0["source_ptr: ptr (1 platform word)"]
+        F1["observer_count: i32 (4 bytes)"]
+        F2["observer_ptrs: ptr[N] (N platform words; flat closures)"]
+        F0 --- F1 --- F2
+    end
 ```
 
 A `ptr` here is the platform word: `sizeof(ptr)` is 4 bytes on thumbv8m/M33 and 8 bytes on x86-64. So a source reference plus `N` observer pointers occupy `(N + 1)` platform words plus the 4-byte count. Each observer pointer references a flat closure (function pointer plus captured environment) laid out per [Closure Representation](closure-representation.md).
@@ -149,7 +149,7 @@ A `ptr` here is the platform word: `sizeof(ptr)` is 4 bytes on thumbv8m/M33 and 
 
 `subscribe` installs an observer continuation with the producer and returns a subscription handle. The [owner](/docs/design/user-interfaces/#ownership-and-execution) bounds its lifetime (§3.2).
 
-```fsharp
+```clef
 val subscribe : ('T -> unit) -> Observable<'T> -> Subscription
 ```
 
@@ -201,7 +201,7 @@ map f source @ R₁ ⊔ R₂ ⊢ Observable<'B>
 
 The push-side analogue of incremental cutoff is an explicit operator, `distinctUntilChanged`, which suppresses an emission when it equals the previous one:
 
-```fsharp
+```clef
 val distinctUntilChanged : Observable<'T> -> Observable<'T>   // requires 'T : equality
  
 ```
@@ -262,7 +262,7 @@ The operator contract and its PHG realization shall specify selection and lifeti
 
 ## 6. SemanticKind in the PHG
 
-```fsharp
+```clef
 type SemanticKind =
     // ...
     | ObservableExpr of
@@ -344,7 +344,7 @@ Operators compose coeffects as in §5. These are resolved by the standard coeffe
 
 ### 10.1 Level 3: Explicit
 
-```fsharp
+```clef
 let sub = eager (source |> subscribe (fun reading -> handle reading))
 // `sub` release (scope exit / actor retirement) unsubscribes
  

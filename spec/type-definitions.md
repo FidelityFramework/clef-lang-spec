@@ -136,7 +136,7 @@ arg-name-spec :=
 
 For example:
 
-```fsharp
+```clef
 type MyInt = int
 type Color = Red | Green | Blue
 type Map<'T> = { entries: 'T[] }
@@ -369,7 +369,7 @@ type WireHdr : struct(layout = Explicit) = {
 
 Type abbreviations define new names for other types. For example:
 
-```fsharp
+```clef
 type PairOfInt = int * int
 ```
 
@@ -380,7 +380,7 @@ Expansion of type abbreviations shall terminate after a finite number of substit
 
 **EXAMPLE** The following type definitions are invalid.
 
-```fsharp
+```clef
 type X = option<X>
 
 type Identity<'T> = 'T
@@ -391,25 +391,25 @@ The constraints on a type abbreviation shall satisfy all constraints of the abbr
 
 For example, assuming the following declaration:
 
-```fsharp
+```clef
 type Keyed<'T when 'T : equality> = { Key: 'T; Count: int }
 ```
 
 the following is permitted:
 
-```fsharp
+```clef
 type KeyedEntry<'T when 'T : equality> = Keyed<'T>
 ```
 
 whereas the following is not permitted:
 
-```fsharp
+```clef
 type BadKeyed<'T> = Keyed<'T> // invalid: missing 'T : equality constraint
 ```
 
 Type abbreviations can define additional constraints, so the following is permitted:
 
-```fsharp
+```clef
 type OrderedKeyed<'T when 'T : comparison> = Keyed<'T>
 ```
 
@@ -420,7 +420,7 @@ definition is determined by their left-to-right occurrence in the type.
 
 For example, the following is not a valid type abbreviation.
 
-```fsharp
+```clef
 type Drop<'T,'U> = 'T * 'T // invalid: dropped type variable
 ```
 
@@ -433,7 +433,7 @@ A private type abbreviation is equivalent to the abbreviated type for all purpos
 A _record type definition_ introduces a type in which all the inputs that are used to construct a value
 are accessible as properties on values of the type. For example:
 
-```fsharp
+```clef
 type R1 =
     { x : int;
     y : int }
@@ -444,7 +444,7 @@ In this example, the integers x and y can be accessed as properties on values of
 
 Record fields may be marked mutable. For example:
 
-```fsharp
+```clef
 type R2 =
     { mutable x : int;
       mutable y : int }
@@ -472,7 +472,7 @@ trait.
 Record field labels in the _FieldLabels_ table play a special role in _Name Resolution for Members_
 ([§](inference-name-resolution.md)): an expression’s type may be inferred from a record label. For example:
 
-```fsharp
+```clef
 type R = { dx : int; dy: int }
 let f x = x.dx // x is inferred to have type R
  
@@ -488,7 +488,7 @@ Record types implicitly receive compiler-generated structural equality and compa
 
 Record type definitions can include `with`/`end` tokens, as the following shows:
 
-```fsharp
+```clef
 type R1 =
     { x : int;
       y : int }
@@ -503,7 +503,7 @@ In a record type, `with` and `end` may be omitted if `type-defn-elements` align 
 
 A [_union type definition_](discriminated-union-representation.md) is a type definition that includes one or more _union cases_. For example:
 
-```fsharp
+```clef
 type Message =
     | Result of string
     | Request of int * string
@@ -519,7 +519,7 @@ trait.
 
 Parentheses are significant in union definitions. Thus, the following two definitions differ:
 
-```fsharp
+```clef
 type CType = C of int * int
 type CType = C of (int * int)
 ```
@@ -530,7 +530,7 @@ class tuple value.
 
 Union fields may optionally be named within each case of a union type. For example:
 
-```fsharp
+```clef
 type Shape =
     | Rectangle of width: float * length: float
     | Circle of radius: float
@@ -543,13 +543,13 @@ matching with multiple fields, semicolons are used to delimit the named fields, 
 The following declaration defines a type abbreviation if the named type `A` exists in the name
 resolution environment. Otherwise it defines a union type.
 
-```fsharp
+```clef
 type OneChoice = A
 ```
 
 To disambiguate this case and declare an explicit union type, use the following:
 
-```fsharp
+```clef
 type OneChoice =
     | A
 ```
@@ -566,7 +566,7 @@ Union types implicitly receive compiler-generated structural equality and compar
 
 A union type definition may include `with` and `end`.
 
-```fsharp
+```clef
 type Message =
     | Result of string
     | Request of int * string
@@ -579,7 +579,7 @@ In a union type, `with` and `end` may be omitted if the `type-defn-elements` ali
 
 **EXAMPLE**
 
-```fsharp
+```clef
 /// Note: this layout is permitted
 type Message =
     | Result of string
@@ -660,7 +660,7 @@ type PacketHeader : struct(layout = Sequential, pack = 1) = {
 
 An _enum type definition_ has values that are represented by integer constants. Enum type definitions are declared by specifying integer constants in a format that is syntactically similar to a union type definition. For example:
 
-```fsharp
+```clef
 type Color =
     | Red = 0
     | Green = 1
@@ -713,7 +713,7 @@ This expression constructs a `Color` value with underlying integer `7` without m
 A _type extension_ associates additional members with an existing type. For example, the following
 associates the additional member `IsLong` with the existing type `string`:
 
-```fsharp
+```clef
 type string with
     member x.IsLong = (x.Length > 1000)
 ```
@@ -798,7 +798,7 @@ Extensions are checked as follows:
 
 An `inline` extension member may be generic and constrained.
 
-```fsharp
+```clef
 module SeqExtensions =
     type seq<'T> with
         member inline xs.Sum() = Seq.sum xs
@@ -806,7 +806,7 @@ module SeqExtensions =
 
 The following applications supply sequences of integers and floating-point numbers.
 
-```fsharp
+```clef
 open SeqExtensions
 let integers = seq { 1 .. 100 }
 let reals = seq { 1.0; 2.0; 3.0 }

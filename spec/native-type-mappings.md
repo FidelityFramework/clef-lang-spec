@@ -35,7 +35,7 @@ Generic type parameters are monomorphized at their call sites. Statically resolv
 ### Examples of static typing
 
 **Heterogeneous collections:**
-```fsharp
+```clef
 // Rejected: reference to obj
 let values : obj list = [box 1; box "hello"; box 3.14]
 
@@ -60,7 +60,7 @@ let show<'T when 'T : (int | string)> (x: 'T) : string =
 ```
 
 **Type-based dispatch:**
-```fsharp
+```clef
 // Rejected: reference to obj
 let process (x: obj) =
     match x with
@@ -93,7 +93,7 @@ A typed quotation carries the type information of its program fragment through t
 
 A quotation can encode constraints and metadata for inspection at compile time.
 
-```fsharp
+```clef
 // Device-access predicate carried as a compile-time typed quotation
 let pwmTicks: ClefPredicate = {
     Name = "whole-pwm-clock-ticks"
@@ -108,7 +108,7 @@ During [PHG construction](program-hypergraph.md), the compiler extracts semantic
 
 An active pattern can recognize a resolved operation in the graph.
 
-```fsharp
+```clef
 // Recognize SRTP dispatch in PHG nodes
 let (|SRTPDispatch|_|) (node: PSGNode) =
     match node.TypeCorrelation with
@@ -128,7 +128,7 @@ Active patterns compose with `&` and `|`.
 
 Each `let!` in a computation expression captures the remaining computation as a continuation.
 
-```fsharp
+```clef
 maybe {
     let! x = someOption    // Bind(someOption, fun x -> ...)
     let! y = otherOption   // Bind(otherOption, fun y -> ...)
@@ -192,23 +192,24 @@ Tuples are laid out as contiguous structs with natural alignment.
 
 **EXAMPLE** The following layout assumes settled `i64` and `f64` carriers for `int` and `float`.
 
-```fsharp
+```clef
 let pair : int * float = (42, 3.14)
 ```
 
 **Layout**:
-```
-┌─────────┬─────────┬─────────┐
-│ int (8) │ pad (0) │ float(8)│
-└─────────┴─────────┴─────────┘
-Total: 16 bytes
+```mermaid
+flowchart LR
+    subgraph Layout["Total: 16 bytes"]
+        direction LR
+        A["int (8)"] --- B["pad (0)"] --- C["float (8)"]
+    end
 ```
 
 ### Records
 
 Records are named product types with field-order layout:
 
-```fsharp
+```clef
 type Point = { X: float; Y: float }
 ```
 
@@ -218,15 +219,14 @@ type Point = { X: float; Y: float }
 
 A discriminated-union value is a `memref<Exi8>` view of its `{tag, payload}` storage block, with E settled at saturation ([Discriminated Union Representation §3](discriminated-union-representation.md)). A payload that is itself arena-resident (a recursive case, a collection) is linked by a bounded `index`, never by an address:
 
-```fsharp
+```clef
 type Option<'T> = None | Some of 'T
 ```
 
 The following layout shows the minimum-width tag.
-```
-┌──────────┬────────────────────────┐
-│ Tag (i8) │ Payload (size of 'T)   │
-└──────────┴────────────────────────┘
+```mermaid
+flowchart LR
+    T["Tag (i8)"] --- P["Payload (size of 'T)"]
 ```
 
 | Property | Value |
@@ -239,7 +239,7 @@ The following layout shows the minimum-width tag.
 
 Single-case unions have no tag overhead:
 
-```fsharp
+```clef
 type UserId = UserId of int
 ```
 
@@ -288,7 +288,7 @@ Depending on the instruction, a misaligned vector load can incur a performance p
 The implementation shall place each stack-allocated value at an address that satisfies the alignment of its type.
 
 Arena allocators shall provide the following alignment-aware allocation function returning a bounded writable view.
-```fsharp
+```clef
 Arena.allocAligned<'T> : Arena<'lifetime> byref -> alignment:int -> count:int -> View<'T>
 ```
 
@@ -318,7 +318,7 @@ Multi-word arithmetic operations shall lower to the portable extended-arithmetic
 
 ### Usage
 
-```fsharp
+```clef
 let extractRegime (bits: int) =
     let shifted = bits <<< 1
     let leadingZeros = clz shifted  // Lowered via portable math.ctlz at settled width
@@ -336,16 +336,17 @@ For an intrinsic that lacks hardware support on the selected target, the compile
 
 An array is a `memref<?xT>` view: the element buffer is the value, and its length is the memref's dimension. There is no header struct and no separate length word.
 
-```fsharp
+```clef
 let numbers : array<int> = [ 1; 2; 3 ]
 ```
 
 **Layout** (the buffer; `memref<?xT>` at saturation):
-```
-array<'T>   memref<?xT>
-┌─────┬─────┬─────┐
-│ [0] │ [1] │ [2] │   contiguous, naturally aligned; extent = length
-└─────┴─────┴─────┘
+```mermaid
+flowchart LR
+    subgraph Arr["array&lt;'T&gt; memref&lt;?xT&gt; (contiguous, naturally aligned; extent = length)"]
+        direction LR
+        E0["[0]"] --- E1["[1]"] --- E2["[2]"]
+    end
 ```
 
 | Property | Value |
@@ -364,11 +365,12 @@ The view's descriptor (base, offset, extent, stride) is a lowering artifact of t
 A string is a `memref<?xi8>` view of its UTF-8 byte buffer: the buffer is the value, and its byte length is the memref's dimension. There is no separate length header.
 
 **Layout** (the buffer; `memref<?xi8>` at saturation):
-```
-string   memref<?xi8>
-┌────┬────┬────┬─────┐
-│ b0 │ b1 │ b2 │ ... │   UTF-8 bytes; extent = byte length
-└────┴────┴────┴─────┘
+```mermaid
+flowchart LR
+    subgraph Str["string memref&lt;?xi8&gt; (UTF-8 bytes; extent = byte length)"]
+        direction LR
+        B0["b0"] --- B1["b1"] --- B2["b2"] --- Bd["..."]
+    end
 ```
 
 | Property | Value |
@@ -386,7 +388,7 @@ The view's descriptor is a lowering artifact of the target pathway, not a Clef v
 
 The source signatures use dimensionless integers.
 
-```fsharp
+```clef
 String.fromBytes : array<int> -> string
 String.toBytes : string -> array<int>
 ```
@@ -444,7 +446,7 @@ and normal range analysis settles the resulting reads and writes.
 
 On a pathway that realizes memory layouts, [option types](option-operations-representation.md) use inline tagged unions.
 
-```fsharp
+```clef
 let maybe : int option = Some 42
 ```
 
@@ -464,7 +466,7 @@ and storage contract ([Option Operations Representation §6](option-operations-r
 
 A [result](native-type-universe.md#52-result) is a tagged union. On a pathway that realizes memory layouts, the implementation shall place the union and its retained payload in storage that covers their uses.
 
-```fsharp
+```clef
 let result : Result<int, string> = Ok 42
 ```
 
@@ -479,11 +481,12 @@ let numbers : list<int> = List.of [ 1; 2; 3 ]
 ```
 
 **Layout** (per node):
-```
-list<'T> node   memref<Exi8>
-┌──────────────────────┬─────────────────┬──────────────────────────┐
-│ tag: i8 (Empty|Cons) │ head: 'T        │ tail: index (arena link) │
-└──────────────────────┴─────────────────┴──────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph Node["list&lt;'T&gt; node memref&lt;Exi8&gt;"]
+        direction LR
+        T["tag: i8 (Empty | Cons)"] --- H["head: 'T"] --- L["tail: index (arena link)"]
+    end
 ```
 
 | Property | Value |
@@ -508,7 +511,7 @@ Every `tail` is a valid node: operations read `tail` unconditionally and recursi
 
 Known call sites compile to direct calls:
 
-```fsharp
+```clef
 let add x y = x + y
 add 1 2  // Direct call, no closure
  
@@ -518,16 +521,16 @@ add 1 2  // Direct call, no closure
 
 Functions capturing environment use [closure representation](closure-representation.md):
 
-```fsharp
+```clef
 let makeAdder n = fun x -> x + n
 ```
 
 **Form**: two SSA values, never packed ([Closure Representation §6.3](closure-representation.md)):
-```
-fn:  func.constant @makeAdder_lambda : (memref<Exi8>, int) -> int
-env: ┌─────────────────────┐
-     │ n: captured value   │   memref<Exi8>, E literal at saturation
-     └─────────────────────┘
+```mermaid
+flowchart LR
+    Fn["fn: func.constant @makeAdder_lambda<br/>(memref&lt;Exi8&gt;, int) -&gt; int"]
+    Env["env: memref&lt;Exi8&gt; (E literal at saturation)<br/>n: captured value"]
+    Fn --- Env
 ```
 
 ## MLIR Type Mappings
@@ -563,19 +566,13 @@ as specified in [Backend Lowering Architecture](backend-lowering-architecture.md
 
 ### The Architecture Boundary
 
-```
-CCS / Baker
-  Source semantics, elaboration, saturation and numeric selection
-  Declaration/ABI settlement and proof premises
-  Nanopass ingredients/recipes, joint constraints, scope and rewrite record
-    ↓ Settled PHG publication
-Alex
-  Passive Huet Element/Pattern/Witness composition
-  Typed operands and admitted portable operations
-    ↓ Witnessed form with required facts and proof correspondence
-Composer backend
-  Target-specific lowering and admitted preserving transformations
-  LLVM → CPU/MCU binary; CIRCT → bitstream; JSIR → JavaScript module
+```mermaid
+flowchart TB
+    CCS["CCS / Baker<br/>Source semantics, elaboration, saturation, numeric selection<br/>Declaration/ABI settlement and proof premises<br/>Nanopass recipes, joint constraints, scope and rewrite record"]
+    Alex["Alex<br/>Passive Huet Element/Pattern/Witness composition<br/>Typed operands and admitted portable operations"]
+    BE["Composer Backend<br/>Target-specific lowering and admitted preserving transformations<br/>LLVM → CPU/MCU · CIRCT → bitstream · JSIR → JavaScript"]
+    CCS -->|"Settled PHG publication"| Alex
+    Alex -->|"Witnessed form with required facts and proof correspondence"| BE
 ```
 
 Source analysis and semantic repair remain in CCS/Baker. Composer's backend

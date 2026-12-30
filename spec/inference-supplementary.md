@@ -123,26 +123,26 @@ an _arity_. An arity includes both of the following:
 Arities are inferred as follows. A function definition of the following form is given arity `[A1; ...; An]`,
 where each `Ai` is derived from the tuple length for the final inferred types of the patterns:
 
-```fsother
+```clef
 let ident pat 1 ... patn = ...
 ```
 
 For example, the following is given arity [1; 2]:
 
-```fsharp
+```clef
 let f x (y,z) = x + y + z
 ```
 
 Arities are also inferred from function expressions that appear on the immediate right of a value
 definition. For example, the following has an arity of [1]:
 
-```fsharp
+```clef
 let f = fun x -> x + 1
 ```
 
 Similarly, the following has an arity of [1;1]:
 
-```fsharp
+```clef
 let f x = fun y -> x + y
 ```
 
@@ -169,7 +169,7 @@ and the argument patterns. Each function in `Foo` below has three
 arguments. `Bar.Test1` has three arguments and `Bar.Test2` through
 `Bar.Test5` each have one tuple argument.
 
-```fsharp
+```clef
 module Foo =
     let test1 (a1: int, a2: float, a3: string) = ()
     let test2 (aTuple : int * float * string) = ()

@@ -20,14 +20,14 @@ The `;;` delimiter is optional.
 
 Lightweight Syntax
 
-```fsharp
+```clef
 printf "Hello"
 printf "World"
 ```
 
 Explicit Delimiters
 
-```fsharp
+```clef
 printf "Hello";;
 printf "World";;
 ```
@@ -40,7 +40,7 @@ when the delimiter is omitted.
 
 Lightweight Syntax
 
-```fsharp
+```clef
 let SimpleSample() =
     let x = 10 + 12 - 3
     let y = x * 2 + 1
@@ -130,7 +130,7 @@ let ArraySample() =
 
 Lexical filtering inserts the following hidden tokens.
 
-```fsother
+```clef
 token $in       // Note: also called ODECLEND
 token $done     // Note: also called ODECLEND
 token $begin    // Note: also called OBLOCKBEGIN
@@ -197,7 +197,7 @@ the following positions.
 Module-level `let` and `type` declarations shall align. The example illustrates
 the warning for a misaligned declaration.
 
-```fsharp
+```clef
 // "let" and "type" declarations in
 // modules must be precisely aligned.
 let x = 1
@@ -210,7 +210,7 @@ let z = 3    // warning CCS0058: possible
 
 The `|` markers of match clauses shall align.
 
-```fsharp
+```clef
 let f () =
     match 1+1 with
     | 2 -> printf "ok"
@@ -252,7 +252,7 @@ the first token following the significant token.
 In the last two rules, a new line is significant. For example, the following do not start a SeqBlock on
 the right-hand side of the “<-“ token, so it does not parse correctly:
 
-```fsharp
+```clef
 let mutable x = 1
 // The subsequent token occurs on the same line.
 X <- printfn "hello"
@@ -261,7 +261,7 @@ X <- printfn "hello"
 
 Parentheses or a newline introduce a SeqBlock on the right.
 
-```fsharp
+```clef
 // The subsequent token does not occur on the same line, so a SeqBlock is pushed.
 X <-
     printfn "hello"
@@ -501,7 +501,7 @@ the case. However, undentation is permitted for the following constructs:
 The incremental indentation check ignores `fun` and `function` when checking
 the indentation of the body. The `printfn` call below starts to the left of `fun`.
 
-```fsharp
+```clef
 let printEntries entries =
     Array.iter (fun (k, v) ->
         printfn "Entry (%d,%d)" k v) entries
@@ -510,7 +510,7 @@ let printEntries entries =
 A block shall not extend to the left of any other offside line. The second
 line below violates the offside line established by `=`.
 
-```fsharp
+```clef
 let x = (function (s, n) ->
     (fun z ->
         s+n+z))
@@ -525,7 +525,7 @@ body of the block follows the `then` or `else` keyword but shall not undent furt
 keyword. In this example, the parenthesized block follows `then`, so the body can be undented to the
 offside line established by `if`:
 
-```fsharp
+```clef
 let ifSample day =
     if day = "Monday" then (
         printf "Monday"
@@ -537,7 +537,7 @@ let ifSample day =
 The bodies of modules and module types delimited by `begin` and `end`
 may be undented from `=`.
 
-```fsharp
+```clef
 module MyNestedModule = begin
     let one = 1
     let two = 2
@@ -570,9 +570,9 @@ consume [
     1
 ]
 
-consume([|
+consume([
     1
-|])
+])
 
 consume(arg1, arg2, [
     1
@@ -599,27 +599,27 @@ A chain may contain method applications, property, indexer (`.[]`) and field
 lookups, and function applications. Each method argument list shall be
 parenthesized and immediately follow the method name without whitespace.
 
-```fsharp
+```clef
 e.Meth1(arg1,arg2).Prop1.[3].Prop2.Meth2()
 ```
 
 A high-precedence application used directly as an argument shall be
 parenthesized. The first expression below is invalid.
 
-```fsharp
+```clef
 f e.Meth1(arg1,arg2) e.Meth2(arg1,arg2)
 ```
 
 The parenthesized form is valid.
 
-```fsharp
+```clef
 f (e.Meth1(arg1,arg2)) (e.Meth2(arg1,arg2))
 ```
 
 However, indexer, field, and property dot-notation lookups may be used as arguments without
 adding parentheses. For example:
 
-```fsharp
+```clef
 f e.Prop1 e.Prop2.[3]
 ```
 

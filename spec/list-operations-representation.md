@@ -23,15 +23,23 @@ The following clauses specify the representations used by list operations.
 - **[Program Hypergraph §6](program-hypergraph.md)** - The `Resides` edge that cites the sentinel image's placement from the platform description
 
 The following example shows the decomposition of a list operation.
-```
-Baker (Compile-Time)         Alex (Code Generation)
-─────────────────────────    ─────────────────────────
-List.map f xs                List primitives witnessed:
-    ↓ decomposes to          - cons: arena node; store tag, head, tail
-match xs with                - head: memref.load of the head slot
-| [] -> []                   - tail: memref.load of the tail link (index)
-| h::t -> (f h)::(map f t)   - isEmpty: tag = Empty (literal compare)
-                             - empty: the sentinel's index (§5.2)
+```mermaid
+flowchart LR
+    subgraph Baker["Baker (Compile-Time)"]
+        direction TB
+        B1["List.map f xs"]
+        B2["match xs with<br/>| [] -&gt; []<br/>| h::t -&gt; (f h)::(map f t)"]
+        B1 -->|"decomposes to"| B2
+    end
+    subgraph Alex["Alex (Code Generation)"]
+        direction TB
+        A1["cons: arena node; store tag, head, tail"]
+        A2["head: memref.load of head slot"]
+        A3["tail: memref.load of tail link (index)"]
+        A4["isEmpty: tag = Empty (literal compare)"]
+        A5["empty: sentinel index (§5.2)"]
+    end
+    Baker --> Alex
 ```
 
 ## 3. Operation Classification
@@ -94,12 +102,12 @@ In every decomposition below, the `[]` arm is the `tag = Empty` test on the curr
 
 ### 4.1 List.map
 
-```fsharp
+```clef
 List.map : ('a -> 'b) -> 'a list -> 'b list
 ```
 
 **Decomposition** (right fold for correct order):
-```fsharp
+```clef
 let rec map f xs =
     match xs with
     | [] -> []
@@ -117,12 +125,12 @@ Demanding only an output prefix or its structure does not force every payload.
 
 ### 4.2 List.filter
 
-```fsharp
+```clef
 List.filter : ('a -> bool) -> 'a list -> 'a list
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec filter p xs =
     match xs with
     | [] -> []
@@ -135,12 +143,12 @@ let rec filter p xs =
 
 ### 4.3 List.fold
 
-```fsharp
+```clef
 List.fold : ('s -> 'a -> 's) -> 's -> 'a list -> 's
 ```
 
 **Decomposition** (iterative, tail-recursive):
-```fsharp
+```clef
 let rec fold f state xs =
     match xs with
     | [] -> state
@@ -157,12 +165,12 @@ and effect-preservation evidence.
 
 ### 4.4 List.exists
 
-```fsharp
+```clef
 List.exists : ('a -> bool) -> 'a list -> bool
 ```
 
 **Decomposition** (short-circuit):
-```fsharp
+```clef
 let rec exists p xs =
     match xs with
     | [] -> false
@@ -175,12 +183,12 @@ let rec exists p xs =
 
 ### 4.5 List.forall
 
-```fsharp
+```clef
 List.forall : ('a -> bool) -> 'a list -> bool
 ```
 
 **Decomposition** (short-circuit):
-```fsharp
+```clef
 let rec forall p xs =
     match xs with
     | [] -> true
@@ -193,12 +201,12 @@ let rec forall p xs =
 
 ### 4.6 List.rev
 
-```fsharp
+```clef
 List.rev : 'a list -> 'a list
 ```
 
 **Decomposition** (left fold builds reversed list):
-```fsharp
+```clef
 let rev xs = fold (fun acc h -> h :: acc) [] xs
 ```
 
@@ -206,12 +214,12 @@ let rev xs = fold (fun acc h -> h :: acc) [] xs
 
 ### 4.7 List.append
 
-```fsharp
+```clef
 List.append : 'a list -> 'a list -> 'a list
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let append xs ys = foldBack (fun h acc -> h :: acc) xs ys
 ```
 
@@ -219,12 +227,12 @@ let append xs ys = foldBack (fun h acc -> h :: acc) xs ys
 
 ### 4.8 List.length
 
-```fsharp
+```clef
 List.length : 'a list -> int
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let length xs = fold (fun acc _ -> acc + 1) 0 xs
 ```
 
@@ -232,12 +240,12 @@ let length xs = fold (fun acc _ -> acc + 1) 0 xs
 
 ### 4.9 List.collect (flatMap)
 
-```fsharp
+```clef
 List.collect : ('a -> 'b list) -> 'a list -> 'b list
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let collect f xs = foldBack (fun h acc -> append (f h) acc) xs []
 ```
 
@@ -247,12 +255,12 @@ let collect f xs = foldBack (fun h acc -> append (f h) acc) xs []
 
 ### 4.10 List.sumBy
 
-```fsharp
+```clef
 List.sumBy : ('a -> int) -> 'a list -> int
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let sumBy f xs = fold (fun acc x -> acc + f x) 0 xs
 ```
 
@@ -260,13 +268,13 @@ let sumBy f xs = fold (fun acc x -> acc + f x) 0 xs
 
 ### 4.11 List.contains
 
-```fsharp
+```clef
 List.contains : 'a -> 'a list -> bool  // when 'a : equality
  
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let contains value xs = exists (fun x -> x = value) xs
 ```
 
@@ -274,12 +282,12 @@ let contains value xs = exists (fun x -> x = value) xs
 
 ### 4.12 List.tryPick
 
-```fsharp
+```clef
 List.tryPick : ('a -> 'b option) -> 'a list -> 'b option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec tryPick f xs =
     match xs with
     | [] -> None
@@ -293,13 +301,13 @@ let rec tryPick f xs =
 
 ### 4.13 List.minBy / List.maxBy
 
-```fsharp
+```clef
 List.minBy : ('a -> 'b) -> 'a list -> 'a  // when 'b : comparison
 List.maxBy : ('a -> 'b) -> 'a list -> 'a
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 // xs is non-empty at the application site: the tag = Cons test on xs dominates it (VC-GUARD, §5.4)
 let minBy f xs =
     fold (fun currentMin x ->
@@ -312,12 +320,12 @@ let minBy f xs =
 
 ### 4.14 List.forall2
 
-```fsharp
+```clef
 List.forall2 : ('a -> 'b -> bool) -> 'a list -> 'b list -> bool
 ```
 
 **Decomposition** (parallel iteration):
-```fsharp
+```clef
 let rec forall2 f xs ys =
     match xs, ys with
     | [], [] -> true
@@ -334,12 +342,12 @@ let rec forall2 f xs ys =
 
 A list node is a flat aggregate with a settled layout. Its arena (region) is chosen by the lifetime lattice of [Closure Representation §3.3](closure-representation.md#33-escape-analysis). The node is the two-case union `Empty | Cons`; its tag width follows [Discriminated Union Representation §2.2.1](discriminated-union-representation.md) and its encoding [§3.3](discriminated-union-representation.md) (`Empty` is case 0, `Cons` is case 1). The node is the one specified in [Native Type Universe § 5.3](native-type-universe.md#53-list):
 
-```
-list<'T> node
-┌─────────────────┬────────────────────┬──────────────────────────┐
-│ tag: Empty|Cons │ head: 'T           │ tail: index (arena link) │
-└─────────────────┴────────────────────┴──────────────────────────┘
-   DU tag width        sizeof<'T>          one index word
+```mermaid
+flowchart LR
+    subgraph Node["list&lt;'T&gt; node"]
+        direction LR
+        T["tag: Empty | Cons<br/>(DU tag width)"] --- H["head: 'T<br/>(sizeof&lt;'T&gt;)"] --- L["tail: index (arena link)<br/>(one index word)"]
+    end
 ```
 
 The `tail` slot is an `index` into the arena buffer the list lives in (an arena-relative offset), not an address. Which arena is a saturated annotation on the value, never runtime data: every slot load or store a recipe emits is issued against that arena's `memref`, index `0` is valid in every arena, and a recipe is instantiated for the arena of the list it traverses, so the extent *E* of §5.4 is a literal at each site. Storage is an MLIR `memref` view of that buffer; a link load is one `memref.load` of an `index`. Every link word carries the range obligation VC-LINK (§5.4).
@@ -355,11 +363,12 @@ The `tail` slot is an `index` into the arena buffer the list lives in (an arena-
 
 The empty list is the zero-slot environment node placed statically. Its **sentinel image** for an element type `'T` is one program-lifetime, immutable node with the layout of §5.1:
 
-```
-sentinel image for list<'T>   (one per element type; program lifetime; immutable)
-┌─────────────────┬────────────────────┬──────────────────────────┐
-│ tag: Empty      │ head: zero, unread │ tail: 0 (its own index)  │
-└─────────────────┴────────────────────┴──────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph Sent["sentinel image for list&lt;'T&gt; (one per element type; program lifetime; immutable)"]
+        direction LR
+        T["tag: Empty"] --- H["head: zero, unread"] --- L["tail: 0 (its own index)"]
+    end
 ```
 
 **Residence (VC-RES)**: the image resides in the platform's declared immutable program-lifetime space, cited by name from the platform description through a `Resides` edge ([Program Hypergraph §6](program-hypergraph.md)): rodata on an ELF target, flash on an MCU, constant memory on a GPU, initialised BRAM on an FPGA. It is the program-lifetime point of the lifetime lattice ([Closure Representation §3.3](closure-representation.md)) and is never allocated.

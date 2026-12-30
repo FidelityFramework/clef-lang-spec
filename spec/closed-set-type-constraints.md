@@ -492,7 +492,7 @@ in accordance with §6.
 **EXAMPLE** The following declarations restrict the admissible element tags
 and attribute values. The two tag constraints intersect at `fieldAttrs`.
 
-```fsharp
+```clef
 type FormControlTag<'T when 'T : (ButtonTag | InputTag | SelectTag | TextareaTag | FieldsetTag)> = 'T
 type NamedTag<'T       when 'T : (ButtonTag | InputTag | SelectTag | TextareaTag | FormTag | MetaTag)> = 'T
 type StrAttr<'Inst, 'V when 'V : (string | Option<string> | ('Inst -> string) | Signal<string>)> = 'V
@@ -520,7 +520,7 @@ let name<'Tag, 'Inst, 'V> (v: StrAttr<'Inst, 'V>) : Part<NamedTag<'Tag>, 'Inst> 
 
 // Generalized via §3.5.3; header-first promotion of FormControlTag<'Tag> & NamedTag<'Tag> intersects `'Tag`
 // via `meet_greatest` to (ButtonTag | InputTag | SelectTag | TextareaTag) and generalizes phantom `'Inst`.
-let fieldAttrs = Part.batch [| name "email"; disabled false |]
+let fieldAttrs = Part.batch [ name "email"; disabled false ]
 
 module ElementBase : ceBuilder, ceFlatYield, ceImplicitYield =
     let YieldInto<'Child, 'Inst

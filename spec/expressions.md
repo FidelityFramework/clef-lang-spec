@@ -342,7 +342,7 @@ gives `"1e-7"`. `Int.parse "42"` gives `Ok 42` and `Int.parse ""` gives `Error E
 
 An expression of the form `expr1 , ..., exprn` is a _tuple expression_. For example:
 
-```fsharp
+```clef
 let three = (1,2,"3")
 let blastoff = (10,9,8,7,6,5,4,3,2,1,0)
 ```
@@ -402,7 +402,7 @@ include optional lookup, sorting and operations on pairs of equal-length lists.
 An expression of the form `{field-initializer1; ... ; field-initializern}` is a _record
 construction expression_. For example:
 
-```fsharp
+```clef
 type Data = { Count : int; Name : string }
 let data1 = { Count = 3; Name = "Hello"; }
 let data2 = { Name = "Hello"; Count= 3 }
@@ -410,7 +410,7 @@ let data2 = { Name = "Hello"; Count= 3 }
 
 In the following example, `data4` uses a long identifier to indicate the relevant field:
 
-```fsharp
+```clef
 module M =
     type Data = { Age : int; Name : string; Height : float }
 
@@ -420,7 +420,7 @@ let data4 = { data3 with M.Name = "Bill"; M.Height = 176.0 }
 
 Fields may also be referenced by using the name of the containing type:
 
-```fsharp
+```clef
 module M2 =
     type Data = { Age : int; Name : string; Height : float }
 
@@ -478,7 +478,7 @@ field-label1 = expr1; ...; field-labeln = exprn
 Each `field-labeli` is a `long-ident`. In the following example, `data2` is defined by using such an
 expression:
 
-```fsharp
+```clef
 type Data = { Age : int; Name : string; Height : float }
 let data1 = { Age = 17; Name = "John"; Height = 186.0 }
 let data2 = { data1 with Name = "Bill"; Height = 176.0 }
@@ -894,7 +894,7 @@ seq { short-comp-expr }
 
 For example:
 
-```fsharp
+```clef
 seq { for x in [ 1; 2; 3 ] do for y in [5; 6] do yield x + y }
 seq { for x in [ 1; 2; 3 ] do yield x + x }
 seq { for x in [ 1; 2; 3 ] -> x + x }
@@ -1098,14 +1098,14 @@ The parenthesized operator name is then treated as an identifier and the standar
 unqualified name resolution ([§](inference-name-resolution.md)) in expressions are applied. The expression may resolve to a
 specific definition of a user-defined or intrinsic operator. For example:
 
-```fsharp
+```clef
 let (+++) a b = (a,b)
 3 +++ 4
 ```
 
 In the absence of an explicit local definition of `(+)`,
 
-```fsharp
+```clef
 3 + 4
 ```
 
@@ -1177,7 +1177,7 @@ In addition, for the purposes of resolving expressions of this form, array types
 are assumed to support a type extension that defines an `Item` property that has the following
 signatures:
 
-```fsharp
+```clef
 type 'T[] with
     member arr.Item : int -> 'T
 
@@ -1264,7 +1264,7 @@ speak { Dog.Name = "Rex" }
 
 Outputs:
 
-```fsother
+```clef
 It said: I'm a duck
 Then it went: quack
 It said: I'm a dog
@@ -1304,7 +1304,7 @@ not assign through a read-only reference to the cell (`CLEF4029`).
 
 Assignment to a storage location has the following form.
 
-```fsharp
+```clef
 expr1 <- expr2
 ```
 
@@ -1393,7 +1393,7 @@ expr1 ; expr2
 
 For example:
 
-```fsharp
+```clef
 printfn "Hello"; printfn "World"; 3
 ```
 
@@ -1427,7 +1427,7 @@ else exprlast
 
 The `elif` and `else` branches may be omitted. For example:
 
-```fsharp
+```clef
 if (1 + 1 = 2) then "ok" else "not ok"
 if (1 + 1 = 2) then printfn "ok"
 ```
@@ -1481,7 +1481,7 @@ match expr with rules
 
 Pattern matching is used to evaluate the given expression and select a rule ([§](patterns.md)). For example:
 
-```fsharp
+```clef
 match (3, 2) with
 | 1, j -> printfn "j = %d" j
 | i, 2 -> printfn "i = %d" i
@@ -1497,7 +1497,7 @@ function rules
 A pattern-matching function is syntactic sugar for a single-argument function expression that is
 followed by immediate matches on the argument. For example:
 
-```fsharp
+```clef
 function
 | 1, j -> printfn "j = %d" j
 | _ -> printfn "no match"
@@ -1505,7 +1505,7 @@ function
 
 is syntactic sugar for the following, where x is a fresh variable:
 
-```fsharp
+```clef
 fun x ->
     match x with
     | 1, j -> printfn "j = %d" j
@@ -1526,14 +1526,14 @@ syntax rule for lightweight syntax ([§](lexical-filtering.md#basic-lightweight-
 
 For example:
 
-```fsharp
+```clef
 for x, y in [(1, 2); (3, 4)] do
     printfn "x = %d, y = %d" x y
 ```
 
 The expression `expr1` is checked with a fresh initial type `tyexpr`. If `tyexpr` is a built-in iterable type (`array<'T>`, `list<'T>`, `seq<'T>`, `string`) or a static type satisfying the iteration protocol (an accessible `GetEnumerator : unit -> 'E` member whose return type `'E` provides `MoveNext : unit -> bool` and `Current : 'T`), the loop iterates deterministically without boxing or dynamic type tests:
 
-```fsharp
+```clef
 let v = expr1.GetEnumerator()
 while v.MoveNext() do
     match v.Current with
@@ -1606,7 +1606,7 @@ syntax rule for lightweight syntax applies ([§](lexical-filtering.md#basic-ligh
 
 For example:
 
-```fsharp
+```clef
 while hasInput () do
     processNext ()
 ```
@@ -1633,34 +1633,34 @@ lightweight syntax applies ([§](lexical-filtering.md#basic-lightweight-syntax-r
 
 For example:
 
-```fsharp
+```clef
 let x = 1
 x + x
 ```
 
 and
 
-```fsharp
+```clef
 let x, y = ("One", 1)
 x.Length + y
 ```
 
 and
 
-```fsharp
+```clef
 let id x = x in (id 3, id "Three")
 ```
 
 and
 
-```fsharp
+```clef
 let swap (x, y) = (y,x)
 Array.map swap [ (1, 2); (3, 4) ]
 ```
 
 and
 
-```fsharp
+```clef
 let K x y = x in Array.map (K 3) [ 1; 2; 3; 4 ]
 ```
 
@@ -1722,7 +1722,7 @@ In this case, the following rules apply:
 
 Value definitions in expressions may be marked as `mutable`. For example:
 
-```fsharp
+```clef
 let mutable v = 0
 while v < 10 do
     v <- v + 1
@@ -1772,7 +1772,7 @@ The defined functions and values are available for use within their own definiti
 used within any of the expressions on the right-hand side of `function-or-value-defns`. Multiple
 functions or values may be defined by using `let rec ... and ...`. For example:
 
-```fsharp
+```clef
 let test() =
     let rec twoForward count =
         printfn "at %d, taking two steps forward" count
@@ -1797,7 +1797,7 @@ named functions, including recursive functions, during
 [capture analysis](closure-representation.md#32-capture-analysis).
 Top-level functions have no enclosing scope to capture.
 
-```fsharp
+```clef
 let sumTo (n: int) : int =
     let rec loop acc i =
         if i > n then acc    // 'n' is captured from enclosing scope
@@ -1808,7 +1808,7 @@ let sumTo (n: int) : int =
 Here `loop` captures `n` from `sumTo`. In the next example, its own
 parameter `n` shadows the outer binding.
 
-```fsharp
+```clef
 let factorialTail (n: int) : int =
     let rec loop acc n =     // 'n' is a parameter, shadows outer 'n'
         if n <= 1 then acc
@@ -1832,7 +1832,7 @@ use ident = expr1 in expr2
 
 For example:
 
-```fsharp
+```clef
 use inStream = File.openText "input.txt"
 let line1 = inStream.ReadLine()
 let line2 = inStream.ReadLine()
@@ -1872,7 +1872,7 @@ expr : ty
 
 For example:
 
-```fsharp
+```clef
 (1 : int)
 let f x = (x : string) + x
 ```
@@ -1932,7 +1932,7 @@ illustrates a peripheral descriptor.
 
 For example:
 
-```fsharp
+```clef
 <@ 1 + 1 @>
 
 <@ (fun x -> x + 1) @>

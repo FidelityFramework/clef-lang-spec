@@ -39,12 +39,10 @@ The tree supports pretty-printing, JSON serialization, IDE navigation, Baker nan
 
 The projection shall traverse the graph without copying or transforming the underlying semantic data.
 
-```
-SemanticGraph (nodes + edges)
-        ↓
-  ClefExpr.fromNode
-        ↓
-ClefExpr (expression tree)
+```mermaid
+flowchart TB
+    SG["SemanticGraph<br/>(nodes + edges)"] --> From["ClefExpr.fromNode"]
+    From --> CE["ClefExpr<br/>(expression tree)"]
 ```
 
 A projection can be regenerated at any point and shall reflect the current graph.
@@ -55,7 +53,7 @@ A projection can be regenerated at any point and shall reflect the current graph
 
 ### 2.1 Core Expression Type
 
-```fsharp
+```clef
 type ClefExpr : requireQualifiedAccess, noComparison, noEquality =
     // Bindings
     | LetBinding of name: string * isMutable: bool * value: ClefExpr *
@@ -107,7 +105,7 @@ type ClefExpr : requireQualifiedAccess, noComparison, noEquality =
 
 ### 2.2 Supporting Types
 
-```fsharp
+```clef
 /// Native match case for pattern matching
 type NativeMatchCase = {
     Pattern: NativePattern
@@ -142,7 +140,7 @@ It does not introduce a null value or a runtime test.
 
 A variable carries its definition location for navigation and inlining.
 
-```fsharp
+```clef
 | Variable of name: string * ty: NativeType * isMutable: bool * definitionId: NodeId option
 ```
 
@@ -166,7 +164,7 @@ Example JSON output:
 
 An intrinsic represents a native operation recognized by CCS, such as a system call.
 
-```fsharp
+```clef
 | Intrinsic of name: string * args: ClefExpr list * ty: NativeType
 ```
 
@@ -196,7 +194,7 @@ Example JSON output:
 
 An FFI call represents an external binding with quotation-carried metadata.
 
-```fsharp
+```clef
 | FFICall of descriptor: FFIDescriptor * args: ClefExpr list * ty: NativeType
 ```
 
@@ -210,13 +208,13 @@ Calls through Farscape-generated binding libraries shall follow the ABI specifie
 
 The compiler shall resolve calls through statically resolved type parameters (SRTPs) at compile time.
 
-```fsharp
+```clef
 | TraitCall of memberName: string * constrainedTypes: NativeType list *
               arg: ClefExpr * resolution: WitnessResolution option * ty: NativeType
 ```
 
 The `resolution` field contains:
-```fsharp
+```clef
 type WitnessResolution = {
     Operator: string           // e.g., "$", "+"
     ArgType: NativeType        // The concrete type
@@ -233,7 +231,7 @@ On success `resolution` is `Some`. On failure it is `None` and the compiler shal
 
 ### 4.1 Entry Points
 
-```fsharp
+```clef
 module ClefExpr =
     /// Get expression trees for all entry points
     let fromEntryPoints (graph: SemanticGraph) : ClefExpr list
@@ -273,7 +271,7 @@ CCS shall establish the following invariants during SemanticGraph construction. 
 
 A lambda expression can have multiple parameter patterns.
 
-```fsharp
+```clef
 // Source syntax
 fun x y z -> x + y + z
 fun (a, b) (c, d) -> a + b + c + d
@@ -294,7 +292,7 @@ Lambda(x, Lambda(y, Lambda(z, body)))
 
 A pattern parameter elaborates to [pattern matching](patterns.md) on a synthetic variable.
 
-```fsharp
+```clef
 // Source
 fun (a, b) -> a + b
 
@@ -307,7 +305,7 @@ Lambda([($0, tuple)],
 
 CCS shall represent a fully applied curried call by one `Application` node with a flat argument list. Such a call compiles to a direct multi-argument call without intermediate closures.
 
-```fsharp
+```clef
 // Source
 let greet prefix name = printfn "%s, %s!" prefix name
 greet "Hello" "World"
@@ -325,7 +323,7 @@ Application(Application(Var(greet), ["Hello"]), ["World"])
 
 For a partial application, the `Application` node carries only the supplied arguments. Its result type reflects the remaining parameters.
 
-```fsharp
+```clef
 let greetHello = greet "Hello"  // Partial application
 // Represented as:
 // Application(Var(greet), ["Hello"])
@@ -337,7 +335,7 @@ let greetHello = greet "Hello"  // Partial application
 
 During SemanticGraph construction, CCS shall reduce each pipe operator (`|>`, `<|`, `||>`, `<||`) to direct application. The graph has no `Pipe` node kind.
 
-```fsharp
+```clef
 // Source with pipe
 name |> greet prefix
 // Source without pipe (equivalent)
@@ -351,7 +349,7 @@ Application(Var(greet), [Var(prefix); Var(name)])
 ```
 
 **EXAMPLE** A chain of pipes produces the following nested calls.
-```fsharp
+```clef
 // Source
 Console.readln() |> greet prefix
 ```
@@ -367,7 +365,7 @@ Application(Var(greet),
 
 The following expression combines lambda desugaring, pipe reduction and call flattening.
 
-```fsharp
+```clef
 // Clef source
 let greet prefix name = Console.writeln $"{prefix}, {name}!"
 
@@ -378,7 +376,7 @@ let hello prefix =
 [<EntryPoint>]
 let main argv =
     match argv with
-    | [|prefix|] -> hello prefix
+    | [prefix] -> hello prefix
     | _ -> hello "Hello"
     0
 ```
@@ -398,7 +396,7 @@ The lambda has one parameter. Its final call to `greet` is a single application 
 
 For each recursive binding group, CCS shall assign a `NodeId` to every binding and enter the bindings in the environment before checking their bodies.
 
-```fsharp
+```clef
 // Source
 let rec factorial n =
     if n <= 1 then 1
@@ -448,7 +446,7 @@ Consumers receive a normalized graph. No additional flattening or pipe reduction
 
 ClefExpr provides a human-readable format for debugging:
 
-```fsharp
+```clef
 let prettyPrint (indent: int) (expr: ClefExpr) : string
 ```
 

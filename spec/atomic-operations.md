@@ -25,7 +25,7 @@ The memory ordering of an atomic operation determines its visibility and the per
 
 A `Relaxed` operation shall be atomic. It imposes no ordering constraint on other memory operations.
 
-```fsharp
+```clef
 // Each access is atomic. The pair is not a single read-modify-write operation.
 let counter = Atomic.Relaxed.load &cell
 Atomic.Relaxed.store &cell (counter + 1)
@@ -35,7 +35,7 @@ Atomic.Relaxed.store &cell (counter + 1)
 
 An `Acquire` load or read-modify-write operation shall prevent subsequent memory operations from being reordered before it.
 
-```fsharp
+```clef
 // Load the flag published by a release operation.
 let value = Atomic.Acquire.load &cell
 ```
@@ -44,7 +44,7 @@ let value = Atomic.Acquire.load &cell
 
 A `Release` store or read-modify-write operation shall prevent earlier memory operations from being reordered after it.
 
-```fsharp
+```clef
 // Publish the flag after the preceding writes.
 Atomic.Release.store &cell value
 ```
@@ -53,7 +53,7 @@ Atomic.Release.store &cell value
 
 An `AcquireRelease` read-modify-write operation shall provide both acquire and release ordering.
 
-```fsharp
+```clef
 // Both acquire and release semantics
 let old = Atomic.AcquireRelease.exchange &cell newValue
 ```
@@ -62,7 +62,7 @@ let old = Atomic.AcquireRelease.exchange &cell newValue
 
 The implementation shall establish a single total order across all `SeqCst` operations.
 
-```fsharp
+```clef
 // The load and the store are separate operations in the total order.
 let value = Atomic.SeqCst.load &cell
 Atomic.SeqCst.store &cell newValue
@@ -112,7 +112,7 @@ let bump (counter: byref<int>) =
 A program should select `Atomic.SeqCst` as its default ordering.
 The [atomic operation grammar](#grammar) requires an explicit ordering.
 
-```fsharp
+```clef
 module Atomic.SeqCst =
     /// Atomically load a value
     val load<'T> : cell:byref<'T> -> 'T
@@ -147,7 +147,7 @@ module Atomic.SeqCst =
 
 The relaxed operations have the same signatures as their sequentially consistent counterparts.
 
-```fsharp
+```clef
 module Atomic.Relaxed =
     val load<'T> : cell:byref<'T> -> 'T
     val store<'T> : cell:byref<'T> -> value:'T -> unit
@@ -165,7 +165,7 @@ module Atomic.Relaxed =
 
 The following signatures apply to acquire, release and combined acquire-release ordering.
 
-```fsharp
+```clef
 module Atomic.Acquire =
     val load<'T> : cell:byref<'T> -> 'T
     val compareExchange<'T> :
@@ -191,7 +191,7 @@ module Atomic.AcquireRelease =
 
 The implementation shall supply the following explicit fences.
 
-```fsharp
+```clef
 module Atomic =
     /// Acquire fence - prevent reordering of subsequent reads
     val fenceAcquire : unit -> unit
@@ -254,7 +254,7 @@ A program shall not apply an atomic operation to a cell whose settled representa
 
 **EXAMPLE**
 
-```fsharp
+```clef
 // Valid atomic types (platform-dependent)
 // x86-64: 1, 2, 4, 8 byte aligned types
 // ARM64: 1, 2, 4, 8 byte aligned types
@@ -270,7 +270,7 @@ Atomic.SeqCst.load<LargeStruct> &largeStruct  // CLEF7001 on this target
 
 ### Spinlock
 
-```fsharp
+```clef
 type Spinlock = { mutable locked: int }
 
 let acquire (lock: byref<Spinlock>) =
@@ -285,7 +285,7 @@ let release (lock: byref<Spinlock>) =
 
 ### Reference Counting
 
-```fsharp
+```clef
 type RefCounted<'T> = {
     mutable refCount: int
     value: 'T
@@ -303,7 +303,7 @@ let release (entry: byref<RefCounted<'T>>) =
 
 ### Single-Producer Single-Consumer Queue
 
-```fsharp
+```clef
 // The buffer is a bounded array whose storage lives in its settled region
 // (Stack for a scope-bounded queue, Sram for a program-lifetime one).
 // No raw element pointer is exposed.

@@ -20,7 +20,7 @@ Two named types refer to the same definition if and only if their `TypeConRef` i
 
 ## 3. NativeType Definition
 
-```fsharp
+```clef
 type NativeType =
     /// Polymorphic type: forall 'a. T
     | TForall of typars: TypeParam list * body: NativeType
@@ -65,7 +65,7 @@ type NativeType =
 A named record shall use `TApp(tyconRef, args)`, with an empty argument list for a non-generic record. There is no separate `TRecord` constructor.
 
 The following example detects a record type.
-```fsharp
+```clef
 let isRecordType ty =
     match ty with
     | TApp(tycon, _) -> tycon.FieldCount > 0
@@ -73,7 +73,7 @@ let isRecordType ty =
 ```
 
 The following example retrieves its fields.
-```fsharp
+```clef
 let getRecordFields typeName graph =
     match SemanticGraph.recallType typeName graph with
     | Some nodeId ->
@@ -103,7 +103,7 @@ Two named records with different `TypeConRef` identities remain distinct even wh
 
 ## 4. TypeConRef Structure
 
-```fsharp
+```clef
 type TypeConRef = {
     /// Fully qualified type name
     Name: string
@@ -136,7 +136,7 @@ A positive `tycon.FieldCount` identifies a record. The count shall agree with th
 
 Type definitions are [SemanticGraph](program-hypergraph.md) nodes.
 
-```fsharp
+```clef
 type TypeDefKind =
     | RecordDef of fields: (string * NativeType) list
     | UnionDef of cases: UnionCase list
@@ -146,7 +146,7 @@ type TypeDefKind =
 
 ### 5.2 Lookup Functions
 
-```fsharp
+```clef
 /// Get record fields by type name
 let tryGetRecordFields (typeName: string) (graph: SemanticGraph) : (string * NativeType) list option
 
@@ -172,7 +172,7 @@ The graph shall retain a path from each reachable typed node to every `TypeDef` 
 
 **EXAMPLE** The following pseudocode illustrates the traversal of component types.
 
-```fsharp
+```clef
 let getTypeDefRefs (node: SemanticNode) =
     let rec collect ty =
         match ty with
@@ -197,7 +197,7 @@ For every reachable expression E of type T, each `TypeDef` referenced by T shall
 
 Unification compares the `TypeConRef` identities and unifies corresponding arguments.
 
-```fsharp
+```clef
 let rec unify t1 t2 =
     match t1, t2 with
     | TApp(tc1, args1), TApp(tc2, args2) ->
@@ -215,7 +215,7 @@ let rec unify t1 t2 =
 
 ### 8.1 Record Field Access
 
-```fsharp
+```clef
 let emitFieldAccess recordExpr fieldName graph =
     match recordExpr.Type with
     | TApp(tycon, args) ->
@@ -224,23 +224,23 @@ let emitFieldAccess recordExpr fieldName graph =
             let fields = substituteTypeArguments args declaredFields
             let fieldIndex = fields |> List.findIndex (fun (n, _) -> n = fieldName)
             let (_, fieldType) = fields.[fieldIndex]
-            emitGEP recordExpr fieldIndex fieldType
+            Ok (emitGEP recordExpr fieldIndex fieldType)
         | None ->
-            failwith $"Record type {tycon.Name} not found"
+            Error $"Record type {tycon.Name} not found"
     | _ ->
-        failwith "Expected record type"
+        Error "Expected record type"
 ```
 
 ### 8.2 Record Construction
 
-```fsharp
+```clef
 let emitRecordConstruction typeName args fieldExprs graph =
     match tryGetRecordFields typeName graph with
     | Some declaredFields ->
         let expectedFields = substituteTypeArguments args declaredFields
-        emitStruct expectedFields fieldExprs
+        Ok (emitStruct expectedFields fieldExprs)
     | None ->
-        failwith $"Record type {typeName} not found"
+        Error $"Record type {typeName} not found"
 ```
 
 ## 9. Summary

@@ -132,14 +132,14 @@ and reject duplicate value or type definitions at that path.
 **EXAMPLE**  When file A precedes file B in `sources`, the declaration
 of `y` sees `x`.
 
-```fsharp
+```clef
 // File A
 module MyCompany.MyLibrary
 
 let x = 1
 ```
 
-```fsharp
+```clef
 // File B
 module MyCompany.MyLibrary
 
@@ -151,7 +151,7 @@ let y = x + 1
 A module definition names a collection of declarations. In this example,
 `MyModule` includes a nested module with its own function and type.
 
-```fsharp
+```clef
 module MyModule =
     let x = 1
     type Foo = A | B
@@ -308,7 +308,7 @@ let (a, b) = (1, 2)
 
 Values may be declared mutable:
 
-```fsharp
+```clef
 // A value definition that defines a mutable value
 let mutable count = 1
 let freshName() = (count <- count + 1; count)
@@ -385,7 +385,7 @@ Like `literal`, `gradeZero` is contextual and **SHALL NOT** become a reserved id
 Value definitions within modules may have explicit generic parameters. For example, `‘T` is a generic
 parameter to the value `empty`:
 
-```fsharp
+```clef
 let empty<'T> : List<'T> = Empty
 ```
 

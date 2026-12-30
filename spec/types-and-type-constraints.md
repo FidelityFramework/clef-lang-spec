@@ -96,13 +96,13 @@ In a type instantiation, the type name and opening angle bracket shall be adjace
 
 **EXAMPLE** The following form is valid.
 
-```fsharp
+```clef
 array<int>
 ```
 
 The following form is invalid.
 
-```fsharp
+```clef
 array < int >
 ```
 
@@ -175,7 +175,7 @@ Named types are converted to static types as follows:
 
 A type of the form `'ident` is a _variable_ type. For example, the following are all variable types:
 
-```fsharp
+```clef
 'a
 'T
 'Key
@@ -424,13 +424,13 @@ Type parameter definitions can occur in the following locations:
 
 **EXAMPLE** A function definition declares type parameter `'T`.
 
-```fsharp
+```clef
 let id<'T> (x:'T) = x
 ```
 
 Likewise, in a type definition:
 
-```fsharp
+```clef
 type Funcs<'T1,'T2> =
     { Forward: 'T1 -> 'T2
       Backward : 'T2 -> 'T2 }
@@ -438,7 +438,7 @@ type Funcs<'T1,'T2> =
 
 The corresponding declaration in an [inline signature](program-structure-and-execution.md#inline-module-signatures) has the following form.
 
-```fsharp
+```clef
 val id<'T> : 'T -> 'T
 ```
 
@@ -503,7 +503,7 @@ preserve type abbreviations in displayed types and diagnostics.
 
 **EXAMPLE**  Equality propagates the type annotation on `x` to `y`.
 
-```fsharp
+```clef
 let checkString (x: string) y =
     (x = y), String.contains "Hello" y
 ```
@@ -520,7 +520,7 @@ have a _definition site_.
 
 For example, in the following, the definition site of the type parameter 'T is the type definition of C:
 
-```fsharp
+```clef
 type C<'T> = 'T * 'T
 ```
 
@@ -534,13 +534,13 @@ and new implicit definition site(s) are assigned for these variables.
 For example, given the following declaration, the type inference variable that is associated with the
 value `x` is generalized and has an implicit definition site at the definition of function `id`:
 
-```fsharp
+```clef
 let id x = x
 ```
 
 An explicit annotation can show the inferred parameter and its definition site.
 
-```fsharp
+```clef
 let id<'a> (x: 'a) = x
 ```
 

@@ -15,26 +15,17 @@ A [`Map<'K, 'V>`](native-type-universe.md#54-map) is a persistent immutable AVL 
 
 A map node is a flat aggregate with a settled layout. Storage is an MLIR `memref` view: the nodes of a tree are placed in one arena (region) chosen by the lifetime lattice of [Closure Representation §3.3](closure-representation.md), and a map value is the `index` of its root node in that arena's buffer. Which arena is a saturated annotation on the value, never runtime data: every slot load or store a recipe emits is issued against that arena's `memref`, `Map.empty` (index `0`) is valid in every arena, and a recipe is instantiated for the arena of the tree it operates on, so *E* is a literal at each site and no read selects between buffers.
 
-```
-Map<'K, 'V> node (flat aggregate, arena-placed)
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ key: 'K                    (sizeof<'K> bytes) - node key                        │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│ value: 'V                  (sizeof<'V> bytes) - associated value                │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│ left: index (arena link)   (platform word) - left subtree (keys < this key)     │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│ right: index (arena link)  (platform word) - right subtree (keys > this key)    │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│ height: i8                 (1 byte) - subtree height for AVL balancing          │
-└─────────────────────────────────────────────────────────────────────────────────┘
-
-Field Indices:
-  [0] = key
-  [1] = value
-  [2] = left
-  [3] = right
-  [4] = height
+```mermaid
+flowchart TB
+    subgraph Node["Map&lt;'K, 'V&gt; node (flat aggregate, arena-placed)"]
+        direction TB
+        F0["[0] key: 'K (sizeof&lt;'K&gt; bytes) — node key"]
+        F1["[1] value: 'V (sizeof&lt;'V&gt; bytes) — associated value"]
+        F2["[2] left: index (platform word) — left subtree (keys &lt; key)"]
+        F3["[3] right: index (platform word) — right subtree (keys &gt; key)"]
+        F4["[4] height: i8 (1 byte) — subtree height for AVL balancing"]
+        F0 --- F1 --- F2 --- F3 --- F4
+    end
 ```
 
 **Links**: `left` and `right` are arena-relative offsets into the buffer the tree lives in, not addresses. There is no null link and no raw pointer in the layout; a link load is one `memref.load` of an `index`. Every link word carries the obligation
@@ -159,7 +150,7 @@ A node’s balance factor is `height(right) - height(left)`. Each height require
 
 ### 4.3 Rebalance Algorithm
 
-```fsharp
+```clef
 let rebalance node =
     let bf = balanceFactor node
     if bf < -1 then
@@ -191,12 +182,12 @@ In every decomposition below, `isEmpty map` is the literal test `height map = 0`
 
 ### 5.1 Map.add
 
-```fsharp
+```clef
 Map.add : 'K -> 'V -> Map<'K, 'V> -> Map<'K, 'V>
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec add key value map =
     if isEmpty map then
         node key value empty empty 1
@@ -217,12 +208,12 @@ let rec add key value map =
 
 ### 5.2 Map.tryFind
 
-```fsharp
+```clef
 Map.tryFind : 'K -> Map<'K, 'V> -> 'V option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec tryFind key map =
     if isEmpty map then None
     else
@@ -238,12 +229,12 @@ let rec tryFind key map =
 
 ### 5.3 Map.containsKey
 
-```fsharp
+```clef
 Map.containsKey : 'K -> Map<'K, 'V> -> bool
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let containsKey key map =
     match tryFind key map with
     | Some _ -> true
@@ -252,12 +243,12 @@ let containsKey key map =
 
 ### 5.4 Map.toList
 
-```fsharp
+```clef
 Map.toList : Map<'K, 'V> -> ('K * 'V) list
 ```
 
 **Decomposition** (in-order traversal):
-```fsharp
+```clef
 let rec toList map =
     if isEmpty map then []
     else
@@ -271,7 +262,7 @@ let rec toList map =
 
 ### 5.5 Map.keys / Map.values
 
-```fsharp
+```clef
 Map.keys : Map<'K, 'V> -> seq<'K>
 Map.values : Map<'K, 'V> -> seq<'V>
 ```
@@ -280,12 +271,12 @@ Map.values : Map<'K, 'V> -> seq<'V>
 
 ### 5.6 Map.fold
 
-```fsharp
+```clef
 Map.fold : ('S -> 'K -> 'V -> 'S) -> 'S -> Map<'K, 'V> -> 'S
 ```
 
 **Decomposition** (in-order traversal):
-```fsharp
+```clef
 let rec fold folder state map =
     if isEmpty map then state
     else
@@ -296,12 +287,12 @@ let rec fold folder state map =
 
 ### 5.7 Map.forall
 
-```fsharp
+```clef
 Map.forall : ('K -> 'V -> bool) -> Map<'K, 'V> -> bool
 ```
 
 **Decomposition** (short-circuit):
-```fsharp
+```clef
 let rec forall predicate map =
     if isEmpty map then true
     else
@@ -312,7 +303,7 @@ let rec forall predicate map =
 
 ### 5.8 Map.isEmpty
 
-```fsharp
+```clef
 Map.isEmpty : Map<'K, 'V> -> bool
 ```
 
@@ -320,12 +311,12 @@ Map.isEmpty : Map<'K, 'V> -> bool
 
 ### 5.9 Map.remove
 
-```fsharp
+```clef
 Map.remove : 'K -> Map<'K, 'V> -> Map<'K, 'V>
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let rec remove key map =
     if isEmpty map then map                                    // key absent: the sentinel's index, unchanged
     else

@@ -21,24 +21,17 @@ The `lazy` keyword creates a thunk, a nullary closure with a source function of 
 
 The pair `(thunk, env)` follows [Closure Representation §6.3](closure-representation.md#63-middle-end-encoding-and-lowering). Its function value is `func.constant @thunk`. The environment has the following layout.
 
-```
-Lazy<T> with captures [c₁: T₁, ..., cₘ: Tₘ]
-┌─────────────────────────────────────────────────────────────────────────┐
-│ computed: i1              (1 byte, padded to alignment)                  │
-├─────────────────────────────────────────────────────────────────────────┤
-│ value: T                  (sizeof(T) bytes, aligned)                     │
-├─────────────────────────────────────────────────────────────────────────┤
-│ c₁: T₁                    (sizeof(T₁) bytes, aligned)                    │
-├─────────────────────────────────────────────────────────────────────────┤
-│ ...                                                                      │
-├─────────────────────────────────────────────────────────────────────────┤
-│ cₘ: Tₘ                    (sizeof(Tₘ) bytes, aligned)                    │
-└─────────────────────────────────────────────────────────────────────────┘
-
-Field Indices:
-  [0] = computed flag
-  [1] = memoized value
-  [2..N+1] = captured values
+```mermaid
+flowchart TB
+    subgraph Lazy["Lazy&lt;T&gt; with captures [c1: T1, ..., cm: Tm]"]
+        direction TB
+        F0["[0] computed: i1 (1 byte, padded to alignment)"]
+        F1["[1] value: T (sizeof(T) bytes, aligned)"]
+        F2["[2] c1: T1 (sizeof(T1) bytes, aligned)"]
+        Fd["..."]
+        Fm["[N+1] cm: Tm (sizeof(Tm) bytes, aligned)"]
+        F0 --- F1 --- F2 --- Fd --- Fm
+    end
 ```
 
 The thunk symbol occupies no field in the environment. Where the force site knows the thunk, the implementation elides the function operand and calls the thunk directly.
@@ -135,7 +128,7 @@ Generated code shall refer directly to the stable addresses of module-level bind
 
 **EXAMPLE** The `IsModuleLevel` field of `ResolvedBinding` records binding scope in CCS (Clef Compiler Service).
 
-```fsharp
+```clef
 type ResolvedBinding = {
     QualifiedName: string
     Type: NativeType
@@ -148,7 +141,7 @@ type ResolvedBinding = {
 
 The capture analysis uses this field to exclude module-level bindings.
 
-```fsharp
+```clef
 let computeCaptures env bodyNodeId excludeNames =
     bodyVarRefs
     |> List.choose (fun name ->
@@ -163,7 +156,7 @@ let computeCaptures env bodyNodeId excludeNames =
 
 ### 5.3 Example: Correct vs Incorrect Capture
 
-```fsharp
+```clef
 // Module level
 let sideEffect msg = Console.writeln msg
 
@@ -177,7 +170,7 @@ The captures of `lazyAdd` are `[a, b]`. The list `[a, b, sideEffect]` is invalid
 
 ### 6.1 SemanticKind.LazyExpr
 
-```fsharp
+```clef
 type SemanticKind =
     // ...
     | LazyExpr of bodyNodeId: NodeId * captures: CaptureInfo list
@@ -191,7 +184,7 @@ The [PHG node](program-hypergraph.md) contains:
 
 The thunk is represented as a Lambda with special context:
 
-```fsharp
+```clef
 type LambdaContext =
     | RegularClosure
     | LazyThunk
@@ -309,7 +302,7 @@ A site with a known thunk uses `func.call @thunk_lazyAdd_body(%lazy)`. On the LL
 The first force evaluates the computation and stores its result. Subsequent
 forces return the stored result without evaluating the computation again.
 
-```fsharp
+```clef
 let expensive = lazy (printfn "Computing..."; 42)
 Lazy.force expensive  // Prints, returns 42
 Lazy.force expensive  // Returns the cached 42 without printing
@@ -344,19 +337,19 @@ For concurrent access to a program-lifetime lazy value, the implementation shall
 
 ### 10.1 Lazy Type Constructor
 
-```fsharp
+```clef
 type NativeType =
     // ...
     | TLazy of elementType: NativeType
 ```
 
 At the source level:
-```fsharp
+```clef
 let x: Lazy<int> = lazy 42
 ```
 
 For a settled `i64` carrier the following logical environment types illustrate the capture fields.
-```fsharp
+```clef
 // No captures
 TStruct [TInt I1; TInt I64]
 
@@ -368,7 +361,7 @@ TStruct [TInt I1; TInt I64; TInt I64; TInt I64]
 
 The `Lazy` module provides two intrinsic operations:
 
-```fsharp
+```clef
 module Lazy =
     /// Create a lazy value from a thunk
     val create: (unit -> 'T) -> Lazy<'T>
@@ -378,7 +371,7 @@ module Lazy =
 ```
 
 The `lazy expr` syntax desugars to:
-```fsharp
+```clef
 Lazy.create (fun () -> expr)
 ```
 

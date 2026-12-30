@@ -21,9 +21,15 @@ Baker settles source semantics and the requirements of the selected platform. Al
 
 The following sequence identifies the stage at which a construct takes its target-specific form.
 
-```
-Clef Source → CCS / Baker → settled PHG → Alex → admitted portable MLIR → Target pathway → Artifact
-                                selected platform and correlated evidence ────────────►
+```mermaid
+flowchart LR
+    Src["Clef Source"] --> CCS["CCS / Baker"]
+    CCS --> PHG["Settled PHG"]
+    PHG --> Alex["Alex"]
+    Alex --> MLIR["Admitted Portable MLIR"]
+    MLIR --> Target["Target Pathway"]
+    Target --> Art["Artifact"]
+    CCS -. "selected platform and correlated evidence" .-> Target
 ```
 
 | Target | Backend pathway | Artifact |

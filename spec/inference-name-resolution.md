@@ -135,7 +135,7 @@ proceeds as follows:
 
 For an ambiguous expression, resolution returns the first result in this order.
 
-```fsharp
+```clef
 module M =
     type C =
         | C of string
@@ -178,7 +178,7 @@ that each candidate provides a static member `P` of type `int`.
 
 For a single identifier a value takes precedence over a module.
 
-```fsharp
+```clef
 let Foo = 1
 
 module Foo =
@@ -231,7 +231,7 @@ a union case, a literal value or an active pattern case. Otherwise a single
 identifier may introduce a [pattern variable](patterns.md#named-patterns).
 Ordinary value definitions have no entry in _PatItems_.
 
-```fsharp
+```clef
 let C = 3
 match 4 with
 | C -> sprintf "matched, C = %d" C
@@ -241,7 +241,7 @@ match 4 with
 The result is `"matched, C = 4"`. The pattern binds `C` to the input.
 In the following example, `C` is a literal definition.
 
-```fsharp
+```clef
 let literal C = 3
 
 match 4 with
@@ -273,7 +273,7 @@ _Name Resolution for Types_ proceeds through the following steps:
 In the following example, the name `C` on the last line resolves to the named type `M.C<_,_>` because `C`
 is applied to two type arguments:
 
-```fsharp
+```clef
 module M =
     type C<'T, 'U> = 'T * 'T * 'U
 
@@ -291,13 +291,13 @@ let x : C<int, string> = (1, 1, "abc")
 Within a type variable environment, each occurrence of a type variable
 name denotes the same inference variable.
 
-```fsharp
+```clef
 let f x y = (x:'T), (y:'T)
 ```
 
 Both `x` and `y` have the type denoted by `'T`. The inferred signature is
 
-```fsharp
+```clef
 val f<'T> : 'T -> 'T -> 'T * 'T
 ```
 
@@ -306,7 +306,7 @@ initially empty for any member or any other top-level construct that contains ex
 Entries are eliminated from the map after they are generalized. As a result, the following code
 checks correctly:
 
-```fsharp
+```clef
 let f () =
     let g1 (x:'T) = x
     let g2 (y:'T) = (y:string)

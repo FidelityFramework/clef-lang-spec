@@ -19,12 +19,12 @@ Baker [decomposes option operations](program-hypergraph.md) into matches on `Som
 
 On pathways that realize memory layouts, the option has the [inline representation](native-type-universe.md#51-option) shown below.
 
-```
-option<'T>  (inline tagged value)
-┌─────────────┬────────────────────┐
-│ Tag (≥ i8)  │ Payload: 'T        │
-└─────────────┴────────────────────┘
-   ≥1 byte       sizeof<'T>        + padding
+```mermaid
+flowchart LR
+    subgraph Opt["option&lt;'T&gt; (inline tagged value; + padding)"]
+        direction LR
+        T["Tag (≥ i8)<br/>≥1 byte"] --- P["Payload: 'T<br/>sizeof&lt;'T&gt;"]
+    end
 ```
 
 | Property | Value |
@@ -80,12 +80,12 @@ Erasure is an interior representation choice, not a boundary conversion. Absence
 
 ### 4.1 Option.map
 
-```fsharp
+```clef
 Option.map : ('a -> 'b) -> 'a option -> 'b option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let map f opt =
     match opt with
     | Some x -> Some (f x)
@@ -93,7 +93,7 @@ let map f opt =
 ```
 
 **Baker Recipe**:
-```fsharp
+```clef
 recipe {
     let! isSome = isSome optId
     let! someCase = recipe {
@@ -108,12 +108,12 @@ recipe {
 
 ### 4.2 Option.bind
 
-```fsharp
+```clef
 Option.bind : ('a -> 'b option) -> 'a option -> 'b option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let bind f opt =
     match opt with
     | Some x -> f x
@@ -124,12 +124,12 @@ let bind f opt =
 
 ### 4.3 Option.defaultValue
 
-```fsharp
+```clef
 Option.defaultValue : 'a -> 'a option -> 'a
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let defaultValue def opt =
     match opt with
     | Some x -> x
@@ -143,12 +143,12 @@ the decision, and neither a tag test nor the unselected arm forces a payload.
 
 ### 4.4 Option.defaultWith
 
-```fsharp
+```clef
 Option.defaultWith : (unit -> 'a) -> 'a option -> 'a
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let defaultWith defThunk opt =
     match opt with
     | Some x -> x
@@ -159,12 +159,12 @@ let defaultWith defThunk opt =
 
 ### 4.5 Option.orElse
 
-```fsharp
+```clef
 Option.orElse : 'a option -> 'a option -> 'a option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let orElse ifNone opt =
     match opt with
     | Some _ -> opt
@@ -173,12 +173,12 @@ let orElse ifNone opt =
 
 ### 4.6 Option.orElseWith
 
-```fsharp
+```clef
 Option.orElseWith : (unit -> 'a option) -> 'a option -> 'a option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let orElseWith ifNoneThunk opt =
     match opt with
     | Some _ -> opt
@@ -189,12 +189,12 @@ let orElseWith ifNoneThunk opt =
 
 ### 4.7 Option.filter
 
-```fsharp
+```clef
 Option.filter : ('a -> bool) -> 'a option -> 'a option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let filter predicate opt =
     match opt with
     | Some x -> if predicate x then Some x else None
@@ -202,7 +202,7 @@ let filter predicate opt =
 ```
 
 **Baker Recipe**:
-```fsharp
+```clef
 recipe {
     let! isSome = isSome optId
     let! filteredSome = recipe {
@@ -219,12 +219,12 @@ recipe {
 
 ### 4.8 Option.exists
 
-```fsharp
+```clef
 Option.exists : ('a -> bool) -> 'a option -> bool
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let exists predicate opt =
     match opt with
     | Some x -> predicate x
@@ -233,12 +233,12 @@ let exists predicate opt =
 
 ### 4.9 Option.forall
 
-```fsharp
+```clef
 Option.forall : ('a -> bool) -> 'a option -> bool
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let forall predicate opt =
     match opt with
     | Some x -> predicate x
@@ -248,12 +248,12 @@ let forall predicate opt =
 
 ### 4.10 Option.iter
 
-```fsharp
+```clef
 Option.iter : ('a -> unit) -> 'a option -> unit
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let iter action opt =
     match opt with
     | Some x -> action x
@@ -262,12 +262,12 @@ let iter action opt =
 
 ### 4.11 Option.toList
 
-```fsharp
+```clef
 Option.toList : 'a option -> 'a list
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let toList opt =
     match opt with
     | Some x -> [x]
@@ -276,26 +276,26 @@ let toList opt =
 
 ### 4.12 Option.toArray
 
-```fsharp
+```clef
 Option.toArray : 'a option -> 'a array
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let toArray opt =
     match opt with
-    | Some x -> [| x |]
-    | None -> [| |]
+    | Some x -> [ x ]
+    | None -> [ ]
 ```
 
 ### 4.13 Option.flatten
 
-```fsharp
+```clef
 Option.flatten : 'a option option -> 'a option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let flatten opt =
     match opt with
     | Some inner -> inner
@@ -304,12 +304,12 @@ let flatten opt =
 
 ### 4.14 Option.map2
 
-```fsharp
+```clef
 Option.map2 : ('a -> 'b -> 'c) -> 'a option -> 'b option -> 'c option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let map2 f opt1 opt2 =
     match opt1, opt2 with
     | Some x, Some y -> Some (f x y)
@@ -318,12 +318,12 @@ let map2 f opt1 opt2 =
 
 ### 4.15 Option.map3
 
-```fsharp
+```clef
 Option.map3 : ('a -> 'b -> 'c -> 'd) -> 'a option -> 'b option -> 'c option -> 'd option
 ```
 
 **Decomposition**:
-```fsharp
+```clef
 let map3 f opt1 opt2 opt3 =
     match opt1, opt2, opt3 with
     | Some x, Some y, Some z -> Some (f x y z)
@@ -332,11 +332,11 @@ let map3 f opt1 opt2 opt3 =
 
 ### 4.16 Option.fold
 
-```fsharp
+```clef
 Option.fold : ('State -> 'T -> 'State) -> 'State -> 'T option -> 'State
 ```
 
-```fsharp
+```clef
 let fold folder state opt =
     match opt with
     | Some value -> folder state value
@@ -351,11 +351,11 @@ Explicit type arguments use `Option.fold<'State, 'T>`.
 
 ### 4.17 Option.foldBack
 
-```fsharp
+```clef
 Option.foldBack : ('T -> 'State -> 'State) -> 'T option -> 'State -> 'State
 ```
 
-```fsharp
+```clef
 let foldBack folder opt state =
     match opt with
     | Some value -> folder value state

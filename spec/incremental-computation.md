@@ -99,7 +99,7 @@ type Incremental<'T, measure 'Target when 'T : equality> = intrinsic
 
 Usage:
 
-```fsharp
+```clef
 measure cpu
 measure gpu_cu
 measure npu_tile
@@ -114,7 +114,7 @@ A target measure, when present, shall constrain lowering. In its absence the com
 
 ### 2.3 NativeType Representation
 
-```fsharp
+```clef
 type NativeType =
     // ...
     | TIncremental of
@@ -158,20 +158,19 @@ address SHALL NOT be inserted into the environment as a data field. The diagram
 shows logical storage roles, not fixed offsets, integer widths or a mandatory
 uniform struct; those require admitted representation and target facts.
 
-```
-recompute callable = (fn, env)
-Incremental state with dependencies [d₁: T₁, ..., dₙ: Tₙ]
-┌──────────────────────────────────────────────────────────────────┐
-│ stale / cache-valid state                                      │
-├──────────────────────────────────────────────────────────────────┤
-│ height: dependency-order rank                                  │
-├──────────────────────────────────────────────────────────────────┤
-│ value: T                (sizeof(T) bytes, aligned)               │
-├──────────────────────────────────────────────────────────────────┤
-│ recompute captures and admitted references to instance state   │
-├──────────────────────────────────────────────────────────────────┤
-│ active dependency / dependent bookkeeping                      │
-└──────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    Callable["recompute callable = (fn, env)"]
+    subgraph State["Incremental state with dependencies [d1: T1, ..., dn: Tn]"]
+        direction TB
+        S1["stale / cache-valid state"]
+        S2["height: dependency-order rank"]
+        S3["value: T (sizeof(T) bytes, aligned)"]
+        S4["recompute captures and admitted references to instance state"]
+        S5["active dependency / dependent bookkeeping"]
+        S1 --- S2 --- S3 --- S4 --- S5
+    end
+    Callable --- State
 ```
 
 The target pathway can distribute these logical roles across hardware resources
@@ -187,7 +186,7 @@ The dependency graph for `Incremental<'T>` nodes forms a directed acyclic graph 
 
 **Applicative subgraphs** have static structure known at compile time. All dependencies are declared unconditionally. Composer can compile these to fixed hardware configurations (static AIE overlays, pre-allocated GPU dispatch groups).
 
-```fsharp
+```clef
 // Applicative: both dependencies are unconditional
 incremental {
     let! sensorA = temperatureSensor
@@ -198,7 +197,7 @@ incremental {
 
 **Monadic subgraphs** have dynamic structure that depends on runtime values. The set of active dependencies can change per stabilization cycle. These require dynamic orchestration (ERT ctrlcode on NPU, runtime dispatch on GPU).
 
-```fsharp
+```clef
 // Monadic: which expert runs depends on routing decision
 incremental {
     let! routing = bitnetRouter input
@@ -271,7 +270,7 @@ The compiler shall reject `[<IncrementalCutoff>]` with `CLEF6003` (`RemovedAttri
 
 The Dimensional Type System (DTS) requires explicit conversion before a cutoff function can compare values with incompatible units.
 
-```fsharp
+```clef
 // Compile-time error: cannot compare celsius and fahrenheit
 let badCutoff (a: float<celsius>) (b: float<fahrenheit>) = abs(a - b) < 0.01  // TYPE ERROR
  
@@ -337,7 +336,7 @@ In `incremental { }`, `let!` and `return` express the same dependency selection 
 
 Each `let!` binding in the CE desugars to a dependency edge in the PHG:
 
-```fsharp
+```clef
 incremental {
     let! routing = bitnetRouter input       // edge: input → routing
     let! vision  = visionExpert routing     // edge: routing → vision
@@ -352,7 +351,7 @@ The compiler extracts the dependency DAG directly from the `Bind` chain. For app
 
 When the compiler determines that a `Bind` does not introduce data dependency between sequential `let!` bindings, it lowers the subgraph as applicative:
 
-```fsharp
+```clef
 // These two bindings are independent; compiler detects applicative structure
 incremental {
     let! a = sensorA    // height 1
@@ -460,7 +459,7 @@ The following defines the semantic participants of `IncrementalExpr`. Their
 realization SHALL retain read/effect completeness and dynamic instances under
 §§4 and 6; a list of lexical `let!` edges alone is insufficient.
 
-```fsharp
+```clef
 type SemanticKind =
     // ...
     | IncrementalExpr of
@@ -571,7 +570,7 @@ Dependency edges between incremental nodes on different hardware targets use BAR
 
 An explicit declaration specifies the entire incremental structure.
 
-```fsharp
+```clef
 let router = IncrementalActor.create (arena: byref<Arena<'lifetime>>) {
     dependencies = [inputStream]
     cutoff = RoutingDecision.structuralEquality
@@ -583,7 +582,7 @@ let router = IncrementalActor.create (arena: byref<Arena<'lifetime>>) {
 
 The computation expression specifies the incremental computation. The compiler infers dependencies from `let!` bindings subject to §1.3.
 
-```fsharp
+```clef
 let router = incremental {
     let! input = inputStream
     return bitnetRoute input

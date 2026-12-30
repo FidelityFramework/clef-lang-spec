@@ -38,7 +38,7 @@ On targets that implement the Freestanding Substrate profile, [Modular Blob Stor
 
 Stack-allocated values have automatic lifetime bounded by their lexical scope. The following example assumes the array fits the target's stack budget.
 
-```fsharp
+```clef
 let example () =
     // Fixed-size stack array; storage is allocated in the Stack region
     let buffer : array<int> = Array.zeroCreate 1024
@@ -75,7 +75,7 @@ of measure. Every allocation and use SHALL retain its relationship to the
 actual backing region and its admitted lifetime.
 
 **Explicit Allocation**:
-```fsharp
+```clef
 // Create arena from a bounded stack array as backing memory
 let arenaMem : array<int> = Array.zeroCreate 4096
 let mutable arena = Arena.fromArray arenaMem  // capacity taken from the array bound
@@ -124,7 +124,7 @@ Each allocation shall advance `Position` by the aligned size. The implementation
 
 Peripheral regions represent memory-mapped I/O with volatile semantics, bound exclusively through declared `DeviceRegion` / `DeviceGrant` contracts and opaque `Mmio` handles ([Platform Predicates §4](platform-predicates.md#4-device-access-consumer)):
 
-```fsharp
+```clef
 let gpioModer = Mmio.bind32 "gpio" "moder"
 let current = Mmio.read32 gpioModer
 Mmio.write32 gpioModer (current ||| 1)
@@ -150,7 +150,7 @@ General-purpose RAM with standard memory semantics.
 
 Read-only program memory, typically for embedded systems and immutable program-lifetime constants (`ReadOnly` access coeffect):
 
-```fsharp
+```clef
 let lookupTable : array<int> = [ 0; 1; 4; 9; 16; 25 ]  // Program-lifetime immutable -> Flash (ReadOnly)
 ```
 

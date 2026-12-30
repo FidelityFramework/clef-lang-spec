@@ -24,7 +24,7 @@ A discriminated union (DU) is a sum type. Each value has exactly one of the decl
 
 Cases of one union can have payloads of different types and sizes. In this example the settled carriers have sizes of 4 bytes for `int` and 8 bytes for `float`.
 
-```fsharp
+```clef
 type Number =
     | IntVal of int      // 4-byte payload
     | FloatVal of float  // 8-byte payload
@@ -55,7 +55,7 @@ The `FloatVal` eliminator interprets its eight payload bytes as `float`. The `Ad
 
 The compiler shall resolve every case payload type at compile time. For a generic union, statically resolved type parameters (SRTPs) provide the types needed for layout.
 
-```fsharp
+```clef
 type Container<'T when 'T : (static member Size : int)> =
     | Empty
     | Single of 'T
@@ -111,7 +111,7 @@ The default policy shall use the minimum carrier. A platform may select a wider 
 
 The following example assumes a one-byte tag, a four-byte integer carrier and a single callable alternative for `Closure`. Sizes in the comments exclude padding.
 
-```fsharp
+```clef
 type Expr =
     | Const of int                           // 1 + 4 = 5 bytes
     | Var of string                          // 1 + (2 words) (memref<?xi8> view: base index + extent)
@@ -131,7 +131,7 @@ A `memref<?xi8>` view of the buffer for `Var` occupies two platform words, one f
 
 Layout-relevant SRTP constraints:
 
-```fsharp
+```clef
 // Size constraint - required for inline storage
 type 'T when 'T : (static member Size : int)
 
@@ -164,12 +164,9 @@ Except for the inline unions of §3.4 and the JSIR realization of §10.2.2, a DU
 
 On a target without a heap, the available placements are the stack, static storage and any declared regions. A dynamic classification on such a target gives a compile-time lifetime error. A DU with a known program-long lifetime occupies program-lifetime storage even when it escapes its defining scope.
 
-```
-DU Value (at runtime)
-┌──────────────────────────────────┐
-│ %du : memref<Exi8>               │  view of the storage block, E = storage_size (§2.2);
-└──────────────────────────────────┘  the block sits on the stack, in an arena, in
-                                      program-lifetime space, or on the heap per the lattice above
+```mermaid
+flowchart LR
+    Val["DU Value (at runtime)<br/>%du : memref&lt;Exi8&gt;"] --- Note["view of the storage block, E = storage_size (§2.2)<br/>stack, arena, program-lifetime, or heap per lattice above"]
 ```
 
 No DU value is an address and no DU value is null. A link from one block to another arena-resident block is a bounded `index`, never an address (§3.4). This uniform view representation enables:
@@ -181,18 +178,14 @@ No DU value is an address and no DU value is null. A link from one block to anot
 
 A storage block contains a stored tag, when present, followed by the case-specific payload. Its layout is independent of the storage class selected by §3.1.
 
-```
-DU Storage Block (in the storage class §3.1 selected)
-┌─────────────────────────────────────────────────────────┐
-│ tag: TagType (if present)          (1, 2, 4 or 8 bytes) │
-├─────────────────────────────────────────────────────────┤
-│ payload: case-specific              (variable size)     │
-│   - Inline for small primitives and small aggregates    │
-│   - A memref view for a buffer payload (string, array)  │
-│   - An index link for an arena-resident payload         │
-│     (a nested DU, a recursive case, a collection)       │
-│   - The environment view for a closure payload (§9.1)   │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Block["DU Storage Block (storage class selected by §3.1)"]
+        direction TB
+        Tag["tag: TagType (if present)<br/>1, 2, 4, or 8 bytes"]
+        Payload["payload: case-specific (variable size)<br/>• Inline for small primitives and aggregates<br/>• memref view for buffer payload (string, array)<br/>• index link for arena-resident payload<br/>• environment view for closure payload (§9.1)"]
+        Tag --- Payload
+    end
 ```
 
 ### 3.3 Tag Encoding
@@ -241,7 +234,7 @@ A **case eliminator** extracts the payload of a known case. Each case has its ow
 
 EXAMPLE  The following signatures use the minimum tag width for `Number`.
 
-```fsharp
+```clef
 // Conceptual eliminator signatures for Number DU
 Number.IntVal.eliminate   : memref<Exi8> -> int
 Number.FloatVal.eliminate : memref<Exi8> -> float
@@ -270,7 +263,7 @@ Elimination interprets the same bits under the case-specific layout (translitera
 
 For cases with multiple fields:
 
-```fsharp
+```clef
 type Shape =
     | Rectangle of width: float * height: float
 ```
@@ -290,7 +283,7 @@ func.func @Shape.Rectangle.eliminate(%du: memref<Exi8>) -> (float, float) {
 
 For recursive DUs:
 
-```fsharp
+```clef
 type Expr =
     | Add of Expr * Expr
 ```
@@ -323,7 +316,7 @@ No link is absent and no link is tested for absence: VC-LINK bounds every link w
 
 A **case constructor** creates a DU value by reserving storage and initializing the tag and payload. It returns the value, a `memref<Exi8>` view of the block (§3.1):
 
-```fsharp
+```clef
 // Conceptual constructor signatures for Number DU (region-bounded form)
 Number.IntVal.construct   : arena * int -> memref<Exi8>
 Number.FloatVal.construct : arena * float -> memref<Exi8>
@@ -372,7 +365,7 @@ A `match` expression over a DU compiles to:
 2. Tag dispatch (`scf.index_switch` over the literal case set)
 3. Case eliminator calls in each branch
 
-```fsharp
+```clef
 match number with
 | IntVal i -> formatInt i
 | FloatVal f -> formatFloat f
@@ -406,7 +399,7 @@ No block-based control flow (`cf.switch`, `cf.br`) appears above the witness bou
 
 For patterns that destructure nested DUs:
 
-```fsharp
+```clef
 match expr with
 | Add(Const a, Const b) -> a + b
 | _ -> 0
@@ -418,7 +411,7 @@ Compiles to nested eliminator calls and tag checks.
 
 Pattern guards execute after successful tag match but before committing to the branch:
 
-```fsharp
+```clef
 match number with
 | IntVal i when i > 0 -> "positive"
 | IntVal i -> "non-positive"
@@ -489,7 +482,7 @@ BAREWire's union schema supports:
 
 DU construction places the storage block in the class the lifetime lattice of §3.1 selects for the value. A region/arena is one of those four classes, used when the value is region-bounded; it is not a precondition of construction:
 
-```fsharp
+```clef
 // Scope-bounded: the block is a stack slot, reclaimed at scope exit
 let makeNumber (x: int) : Number = IntVal x   // consumed within the caller's scope
 
@@ -510,7 +503,7 @@ The placements available on a target without a heap are specified in §3.1.
 
 A DU value SHALL NOT outlive the storage class that holds it. The failure mode differs by class:
 
-```fsharp
+```clef
 let result =
     using arena = Arena.create() in
     let n = IntVal 42   // block placed in 'arena'
@@ -525,7 +518,7 @@ A closure-valued payload adds a constraint of its own. Constructing a DU value w
 
 For recursive DUs, all nodes in a tree share one arena, and so one storage class: the region that covers the tree when it is region-bounded, or a static-backed arena in the platform's declared program-lifetime space when the whole tree is program-lifetime ([Memory Regions](memory-regions.md), arena backing). Each node links its children by `index` into that shared arena (§3.4, §4.5), so VC-LINK for every link in the tree ranges over one extent.
 
-```fsharp
+```clef
 let expr = Add(Const 1, Add(Const 2, Const 3))
 // All four nodes share the class §3.1 selected for 'expr'
 ```
@@ -541,7 +534,7 @@ component protocol as a record field
 ([Closure Representation §2.4](closure-representation.md#24-callable-components-in-aggregates)).
 For example:
 
-```fsharp
+```clef
 type Lazy<'T> =
     | Evaluated of 'T
     | Deferred of (unit -> 'T)
@@ -588,7 +581,7 @@ including `Option<unit -> 'T>`, retain the ordinary closure rules.
 
 Generic DUs are monomorphized:
 
-```fsharp
+```clef
 type Option<'T> =
     | None
     | Some of 'T
@@ -604,7 +597,7 @@ Each instantiation generates its own eliminators/constructors with concrete type
 
 When a DU case contains another DU:
 
-```fsharp
+```clef
 type Result<'T, 'E> =
     | Ok of 'T
     | Error of 'E
@@ -706,7 +699,7 @@ For simple DUs (all cases primitive, small payloads), eliminators and constructo
 
 The PHG distinguishes tag extraction, case elimination and case construction. The following declarations describe the information associated with each operation.
 
-```fsharp
+```clef
 type SemanticKind =
     /// Extract the case index using the settled tag type (§3.3)
     | DUGetTag of scrutinee: NodeId * duType: NativeType
@@ -797,7 +790,7 @@ The implementation shall settle payload representation, bit widths, slot layout 
 
 ### 13.1 Simple DU
 
-```fsharp
+```clef
 type Color = Red | Green | Blue
 ```
 
@@ -805,7 +798,7 @@ With minimum-width tags, `Color` occupies one byte. Its three cases have no payl
 
 ### 13.2 DU with Heterogeneous Payloads
 
-```fsharp
+```clef
 type Value =
     | Int of int
     | Float of float
@@ -819,7 +812,7 @@ type Value =
 
 ### 13.3 Result Type
 
-```fsharp
+```clef
 type Result<'T, 'E> =
     | Ok of 'T
     | Error of 'E

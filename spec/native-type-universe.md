@@ -184,7 +184,7 @@ placement ([Closure Representation §3.3](closure-representation.md#33-escape-an
 
 ### 3.1 Tuples (Anonymous Products)
 
-```fsharp
+```clef
 let pair : int * string = (42, "hello")
 let triple : int * string * float = (1, "x", 3.14)
 ```
@@ -204,17 +204,17 @@ them unboxed, without an intervening reference to the product.
 and respective alignments of 1, 8 and 1 bytes, the second component starts
 at byte 8. The tuple occupies 24 bytes including trailing padding.
 
-```
-Memory Layout (with settled field widths i8, i64, i8 and padding):
-┌────────┬─────────┬──────────┬────────┬─────────┐
-│ i8     │ padding │ i64      │ i8     │ padding │
-└────────┴─────────┴──────────┴────────┴─────────┘
-  1 byte   7 bytes   8 bytes    1 byte   7 bytes  = 24 bytes
+```mermaid
+flowchart LR
+    subgraph Lay["Memory Layout (settled widths i8, i64, i8; total 24 bytes)"]
+        direction LR
+        F1["i8<br/>1 byte"] --- P1["padding<br/>7 bytes"] --- F2["i64<br/>8 bytes"] --- F3["i8<br/>1 byte"] --- P2["padding<br/>7 bytes"]
+    end
 ```
 
 ### 3.2 Records (Named Products)
 
-```fsharp
+```clef
 type Person = { Name: string; Age: int }
 type Point = { X: float; Y: float }
 ```
@@ -265,7 +265,7 @@ type ThreadCounters : struct = {
 
 ### 3.3 Discriminated Unions (Named Sums)
 
-```fsharp
+```clef
 type Shape =
     | Circle of radius: float
     | Rectangle of width: float * height: float
@@ -275,12 +275,12 @@ type Shape =
 
 **EXAMPLE** A target uses an `i8` tag and an eight-byte alignment for a 16-byte payload.
 
-```
-Union: Shape (64-bit platform)
-┌──────────┬─────────┬────────────────────────────────────┐
-│ Tag (i8) │ padding │ Payload (size of largest variant)  │
-└──────────┴─────────┴────────────────────────────────────┘
-   1 byte    7 bytes              16 bytes                 = 24 bytes total
+```mermaid
+flowchart LR
+    subgraph DU["Union: Shape (64-bit platform; 24 bytes total)"]
+        direction LR
+        T["Tag (i8)<br/>1 byte"] --- Pad["padding<br/>7 bytes"] --- Pay["Payload (largest variant)<br/>16 bytes"]
+    end
 ```
 
 | Property | Value |
@@ -294,7 +294,7 @@ Union: Shape (64-bit platform)
 A union has no block header. The implementation shall assign case indices
 in declaration order starting at zero.
 
-```fsharp
+```clef
 type Color = Red | Green | Blue
 // Red = 0, Green = 1, Blue = 2
 
@@ -305,7 +305,7 @@ type Result<'T, 'E> = Ok of 'T | Error of 'E
 
 **Single-Case Unions** (newtypes):
 
-```fsharp
+```clef
 type UserId = UserId of int
 type Email = Email of string
 ```
@@ -318,7 +318,7 @@ type Email = Email of string
 
 **Recursive Unions**:
 
-```fsharp
+```clef
 type List<'T> = Empty | Cons of head: 'T * tail: List<'T>
 type Tree<'T> = Leaf of 'T | Node of left: Tree<'T> * value: 'T * right: Tree<'T>
 ```
@@ -331,12 +331,12 @@ type Tree<'T> = Leaf of 'T | Node of left: Tree<'T> * value: 'T * right: Tree<'T
 
 **EXAMPLE** The following layout assumes an eight-byte head and an eight-byte arena link.
 
-```
-Cons cell: List<int>
-┌──────────┬─────────┬──────────┬──────────────────────────┐
-│ Tag (i8) │ padding │ head: T  │ tail: index (arena link) │
-└──────────┴─────────┴──────────┴──────────────────────────┘
-   1 byte    7 bytes   8 bytes            8 bytes           = 24 bytes
+```mermaid
+flowchart LR
+    subgraph Cell["Cons cell: List&lt;int&gt; (24 bytes)"]
+        direction LR
+        T["Tag (i8)<br/>1 byte"] --- Pad["padding<br/>7 bytes"] --- H["head: T<br/>8 bytes"] --- L["tail: index (arena link)<br/>8 bytes"]
+    end
 ```
 
 **Layout obligations**: VC-LINK on every link word, VC-GUARD (the discriminant test, `tag = Cons` or `height ≠ 0`, dominates every read of a payload slot on the saturated graph), and the sentinel's residence and immutability are quantifier-free at saturation over the graph's literals: QF_LIA plus a dominance check, no quantifiers. The AVL balance invariant of [§5.4](#54-map) and [§5.5](#55-set) and the list algebra of [§5.3](#53-list) are schema lemmas proven once per recipe shape, never a per-program fixpoint. Every link is always a valid node, so no algorithm over a recursive union has an absence branch: recursion terminates at the sentinel, and a link load is one `memref.load` of an `index`.
@@ -356,18 +356,18 @@ buffer length. An empty value has dimension zero.
 
 ### 4.1 String
 
-```fsharp
+```clef
 let greeting : string = "Hello, World!"
 let empty : string = ""
 ```
 
 **Memory Layout** (`memref<?xi8>`, UTF-8):
-```
-string = memref<?xi8>
-┌────┬────┬────┬─────┬──────┐
-│ b0 │ b1 │ b2 │  …  │ bn-1 │   the UTF-8 bytes: the buffer is the value
-└────┴────┴────┴─────┴──────┘
-  dimension n = byte length, carried by the view; there is no separate length field
+```mermaid
+flowchart LR
+    subgraph Str["string = memref&lt;?xi8&gt; (dimension n = byte length; no separate length field)"]
+        direction LR
+        B0["b0"] --- B1["b1"] --- B2["b2"] --- Bd["…"] --- Bn["bn-1"]
+    end
 ```
 
 > **Platform word**: Inside an aggregate (a tuple slot, a record field, a union payload) the view occupies two platform words, its buffer and its dimension: 16 bytes on x86-64 (8-byte word), 8 bytes on thumbv8m/M33 (4-byte word). The bytes themselves are placed by the lifetime lattice of [Closure Representation §3.3](closure-representation.md#33-escape-analysis); a string literal is program-lifetime and immutable, so it resides in the platform's declared immutable program-lifetime space (rodata on an ELF target, flash on an MCU).
@@ -418,19 +418,19 @@ snapshot lifetime and refusal rules.
 
 ### 4.2 Array
 
-```fsharp
+```clef
 let numbers : array<int> = [ 1; 2; 3; 4; 5 ]         // ReadOnly (01) default
 let scratch : array<int> = mutable [ 1; 2; 3; 4; 5 ] // ReadWrite (11) opt-in
 let empty   : array<int> = []                        // ReadOnly dim-0 Flash sentinel
 ```
 
 **Memory Layout** (`memref<?xT>`):
-```
-array<'T> = memref<?xT>
-┌──────┬──────┬──────┬─────┬────────┐
-│ e0   │ e1   │ e2   │  …  │ en-1   │   the elements: the buffer is the value, n * sizeof<'T> bytes, contiguous
-└──────┴──────┴──────┴─────┴────────┘
-  dimension n = length, carried by the view; there is no separate length field
+```mermaid
+flowchart LR
+    subgraph Arr["array&lt;'T&gt; = memref&lt;?xT&gt; (n * sizeof&lt;'T&gt; bytes, contiguous; dimension n carried by view)"]
+        direction LR
+        E0["e0"] --- E1["e1"] --- E2["e2"] --- Ed["…"] --- En["en-1"]
+    end
 ```
 
 > **Platform word**: Inside an aggregate the view occupies two platform words, its buffer and its dimension: 16 bytes on x86-64, 8 bytes on thumbv8m/M33 (4-byte word). The elements reside in the buffer, placed by the lifetime lattice of [Closure Representation §3.3](closure-representation.md#33-escape-analysis).
@@ -477,18 +477,18 @@ These operations are fundamental to the array type and are emitted directly by C
 
 ### 4.3 Span and ReadOnlySpan
 
-```fsharp
+```clef
 let span : Span<int> = Span(arr, 2, 3)  // View into arr[2..4]
 let roSpan : ReadOnlySpan<int> = ReadOnlySpan(bytes)
 ```
 
 **Memory Layout** (region-backed view):
-```
-Span<'T> = memref<?xT> view with a dynamic offset
-┌──────────┬──────────┬─────┬────────────┐
-│ e[off]   │ e[off+1] │  …  │ e[off+n-1] │   a window into the source buffer: nothing owned, nothing copied
-└──────────┴──────────┴─────┴────────────┘
-  offset off and dimension n carried by the view
+```mermaid
+flowchart LR
+    subgraph Sp["Span&lt;'T&gt; = memref&lt;?xT&gt; view with dynamic offset off and dimension n"]
+        direction LR
+        E0["e[off]"] --- E1["e[off+1]"] --- Ed["…"] --- En["e[off+n-1]"]
+    end
 ```
 
 | Property | Value |
@@ -509,7 +509,7 @@ CCS shall resolve parameterized types to non-null native representations at comp
 
 ### 5.1 Option
 
-```fsharp
+```clef
 let maybeValue : int option = Some 42
 let nothing : string option = None
 ```
@@ -521,12 +521,12 @@ uses under the containing value's lifetime and storage contract
 ([Option Operations Representation §6](option-operations-representation.md#6-normative-requirements)).
 The option wrapper shall not require a separate heap allocation.
 
-```
-option<'T>  (inline tagged union)
-┌─────────────┬────────────────────┐
-│ Tag (≥ i8)  │ Payload: 'T        │
-└─────────────┴────────────────────┘
-   ≥1 byte       sizeof<'T>         + padding
+```mermaid
+flowchart LR
+    subgraph Opt["option&lt;'T&gt; (inline tagged union; + padding)"]
+        direction LR
+        T["Tag (≥ i8)<br/>≥1 byte"] --- P["Payload: 'T<br/>sizeof&lt;'T&gt;"]
+    end
 ```
 
 | Property | Value |
@@ -548,18 +548,19 @@ erased or reified form under the proof conditions of
 
 ### 5.2 Result
 
-```fsharp
+```clef
 let success : Result<int, string> = Ok 42
 let failure : Result<int, string> = Error "not found"
 ```
 
 **EXAMPLE** A layout with a one-byte tag, omitting alignment padding.
 
-```
-Result<'T, 'E>
-┌──────────┬────────────────────────────────────┐
-│ Tag (i8) │ Payload: max(sizeof<'T>, sizeof<'E>)│
-└──────────┴────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph Res["Result&lt;'T, 'E&gt;"]
+        direction LR
+        T["Tag (i8)"] --- P["Payload: max(sizeof&lt;'T&gt;, sizeof&lt;'E&gt;)"]
+    end
 ```
 
 | Property | Value |
@@ -581,14 +582,12 @@ let empty : list<int> = Empty
 ```
 
 **Memory Layout** (cons cells):
-```
-list<'T>  (tagged node: Empty | Cons)
-┌──────────┬─────────┬────────────────────┬──────────────────────────┐
-│ tag: i8  │ padding │ head: 'T           │ tail: index (arena link) │
-└──────────┴─────────┴────────────────────┴──────────────────────────┘
-  1 byte   to align       sizeof<'T>             platform word
-                                                (8 bytes x86-64,
-                                                 4 bytes thumbv8m)
+```mermaid
+flowchart LR
+    subgraph Lst["list&lt;'T&gt; (tagged node: Empty | Cons)"]
+        direction LR
+        T["tag: i8<br/>1 byte"] --- Pad["padding<br/>to align"] --- H["head: 'T<br/>sizeof&lt;'T&gt;"] --- L["tail: index (arena link)<br/>platform word (8B x86-64 / 4B thumbv8m)"]
+    end
 ```
 
 > **Platform word**: `tail` is an `index` (arena link), an arena-relative offset into the arena buffer the list lives in: one platform word, 8 bytes on x86-64 and 4 bytes on thumbv8m/M33. It carries VC-LINK, `0 <= i < extent(arena)`, with `i = 0` the sentinel at offset 0 of that arena, discharged at saturation before witnessing. A link load is one `memref.load` of an `index`.
@@ -609,18 +608,18 @@ illustrates how an update can reuse part of an immutable collection.
 
 ### 5.4 Map
 
-```fsharp
+```clef
 let lookup : Map<string, int> = Map.ofList (List.of [("a", 1); ("b", 2)])
 let empty : Map<int, string> = Map.empty
 ```
 
 **Memory Layout** (AVL tree nodes):
-```
-Map<'K, 'V>  (AVL tree node)
-┌────────────────────┬────────────────────┬───────────────────────────┬───────────────────────────┬────────────┐
-│ key: 'K            │ value: 'V          │ left: index (arena link)  │ right: index (arena link) │ height: i8 │
-└────────────────────┴────────────────────┴───────────────────────────┴───────────────────────────┴────────────┘
-     sizeof<'K>           sizeof<'V>             platform word               platform word            1 byte
+```mermaid
+flowchart LR
+    subgraph MapN["Map&lt;'K, 'V&gt; (AVL tree node)"]
+        direction LR
+        K["key: 'K<br/>sizeof&lt;'K&gt;"] --- V["value: 'V<br/>sizeof&lt;'V&gt;"] --- L["left: index<br/>platform word"] --- R["right: index<br/>platform word"] --- H["height: i8<br/>1 byte"]
+    end
 ```
 
 > **Platform word**: `left` and `right` are each an `index` (arena link), an arena-relative offset into the arena buffer the tree lives in: one platform word each, 8 bytes on x86-64 and 4 bytes on thumbv8m/M33. Each carries VC-LINK, `0 <= i < extent(arena)`, with `i = 0` the sentinel at offset 0 of that arena, discharged at saturation before witnessing. A link load is one `memref.load` of an `index`.
@@ -639,18 +638,18 @@ Map<'K, 'V>  (AVL tree node)
 
 ### 5.5 Set
 
-```fsharp
+```clef
 let numbers : Set<int> = Set.ofList (List.of [1; 2; 3])
 let empty : Set<string> = Set.empty
 ```
 
 **Memory Layout** (AVL tree nodes):
-```
-Set<'T>  (AVL tree node)
-┌────────────────────┬───────────────────────────┬───────────────────────────┬────────────┐
-│ value: 'T          │ left: index (arena link)  │ right: index (arena link) │ height: i8 │
-└────────────────────┴───────────────────────────┴───────────────────────────┴────────────┘
-     sizeof<'T>             platform word               platform word            1 byte
+```mermaid
+flowchart LR
+    subgraph SetN["Set&lt;'T&gt; (AVL tree node)"]
+        direction LR
+        V["value: 'T<br/>sizeof&lt;'T&gt;"] --- L["left: index<br/>platform word"] --- R["right: index<br/>platform word"] --- H["height: i8<br/>1 byte"]
+    end
 ```
 
 > **Platform word**: `left` and `right` are each an `index` (arena link), an arena-relative offset into the arena buffer the tree lives in: one platform word each, 8 bytes on x86-64 and 4 bytes on thumbv8m/M33. Each carries VC-LINK, `0 <= i < extent(arena)`, with `i = 0` the sentinel at offset 0 of that arena, discharged at saturation before witnessing. A link load is one `memref.load` of an `index`.
@@ -676,7 +675,7 @@ buffer into the caller's frame are specified in [§6.3](#63-inline-semantics).
 
 ### 6.1 Pure Functions
 
-```fsharp
+```clef
 let add : int -> int -> int = fun x y -> x + y
 let apply : ('a -> 'b) -> 'a -> 'b = fun f x -> f x
 ```
@@ -694,19 +693,16 @@ let apply : ('a -> 'b) -> 'a -> 'b = fun f x -> f x
 
 When a function captures variables from its environment:
 
-```fsharp
+```clef
 let makeAdder n =
     fun x -> x + n  // Captures 'n'
  
 ```
 
 **Form** — two SSA values, never packed ([Closure Representation §6.3](closure-representation.md)):
-```
-Closure = (fn, env)
-fn:  a function value (func.constant), not stored as data
-env: ┌─────────────────────┐
-     │ captured values     │   memref<Exi8>, E = sizeof<env>, literal at saturation
-     └─────────────────────┘
+```mermaid
+flowchart LR
+    Fn["fn: func.constant<br/>(not stored as data)"] --- Env["env: captured values<br/>memref&lt;Exi8&gt;, E = sizeof&lt;env&gt;"]
 ```
 
 | Property | Value |
@@ -739,7 +735,7 @@ let double x = x * 2                        // a real function; the optimizer ma
 
 ### 6.4 Partial Application
 
-```fsharp
+```clef
 let add x y = x + y
 let add5 = add 5  // Partial application
  
@@ -764,7 +760,7 @@ Mutation is explicit in the type or the syntax of the operation.
 
 ### 7.1 Ref Cells
 
-```fsharp
+```clef
 let counter : int ref = ref 0
 counter := !counter + 1  // Mutation
 let value = !counter     // Dereference
@@ -772,12 +768,11 @@ let value = !counter     // Dereference
 ```
 
 **Memory Layout**:
-```
-ref<'T>
-┌────────────────────┐
-│ contents: 'T       │
-└────────────────────┘
-    sizeof<'T>
+```mermaid
+flowchart LR
+    subgraph Ref["ref&lt;'T&gt;"]
+        C["contents: 'T<br/>sizeof&lt;'T&gt;"]
+    end
 ```
 
 | Property | Value |
@@ -788,7 +783,7 @@ ref<'T>
 
 ### 7.2 Mutable Bindings
 
-```fsharp
+```clef
 let mutable x = 0
 x <- x + 1  // Direct mutation
  
@@ -810,7 +805,7 @@ compile-time lifetime diagnostic.
 
 ### 7.3 Mutable Record Fields
 
-```fsharp
+```clef
 type Counter = { mutable Value: int }
 
 let c = { Value = 0 }
@@ -870,7 +865,7 @@ Access kinds are tracked on the Program Hypergraph as a 2-bit permission lattice
 
 Clef does not expose raw pointers or a `Ptr.*` arithmetic module in source or portable MLIR. Interior values use ordinary Clef syntax (`int`, `array<'T>`, `v <- 5`, `buf.[i] <- 5`) while CCS tracks region and access coeffects on the hypergraph, requiring explicit permission conversions only at binding/forwarding boundaries and explicit contracts at `Mmio` / Farscape / BAREWire external boundaries:
 
-```fsharp
+```clef
 // Program-lifetime immutable data lives in Flash with ReadOnly coeffect (ordinary int/array)
 let lookupTable = [ 0; 1; 4; 9; 16 ]
 let readFlash (i: int) : int = lookupTable.[i]  // OK: ReadOnly permits loads
@@ -901,12 +896,12 @@ follow [Memory Regions](memory-regions.md#lifetime-constraints), independently o
 the physical-dimension algebra.
 
 **Memory Layout** (NTUCompound 3):
-```
-Arena<'lifetime>
-┌─────────────────┬─────────────────┬─────────────────┐
-│ Base: index     │ Capacity: index │ Position: index │
-└─────────────────┴─────────────────┴─────────────────┘
-     8 bytes           8 bytes           8 bytes       = 24 bytes (64-bit)
+```mermaid
+flowchart LR
+    subgraph Arena["Arena&lt;'lifetime&gt; (= 24 bytes on 64-bit)"]
+        direction LR
+        B["Base: index<br/>8 bytes"] --- C["Capacity: index<br/>8 bytes"] --- P["Position: index<br/>8 bytes"]
+    end
 ```
 
 **Platform word**: Each field is one platform word, so the struct is 3 words. The 24-byte total is the x86-64 instance; on thumbv8m/M33 (4-byte word) the struct is 12 bytes. `Base` here is an internal compiler field, never user-denotable.

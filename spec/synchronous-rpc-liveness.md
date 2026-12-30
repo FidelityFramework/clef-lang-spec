@@ -33,7 +33,7 @@ The relation is carried on the joint-constraint axis of the [Program Hypergraph]
 
 Every synchronous RPC call site receives one classification:
 
-```fsharp
+```clef
 type WaitClass =
     /// Possible callees covered by a sound summary, W acyclic at this site.
     /// No circular wait through the represented dependencies.
@@ -146,7 +146,7 @@ CCS shall classify each wait during graph resolution and record its `WaitClass` 
 
 **EXAMPLE** The following pseudocode associates an unresolved wait with its diagnostic.
 
-```fsharp
+```clef
 // In CCS graph annotation
 type NodeAnnotation =
     // ...
@@ -164,7 +164,7 @@ A cycle diagnostic SHALL report the candidate chain and whether simultaneous blo
 
 **EXAMPLE** The following pseudocode applies to the statically guaranteed path.
 
-```fsharp
+```clef
 | WaitCycle (path, feasibility) when simultaneousBlockingEstablished feasibility ->
     reportWaitCycle CCS8361 node.Span feasibility
         (renderWaitPath path)   // e.g. "A.handleFoo → B.query → A.handleBar"

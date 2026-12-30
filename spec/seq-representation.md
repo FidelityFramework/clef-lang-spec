@@ -58,7 +58,7 @@ in §2. Reading current from the empty iterator is never admitted.
 
 A zero-cut generator is not necessarily the pure empty primitive:
 
-```fsharp
+```clef
 let mutable visits = 0
 let effects = seq {
     visits <- visits + 1
@@ -328,7 +328,7 @@ The following examples illustrate the observable behavior required by §8.
 
 ### 9.1 Pre-yield and post-yield effects
 
-```fsharp
+```clef
 let triangularNumbers count = seq {
     let mutable sum = 0
     let mutable i = 1
@@ -343,7 +343,7 @@ The pull yielding a value updates `sum` first. Resuming increments `i` before re
 
 ### 9.2 Local value after a yield
 
-```fsharp
+```clef
 let fibonacci count = seq {
     let mutable a = 0
     let mutable b = 1

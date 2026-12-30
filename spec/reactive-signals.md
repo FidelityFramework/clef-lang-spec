@@ -39,7 +39,7 @@ Because both ends are intrinsic, a `Signal` driving a `Memo` can lower directly 
 
 A `Signal<'T>` is a settable cell at the root of a reactive graph. Reading it inside a reactive scope creates a dependency; writing it pushes an invalidation to dependents.
 
-```fsharp
+```clef
 type Signal<'T>
 
 val create : 'T -> Signal<'T>
@@ -52,7 +52,7 @@ val update : Signal<'T> -> ('T -> 'T) -> unit
 
 **Read API.** A property access (e.g. `.Value` or `.current`) and the corresponding function call denote the same tracked read. Property access adds no runtime cost. Either form registers a dependency in a reactive scope.
 
-```fsharp
+```clef
 let count = Signal.create 0
 let name  = Signal.create "World"
 ```
@@ -61,7 +61,7 @@ let name  = Signal.create "World"
 
 A `Memo<'T>` is a derived value that recomputes when its dependencies change and caches otherwise. It **is** an `Incremental<'T>`.
 
-```fsharp
+```clef
 type Memo<'T>
 
 val create : (unit -> 'T) -> Memo<'T>    // flat closure; tracked reads establish dependencies
@@ -73,7 +73,7 @@ val get    : Memo<'T> -> 'T               // demand
 
 A runtime may choose to represent a source and its derived computations with a single node type, distinguishing them only by mutability of the write handle. A source node accepts writes; a computed node does not.
 
-```fsharp
+```clef
 let doubled = Memo.create (fun () -> Signal.get count * 2)   // captures `count`
   
 ```
@@ -82,7 +82,7 @@ let doubled = Memo.create (fun () -> Signal.get count * 2)   // captures `count`
 
 An `Effect` runs when its tracked dependencies change. It is a demanded `Incremental` sink whose output is a side effect rather than a value.
 
-```fsharp
+```clef
 type Effect
 
 val create            : (unit -> unit) -> Effect
@@ -96,7 +96,7 @@ val detach            : Effect -> unit    // detaches the effect from its reacti
 
 Reclamation of a removed child scope shall satisfy the lifetime ordering obligations in [Memory Regions](memory-regions.md#lifetime-constraints). Allocation in an actor-lifetime arena does not establish early reclamation.
 
-```fsharp
+```clef
 let logger = eager (
     Effect.create (fun () ->
         let c = Signal.get count          // captures `count`
@@ -110,13 +110,13 @@ presence of `Effect.create` inside an unevaluated expression.
 
 ## 6. Batch: Stabilization Control
 
-```fsharp
+```clef
 val run : (unit -> unit) -> unit
 ```
 
 `Batch.run f` groups writes under the stabilization boundary specified in [Incremental §6.2](incremental-computation.md). Writes mark affected computations stale, while the batch defers the ordinary effect flush until it completes. The flush sees the final values of the contained writes. A memo read within the batch can be brought current using the writes so far. Its value reflects the state at the point of the read. An adapter to another reactive system shall account for any explicit early flush that system admits.
 
-```fsharp
+```clef
 Batch.run (fun () ->
     Signal.set firstName "John"
     Signal.set lastName  "Doe")          // effects run once, after both writes
@@ -129,7 +129,7 @@ A `Store<'T>` is a single mutable record with independently observable fields. U
 
 Each field desugars to a `Signal<'T>`. A selector that reads `state.field` establishes a reactive dependency on that field. A change to the field invalidates only selectors that depend on it.
 
-```fsharp
+```clef
 type Store<'T>
 
 val create    : 'T -> Store<'T>
@@ -155,7 +155,7 @@ The dependency plan SHALL account for every observation needed to justify memo r
 
 For example, a view can select which of two values to display:
 
-```fsharp
+```clef
 let showFirst = Signal.create true
 let first = Signal.create "left"
 let second = Signal.create "right"
@@ -188,14 +188,14 @@ EXAMPLE. Clef uses structural equality for the default incremental cutoff. A Ran
 
 In this example, a pure domain transition updates the model and signals carry changes to the front end.
 
-```fsharp
+```clef
 type Model = { count: int; name: string }
 type Msg = Increment | Decrement | SetName of string
 ```
 
 A pure transition produces a new model:
 
-```fsharp
+```clef
 let update (model: Model) (msg: Msg) =
     match msg with
     | Increment -> { model with count = model.count + 1 }
@@ -205,7 +205,7 @@ let update (model: Model) (msg: Msg) =
 
 Signal updates follow the domain transition:
 
-```fsharp
+```clef
 Batch.run (fun () ->
     Signal.set countSignal resultModel.count
     Signal.set nameSignal resultModel.name)
@@ -213,7 +213,7 @@ Batch.run (fun () ->
 
 An effect reads signals and produces output, re-running on any change:
 
-```fsharp
+```clef
 let logger = eager (
     Effect.create (fun () ->
         let c = Signal.get countSignal

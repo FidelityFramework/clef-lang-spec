@@ -312,7 +312,7 @@ obligations.
 
 Binding libraries also provide active patterns for PHG traversal:
 
-```fsharp
+```clef
 /// Active pattern for matching GTK window creation
 let (|GtkWindowCreate|_|) (node: SemanticNode) =
     match node.Kind with
@@ -394,7 +394,7 @@ Execution of Static Initializers).
 An explicit promise that an extern parameter accepts absence of a callable
 entry MAY be declared by a sibling quoted `CallbackAbsenceContract`:
 
-```fsharp
+```clef
 type CallbackAbsenceContract = {
     Binding: string
     Parameter: int
@@ -453,7 +453,7 @@ Foreign C operations that read or write fat-pointer data (`string`,
 positional `BAREWire.Descriptors` contracts rather than hardcoded parameter
 positions or NUL-only C-string assumptions:
 
-```fsharp
+```clef
 type BufferContent =
     | Utf8Text
     | RawBytes
@@ -522,7 +522,7 @@ zero-copy into an interior `Option<ReadOnlyView<'T>>`, `Option<string>`, or
 callback view via the canonical quoted `ResultViewDescriptor` or
 `CountedEntryArrayDescriptor` records in `BAREWire.Descriptors`:
 
-```fsharp
+```clef
 type ResultViewExtent =
     | CompanionCall of binding: string * arguments: int array
     | NulTerminated
@@ -595,7 +595,7 @@ Parallel to `CallbackAbsenceContract`, an explicit promise that a foreign
 buffer or string parameter permits `None` (`0` / `NULL`) MAY be declared by a
 sibling quoted `BufferAbsenceContract`:
 
-```fsharp
+```clef
 type BufferAbsenceContract = {
     Binding: string
     Parameter: int
@@ -743,7 +743,7 @@ See [Error Handling](error-handling.md).
 
 ### Structure
 
-```fsharp
+```clef
 type PlatformDescriptor = {
     Architecture: Architecture          // X86_64, ARM64, RISCV64, etc.
     OperatingSystem: OperatingSystem    // Linux, Windows, MacOS, BareMetal
@@ -757,7 +757,7 @@ type PlatformDescriptor = {
 }
 ```
 
-```fsharp
+```clef
 /// A width dimension the target declares by name; the language's `WidthDimension of name: string`
 /// ([NTU Types](ntu-types.md)) names it, and the compiler's context keys the declared bits by that name.
 type WidthDeclaration = { Name: string; Bits: int }
@@ -780,7 +780,7 @@ type Representation = {
 
 For freestanding builds (no libc), the platform descriptor includes startup information:
 
-```fsharp
+```clef
 type FreestandingStartup =
     /// Hosted freestanding ELF (Linux, no libc): a named entry symbol the linker
     /// points at, and a numbered exit syscall. "_start"/60 is this convention, not
@@ -811,7 +811,7 @@ C ABI.
 
 The `SyscallConvention` and `FreestandingStartup` below are the hosted-ELF freestanding shape: SysV argument registers, a `_start` entry symbol, and a numbered exit syscall. These belong to this target, not to freestanding mode in general (the M33 example that follows has none of them).
 
-```fsharp
+```clef
 let platform: Expr<PlatformDescriptor> = <@
     { Architecture = X86_64
       OperatingSystem = Linux
@@ -823,16 +823,16 @@ let platform: Expr<PlatformDescriptor> = <@
             MinMagnitude = "-9223372036854775808"; MaxMagnitude = "9223372036854775807"; Boundary = Wrap }
           { Name = "posit32"; Capability = Emulated; Family = Posit; Bits = 32
             MinMagnitude = "-1329227995784915872903807060280344576"; MaxMagnitude = "1329227995784915872903807060280344576"; Boundary = Saturate }
-          (* every other representation the target offers, each with its capability, exact range and boundary *) ]
+          //{ every other representation the target offers, each with its capability, exact range and boundary }// ]
       Endianness = Little
-      TypeLayouts = (* ... *)
+      TypeLayouts = //{ ... }//
       SyscallConvention =
         { CallingConvention = SysV_AMD64
-          ArgRegisters = [| RDI; RSI; RDX; R10; R8; R9 |]
+          ArgRegisters = [ RDI; RSI; RDX; R10; R8; R9 ]
           ReturnRegister = RAX
           SyscallNumberRegister = RAX
           SyscallInstruction = Syscall }
-      MemoryRegions = (* ... *)
+      MemoryRegions = //{ ... }//
       FreestandingStartup = Some (HostedElf ("_start", 60))
     }
 @>
@@ -842,7 +842,7 @@ let platform: Expr<PlatformDescriptor> = <@
 
 The bare-metal Cortex-M33 target has no syscall ABI and no `_start`. `Pointer` is the 4-byte platform word, there is no `Heap` region, and startup is the reset vector.
 
-```fsharp
+```clef
 let platform: Expr<PlatformDescriptor> = <@
     { Architecture = ARM_Thumbv8m
       OperatingSystem = BareMetal
@@ -850,11 +850,11 @@ let platform: Expr<PlatformDescriptor> = <@
       Representations =
         [ { Name = "int32"; Capability = Native; Family = Int; Bits = 32
             MinMagnitude = "-2147483648"; MaxMagnitude = "2147483647"; Boundary = Wrap }
-          (* the integer representations the core offers; a float only where the FPU is declared *) ]
+          //{ the integer representations the core offers; a float only where the FPU is declared }// ]
       Endianness = Little
-      TypeLayouts = (* ... *)
+      TypeLayouts = //{ ... }//
       SyscallConvention = NoSyscalls
-      MemoryRegions = (* Stack + static Flash/Sram; no Heap *)
+      MemoryRegions = //{ Stack + static Flash/Sram; no Heap }//
       FreestandingStartup = Some (ResetVector "Reset_Handler")
     }
 @>

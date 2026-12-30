@@ -15,25 +15,24 @@ A JavaScript value shall enter Clef only through a declared boundary function. A
 
 ### 1.2 The Two Worlds
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  Clef World                                             │
-│                                                         │
-│  T (declared types)     - established by narrowing      │
-│  JsValue                - foreign, shape undetermined   │
-│  JsRef<'T>              - foreign, opaque reference     │
-│  Option<'T>             - absence as structure          │
-│  Result<'T, 'E>         - failure as structure          │
-└─────────────────────────────────────────────────────────┘
-                  ↕ JavaScript Boundary
-┌─────────────────────────────────────────────────────────┐
-│  JavaScript World                                       │
-│                                                         │
-│  any value              - shape unknown until read      │
-│  null / undefined       - two distinct absence values   │
-│  absent property        - a third absence state         │
-│  thrown values          - any value, at any call        │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Clef["Clef World"]
+        direction TB
+        T1["T (declared types) — established by narrowing"]
+        T2["JsValue — foreign, shape undetermined"]
+        T3["JsRef&lt;'T&gt; — foreign, opaque reference"]
+        T4["Option&lt;'T&gt; — absence as structure"]
+        T5["Result&lt;'T, 'E&gt; — failure as structure"]
+    end
+    subgraph JS["JavaScript World"]
+        direction TB
+        J1["any value — shape unknown until read"]
+        J2["null / undefined — two distinct absence values"]
+        J3["absent property — a third absence state"]
+        J4["thrown values — any value, at any call"]
+    end
+    Clef <-->|"JavaScript Boundary"| JS
 ```
 
 <a id="13-rationale"></a>
@@ -106,7 +105,7 @@ Generated bindings (§7) declare the complete, enumerable set of boundary functi
 3. Narrowing SHALL be generated from the declared shape of the target type. The generated check reads the host's retained runtime evidence (property presence, `typeof` classification, array and null tests) to establish exactly the premises the declared type states.
 4. A failed narrowing SHALL NOT admit a partially converted value.
 
-```fsharp
+```clef
 // Declared target shape
 type User = { Id: int; Name: string; Email: Option<string> }
 

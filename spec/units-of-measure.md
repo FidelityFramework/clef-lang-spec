@@ -105,7 +105,7 @@ let sumOfSquares x y = sqr x + sqr y
 
 The inferred types are:
 
-```fsother
+```clef
 val sqr : float<'u> -> float<'u ^ 2>
 
 val sumOfSquares : float<'u> -> float<'u> -> float<'u ^ 2>

@@ -29,7 +29,7 @@ active-pattern-op-name :=
 
 An operator definition shall enclose the operator name in parentheses.
 
-```fsgrammar
+```clef
 let (+++) x y = (x, y)
 ```
 
@@ -37,13 +37,13 @@ In this definition, `(+++)` acts as an identifier whose text is `+++`.
 An [active pattern definition](namespaces-and-modules.md#active-pattern-definitions-in-modules)
 encloses the sequence of case names in parentheses.
 
-```fsgrammar
+```clef
 let (|A|B|C|) x = if x < 0 then A elif x = 0 then B else C
 ```
 
 An `ident-or-op` may occur in an expression.
 
-```fsgrammar
+```clef
 List.map ((+) 1) (List.of [ 1; 2; 3 ])
 ```
 

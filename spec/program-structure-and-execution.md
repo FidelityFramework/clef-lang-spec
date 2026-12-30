@@ -241,7 +241,7 @@ exactly once per deployment.
 
 For example, in this module:
 
-```fsharp
+```clef
 module LibraryModule
 let eagerBanner = eager (printfn "startup"; 1)
 let deferredData = (printfn "demanded"; 42)
