@@ -147,7 +147,7 @@ witness-op :=
 **Syntactic & Well-Formedness Rules:**
 1. **Not a Value Type Form:** `(T_1 | T_2)` shall appear only inside a `when` constraint clause or a `type-pat` of `match 'T with` (§2.2). CCS shall reject `(T_1 | T_2)` in any value-type position (parameter, return, array element, record field, DU payload, or type argument) with **`CCS8501 [ClosedSetNotAType]`**.
 2. **Constrained type abbreviations.** A program may express a reusable closed-set constraint as a constrained type abbreviation.
-   ```fsharp
+   ```clef
    type FormControlTag<'T when 'T : (ButtonTag | InputTag | SelectTag | TextareaTag | FieldsetTag)> = 'T
    type StrAttr<'Inst, 'V when 'V : (string | Option<string> | ('Inst -> string) | Signal<string>)> = 'V
    ```

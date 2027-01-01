@@ -182,7 +182,7 @@ A shared view description can have browser and native realizations. The renderer
 
 A UI graph's state changes and view operations shall respect its scheduler and platform thread affinity. Actor messages or queued dispatch can deliver work from concurrent components. Each graph stabilizes independently across process, window or transport boundaries. A binding promising correspondence across realizations shall account for change detection, batch visibility, effect ordering, cleanup, asynchronous delivery and failure.
 
-EXAMPLE. Clef uses structural equality for the default incremental cutoff. A Ranvier adapter accounts for each target's equality policy and value representation when determining which changes are suppressed and when effects run. A JavaScript promise completion can arrive later than the corresponding native completion. The agreed observations and boundary timing determine consistency across targets.
+EXAMPLE. Clef uses structural equality for the default incremental cutoff. A target UI adapter accounts for each target's equality policy and value representation when determining which changes are suppressed and when effects run. A JavaScript promise completion can arrive later than the corresponding native completion. The agreed observations and boundary timing determine consistency across targets.
 
 ## 10. Example: Counter Application
 

@@ -361,7 +361,7 @@ Tokens are also inserted in the following situations:
     of the block, the `$sep` token is inserted. This token plays the same role as `;` in the grammar rules.
     For example, consider this source text:
 
-    ```fsharp
+    ```clef
        let x = 1
        x
     ```
@@ -383,7 +383,7 @@ whether it is offside from the current context.
 - In a _SeqBlock_ context, an infix token may be offside by the
 size of the token plus one.
 
-    ```fsharp
+    ```clef
     let x =
             expr + expr
           + expr + expr
@@ -403,7 +403,7 @@ same also applies to `end`, `and`, `with`,
 `then`, and `right-parenthesis`
 operators.
 
-    ```fsharp
+    ```clef
     let someFunction(someCollection) =
         someCollection
         |> List.map (fun x -> x + 1)
@@ -412,7 +412,7 @@ operators.
     The first `)` below aligns with the start of the argument list. It
     does not introduce another item in the sequence.
 
-    ```fsharp
+    ```clef
     menuItem("Open",
              onClick(fun () ->
                  openFile ()
@@ -421,7 +421,7 @@ operators.
 
 - In a _Let_ context, the `and` token may align precisely with the `let` keyword.
 
-    ```fsharp
+    ```clef
     let rec x = 1
     and y = 2
     x + y
@@ -429,7 +429,7 @@ operators.
 
 - In a _Type_ context, the `}`, `end`, `and`, and `|` tokens may align precisely with the `type` keyword.
 
-    ```fsharp
+    ```clef
     type X =
     | A
     | B
