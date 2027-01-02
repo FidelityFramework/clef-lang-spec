@@ -11,7 +11,7 @@ Each program point has a name resolution environment with the following
 components.
 
 - All referenced source packages and native libraries.
-- _ModulesAndNamespaces_ : a table that maps dotted module paths (`long-ident`s) to module signatures (Clef has no `namespace` construct; dotted paths such as `Fidelity.Collections` are modules).
+- _ModulesAndNamespaces_ : a table that maps dotted module paths (`long-ident`s) to module signatures (Clef has no `namespace` construct; dotted paths such as `UI.Signals` are modules).
 
     If the program references multiple packages, the packages are added to the name resolution
     environment in the order in which the references appear in the project file.

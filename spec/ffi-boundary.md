@@ -671,7 +671,7 @@ or rechecking at lowering remains required by Conformance §6.
 This example spells the native transport signatures. `GtkExtern` is the schematic name of an imported module of compiler-recognized extern declarations with their complete descriptors. Admission also requires the target ABI descriptors and resource contracts of §5.6, including the window's owner and retirement operation. Returning a nonnull window handle alone does not establish its usable lifetime.
 
 ```clef
-module Platform.GTK
+module UI.GTK
 
 // Entries from declared extern bindings; native contracts remain attached.
 let private gtk_init_ptr : FnPtr<Option<CHandle<int>> -> Option<CHandle<CHandle<int>>> -> unit> =

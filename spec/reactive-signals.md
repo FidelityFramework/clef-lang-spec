@@ -176,7 +176,7 @@ Fusion, cutoff reasoning and target-specific lowering shall preserve distinct ru
 A shared view description can have browser and native realizations. The renderer and its [integration contract](/docs/design/user-interfaces/#ownership-and-execution) determine how changes reach the UI.
 
 - **Native renderer.** Flat closures lower through the native target pathway (the LLVM pathway off the portable middle end, see [Closure Representation §6.3](closure-representation.md) and [Backend Lowering §4.2](backend-lowering-architecture.md)) to region-allocated closure records plus a function address. Signal writes drive view bindings through the `Incremental` stabilization model. Logical updates and frame presentation have distinct boundaries.
-- **Browser / JavaScript front end.** The Clef-to-JSIR pathway realizes flat closures as JavaScript closures. Sharing a view model or observable behavior with another compilation path requires an explicit integration contract.
+- **Browser / JavaScript and WebAssembly front ends.** The Clef-to-JSIR pathway realizes flat closures as JavaScript closures, while the 32-bit WebAssembly (`wasm32`) target compiles pure Clef reactive front ends directly into browser or WebView linear memory. Sharing a view model or observable behavior with another compilation path requires an explicit integration contract.
 - **Native view integration.** A native view can connect to a platform renderer through its native interface, with no application JavaScript required by the Clef signal model. Its event delivery, UI-thread affinity, rendering and resource lifetime follow the selected view and platform contracts.
 - **Core ↔ front-end transport.** State crossing the native-core/WebView boundary is carried by BAREWire and can update a local signal mirror. Encoding alone does not give the two sides one synchronous stabilization boundary. Ordering, resynchronization and failure behavior belong to the transport/application contract.
 
@@ -218,7 +218,7 @@ let logger = eager (
     Effect.create (fun () ->
         let c = Signal.get countSignal
         let n = Signal.get nameSignal
-        Console.writeLine (sprintf "Count: %d, Name: %s" c n)))
+        Console.writeln (sprintf "Count: %d, Name: %s" c n)))
 ```
 
 Registration is activated by the eager binding. A batch that changes either observed projection can trigger the effect after the grouped writes; an update with no observed change need not run it. Domain transitions drive reactive signals, and signals drive updates to the subscribed front end (native, WebView, CLI, or TUI).
