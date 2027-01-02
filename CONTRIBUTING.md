@@ -1,64 +1,78 @@
 # Contributing to the Clef Language Specification
 
-The files in `spec/` are the specification. Edit them directly and run the check before proposing a change.
+All work lands on `main`. Do not leave long-lived branches in this repository.
+
+## Single source of truth
+
+The repository separates human-authored chapters from machine-checked registries so prose edits and compiler traceability never conflict:
+
+1. **Prose chapters (`spec/*.md`, weights `1`..`720`)** are the authoritative specification text and are edited directly. Every chapter carries Hugo YAML front matter (`title`, unique `weight`, `category`, `status`) so [clef-lang-site](https://forge.brdpt.dev/FidelityFramework/clef-lang-site) mounts `spec/` directly.
+2. **Registries (`registry/diagnostics.json`, `registry/revisions.json`)** are the machine source of truth for `CLEF1001`..`CLEF7999` diagnostic codes, permanent retirement tombstones, revision history, and stable `rule.*` identifiers referenced by compiler `/// @spec-rule:` and `/// @spec-diag:` pins.
+3. **Generated annexes (`spec/annex-a-diagnostics.md`, `spec/annex-b-revision-history.md`)** are rendered deterministically from `registry/` and checked byte-for-byte. Never edit them by hand.
+
+## Mandatory check and pre-commit hook
+
+Enable the tracked pre-commit hook once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Or run the checker directly:
 
 ```sh
 dotnet fsi --nologo --exec scripts/check-spec.fsx
 ```
 
-## Verbal forms
+## Common tasks
 
-Write in lowercase, following ISO/IEC Directives, Part 2, clause 7:
+### Editing specification prose
 
-| Form | Meaning |
-|---|---|
-| *shall*, *shall not* | requirement |
-| *should*, *should not* | recommendation |
-| *may* | permission |
-| *can*, *cannot* | possibility or capability |
+Edit the relevant chapter in `spec/*.md` directly. Keep links relative to `spec/` (for example `[Memory Regions](memory-regions.md)` or `[Incremental + Observable](incremental-computation.md#113-incremental--observable)`), keep front matter weights unique, and run `scripts/check-spec.fsx`.
 
-Do not write *must*. Use **NOTE** for derived facts and **EXAMPLE** for illustrations. Neither contains requirements, recommendations or permissions. Number each kind independently within its subclause only when it occurs more than once.
+### Recording a specification revision
 
-## Structure
-
-- **Clause 3** holds every defined term. Each numbered entry gives the term, an anchor `term.<name>`, and a definition that can replace the term in a sentence. A definition states no requirement; requirements on a term go in the clause that specifies it.
-- **Clauses 4 to 12** hold the requirements. Each requirement is one paragraph, preceded by its anchor:
-
-  ```
-  <a id="rule.region.lifetime-containment"></a>
-  **[12.1.1/1]** A program shall not let a view, reference, or value outlive the memory region that backs its storage ... Diagnostic: [`CLEF7027`](annex-a-diagnostics.md#CLEF7027).
-  ```
-
-  A requirement on a program names the diagnostic an implementation reports when the program does not meet it, or states "No diagnostic is required" with the reason.
-- **Grammar** is written in `ebnf` blocks in Annex C, referenced from the corresponding syntax subclause. Each production `name := ...` has the anchor `gram.<name>`, and every nonterminal it uses has a production.
-- **Annex A** lists every active diagnostic code in code order with the anchors `CLEFnnnn` and `diag.<name>`, its description and its severity. “Required by” identifies explicit diagnostic assignments. “Cited in” identifies additional references in rule paragraphs.
-
-The checker reports differences between the catalogue severity and the severity specified by Clause 4 for a violation. Both values and their governing rules are shown together in Annex A while a difference remains unresolved.
-
-Anchors are permanent: implementations cite them. Renumbering a subclause does not change an anchor. Removing a requirement removes its anchor; do not reuse it for a different requirement.
-
-Links between clauses use the file name and anchor, for example `[region](03-terms-and-definitions.md#term.region)`, so they work in the source and on the website.
-
-## Revisions
-
-A change to the text of a requirement, or a new or removed requirement, is recorded as a revision:
+When a normative rule changes or a new compiler-traced `rule.*` key is added:
 
 ```sh
-dotnet fsi --nologo --exec scripts/check-spec.fsx -- --revise "Short subject of the change"
+dotnet fsi --nologo --exec scripts/check-spec.fsx -- \
+  --record-revision "Short subject of the change" \
+  --rule rule.existing.changed-rule \
+  --add-rule rule.new.rule-id:program
 ```
 
-This assigns the next revision number, records it in `registry/revisions.json` against each changed, added or removed requirement, and adds a row to Annex B. Commit the revision with the text it records.
+This increments `latest` in `registry/revisions.json`, records the revision and rule impacts, and refreshes `spec/annex-b-revision-history.md`.
 
-## Diagnostic codes
+### Allocating a new diagnostic code
 
-Assign a new code with:
+Allocate the next free code in a band rather than picking a number by hand:
 
 ```sh
-dotnet fsi --nologo --exec scripts/check-spec.fsx -- --new-diagnostic <band> diag.<name>
+dotnet fsi --nologo --exec scripts/check-spec.fsx -- \
+  --new-diagnostic types diag.types.example-error \
+  --severity error \
+  --summary "One-sentence description of the rejected condition." \
+  --rule rule.types.example-rule
 ```
 
-The bands are listed at the start of Annex A. Set the severity, summary and raising rules in the registry. Add the same information to Annex A and link the code from each rule that raises it. A retired code is never assigned again.
+This allocates the next free `CLEFnnnn` code in `registry/diagnostics.json`, verifies it cannot collide with any active or retired code, marks the raising rule's `diagnostic` flag in `registry/revisions.json`, and refreshes `spec/annex-a-diagnostics.md`. Retired codes are never reassigned.
 
-## Viewing the result
+### Regenerating Annex A and Annex B
 
-The rendered specification is published at [clef-lang.com/spec/draft/](https://clef-lang.com/spec/draft/) by [clef-lang-site](https://forge.spkez.dev/FidelityFramework/clef-lang-site), whose Hugo module mounts this repository's `spec/` directory. For a local preview of uncommitted edits, follow the site's instructions for a local module replacement.
+If you edit `registry/diagnostics.json` or `registry/revisions.json` directly, sync the generated annexes before committing:
+
+```sh
+dotnet fsi --nologo --exec scripts/check-spec.fsx -- --sync-annexes
+```
+
+### Checking compiler trace pins
+
+Verify every `/// @spec-rule:` and `/// @spec-diag:` pin in a sibling `clef` checkout against the current registries (pass `--verbose` to list stale pins or `--strict-stale` to fail on them):
+
+```sh
+dotnet fsi --nologo --exec scripts/check-spec.fsx -- --check-trace ../clef
+```
+
+## Viewing the published result
+
+The rendered specification is published at [clef-lang.com/spec/](https://clef-lang.com/spec/) by `clef-lang-site`, whose Hugo module mounts `spec/`.
