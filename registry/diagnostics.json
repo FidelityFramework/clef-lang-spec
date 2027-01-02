@@ -2,49 +2,49 @@
   "schema_version": 1,
   "prefix": "CLEF",
   "digits": 4,
-  "updated_at": "2026-12-29T00:00:00-05:00",
+  "updated_at": "2027-01-02T06:47:03-05:00",
   "bands": {
     "program": {
       "start": 1001,
       "end": 1999,
-      "next_number": 1004,
-      "label": "Program Structure, Conformance, Operation Placement \u0026 Interactive"
+      "next_number": 1009,
+      "label": "Program Structure, Conformance, Operation Placement & Interactive"
     },
     "lexical": {
       "start": 2001,
       "end": 2999,
       "next_number": 2013,
-      "label": "Lexical Structure \u0026 Source Documentation"
+      "label": "Lexical Structure & Source Documentation"
     },
     "types": {
       "start": 3001,
       "end": 3999,
       "next_number": 3069,
-      "label": "Types, Numerics, Measures, Generics, Geometric Algebra \u0026 Axes"
+      "label": "Types, Numerics, Measures, Generics, Geometric Algebra & Axes"
     },
     "expressions": {
       "start": 4001,
       "end": 4999,
       "next_number": 4063,
-      "label": "Expressions, Inference, Patterns, Operators, Collections \u0026 CEs"
+      "label": "Expressions, Inference, Patterns, Operators, Collections & CEs"
     },
     "contracts": {
       "start": 5001,
       "end": 5999,
       "next_number": 5007,
-      "label": "Erasable Contracts \u0026 Proof Obligations"
+      "label": "Erasable Contracts & Proof Obligations"
     },
     "modules": {
       "start": 6001,
       "end": 6999,
       "next_number": 6015,
-      "label": "Modules, Signatures, Attributes \u0026 Entry Points"
+      "label": "Modules, Signatures, Attributes & Entry Points"
     },
     "representation": {
       "start": 7001,
       "end": 7999,
       "next_number": 7056,
-      "label": "Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR \u0026 Durability"
+      "label": "Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability"
     }
   },
   "active": [
@@ -104,6 +104,73 @@
       "summary": "The word size a project file declares conflicts with the platform description, or a proof exceeds it."
     },
     {
+      "code": "CLEF1004",
+      "key": "diag.packaging.dependency-cycle",
+      "band": "program",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2027-01-02",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.packaging.acyclic-dag"
+      ],
+      "summary": "Cyclic .fidproj or workspace dependency graph detected (transitional code CCS8600)."
+    },
+    {
+      "code": "CLEF1005",
+      "key": "diag.packaging.manifest-invalid",
+      "band": "program",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2027-01-02",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.packaging.manifest-schema",
+        "rule.packaging.workspace-inheritance"
+      ],
+      "summary": "Malformed .fidproj or clef.workspace.toml manifest, missing [workspace.dependencies] entry, or empty dependency specifier (transitional code CCS8601)."
+    },
+    {
+      "code": "CLEF1006",
+      "key": "diag.packaging.lockfile-mismatch",
+      "band": "program",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2027-01-02",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.packaging.lockfile-verification",
+        "rule.packaging.script-resolution"
+      ],
+      "summary": "Missing, malformed, or drifted clef.lock under --locked or --frozen verification (transitional code CCS8602)."
+    },
+    {
+      "code": "CLEF1007",
+      "key": "diag.packaging.dependency-fetch-failed",
+      "band": "program",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2027-01-02",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.packaging.local-cache-isolation"
+      ],
+      "summary": "Failed to fetch, resolve, or check out a git or ClefPak registry dependency (transitional code CCS8603)."
+    },
+    {
+      "code": "CLEF1008",
+      "key": "diag.packaging.admission-failed",
+      "band": "program",
+      "severity": "error",
+      "status": "active",
+      "assigned_at": "2027-01-02",
+      "previous_codes": [],
+      "raised_by": [
+        "rule.packaging.cpak1-admission"
+      ],
+      "summary": "CPAK1 archive validation, SHA-256 verification, or clef.dossier.v1 ProofKernel admission gate rejected package (transitional code CCS8604)."
+    },
+    {
       "code": "CLEF2001",
       "key": "diag.lexical.directive-not-alone",
       "band": "lexical",
@@ -137,7 +204,7 @@
       "raised_by": [
         "rule.doc-tag.experimental-warning"
       ],
-      "summary": "A program references a declaration marked with \u0060/// @experimental:\u0060."
+      "summary": "A program references a declaration marked with `/// @experimental:`."
     },
     {
       "code": "CLEF2003",
@@ -156,7 +223,7 @@
       "raised_by": [
         "rule.doc-tag.deprecated-warning"
       ],
-      "summary": "A program references a declaration marked with \u0060/// @deprecated:\u0060."
+      "summary": "A program references a declaration marked with `/// @deprecated:`."
     },
     {
       "code": "CLEF2004",
@@ -280,7 +347,7 @@
       "raised_by": [
         "rule.directive.conditional.declared-symbol"
       ],
-      "summary": "A compilation symbol tested in \u0060#if\u0060 is neither a compiler-supplied built-in (\u0060FIDELITY\u0060, \u0060COMPILED\u0060), listed in \u0060[compilation] known_defines\u0060, nor defined via \u0060[compilation] defines\u0060 or a command-line option."
+      "summary": "A compilation symbol tested in `#if` is neither a compiler-supplied built-in (`FIDELITY`, `COMPILED`), listed in `[compilation] known_defines`, nor defined via `[compilation] defines` or a command-line option."
     },
     {
       "code": "CLEF2011",
@@ -297,7 +364,7 @@
       "raised_by": [
         "rule.directive.conditional.balanced"
       ],
-      "summary": "A \u0060#if\u0060 directive has no matching \u0060#endif\u0060 in the same file, has more than one \u0060#else\u0060, or a \u0060#else\u0060 or \u0060#endif\u0060 appears with no enclosing \u0060#if\u0060."
+      "summary": "A `#if` directive has no matching `#endif` in the same file, has more than one `#else`, or a `#else` or `#endif` appears with no enclosing `#if`."
     },
     {
       "code": "CLEF2012",
@@ -314,7 +381,7 @@
       "raised_by": [
         "rule.directive.nowarn.warnings-only"
       ],
-      "summary": "A \u0060#nowarn\u0060 directive names an error-severity, unknown, or retired diagnostic code."
+      "summary": "A `#nowarn` directive names an error-severity, unknown, or retired diagnostic code."
     },
     {
       "code": "CLEF3001",
@@ -354,7 +421,7 @@
         "rule.axis.sort-and-identity",
         "rule.signal.dimension-match"
       ],
-      "summary": "An axis identity mismatches, is absent from an operand, fails its sampling-dimension check, or a non-axis identifier appears in an \u0060Axis\u0060 sort position."
+      "summary": "An axis identity mismatches, is absent from an operand, fails its sampling-dimension check, or a non-axis identifier appears in an `Axis` sort position."
     },
     {
       "code": "CLEF3003",
@@ -430,7 +497,7 @@
       "raised_by": [
         "rule.named-tensor.flatten-linear"
       ],
-      "summary": "A \u0060Tensor.flatten\u0060 or \u0060Tensor.unflatten\u0060 reshape multiplies two symbolic runtime extents, leaving linear \u0060QF_LIA\u0060 reasoning."
+      "summary": "A `Tensor.flatten` or `Tensor.unflatten` reshape multiplies two symbolic runtime extents, leaving linear `QF_LIA` reasoning."
     },
     {
       "code": "CLEF3007",
@@ -449,7 +516,7 @@
       "raised_by": [
         "rule.named-tensor.no-source-layout"
       ],
-      "summary": "A hardware-axis or innermost-axis layout pin conflicts with another pin or with the target platform\u0027s capabilities."
+      "summary": "A hardware-axis or innermost-axis layout pin conflicts with another pin or with the target platform's capabilities."
     },
     {
       "code": "CLEF3008",
@@ -541,7 +608,7 @@
         "rule.trait.closed-table",
         "rule.type-trait.known"
       ],
-      "summary": "\u0060UnknownTrait\u0060: a name written as a type trait is not the name of one."
+      "summary": "`UnknownTrait`: a name written as a type trait is not the name of one."
     },
     {
       "code": "CLEF3013",
@@ -558,7 +625,7 @@
       "raised_by": [
         "rule.struct.not-cyclic-by-value"
       ],
-      "summary": "A type definition with the \u0060struct\u0060 trait contains itself by value, directly or through tuples or other \u0060struct\u0060 types."
+      "summary": "A type definition with the `struct` trait contains itself by value, directly or through tuples or other `struct` types."
     },
     {
       "code": "CLEF3014",
@@ -575,7 +642,7 @@
       "raised_by": [
         "rule.struct.records-and-unions-only"
       ],
-      "summary": "The \u0060struct\u0060 trait is written on a type definition that is neither a record definition nor a union definition."
+      "summary": "The `struct` trait is written on a type definition that is neither a record definition nor a union definition."
     },
     {
       "code": "CLEF3015",
@@ -592,7 +659,7 @@
       "raised_by": [
         "rule.no-copy.requires-struct"
       ],
-      "summary": "The \u0060noCopy\u0060 trait is written on a type definition that does not have the \u0060struct\u0060 trait."
+      "summary": "The `noCopy` trait is written on a type definition that does not have the `struct` trait."
     },
     {
       "code": "CLEF3016",
@@ -644,7 +711,7 @@
       "raised_by": [
         "rule.struct-of-arrays.columnar-record"
       ],
-      "summary": "The \u0060structOfArrays\u0060 trait is written on a type definition that is not a record of two or more immutable view or array column fields."
+      "summary": "The `structOfArrays` trait is written on a type definition that is not a record of two or more immutable view or array column fields."
     },
     {
       "code": "CLEF3019",
@@ -661,7 +728,7 @@
       "raised_by": [
         "rule.field-offset.explicit-struct"
       ],
-      "summary": "An \u0060offset(n)\u0060 field modifier is written outside a \u0060struct(layout = Explicit)\u0060 record or with a negative or non-constant offset."
+      "summary": "An `offset(n)` field modifier is written outside a `struct(layout = Explicit)` record or with a negative or non-constant offset."
     },
     {
       "code": "CLEF3020",
@@ -678,7 +745,7 @@
       "raised_by": [
         "rule.volatile.requires-mutable"
       ],
-      "summary": "The \u0060volatile\u0060 modifier is written on a field that is not \u0060mutable\u0060."
+      "summary": "The `volatile` modifier is written on a field that is not `mutable`."
     },
     {
       "code": "CLEF3021",
@@ -916,7 +983,7 @@
       "raised_by": [
         "rule.basis-frame.no-duplicates"
       ],
-      "summary": "A \u0060frame\u0060 or \u0060algebra\u0060 declaration names the same \u0060basis\u0060 generator more than once."
+      "summary": "A `frame` or `algebra` declaration names the same `basis` generator more than once."
     },
     {
       "code": "CLEF3034",
@@ -935,7 +1002,7 @@
       "raised_by": [
         "rule.frame.reorient-reorientable"
       ],
-      "summary": "\u0060Frame.reorient\u0060 or \u0060Frame.reflect\u0060 is applied between frames that are not reorientable or where either frame is abstract."
+      "summary": "`Frame.reorient` or `Frame.reflect` is applied between frames that are not reorientable or where either frame is abstract."
     },
     {
       "code": "CLEF3035",
@@ -954,7 +1021,7 @@
       "raised_by": [
         "rule.frame.reorient-proper"
       ],
-      "summary": "\u0060Frame.reorient\u0060 is applied between frames whose synthesized signed permutation has determinant \u0060-1\u0060 (requiring \u0060Frame.reflect\u0060)."
+      "summary": "`Frame.reorient` is applied between frames whose synthesized signed permutation has determinant `-1` (requiring `Frame.reflect`)."
     },
     {
       "code": "CLEF3036",
@@ -992,7 +1059,7 @@
       "raised_by": [
         "rule.basis-frame.metric-required"
       ],
-      "summary": "A \u0060basis\u0060 generator declared inside an \u0060algebra\u0060 omits its metric signature \u0060(\u002B)\u0060, \u0060(-)\u0060, or \u0060(0)\u0060."
+      "summary": "A `basis` generator declared inside an `algebra` omits its metric signature `(+)`, `(-)`, or `(0)`."
     },
     {
       "code": "CLEF3038",
@@ -1011,7 +1078,7 @@
       "raised_by": [
         "rule.basis-frame.sort-mismatch"
       ],
-      "summary": "An argument supplied for a \u0060Basis\u0060 or \u0060Frame\u0060 parameter or \u0060frame\u0060 list entry does not have the required sort."
+      "summary": "An argument supplied for a `Basis` or `Frame` parameter or `frame` list entry does not have the required sort."
     },
     {
       "code": "CLEF3039",
@@ -1106,7 +1173,7 @@
       "raised_by": [
         "rule.tensor-symmetry.requirement-established"
       ],
-      "summary": "A declared static-basis tensor symmetry or sparsity requirement is not established by the inferred \u0060(beta, ~)\u0060 coeffect (\u0060SymmetryRequirementNotEstablished\u0060)."
+      "summary": "A declared static-basis tensor symmetry or sparsity requirement is not established by the inferred `(beta, ~)` coeffect (`SymmetryRequirementNotEstablished`)."
     },
     {
       "code": "CLEF3044",
@@ -1125,7 +1192,7 @@
       "raised_by": [
         "rule.tensor-symmetry.packed-and-fail-closed"
       ],
-      "summary": "The element-support mask of a static-basis rank-2 tensor cannot be bounded statically (\u0060UnresolvableTensorSupport\u0060)."
+      "summary": "The element-support mask of a static-basis rank-2 tensor cannot be bounded statically (`UnresolvableTensorSupport`)."
     },
     {
       "code": "CLEF3045",
@@ -1144,7 +1211,7 @@
       "raised_by": [
         "rule.tensor-symmetry.immutable-packed"
       ],
-      "summary": "A program attempts a single-cell mutation that would violate a packed tensor symmetry invariant (\u0060AsymmetricPackedMutationDisallowed\u0060)."
+      "summary": "A program attempts a single-cell mutation that would violate a packed tensor symmetry invariant (`AsymmetricPackedMutationDisallowed`)."
     },
     {
       "code": "CLEF3046",
@@ -1163,7 +1230,7 @@
       "raised_by": [
         "rule.tensor-symmetry.scope-and-ceiling"
       ],
-      "summary": "A program requests compiler element-level \u0060QF_BV\u0060 tensor packing on a basis whose dimension exceeds \u0060k \u003C= 8\u0060 (\u0060K \u003C= 64\u0060) (\u0060StaticBasisCardinalityExceeded\u0060)."
+      "summary": "A program requests compiler element-level `QF_BV` tensor packing on a basis whose dimension exceeds `k <= 8` (`K <= 64`) (`StaticBasisCardinalityExceeded`)."
     },
     {
       "code": "CLEF3047",
@@ -1182,7 +1249,7 @@
       "raised_by": [
         "rule.tensor-symmetry.per-slot-dimension"
       ],
-      "summary": "A per-slot dimension mismatch occurs in an operation on heterogeneous-basis static tensors (\u0060IncompatibleBasisTensorDimensions\u0060)."
+      "summary": "A per-slot dimension mismatch occurs in an operation on heterogeneous-basis static tensors (`IncompatibleBasisTensorDimensions`)."
     },
     {
       "code": "CLEF3048",
@@ -1649,7 +1716,7 @@
       "raised_by": [
         "rule.type-match.exhaustive"
       ],
-      "summary": "A type match does not cover every member of the scrutinee\u0027s closed-set constraint."
+      "summary": "A type match does not cover every member of the scrutinee's closed-set constraint."
     },
     {
       "code": "CLEF4004",
@@ -1726,7 +1793,7 @@
         "rule.type-match.no-coeffect-dispatch",
         "rule.type-match.static-guard"
       ],
-      "summary": "A type match attempts to branch on an unobservable coeffect (such as numeric width, placement, or access kind) or uses an impure or runtime-dependent \u0060when\u0060 guard."
+      "summary": "A type match attempts to branch on an unobservable coeffect (such as numeric width, placement, or access kind) or uses an impure or runtime-dependent `when` guard."
     },
     {
       "code": "CLEF4008",
@@ -1792,7 +1859,7 @@
         "rule.custom-comparison.member-required",
         "rule.custom-equality.member-required"
       ],
-      "summary": "A type definition with \u0060customEquality\u0060 or \u0060customComparison\u0060 does not declare the required \u0060static member (=)\u0060 or \u0060static member CompareTo\u0060 with the required signature."
+      "summary": "A type definition with `customEquality` or `customComparison` does not declare the required `static member (=)` or `static member CompareTo` with the required signature."
     },
     {
       "code": "CLEF4011",
@@ -1811,7 +1878,7 @@
       "raised_by": [
         "rule.ce.and-bang.no-write-conflict"
       ],
-      "summary": "A sibling \u0060and!\u0060 arm writes to outer mutable storage that another sibling \u0060and!\u0060 arm reads or writes."
+      "summary": "A sibling `and!` arm writes to outer mutable storage that another sibling `and!` arm reads or writes."
     },
     {
       "code": "CLEF4012",
@@ -1830,7 +1897,7 @@
       "raised_by": [
         "rule.ce.type-directed-dispatch"
       ],
-      "summary": "A computation expression builder has no matching overload or \u0060Source\u0060 lift for the inferred operand type."
+      "summary": "A computation expression builder has no matching overload or `Source` lift for the inferred operand type."
     },
     {
       "code": "CLEF4013",
@@ -1904,7 +1971,7 @@
         "rule.use.derived-borrow-no-escape",
         "rule.use.no-escape"
       ],
-      "summary": "A name bound by \u0060use\u0060 escapes the body of the \u0060use\u0060 binding, outliving its disposal."
+      "summary": "A name bound by `use` escapes the body of the `use` binding, outliving its disposal."
     },
     {
       "code": "CLEF4017",
@@ -1921,7 +1988,7 @@
       "raised_by": [
         "rule.use.requires-disposable"
       ],
-      "summary": "The defining expression of a \u0060use\u0060 binding has a type with no statically known disposal cleanup."
+      "summary": "The defining expression of a `use` binding has a type with no statically known disposal cleanup."
     },
     {
       "code": "CLEF4018",
@@ -2025,7 +2092,7 @@
       "raised_by": [
         "rule.enumeration.header.form"
       ],
-      "summary": "The header function of an enumeration is not \u0060fun i -\u003E e\u0060 with one name and a constant expression that names nothing but that name and literal definitions."
+      "summary": "The header function of an enumeration is not `fun i -> e` with one name and a constant expression that names nothing but that name and literal definitions."
     },
     {
       "code": "CLEF4024",
@@ -2096,7 +2163,7 @@
       "raised_by": [
         "rule.inline.not-recursive"
       ],
-      "summary": "A recursive definition is written with \u0060inline\u0060."
+      "summary": "A recursive definition is written with `inline`."
     },
     {
       "code": "CLEF4028",
@@ -2113,7 +2180,7 @@
       "raised_by": [
         "rule.while-bang.in-ce-only"
       ],
-      "summary": "A \u0060while!\u0060 loop is written outside a computation expression."
+      "summary": "A `while!` loop is written outside a computation expression."
     },
     {
       "code": "CLEF4029",
@@ -2179,7 +2246,7 @@
         "rule.access-kind.narrowing-only",
         "rule.js-boundary.no-widening"
       ],
-      "summary": "A permission conversion attempts to widen an access kind or switch between \u0060ReadOnly\u0060 and \u0060WriteOnly\u0060."
+      "summary": "A permission conversion attempts to widen an access kind or switch between `ReadOnly` and `WriteOnly`."
     },
     {
       "code": "CLEF4032",
@@ -2196,7 +2263,7 @@
       "raised_by": [
         "rule.power.measure-needs-constant"
       ],
-      "summary": "The base of a power has a measure other than \u00601\u0060, and its exponent is not one whose value is known when the program is compiled."
+      "summary": "The base of a power has a measure other than `1`, and its exponent is not one whose value is known when the program is compiled."
     },
     {
       "code": "CLEF4033",
@@ -2213,7 +2280,7 @@
       "raised_by": [
         "rule.operator-definition.first-character"
       ],
-      "summary": "An operator definition names an operator that does not begin with \u0060*\u0060, \u0060/\u0060, \u0060%\u0060, \u0060\u002B\u0060, \u0060-\u0060, \u0060^\u0060, \u0060=\u0060, \u0060\u003C\u0060, \u0060\u003E\u0060, \u0060|\u0060 or \u0060\u0026\u0060."
+      "summary": "An operator definition names an operator that does not begin with `*`, `/`, `%`, `+`, `-`, `^`, `=`, `<`, `>`, `|` or `&`."
     },
     {
       "code": "CLEF4034",
@@ -2249,7 +2316,7 @@
       "raised_by": [
         "rule.power.measure-exponent-has-value"
       ],
-      "summary": "The exponent of a power on a base with a measure other than \u00601\u0060 is a constant expression that has no value."
+      "summary": "The exponent of a power on a base with a measure other than `1` is a constant expression that has no value."
     },
     {
       "code": "CLEF4036",
@@ -2354,7 +2421,7 @@
       "raised_by": [
         "rule.active-pattern.no-multi-case-partial"
       ],
-      "summary": "An active pattern defines more than one case and also ends with \u0060_\u0060."
+      "summary": "An active pattern defines more than one case and also ends with `_`."
     },
     {
       "code": "CLEF4042",
@@ -2388,7 +2455,7 @@
       "raised_by": [
         "rule.pattern.attributes-parameters-only"
       ],
-      "summary": "An attribute (\u0060[\u003CAttr\u003E]\u0060) is attached to a pattern outside a function or extern parameter position."
+      "summary": "An attribute (`[<Attr>]`) is attached to a pattern outside a function or extern parameter position."
     },
     {
       "code": "CLEF4044",
@@ -2503,7 +2570,7 @@
       "raised_by": [
         "rule.no-copy.no-implicit-copy"
       ],
-      "summary": "A value of a type with the \u0060noCopy\u0060 trait is implicitly copied by binding, passing, capturing, or placing it as an element."
+      "summary": "A value of a type with the `noCopy` trait is implicitly copied by binding, passing, capturing, or placing it as an element."
     },
     {
       "code": "CLEF4050",
@@ -2556,7 +2623,7 @@
       "raised_by": [
         "rule.interpolated-string.hole-type"
       ],
-      "summary": "A hole of an interpolated string has a type other than \u0060string\u0060, \u0060char\u0060, \u0060bool\u0060 or a numeric type."
+      "summary": "A hole of an interpolated string has a type other than `string`, `char`, `bool` or a numeric type."
     },
     {
       "code": "CLEF4053",
@@ -2676,7 +2743,7 @@
         "rule.comparison-union.cases-always-qualified",
         "rule.require-qualified-access.case-alone-in-pattern"
       ],
-      "summary": "A pattern is the name alone of a case of a union that has the \u0060requireQualifiedAccess\u0060 trait, on a value of that union."
+      "summary": "A pattern is the name alone of a case of a union that has the `requireQualifiedAccess` trait, on a value of that union."
     },
     {
       "code": "CLEF4060",
@@ -2710,7 +2777,7 @@
       "raised_by": [
         "rule.use.no-manual-dispose"
       ],
-      "summary": "A program manually invokes \u0060Dispose\u0060 on a resource owned by an enclosing \u0060use\u0060 binding before deterministic scope exit."
+      "summary": "A program manually invokes `Dispose` on a resource owned by an enclosing `use` binding before deterministic scope exit."
     },
     {
       "code": "CLEF4062",
@@ -2729,7 +2796,7 @@
       "raised_by": [
         "rule.reactor.associative-join"
       ],
-      "summary": "A parallel reactor join\u0027s \u0060combine\u0060 function lacks a discharged associativity law via \u0060prove\u0060 and \u0060Proof.equals\u0060/\u0060Proof.equalsPointwise\u0060, or its port fractional permissions fail to rejoin to \u00601\u0060 in \u0060QF_LRA\u0060."
+      "summary": "A parallel reactor join's `combine` function lacks a discharged associativity law via `prove` and `Proof.equals`/`Proof.equalsPointwise`, or its port fractional permissions fail to rejoin to `1` in `QF_LRA`."
     },
     {
       "code": "CLEF5001",
@@ -2833,7 +2900,7 @@
       "raised_by": [
         "rule.recursive.decreases-in-contract"
       ],
-      "summary": "A recursive function used in a contract has no \u0060decreases\u0060 clause."
+      "summary": "A recursive function used in a contract has no `decreases` clause."
     },
     {
       "code": "CLEF5006",
@@ -2906,7 +2973,7 @@
         "rule.attribute.removed-hard-cutover",
         "rule.incremental.cutoff-attribute-retired"
       ],
-      "summary": "A program applies a moved or pruned F#/CLR attribute (\u0060RemovedAttribute\u0060), citing the native Clef surface where one exists."
+      "summary": "A program applies a moved or pruned F#/CLR attribute (`RemovedAttribute`), citing the native Clef surface where one exists."
     },
     {
       "code": "CLEF6004",
@@ -2925,7 +2992,7 @@
       "raised_by": [
         "rule.attribute.must-use"
       ],
-      "summary": "A caller discards a return value marked \u0060[\u003CMustUse\u003E]\u0060 without binding it or explicitly passing it to \u0060ignore\u0060."
+      "summary": "A caller discards a return value marked `[<MustUse>]` without binding it or explicitly passing it to `ignore`."
     },
     {
       "code": "CLEF6005",
@@ -2942,7 +3009,7 @@
       "raised_by": [
         "rule.attribute.closed-user-set"
       ],
-      "summary": "User code applies an attribute outside the 14 recognized user-usable attributes, or applies one of the 3 \u0060Clef.Core\u0060-reserved prelude markers."
+      "summary": "User code applies an attribute outside the 14 recognized user-usable attributes, or applies one of the 3 `Clef.Core`-reserved prelude markers."
     },
     {
       "code": "CLEF6006",
@@ -2976,7 +3043,7 @@
       "raised_by": [
         "rule.module.dimension-and-measure-placement"
       ],
-      "summary": "A \u0060dimension\u0060 or \u0060measure\u0060 definition appears outside module-level or signature declaration position."
+      "summary": "A `dimension` or `measure` definition appears outside module-level or signature declaration position."
     },
     {
       "code": "CLEF6008",
@@ -2993,7 +3060,7 @@
       "raised_by": [
         "rule.module.require-qualified-access.no-open"
       ],
-      "summary": "An \u0060open\u0060 import declaration names a module carrying the \u0060requireQualifiedAccess\u0060 module trait."
+      "summary": "An `open` import declaration names a module carrying the `requireQualifiedAccess` module trait."
     },
     {
       "code": "CLEF6009",
@@ -3010,7 +3077,7 @@
       "raised_by": [
         "rule.module.let.no-left-over-type"
       ],
-      "summary": "A non-generalizable module-level \u0060let\u0060 binding leaves a type or measure variable unfixed after checking the enclosing module."
+      "summary": "A non-generalizable module-level `let` binding leaves a type or measure variable unfixed after checking the enclosing module."
     },
     {
       "code": "CLEF6010",
@@ -3027,7 +3094,7 @@
       "raised_by": [
         "rule.entry-point.placement-and-type"
       ],
-      "summary": "A native executable declares more than one \u0060[\u003CEntryPoint\u003E]\u0060 function, places \u0060[\u003CEntryPoint\u003E]\u0060 outside the last declaration of the last source file, attaches it to a member, gives it an incompatible signature, or omits a \u0060module\u0060 header on a file other than the last source file of an executable."
+      "summary": "A native executable declares more than one `[<EntryPoint>]` function, places `[<EntryPoint>]` outside the last declaration of the last source file, attaches it to a member, gives it an incompatible signature, or omits a `module` header on a file other than the last source file of an executable."
     },
     {
       "code": "CLEF6011",
@@ -3045,7 +3112,7 @@
         "rule.entry-point.jsir-module-export",
         "rule.entry-point.library-conflict"
       ],
-      "summary": "A program declares \u0060[\u003CEntryPoint\u003E]\u0060 in a \u0060library\u0060 or \u0060--target jsir\u0060 module-export build where no single process entry point exists."
+      "summary": "A program declares `[<EntryPoint>]` in a `library` or `--target jsir` module-export build where no single process entry point exists."
     },
     {
       "code": "CLEF6012",
@@ -3103,7 +3170,7 @@
       "raised_by": [
         "rule.inline-callback.parameter-only"
       ],
-      "summary": "An \u0060inline\u0060 function type annotation is written in a return type, stored record/union field, or other non-parameter position."
+      "summary": "An `inline` function type annotation is written in a return type, stored record/union field, or other non-parameter position."
     },
     {
       "code": "CLEF7001",
@@ -3120,7 +3187,7 @@
       "raised_by": [
         "rule.atomic.target-hardware-supported"
       ],
-      "summary": "The settled representation or alignment of the target cell\u0027s type cannot be accessed atomically on the selected compilation target."
+      "summary": "The settled representation or alignment of the target cell's type cannot be accessed atomically on the selected compilation target."
     },
     {
       "code": "CLEF7002",
@@ -3137,7 +3204,7 @@
       "raised_by": [
         "rule.borrow.no-aliasing-write"
       ],
-      "summary": "Two overlapping borrows are active at once where at least one permits writing (\u0060byref\u0060 or \u0060outref\u0060)."
+      "summary": "Two overlapping borrows are active at once where at least one permits writing (`byref` or `outref`)."
     },
     {
       "code": "CLEF7003",
@@ -3155,7 +3222,7 @@
         "rule.borrow.no-escape",
         "rule.borrow.ref-return-no-local"
       ],
-      "summary": "A \u0060byref\u0060, \u0060inref\u0060, or \u0060outref\u0060 reference outlives the storage it borrows, or is stored in a heap/escaping value or closure."
+      "summary": "A `byref`, `inref`, or `outref` reference outlives the storage it borrows, or is stored in a heap/escaping value or closure."
     },
     {
       "code": "CLEF7004",
@@ -3174,7 +3241,7 @@
       "raised_by": [
         "rule.ffi.buffer-extent"
       ],
-      "summary": "An FFI buffer crossing fails its extent bound (\u00600 \u003C= count \u003C= extent\u0060), target integer-width exactness, or exclusion of interior \u00600x00\u0060 bytes on an uncounted NUL-terminated string."
+      "summary": "An FFI buffer crossing fails its extent bound (`0 <= count <= extent`), target integer-width exactness, or exclusion of interior `0x00` bytes on an uncounted NUL-terminated string."
     },
     {
       "code": "CLEF7005",
@@ -3193,7 +3260,7 @@
       "raised_by": [
         "rule.ffi.buffer-retention"
       ],
-      "summary": "A zero-copy FFI buffer\u0027s backing storage does not dominate a declared foreign retention interval, or a borrowed foreign view is used past its owner invalidation frontier."
+      "summary": "A zero-copy FFI buffer's backing storage does not dominate a declared foreign retention interval, or a borrowed foreign view is used past its owner invalidation frontier."
     },
     {
       "code": "CLEF7006",
@@ -3212,7 +3279,7 @@
       "raised_by": [
         "rule.ffi.buffer-access"
       ],
-      "summary": "Concurrent or aliased mutation conflicts with the declared \u0060ReadOnly\u0060 or \u0060ReadWrite\u0060 access discipline of an FFI buffer crossing."
+      "summary": "Concurrent or aliased mutation conflicts with the declared `ReadOnly` or `ReadWrite` access discipline of an FFI buffer crossing."
     },
     {
       "code": "CLEF7007",
@@ -3231,7 +3298,7 @@
       "raised_by": [
         "rule.ffi.buffer-absence"
       ],
-      "summary": "\u0060None\u0060 is passed to an optional foreign buffer parameter without an admitted absence contract."
+      "summary": "`None` is passed to an optional foreign buffer parameter without an admitted absence contract."
     },
     {
       "code": "CLEF7008",
@@ -3249,7 +3316,7 @@
         "rule.ffi.fn-ptr-requires-function",
         "rule.ffi.handle-opaque"
       ],
-      "summary": "A program attempts arithmetic, dereferencing, or unchecked conversion on \u0060CHandle\u003C\u0027T\u003E\u0060, or instantiates or forms \u0060FnPtr\u003C\u0027F\u003E\u0060 illegally."
+      "summary": "A program attempts arithmetic, dereferencing, or unchecked conversion on `CHandle<'T>`, or instantiates or forms `FnPtr<'F>` illegally."
     },
     {
       "code": "CLEF7009",
@@ -3266,7 +3333,7 @@
       "raised_by": [
         "rule.rpc.deadlock-refused"
       ],
-      "summary": "A synchronous inter-actor call participates in a cycle proved to permit simultaneous blocking without an explicit supervised contract, or declares an \u0060[\u003CRpcPriority\u003E]\u0060 contradicting required blocking dependencies."
+      "summary": "A synchronous inter-actor call participates in a cycle proved to permit simultaneous blocking without an explicit supervised contract, or declares an `[<RpcPriority>]` contradicting required blocking dependencies."
     },
     {
       "code": "CLEF7010",
@@ -3320,7 +3387,7 @@
         "rule.fractional.full-share-at-exit",
         "rule.memory.hosted-dynamic-ownership-recombined"
       ],
-      "summary": "Split fractional permission shares fail to recombine to \u00601\u0060 before \u0060use\u0060/\u0060use!\u0060 scope exit or resource disposal."
+      "summary": "Split fractional permission shares fail to recombine to `1` before `use`/`use!` scope exit or resource disposal."
     },
     {
       "code": "CLEF7013",
@@ -3339,7 +3406,7 @@
       "raised_by": [
         "rule.fractional.no-write-only-split"
       ],
-      "summary": "A program attempts to fractionally split a \u0060WriteOnly\u0060 capability across concurrent arms without disjoint sub-slicing."
+      "summary": "A program attempts to fractionally split a `WriteOnly` capability across concurrent arms without disjoint sub-slicing."
     },
     {
       "code": "CLEF7014",
@@ -3358,7 +3425,7 @@
       "raised_by": [
         "rule.execution-lane.parallel-constraint"
       ],
-      "summary": "A region constrained to a parallel execution lane (\u0060Tensor\u0060 or \u0060Inet\u0060) contains a sequential-lane anchor or conflicting mutable alias."
+      "summary": "A region constrained to a parallel execution lane (`Tensor` or `Inet`) contains a sequential-lane anchor or conflicting mutable alias."
     },
     {
       "code": "CLEF7015",
@@ -3376,7 +3443,7 @@
         "rule.js-boundary.grade-isolation",
         "rule.js-boundary.no-subsumption-or-ops"
       ],
-      "summary": "A program applies an operation or implicit coercion to \u0060JsValue\u0060 or \u0060JsRef\u003C\u0027T\u003E\u0060, constructs a foreign value outside a declared boundary function, or violates a project\u0027s boundary-grade-zero isolation requirement."
+      "summary": "A program applies an operation or implicit coercion to `JsValue` or `JsRef<'T>`, constructs a foreign value outside a declared boundary function, or violates a project's boundary-grade-zero isolation requirement."
     },
     {
       "code": "CLEF7016",
@@ -3395,7 +3462,7 @@
       "raised_by": [
         "rule.negative-fractional.strict-linearity"
       ],
-      "summary": "A \u0060Neg\u003C\u0027A\u003E\u0060 or \u0060Frac\u003C\u0027A\u003E\u0060 value is dropped (multiplicity 0) or duplicated (multiplicity \u003E 1) on a reachable path (\u0060LinearInverseMultiplicityError\u0060)."
+      "summary": "A `Neg<'A>` or `Frac<'A>` value is dropped (multiplicity 0) or duplicated (multiplicity > 1) on a reachable path (`LinearInverseMultiplicityError`)."
     },
     {
       "code": "CLEF7017",
@@ -3414,7 +3481,7 @@
       "raised_by": [
         "rule.negative-fractional.no-residual-escape"
       ],
-      "summary": "An uncancelled \u0060Neg\u003C\u0027A\u003E\u0060 or \u0060Frac\u003C\u0027A\u003E\u0060 value escapes \u0060main\u0060, an FFI boundary, or a non-reversible entry point (\u0060UncancelledNegativeResidual\u0060)."
+      "summary": "An uncancelled `Neg<'A>` or `Frac<'A>` value escapes `main`, an FFI boundary, or a non-reversible entry point (`UncancelledNegativeResidual`)."
     },
     {
       "code": "CLEF7018",
@@ -3433,7 +3500,7 @@
       "raised_by": [
         "rule.fractional.tiered-discharge"
       ],
-      "summary": "The two values of a \u0060Frac.discharge\u0060 are proved never to be equal (\u0060FractionalValueDischargeUnsat\u0060)."
+      "summary": "The two values of a `Frac.discharge` are proved never to be equal (`FractionalValueDischargeUnsat`)."
     },
     {
       "code": "CLEF7019",
@@ -3452,7 +3519,7 @@
       "raised_by": [
         "rule.negative.adjoint-exactness"
       ],
-      "summary": "\u0060Neg.adjoint\u0060 is applied over lossy floating-point or posit rounding without an explicit exactness witness (\u0060NumericalReversalUnwitnessed\u0060)."
+      "summary": "`Neg.adjoint` is applied over lossy floating-point or posit rounding without an explicit exactness witness (`NumericalReversalUnwitnessed`)."
     },
     {
       "code": "CLEF7020",
@@ -3471,7 +3538,7 @@
       "raised_by": [
         "rule.platform-bindings.sys-unavailable-on-jsir"
       ],
-      "summary": "A platform intrinsic is reached when compiling for a target that does not provide it (such as \u0060Sys.*\u0060 on the JSIR pathway)."
+      "summary": "A platform intrinsic is reached when compiling for a target that does not provide it (such as `Sys.*` on the JSIR pathway)."
     },
     {
       "code": "CLEF7021",
@@ -3507,7 +3574,7 @@
       "raised_by": [
         "rule.quotation.compile-time-only"
       ],
-      "summary": "A quotation \u0060\u003C@ ... @\u003E\u0060 is used as a runtime value rather than in a compile-time predicate or descriptor position."
+      "summary": "A quotation `<@ ... @>` is used as a runtime value rather than in a compile-time predicate or descriptor position."
     },
     {
       "code": "CLEF7023",
@@ -3526,7 +3593,7 @@
       "raised_by": [
         "rule.mmio.declaration-well-formed"
       ],
-      "summary": "A device-access declaration or selection (\u0060DeviceRegion\u0060, \u0060DeviceRegister\u0060, \u0060DeviceMapping\u0060, \u0060DeviceGrant\u0060, or \u0060DeviceAccessPlan\u0060) is malformed, inconsistent, or ambiguous."
+      "summary": "A device-access declaration or selection (`DeviceRegion`, `DeviceRegister`, `DeviceMapping`, `DeviceGrant`, or `DeviceAccessPlan`) is malformed, inconsistent, or ambiguous."
     },
     {
       "code": "CLEF7024",
@@ -3547,7 +3614,7 @@
         "rule.mmio.plan-closes-raw-address",
         "rule.platform-predicate.established-when-used"
       ],
-      "summary": "A used MMIO operation lacks established access evidence, including a required \u0060Contradicted\u0060 or \u0060Pending\u0060 platform predicate."
+      "summary": "A used MMIO operation lacks established access evidence, including a required `Contradicted` or `Pending` platform predicate."
     },
     {
       "code": "CLEF7025",
@@ -3567,7 +3634,7 @@
         "rule.arena.alloc-zero-inhabited",
         "rule.array.zero-create.zero-inhabited"
       ],
-      "summary": "Zero-initialization is requested for a type that is not zero-inhabited (\u0060ZeroInhabited\u0060 does not hold)."
+      "summary": "Zero-initialization is requested for a type that is not zero-inhabited (`ZeroInhabited` does not hold)."
     },
     {
       "code": "CLEF7026",
@@ -3586,7 +3653,7 @@
       "raised_by": [
         "rule.arena.backing-alignment"
       ],
-      "summary": "\u0060Arena.fromArray\u0060 wraps an external backing array whose alignment cannot satisfy the arena\u0027s required allocation alignment."
+      "summary": "`Arena.fromArray` wraps an external backing array whose alignment cannot satisfy the arena's required allocation alignment."
     },
     {
       "code": "CLEF7027",
@@ -3642,7 +3709,7 @@
       "raised_by": [
         "rule.prospero.gen-wrap-bounded"
       ],
-      "summary": "Neither the generation wrap horizon bound nor permanent saturation to \u0060SlotRetired\u0060 is established for a supervision domain."
+      "summary": "Neither the generation wrap horizon bound nor permanent saturation to `SlotRetired` is established for a supervision domain."
     },
     {
       "code": "CLEF7030",
@@ -3661,7 +3728,7 @@
       "raised_by": [
         "rule.prospero.foreign-handle-confinement"
       ],
-      "summary": "A foreign handle owned by an actor incarnation\u0027s \u0060TeardownLedger\u0060 escapes its owning actor (sent in a message, stored in a shared region, or captured by another actor\u0027s frame)."
+      "summary": "A foreign handle owned by an actor incarnation's `TeardownLedger` escapes its owning actor (sent in a message, stored in a shared region, or captured by another actor's frame)."
     },
     {
       "code": "CLEF7031",
@@ -3699,7 +3766,7 @@
       "raised_by": [
         "rule.prospero.platform-async-quiescence"
       ],
-      "summary": "A \u0060PlatformAsync\u0060 binding path can deliver \u0060onComplete\u0060 after reported quiescence (\u0060QuiescedNow\u0060) or more than once for a single \u0060submit\u0060."
+      "summary": "A `PlatformAsync` binding path can deliver `onComplete` after reported quiescence (`QuiescedNow`) or more than once for a single `submit`."
     },
     {
       "code": "CLEF7033",
@@ -3718,7 +3785,7 @@
       "raised_by": [
         "rule.prospero.stale-incarnation-refused"
       ],
-      "summary": "An incarnation-pinned value (such as an \u0060IncarnationToken\u0060) is used after the incarnation it names has ended."
+      "summary": "An incarnation-pinned value (such as an `IncarnationToken`) is used after the incarnation it names has ended."
     },
     {
       "code": "CLEF7034",
@@ -3756,7 +3823,7 @@
       "raised_by": [
         "rule.dcont.vc-state"
       ],
-      "summary": "A store to a \u0060DCont\u0060 frame discriminant writes a value outside \u0060[0, N \u002B 1]\u0060 (\u0060VC-STATE\u0060)."
+      "summary": "A store to a `DCont` frame discriminant writes a value outside `[0, N + 1]` (`VC-STATE`)."
     },
     {
       "code": "CLEF7036",
@@ -3775,7 +3842,7 @@
       "raised_by": [
         "rule.dcont.vc-one"
       ],
-      "summary": "A suspended \u0060DCont\u0060 frame can be resumed, or both resumed and retired, more than once without establishing the atomic \u0060cutClaim\u0060 first-claim (\u0060VC-ONE\u0060)."
+      "summary": "A suspended `DCont` frame can be resumed, or both resumed and retired, more than once without establishing the atomic `cutClaim` first-claim (`VC-ONE`)."
     },
     {
       "code": "CLEF7037",
@@ -3794,7 +3861,7 @@
       "raised_by": [
         "rule.dcont.vc-multi"
       ],
-      "summary": "A declared multi-shot \u0060DCont\u0060 frame captures a slot outside the \u0060PureCopyable\u0060 whitelist, or multi-shot is declared on an actor frame (\u0060VC-MULTI\u0060)."
+      "summary": "A declared multi-shot `DCont` frame captures a slot outside the `PureCopyable` whitelist, or multi-shot is declared on an actor frame (`VC-MULTI`)."
     },
     {
       "code": "CLEF7038",
@@ -3813,7 +3880,7 @@
       "raised_by": [
         "rule.dcont.vc-abort-drop"
       ],
-      "summary": "A \u0060DCont\u0060 \u0060VC-ABORT-DROP\u0060 drop map omits a live standalone \u0060pi = 1\u0060 region or overlaps the actor\u0027s \u0060TeardownLedger\u0060."
+      "summary": "A `DCont` `VC-ABORT-DROP` drop map omits a live standalone `pi = 1` region or overlaps the actor's `TeardownLedger`."
     },
     {
       "code": "CLEF7039",
@@ -3832,7 +3899,7 @@
       "raised_by": [
         "rule.rpc.reply-token-consumed"
       ],
-      "summary": "A callee RPC handler path terminates without consuming its linear \u0060ReplyToken\u003C\u0027Reply\u003E\u0060."
+      "summary": "A callee RPC handler path terminates without consuming its linear `ReplyToken<'Reply>`."
     },
     {
       "code": "CLEF7040",
@@ -3851,7 +3918,7 @@
       "raised_by": [
         "rule.rpc.reply-token-no-double-use"
       ],
-      "summary": "A callee RPC handler consumes its linear \u0060ReplyToken\u003C\u0027Reply\u003E\u0060 more than once on some path."
+      "summary": "A callee RPC handler consumes its linear `ReplyToken<'Reply>` more than once on some path."
     },
     {
       "code": "CLEF7041",
@@ -3870,7 +3937,7 @@
       "raised_by": [
         "rule.pat-protocol.star-free"
       ],
-      "summary": "A Pat mailbox protocol uses an unbounded \u0060*\u0060 repetition or a non-finite multiplicity domain, leaving the decidable \u0060QF_LIA\u0060 fragment."
+      "summary": "A Pat mailbox protocol uses an unbounded `*` repetition or a non-finite multiplicity domain, leaving the decidable `QF_LIA` fragment."
     },
     {
       "code": "CLEF7042",
@@ -3889,7 +3956,7 @@
       "raised_by": [
         "rule.pat-protocol.multiset-conformance"
       ],
-      "summary": "A send or receive violates a declared bounded \u0060!\u0060/\u0060?\u0060 Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (\u0060Error RpcAdmissionRefused\u0060) send advanced the protocol state."
+      "summary": "A send or receive violates a declared bounded `!`/`?` Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (`Error RpcAdmissionRefused`) send advanced the protocol state."
     },
     {
       "code": "CLEF7043",
@@ -3925,7 +3992,7 @@
       "raised_by": [
         "rule.ntu.misaligned-field-no-borrow"
       ],
-      "summary": "A program forms a \u0060byref\u0060, \u0060inref\u0060, or \u0060outref\u0060 borrow, or performs an atomic or \u0060volatile\u0060 access, on a field of a \u0060struct(layout = Explicit)\u0060 record whose statically computed alignment (\u0060gcd\u0060 of the enclosing struct alignment and the field byte offset) is less than the field\u0027s natural or carrier alignment."
+      "summary": "A program forms a `byref`, `inref`, or `outref` borrow, or performs an atomic or `volatile` access, on a field of a `struct(layout = Explicit)` record whose statically computed alignment (`gcd` of the enclosing struct alignment and the field byte offset) is less than the field's natural or carrier alignment."
     },
     {
       "code": "CLEF7045",
@@ -3942,7 +4009,7 @@
       "raised_by": [
         "rule.actor.duration-positive"
       ],
-      "summary": "A supervised synchronous call timeout or a timer delay is not provably greater than \u00600\u003Cms\u003E\u0060 at the call site."
+      "summary": "A supervised synchronous call timeout or a timer delay is not provably greater than `0<ms>` at the call site."
     },
     {
       "code": "CLEF7055",
@@ -3959,7 +4026,7 @@
       "raised_by": [
         "rule.fractional.alloc-type"
       ],
-      "summary": "\u0060Frac.alloc\u0060 is used at a type that has no \u0060=\u0060, that has the \u0060noCopy\u0060 trait, or that holds mutable storage."
+      "summary": "`Frac.alloc` is used at a type that has no `=`, that has the `noCopy` trait, or that holds mutable storage."
     }
   ],
   "retired": [
@@ -3981,7 +4048,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF6003.",
       "superseded_by": "CLEF6003",
-      "summary": "A program applies a moved or pruned F#/CLR attribute (\u0060RemovedAttribute\u0060), citing the native Clef surface where one exists."
+      "summary": "A program applies a moved or pruned F#/CLR attribute (`RemovedAttribute`), citing the native Clef surface where one exists."
     },
     {
       "code": "CCS0041",
@@ -3991,7 +4058,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3012.",
       "superseded_by": "CLEF3012",
-      "summary": "\u0060UnknownTrait\u0060: a name written as a type trait is not the name of one."
+      "summary": "`UnknownTrait`: a name written as a type trait is not the name of one."
     },
     {
       "code": "CCS0058",
@@ -4101,7 +4168,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF4031.",
       "superseded_by": "CLEF4031",
-      "summary": "A permission conversion attempts to widen an access kind or switch between \u0060ReadOnly\u0060 and \u0060WriteOnly\u0060."
+      "summary": "A permission conversion attempts to widen an access kind or switch between `ReadOnly` and `WriteOnly`."
     },
     {
       "code": "CCS8030",
@@ -4111,7 +4178,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7020.",
       "superseded_by": "CLEF7020",
-      "summary": "A platform intrinsic is reached when compiling for a target that does not provide it (such as \u0060Sys.*\u0060 on the JSIR pathway)."
+      "summary": "A platform intrinsic is reached when compiling for a target that does not provide it (such as `Sys.*` on the JSIR pathway)."
     },
     {
       "code": "CCS8040",
@@ -4191,7 +4258,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7022.",
       "superseded_by": "CLEF7022",
-      "summary": "A quotation \u0060\u003C@ ... @\u003E\u0060 is used as a runtime value rather than in a compile-time predicate or descriptor position."
+      "summary": "A quotation `<@ ... @>` is used as a runtime value rather than in a compile-time predicate or descriptor position."
     },
     {
       "code": "CCS8205",
@@ -4211,7 +4278,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7023.",
       "superseded_by": "CLEF7023",
-      "summary": "A device-access declaration or selection (\u0060DeviceRegion\u0060, \u0060DeviceRegister\u0060, \u0060DeviceMapping\u0060, \u0060DeviceGrant\u0060, or \u0060DeviceAccessPlan\u0060) is malformed, inconsistent, or ambiguous."
+      "summary": "A device-access declaration or selection (`DeviceRegion`, `DeviceRegister`, `DeviceMapping`, `DeviceGrant`, or `DeviceAccessPlan`) is malformed, inconsistent, or ambiguous."
     },
     {
       "code": "CCS8210",
@@ -4221,7 +4288,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7024.",
       "superseded_by": "CLEF7024",
-      "summary": "A used MMIO operation lacks established access evidence, including a required \u0060Contradicted\u0060 or \u0060Pending\u0060 platform predicate."
+      "summary": "A used MMIO operation lacks established access evidence, including a required `Contradicted` or `Pending` platform predicate."
     },
     {
       "code": "CCS8300",
@@ -4241,7 +4308,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7035.",
       "superseded_by": "CLEF7035",
-      "summary": "A store to a \u0060DCont\u0060 frame discriminant writes a value outside \u0060[0, N \u002B 1]\u0060 (\u0060VC-STATE\u0060)."
+      "summary": "A store to a `DCont` frame discriminant writes a value outside `[0, N + 1]` (`VC-STATE`)."
     },
     {
       "code": "CCS8365",
@@ -4251,7 +4318,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7036.",
       "superseded_by": "CLEF7036",
-      "summary": "A suspended \u0060DCont\u0060 frame can be resumed, or both resumed and retired, more than once without establishing the atomic \u0060cutClaim\u0060 first-claim (\u0060VC-ONE\u0060)."
+      "summary": "A suspended `DCont` frame can be resumed, or both resumed and retired, more than once without establishing the atomic `cutClaim` first-claim (`VC-ONE`)."
     },
     {
       "code": "CCS8366",
@@ -4261,7 +4328,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7037.",
       "superseded_by": "CLEF7037",
-      "summary": "A declared multi-shot \u0060DCont\u0060 frame captures a slot outside the \u0060PureCopyable\u0060 whitelist, or multi-shot is declared on an actor frame (\u0060VC-MULTI\u0060)."
+      "summary": "A declared multi-shot `DCont` frame captures a slot outside the `PureCopyable` whitelist, or multi-shot is declared on an actor frame (`VC-MULTI`)."
     },
     {
       "code": "CCS8367",
@@ -4271,7 +4338,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7038.",
       "superseded_by": "CLEF7038",
-      "summary": "A \u0060DCont\u0060 \u0060VC-ABORT-DROP\u0060 drop map omits a live standalone \u0060pi = 1\u0060 region or overlaps the actor\u0027s \u0060TeardownLedger\u0060."
+      "summary": "A `DCont` `VC-ABORT-DROP` drop map omits a live standalone `pi = 1` region or overlaps the actor's `TeardownLedger`."
     },
     {
       "code": "CCS8368",
@@ -4281,7 +4348,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7039.",
       "superseded_by": "CLEF7039",
-      "summary": "A callee RPC handler path terminates without consuming its linear \u0060ReplyToken\u003C\u0027Reply\u003E\u0060."
+      "summary": "A callee RPC handler path terminates without consuming its linear `ReplyToken<'Reply>`."
     },
     {
       "code": "CCS8369",
@@ -4291,7 +4358,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7040.",
       "superseded_by": "CLEF7040",
-      "summary": "A callee RPC handler consumes its linear \u0060ReplyToken\u003C\u0027Reply\u003E\u0060 more than once on some path."
+      "summary": "A callee RPC handler consumes its linear `ReplyToken<'Reply>` more than once on some path."
     },
     {
       "code": "CCS8370",
@@ -4301,7 +4368,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7029.",
       "superseded_by": "CLEF7029",
-      "summary": "Neither the generation wrap horizon bound nor permanent saturation to \u0060SlotRetired\u0060 is established for a supervision domain."
+      "summary": "Neither the generation wrap horizon bound nor permanent saturation to `SlotRetired` is established for a supervision domain."
     },
     {
       "code": "CCS8371",
@@ -4311,7 +4378,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7030.",
       "superseded_by": "CLEF7030",
-      "summary": "A foreign handle owned by an actor incarnation\u0027s \u0060TeardownLedger\u0060 escapes its owning actor (sent in a message, stored in a shared region, or captured by another actor\u0027s frame)."
+      "summary": "A foreign handle owned by an actor incarnation's `TeardownLedger` escapes its owning actor (sent in a message, stored in a shared region, or captured by another actor's frame)."
     },
     {
       "code": "CCS8372",
@@ -4331,7 +4398,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7032.",
       "superseded_by": "CLEF7032",
-      "summary": "A \u0060PlatformAsync\u0060 binding path can deliver \u0060onComplete\u0060 after reported quiescence (\u0060QuiescedNow\u0060) or more than once for a single \u0060submit\u0060."
+      "summary": "A `PlatformAsync` binding path can deliver `onComplete` after reported quiescence (`QuiescedNow`) or more than once for a single `submit`."
     },
     {
       "code": "CCS8374",
@@ -4341,7 +4408,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7033.",
       "superseded_by": "CLEF7033",
-      "summary": "An incarnation-pinned value (such as an \u0060IncarnationToken\u0060) is used after the incarnation it names has ended."
+      "summary": "An incarnation-pinned value (such as an `IncarnationToken`) is used after the incarnation it names has ended."
     },
     {
       "code": "CCS8375",
@@ -4361,7 +4428,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7041.",
       "superseded_by": "CLEF7041",
-      "summary": "A Pat mailbox protocol uses an unbounded \u0060*\u0060 repetition or a non-finite multiplicity domain, leaving the decidable \u0060QF_LIA\u0060 fragment."
+      "summary": "A Pat mailbox protocol uses an unbounded `*` repetition or a non-finite multiplicity domain, leaving the decidable `QF_LIA` fragment."
     },
     {
       "code": "CCS8377",
@@ -4371,7 +4438,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7042.",
       "superseded_by": "CLEF7042",
-      "summary": "A send or receive violates a declared bounded \u0060!\u0060/\u0060?\u0060 Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (\u0060Error RpcAdmissionRefused\u0060) send advanced the protocol state."
+      "summary": "A send or receive violates a declared bounded `!`/`?` Pat mailbox protocol multiset constraint, ends with an undischarged obligation, or assumes an un-admitted (`Error RpcAdmissionRefused`) send advanced the protocol state."
     },
     {
       "code": "CCS8378",
@@ -4391,7 +4458,7 @@
       "retired_at": "2026-12-16",
       "retired_reason": "Renumbered to unified CLEF band code CLEF4062.",
       "superseded_by": "CLEF4062",
-      "summary": "A parallel reactor join\u0027s \u0060combine\u0060 function lacks a discharged associativity law via \u0060prove\u0060 and \u0060Proof.equals\u0060/\u0060Proof.equalsPointwise\u0060, or its port fractional permissions fail to rejoin to \u00601\u0060 in \u0060QF_LRA\u0060."
+      "summary": "A parallel reactor join's `combine` function lacks a discharged associativity law via `prove` and `Proof.equals`/`Proof.equalsPointwise`, or its port fractional permissions fail to rejoin to `1` in `QF_LRA`."
     },
     {
       "code": "CCS8424",
@@ -4401,7 +4468,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7004.",
       "superseded_by": "CLEF7004",
-      "summary": "An FFI buffer crossing fails its extent bound (\u00600 \u003C= count \u003C= extent\u0060), target integer-width exactness, or exclusion of interior \u00600x00\u0060 bytes on an uncounted NUL-terminated string."
+      "summary": "An FFI buffer crossing fails its extent bound (`0 <= count <= extent`), target integer-width exactness, or exclusion of interior `0x00` bytes on an uncounted NUL-terminated string."
     },
     {
       "code": "CCS8425",
@@ -4411,7 +4478,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7005.",
       "superseded_by": "CLEF7005",
-      "summary": "A zero-copy FFI buffer\u0027s backing storage does not dominate a declared foreign retention interval, or a borrowed foreign view is used past its owner invalidation frontier."
+      "summary": "A zero-copy FFI buffer's backing storage does not dominate a declared foreign retention interval, or a borrowed foreign view is used past its owner invalidation frontier."
     },
     {
       "code": "CCS8426",
@@ -4421,7 +4488,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7006.",
       "superseded_by": "CLEF7006",
-      "summary": "Concurrent or aliased mutation conflicts with the declared \u0060ReadOnly\u0060 or \u0060ReadWrite\u0060 access discipline of an FFI buffer crossing."
+      "summary": "Concurrent or aliased mutation conflicts with the declared `ReadOnly` or `ReadWrite` access discipline of an FFI buffer crossing."
     },
     {
       "code": "CCS8427",
@@ -4431,7 +4498,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7007.",
       "superseded_by": "CLEF7007",
-      "summary": "\u0060None\u0060 is passed to an optional foreign buffer parameter without an admitted absence contract."
+      "summary": "`None` is passed to an optional foreign buffer parameter without an admitted absence contract."
     },
     {
       "code": "CCS8460",
@@ -4461,7 +4528,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF4011.",
       "superseded_by": "CLEF4011",
-      "summary": "A sibling \u0060and!\u0060 arm writes to outer mutable storage that another sibling \u0060and!\u0060 arm reads or writes."
+      "summary": "A sibling `and!` arm writes to outer mutable storage that another sibling `and!` arm reads or writes."
     },
     {
       "code": "CCS8471",
@@ -4471,7 +4538,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7012.",
       "superseded_by": "CLEF7012",
-      "summary": "Split fractional permission shares fail to recombine to \u00601\u0060 before \u0060use\u0060/\u0060use!\u0060 scope exit or resource disposal."
+      "summary": "Split fractional permission shares fail to recombine to `1` before `use`/`use!` scope exit or resource disposal."
     },
     {
       "code": "CCS8472",
@@ -4481,7 +4548,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7013.",
       "superseded_by": "CLEF7013",
-      "summary": "A program attempts to fractionally split a \u0060WriteOnly\u0060 capability across concurrent arms without disjoint sub-slicing."
+      "summary": "A program attempts to fractionally split a `WriteOnly` capability across concurrent arms without disjoint sub-slicing."
     },
     {
       "code": "CCS8473",
@@ -4491,7 +4558,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7014.",
       "superseded_by": "CLEF7014",
-      "summary": "A region constrained to a parallel execution lane (\u0060Tensor\u0060 or \u0060Inet\u0060) contains a sequential-lane anchor or conflicting mutable alias."
+      "summary": "A region constrained to a parallel execution lane (`Tensor` or `Inet`) contains a sequential-lane anchor or conflicting mutable alias."
     },
     {
       "code": "CCS8475",
@@ -4501,7 +4568,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7016.",
       "superseded_by": "CLEF7016",
-      "summary": "A \u0060Neg\u003C\u0027A\u003E\u0060 or \u0060Frac\u003C\u0027A\u003E\u0060 value is dropped (multiplicity 0) or duplicated (multiplicity \u003E 1) on a reachable path (\u0060LinearInverseMultiplicityError\u0060)."
+      "summary": "A `Neg<'A>` or `Frac<'A>` value is dropped (multiplicity 0) or duplicated (multiplicity > 1) on a reachable path (`LinearInverseMultiplicityError`)."
     },
     {
       "code": "CCS8476",
@@ -4511,7 +4578,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7017.",
       "superseded_by": "CLEF7017",
-      "summary": "An uncancelled \u0060Neg\u003C\u0027A\u003E\u0060 or \u0060Frac\u003C\u0027A\u003E\u0060 value escapes \u0060main\u0060, an FFI boundary, or a non-reversible entry point (\u0060UncancelledNegativeResidual\u0060)."
+      "summary": "An uncancelled `Neg<'A>` or `Frac<'A>` value escapes `main`, an FFI boundary, or a non-reversible entry point (`UncancelledNegativeResidual`)."
     },
     {
       "code": "CCS8477",
@@ -4521,7 +4588,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7018.",
       "superseded_by": "CLEF7018",
-      "summary": "A \u0060Frac.discharge\u0060 value-equality obligation is proved unsatisfiable by a solver counterexample (\u0060FractionalValueDischargeUnsat\u0060)."
+      "summary": "A `Frac.discharge` value-equality obligation is proved unsatisfiable by a solver counterexample (`FractionalValueDischargeUnsat`)."
     },
     {
       "code": "CCS8478",
@@ -4531,7 +4598,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7019.",
       "superseded_by": "CLEF7019",
-      "summary": "\u0060Neg.adjoint\u0060 is applied over lossy floating-point or posit rounding without an explicit exactness witness (\u0060NumericalReversalUnwitnessed\u0060)."
+      "summary": "`Neg.adjoint` is applied over lossy floating-point or posit rounding without an explicit exactness witness (`NumericalReversalUnwitnessed`)."
     },
     {
       "code": "CCS8480",
@@ -4581,7 +4648,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF5005.",
       "superseded_by": "CLEF5005",
-      "summary": "A recursive function used in a contract has no \u0060decreases\u0060 clause."
+      "summary": "A recursive function used in a contract has no `decreases` clause."
     },
     {
       "code": "CCS8489",
@@ -4601,7 +4668,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF4012.",
       "superseded_by": "CLEF4012",
-      "summary": "A computation expression builder has no matching overload or \u0060Source\u0060 lift for the inferred operand type."
+      "summary": "A computation expression builder has no matching overload or `Source` lift for the inferred operand type."
     },
     {
       "code": "CCS8492",
@@ -4651,7 +4718,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF4007.",
       "superseded_by": "CLEF4007",
-      "summary": "A type match attempts to branch on an unobservable coeffect (such as numeric width, placement, or access kind) or uses an impure or runtime-dependent \u0060when\u0060 guard."
+      "summary": "A type match attempts to branch on an unobservable coeffect (such as numeric width, placement, or access kind) or uses an impure or runtime-dependent `when` guard."
     },
     {
       "code": "CCS8505",
@@ -4681,7 +4748,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF4003.",
       "superseded_by": "CLEF4003",
-      "summary": "A type match does not cover every member of the scrutinee\u0027s closed-set constraint."
+      "summary": "A type match does not cover every member of the scrutinee's closed-set constraint."
     },
     {
       "code": "CCS8508",
@@ -4741,7 +4808,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7025.",
       "superseded_by": "CLEF7025",
-      "summary": "Zero-initialization is requested for a type that is not zero-inhabited (\u0060ZeroInhabited\u0060 does not hold)."
+      "summary": "Zero-initialization is requested for a type that is not zero-inhabited (`ZeroInhabited` does not hold)."
     },
     {
       "code": "CCS8534",
@@ -4751,7 +4818,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF7026.",
       "superseded_by": "CLEF7026",
-      "summary": "\u0060Arena.fromArray\u0060 wraps an external backing array whose alignment cannot satisfy the arena\u0027s required allocation alignment."
+      "summary": "`Arena.fromArray` wraps an external backing array whose alignment cannot satisfy the arena's required allocation alignment."
     },
     {
       "code": "CCS8540",
@@ -4771,7 +4838,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3033.",
       "superseded_by": "CLEF3033",
-      "summary": "A \u0060frame\u0060 or \u0060algebra\u0060 declaration names the same \u0060basis\u0060 generator more than once."
+      "summary": "A `frame` or `algebra` declaration names the same `basis` generator more than once."
     },
     {
       "code": "CCS8542",
@@ -4781,7 +4848,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3034.",
       "superseded_by": "CLEF3034",
-      "summary": "\u0060Frame.reorient\u0060 or \u0060Frame.reflect\u0060 is applied between frames that are not reorientable or where either frame is abstract."
+      "summary": "`Frame.reorient` or `Frame.reflect` is applied between frames that are not reorientable or where either frame is abstract."
     },
     {
       "code": "CCS8543",
@@ -4791,7 +4858,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3035.",
       "superseded_by": "CLEF3035",
-      "summary": "\u0060Frame.reorient\u0060 is applied between frames whose synthesized signed permutation has determinant \u0060-1\u0060 (requiring \u0060Frame.reflect\u0060)."
+      "summary": "`Frame.reorient` is applied between frames whose synthesized signed permutation has determinant `-1` (requiring `Frame.reflect`)."
     },
     {
       "code": "CCS8544",
@@ -4811,7 +4878,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3037.",
       "superseded_by": "CLEF3037",
-      "summary": "A \u0060basis\u0060 generator declared inside an \u0060algebra\u0060 omits its metric signature \u0060(\u002B)\u0060, \u0060(-)\u0060, or \u0060(0)\u0060."
+      "summary": "A `basis` generator declared inside an `algebra` omits its metric signature `(+)`, `(-)`, or `(0)`."
     },
     {
       "code": "CCS8546",
@@ -4821,7 +4888,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3038.",
       "superseded_by": "CLEF3038",
-      "summary": "An argument supplied for a \u0060Basis\u0060 or \u0060Frame\u0060 parameter or \u0060frame\u0060 list entry does not have the required sort."
+      "summary": "An argument supplied for a `Basis` or `Frame` parameter or `frame` list entry does not have the required sort."
     },
     {
       "code": "CCS8550",
@@ -4831,7 +4898,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3043.",
       "superseded_by": "CLEF3043",
-      "summary": "A declared static-basis tensor symmetry or sparsity requirement is not established by the inferred \u0060(beta, ~)\u0060 coeffect (\u0060SymmetryRequirementNotEstablished\u0060)."
+      "summary": "A declared static-basis tensor symmetry or sparsity requirement is not established by the inferred `(beta, ~)` coeffect (`SymmetryRequirementNotEstablished`)."
     },
     {
       "code": "CCS8551",
@@ -4841,7 +4908,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3044.",
       "superseded_by": "CLEF3044",
-      "summary": "The element-support mask of a static-basis rank-2 tensor cannot be bounded statically (\u0060UnresolvableTensorSupport\u0060)."
+      "summary": "The element-support mask of a static-basis rank-2 tensor cannot be bounded statically (`UnresolvableTensorSupport`)."
     },
     {
       "code": "CCS8553",
@@ -4851,7 +4918,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3045.",
       "superseded_by": "CLEF3045",
-      "summary": "A program attempts a single-cell mutation that would violate a packed tensor symmetry invariant (\u0060AsymmetricPackedMutationDisallowed\u0060)."
+      "summary": "A program attempts a single-cell mutation that would violate a packed tensor symmetry invariant (`AsymmetricPackedMutationDisallowed`)."
     },
     {
       "code": "CCS8554",
@@ -4861,7 +4928,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3046.",
       "superseded_by": "CLEF3046",
-      "summary": "A program requests compiler element-level \u0060QF_BV\u0060 tensor packing on a basis whose dimension exceeds \u0060k \u003C= 8\u0060 (\u0060K \u003C= 64\u0060) (\u0060StaticBasisCardinalityExceeded\u0060)."
+      "summary": "A program requests compiler element-level `QF_BV` tensor packing on a basis whose dimension exceeds `k <= 8` (`K <= 64`) (`StaticBasisCardinalityExceeded`)."
     },
     {
       "code": "CCS8555",
@@ -4871,7 +4938,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3047.",
       "superseded_by": "CLEF3047",
-      "summary": "A per-slot dimension mismatch occurs in an operation on heterogeneous-basis static tensors (\u0060IncompatibleBasisTensorDimensions\u0060)."
+      "summary": "A per-slot dimension mismatch occurs in an operation on heterogeneous-basis static tensors (`IncompatibleBasisTensorDimensions`)."
     },
     {
       "code": "CCS8560",
@@ -4881,7 +4948,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3002.",
       "superseded_by": "CLEF3002",
-      "summary": "An axis identity mismatches, is absent from an operand, fails its sampling-dimension check, or a non-axis identifier appears in an \u0060Axis\u0060 sort position."
+      "summary": "An axis identity mismatches, is absent from an operand, fails its sampling-dimension check, or a non-axis identifier appears in an `Axis` sort position."
     },
     {
       "code": "CCS8561",
@@ -4921,7 +4988,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3006.",
       "superseded_by": "CLEF3006",
-      "summary": "A \u0060Tensor.flatten\u0060 or \u0060Tensor.unflatten\u0060 reshape multiplies two symbolic runtime extents, leaving linear \u0060QF_LIA\u0060 reasoning."
+      "summary": "A `Tensor.flatten` or `Tensor.unflatten` reshape multiplies two symbolic runtime extents, leaving linear `QF_LIA` reasoning."
     },
     {
       "code": "CCS8565",
@@ -4931,7 +4998,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF3007.",
       "superseded_by": "CLEF3007",
-      "summary": "A hardware-axis or innermost-axis layout pin conflicts with another pin or with the target platform\u0027s capabilities."
+      "summary": "A hardware-axis or innermost-axis layout pin conflicts with another pin or with the target platform's capabilities."
     },
     {
       "code": "CCS8566",
@@ -5011,7 +5078,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF6004.",
       "superseded_by": "CLEF6004",
-      "summary": "A caller discards a return value marked \u0060[\u003CMustUse\u003E]\u0060 without binding it or explicitly passing it to \u0060ignore\u0060."
+      "summary": "A caller discards a return value marked `[<MustUse>]` without binding it or explicitly passing it to `ignore`."
     },
     {
       "code": "CCS8901",
@@ -5021,7 +5088,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF2002.",
       "superseded_by": "CLEF2002",
-      "summary": "A program references a declaration marked with \u0060/// @experimental:\u0060."
+      "summary": "A program references a declaration marked with `/// @experimental:`."
     },
     {
       "code": "CCS8902",
@@ -5031,7 +5098,7 @@
       "retired_at": "2026-12-15",
       "retired_reason": "Renumbered to unified CLEF band code CLEF2003.",
       "superseded_by": "CLEF2003",
-      "summary": "A program references a declaration marked with \u0060/// @deprecated:\u0060."
+      "summary": "A program references a declaration marked with `/// @deprecated:`."
     },
     {
       "code": "CLEF9620",
@@ -5096,7 +5163,7 @@
   ],
   "events": [
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "initialized",
       "code": "",
       "key": "",
@@ -5104,7 +5171,7 @@
       "details": "Initialized persistent CLEF diagnostic code registry with 7 chapter bands (CLEF1001-CLEF7999) and historical tombstones."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF5001",
       "key": "diag.CCS8485",
@@ -5112,7 +5179,7 @@
       "details": "Assigned CLEF5001 (renumbered from legacy CCS8485)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF5002",
       "key": "diag.CCS8484",
@@ -5120,7 +5187,7 @@
       "details": "Assigned CLEF5002 (renumbered from legacy CCS8484)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF5003",
       "key": "diag.CCS8480",
@@ -5128,7 +5195,7 @@
       "details": "Assigned CLEF5003 (renumbered from legacy CCS8480)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF5004",
       "key": "diag.CCS8481",
@@ -5136,7 +5203,7 @@
       "details": "Assigned CLEF5004 (renumbered from legacy CCS8481)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF5005",
       "key": "diag.CCS8486",
@@ -5144,7 +5211,7 @@
       "details": "Assigned CLEF5005 (renumbered from legacy CCS8486)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF5006",
       "key": "diag.CCS8489",
@@ -5152,7 +5219,7 @@
       "details": "Assigned CLEF5006 (renumbered from legacy CCS8489)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4001",
       "key": "diag.CCS8505",
@@ -5160,7 +5227,7 @@
       "details": "Assigned CLEF4001 (renumbered from legacy CCS8505)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4002",
       "key": "diag.CCS8506",
@@ -5168,7 +5235,7 @@
       "details": "Assigned CLEF4002 (renumbered from legacy CCS8506)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4003",
       "key": "diag.CCS8507",
@@ -5176,7 +5243,7 @@
       "details": "Assigned CLEF4003 (renumbered from legacy CCS8507)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4004",
       "key": "diag.CCS8508",
@@ -5184,7 +5251,7 @@
       "details": "Assigned CLEF4004 (renumbered from legacy CCS8508)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4005",
       "key": "diag.CCS8509",
@@ -5192,7 +5259,7 @@
       "details": "Assigned CLEF4005 (renumbered from legacy CCS8509)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4006",
       "key": "diag.CCS8512",
@@ -5200,7 +5267,7 @@
       "details": "Assigned CLEF4006 (renumbered from legacy CCS8512)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4007",
       "key": "diag.CCS8503",
@@ -5208,7 +5275,7 @@
       "details": "Assigned CLEF4007 (renumbered from legacy CCS8503)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4008",
       "key": "diag.comparison.not-comparable",
@@ -5216,7 +5283,7 @@
       "details": "Assigned CLEF4008 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4009",
       "key": "diag.comparison-traits.invalid-combination",
@@ -5224,7 +5291,7 @@
       "details": "Assigned CLEF4009 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4010",
       "key": "diag.custom-comparison.missing-member",
@@ -5232,7 +5299,7 @@
       "details": "Assigned CLEF4010 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4011",
       "key": "diag.CCS8470",
@@ -5240,7 +5307,7 @@
       "details": "Assigned CLEF4011 (renumbered from legacy CCS8470)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4012",
       "key": "diag.CCS8490",
@@ -5248,7 +5315,7 @@
       "details": "Assigned CLEF4012 (renumbered from legacy CCS8490)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4013",
       "key": "diag.CCS8492",
@@ -5256,7 +5323,7 @@
       "details": "Assigned CLEF4013 (renumbered from legacy CCS8492)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4014",
       "key": "diag.CCS8493",
@@ -5264,7 +5331,7 @@
       "details": "Assigned CLEF4014 (renumbered from legacy CCS8493)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4015",
       "key": "diag.literal-definition.not-constant",
@@ -5272,7 +5339,7 @@
       "details": "Assigned CLEF4015 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4016",
       "key": "diag.use.escapes-scope",
@@ -5280,7 +5347,7 @@
       "details": "Assigned CLEF4016 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4017",
       "key": "diag.use.not-disposable",
@@ -5288,7 +5355,7 @@
       "details": "Assigned CLEF4017 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4018",
       "key": "diag.sequential.value-dropped",
@@ -5296,7 +5363,7 @@
       "details": "Assigned CLEF4018 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4019",
       "key": "diag.enumeration.constant-twice",
@@ -5304,7 +5371,7 @@
       "details": "Assigned CLEF4019 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4020",
       "key": "diag.enumeration.constant-value",
@@ -5312,7 +5379,7 @@
       "details": "Assigned CLEF4020 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4021",
       "key": "diag.enumeration.constant-not-computable",
@@ -5320,7 +5387,7 @@
       "details": "Assigned CLEF4021 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4022",
       "key": "diag.enumeration.constant-without-value",
@@ -5328,7 +5395,7 @@
       "details": "Assigned CLEF4022 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4023",
       "key": "diag.enumeration.header-form",
@@ -5336,7 +5403,7 @@
       "details": "Assigned CLEF4023 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4024",
       "key": "diag.CCS8513",
@@ -5344,7 +5411,7 @@
       "details": "Assigned CLEF4024 (renumbered from legacy CCS8513)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4025",
       "key": "diag.type-application.argument-count",
@@ -5352,7 +5419,7 @@
       "details": "Assigned CLEF4025 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4026",
       "key": "diag.type-application.no-list",
@@ -5360,7 +5427,7 @@
       "details": "Assigned CLEF4026 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4027",
       "key": "diag.inline.recursive",
@@ -5368,7 +5435,7 @@
       "details": "Assigned CLEF4027 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4028",
       "key": "diag.while-bang.outside-ce",
@@ -5376,7 +5443,7 @@
       "details": "Assigned CLEF4028 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4029",
       "key": "diag.CCS8020",
@@ -5384,7 +5451,7 @@
       "details": "Assigned CLEF4029 (renumbered from legacy CCS8020)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4030",
       "key": "diag.CCS8021",
@@ -5392,7 +5459,7 @@
       "details": "Assigned CLEF4030 (renumbered from legacy CCS8021)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4031",
       "key": "diag.CCS8022",
@@ -5400,7 +5467,7 @@
       "details": "Assigned CLEF4031 (renumbered from legacy CCS8022)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4032",
       "key": "diag.power.measure-needs-constant",
@@ -5408,7 +5475,7 @@
       "details": "Assigned CLEF4032 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4033",
       "key": "diag.operator-definition.first-character",
@@ -5416,7 +5483,7 @@
       "details": "Assigned CLEF4033 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4034",
       "key": "diag.operator-definition.language-operator",
@@ -5424,7 +5491,7 @@
       "details": "Assigned CLEF4034 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4035",
       "key": "diag.power.measure-exponent-no-value",
@@ -5432,7 +5499,7 @@
       "details": "Assigned CLEF4035 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4036",
       "key": "diag.real-constant.no-value",
@@ -5440,7 +5507,7 @@
       "details": "Assigned CLEF4036 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4037",
       "key": "diag.operator-member.ambiguous",
@@ -5448,7 +5515,7 @@
       "details": "Assigned CLEF4037 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4038",
       "key": "diag.operator-member.excluded",
@@ -5456,7 +5523,7 @@
       "details": "Assigned CLEF4038 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4039",
       "key": "diag.pattern.names",
@@ -5464,7 +5531,7 @@
       "details": "Assigned CLEF4039 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4040",
       "key": "diag.pattern.refutable",
@@ -5472,7 +5539,7 @@
       "details": "Assigned CLEF4040 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4041",
       "key": "diag.active-pattern.multi-case-partial",
@@ -5480,7 +5547,7 @@
       "details": "Assigned CLEF4041 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4042",
       "key": "diag.active-pattern.not-pure",
@@ -5488,7 +5555,7 @@
       "details": "Assigned CLEF4042 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4043",
       "key": "diag.pattern.attribute-not-allowed",
@@ -5496,7 +5563,7 @@
       "details": "Assigned CLEF4043 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4044",
       "key": "diag.CCS8702",
@@ -5504,7 +5571,7 @@
       "details": "Assigned CLEF4044 (renumbered from legacy CCS8702)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4045",
       "key": "diag.CCS8703",
@@ -5512,7 +5579,7 @@
       "details": "Assigned CLEF4045 (renumbered from legacy CCS8703)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4046",
       "key": "diag.CCS8705",
@@ -5520,7 +5587,7 @@
       "details": "Assigned CLEF4046 (renumbered from legacy CCS8705)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4047",
       "key": "diag.record.field-twice",
@@ -5528,7 +5595,7 @@
       "details": "Assigned CLEF4047 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4048",
       "key": "diag.record.no-such-field",
@@ -5536,7 +5603,7 @@
       "details": "Assigned CLEF4048 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4049",
       "key": "diag.no-copy.implicit-copy",
@@ -5544,7 +5611,7 @@
       "details": "Assigned CLEF4049 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4050",
       "key": "diag.CCS8009",
@@ -5552,7 +5619,7 @@
       "details": "Assigned CLEF4050 (renumbered from legacy CCS8009)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4051",
       "key": "diag.yield.outside-sequence-expression",
@@ -5560,7 +5627,7 @@
       "details": "Assigned CLEF4051 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4052",
       "key": "diag.interpolated-string.hole-type",
@@ -5568,7 +5635,7 @@
       "details": "Assigned CLEF4052 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4053",
       "key": "diag.union.case-count",
@@ -5576,7 +5643,7 @@
       "details": "Assigned CLEF4053 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4054",
       "key": "diag.union.case-not-uppercase",
@@ -5584,7 +5651,7 @@
       "details": "Assigned CLEF4054 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4055",
       "key": "diag.union.case-twice",
@@ -5592,7 +5659,7 @@
       "details": "Assigned CLEF4055 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4056",
       "key": "diag.union.field-twice",
@@ -5600,7 +5667,7 @@
       "details": "Assigned CLEF4056 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4057",
       "key": "diag.union.no-such-field",
@@ -5608,7 +5675,7 @@
       "details": "Assigned CLEF4057 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4058",
       "key": "diag.union.no-such-case",
@@ -5616,7 +5683,7 @@
       "details": "Assigned CLEF4058 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF4059",
       "key": "diag.require-qualified-access.case-alone",
@@ -5624,7 +5691,7 @@
       "details": "Assigned CLEF4059 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2001",
       "key": "diag.lexical.directive-not-alone",
@@ -5632,7 +5699,7 @@
       "details": "Assigned CLEF2001 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2002",
       "key": "diag.CCS8901",
@@ -5640,7 +5707,7 @@
       "details": "Assigned CLEF2002 (renumbered from legacy CCS8901)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2003",
       "key": "diag.CCS8902",
@@ -5648,7 +5715,7 @@
       "details": "Assigned CLEF2003 (renumbered from legacy CCS8902)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2004",
       "key": "diag.lexical.not-utf8",
@@ -5656,7 +5723,7 @@
       "details": "Assigned CLEF2004 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2005",
       "key": "diag.lexical.reserved-keyword",
@@ -5664,7 +5731,7 @@
       "details": "Assigned CLEF2005 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2006",
       "key": "diag.CCS8018",
@@ -5672,7 +5739,7 @@
       "details": "Assigned CLEF2006 (renumbered from legacy CCS8018)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2007",
       "key": "diag.CCS0058",
@@ -5680,7 +5747,7 @@
       "details": "Assigned CLEF2007 (renumbered from legacy CCS0058)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2008",
       "key": "diag.lexical.octet-above-127",
@@ -5688,7 +5755,7 @@
       "details": "Assigned CLEF2008 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF2009",
       "key": "diag.lexical.tab-character",
@@ -5696,7 +5763,7 @@
       "details": "Assigned CLEF2009 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6001",
       "key": "diag.accessibility.less-accessible-type",
@@ -5704,7 +5771,7 @@
       "details": "Assigned CLEF6001 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6002",
       "key": "diag.accessibility.not-accessible",
@@ -5712,7 +5779,7 @@
       "details": "Assigned CLEF6002 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6003",
       "key": "diag.CCS0040",
@@ -5720,7 +5787,7 @@
       "details": "Assigned CLEF6003 (renumbered from legacy CCS0040)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6004",
       "key": "diag.CCS8900",
@@ -5728,7 +5795,7 @@
       "details": "Assigned CLEF6004 (renumbered from legacy CCS8900)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6005",
       "key": "diag.attribute.unknown",
@@ -5736,7 +5803,7 @@
       "details": "Assigned CLEF6005 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6006",
       "key": "diag.module.duplicate-declaration",
@@ -5744,7 +5811,7 @@
       "details": "Assigned CLEF6006 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6007",
       "key": "diag.module.measure-or-dimension-position",
@@ -5752,7 +5819,7 @@
       "details": "Assigned CLEF6007 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6008",
       "key": "diag.module.open-require-qualified",
@@ -5760,7 +5827,7 @@
       "details": "Assigned CLEF6008 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6009",
       "key": "diag.module.unresolved-type-variable",
@@ -5768,7 +5835,7 @@
       "details": "Assigned CLEF6009 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6010",
       "key": "diag.entry-point.invalid",
@@ -5776,7 +5843,7 @@
       "details": "Assigned CLEF6010 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6011",
       "key": "diag.entry-point.mode-conflict",
@@ -5784,7 +5851,7 @@
       "details": "Assigned CLEF6011 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6012",
       "key": "diag.CCS8460",
@@ -5792,7 +5859,7 @@
       "details": "Assigned CLEF6012 (renumbered from legacy CCS8460)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF6013",
       "key": "diag.CCS8461",
@@ -5800,7 +5867,7 @@
       "details": "Assigned CLEF6013 (renumbered from legacy CCS8461)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF1001",
       "key": "diag.CCS0039",
@@ -5808,7 +5875,7 @@
       "details": "Assigned CLEF1001 (renumbered from legacy CCS0039)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF1002",
       "key": "diag.proof-view.vacuous",
@@ -5816,7 +5883,7 @@
       "details": "Assigned CLEF1002 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF1003",
       "key": "diag.CCS8205",
@@ -5824,7 +5891,7 @@
       "details": "Assigned CLEF1003 (renumbered from legacy CCS8205)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7001",
       "key": "diag.atomic.unsupported-representation",
@@ -5832,7 +5899,7 @@
       "details": "Assigned CLEF7001 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7002",
       "key": "diag.borrow.aliasing-write",
@@ -5840,7 +5907,7 @@
       "details": "Assigned CLEF7002 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7003",
       "key": "diag.borrow.escapes-scope",
@@ -5848,7 +5915,7 @@
       "details": "Assigned CLEF7003 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7004",
       "key": "diag.CCS8424",
@@ -5856,7 +5923,7 @@
       "details": "Assigned CLEF7004 (renumbered from legacy CCS8424)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7005",
       "key": "diag.CCS8425",
@@ -5864,7 +5931,7 @@
       "details": "Assigned CLEF7005 (renumbered from legacy CCS8425)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7006",
       "key": "diag.CCS8426",
@@ -5872,7 +5939,7 @@
       "details": "Assigned CLEF7006 (renumbered from legacy CCS8426)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7007",
       "key": "diag.CCS8427",
@@ -5880,7 +5947,7 @@
       "details": "Assigned CLEF7007 (renumbered from legacy CCS8427)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7008",
       "key": "diag.ffi.handle-misuse",
@@ -5888,7 +5955,7 @@
       "details": "Assigned CLEF7008 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7009",
       "key": "diag.rpc.deadlock-cycle",
@@ -5896,7 +5963,7 @@
       "details": "Assigned CLEF7009 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7010",
       "key": "diag.rpc.unresolved-wait",
@@ -5904,7 +5971,7 @@
       "details": "Assigned CLEF7010 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7011",
       "key": "diag.durability.capability-missing",
@@ -5912,7 +5979,7 @@
       "details": "Assigned CLEF7011 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7012",
       "key": "diag.CCS8471",
@@ -5920,7 +5987,7 @@
       "details": "Assigned CLEF7012 (renumbered from legacy CCS8471)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7013",
       "key": "diag.CCS8472",
@@ -5928,7 +5995,7 @@
       "details": "Assigned CLEF7013 (renumbered from legacy CCS8472)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7014",
       "key": "diag.CCS8473",
@@ -5936,7 +6003,7 @@
       "details": "Assigned CLEF7014 (renumbered from legacy CCS8473)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7015",
       "key": "diag.js-boundary.misuse",
@@ -5944,7 +6011,7 @@
       "details": "Assigned CLEF7015 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7016",
       "key": "diag.CCS8475",
@@ -5952,7 +6019,7 @@
       "details": "Assigned CLEF7016 (renumbered from legacy CCS8475)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7017",
       "key": "diag.CCS8476",
@@ -5960,7 +6027,7 @@
       "details": "Assigned CLEF7017 (renumbered from legacy CCS8476)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7018",
       "key": "diag.CCS8477",
@@ -5968,7 +6035,7 @@
       "details": "Assigned CLEF7018 (renumbered from legacy CCS8477)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7019",
       "key": "diag.CCS8478",
@@ -5976,7 +6043,7 @@
       "details": "Assigned CLEF7019 (renumbered from legacy CCS8478)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7020",
       "key": "diag.CCS8030",
@@ -5984,7 +6051,7 @@
       "details": "Assigned CLEF7020 (renumbered from legacy CCS8030)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7021",
       "key": "diag.resource.unpaired-exit",
@@ -5992,7 +6059,7 @@
       "details": "Assigned CLEF7021 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7022",
       "key": "diag.CCS8066",
@@ -6000,7 +6067,7 @@
       "details": "Assigned CLEF7022 (renumbered from legacy CCS8066)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7023",
       "key": "diag.CCS8209",
@@ -6008,7 +6075,7 @@
       "details": "Assigned CLEF7023 (renumbered from legacy CCS8209)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7024",
       "key": "diag.CCS8210",
@@ -6016,7 +6083,7 @@
       "details": "Assigned CLEF7024 (renumbered from legacy CCS8210)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7025",
       "key": "diag.CCS8530",
@@ -6024,7 +6091,7 @@
       "details": "Assigned CLEF7025 (renumbered from legacy CCS8530)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7026",
       "key": "diag.CCS8534",
@@ -6032,7 +6099,7 @@
       "details": "Assigned CLEF7026 (renumbered from legacy CCS8534)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7027",
       "key": "diag.region.escapes-lifetime",
@@ -6040,7 +6107,7 @@
       "details": "Assigned CLEF7027 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF7028",
       "key": "diag.region.unavailable-on-target",
@@ -6048,7 +6115,7 @@
       "details": "Assigned CLEF7028 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3001",
       "key": "diag.CCS8045",
@@ -6056,7 +6123,7 @@
       "details": "Assigned CLEF3001 (renumbered from legacy CCS8045)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3002",
       "key": "diag.CCS8560",
@@ -6064,7 +6131,7 @@
       "details": "Assigned CLEF3002 (renumbered from legacy CCS8560)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3003",
       "key": "diag.CCS8561",
@@ -6072,7 +6139,7 @@
       "details": "Assigned CLEF3003 (renumbered from legacy CCS8561)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3004",
       "key": "diag.CCS8562",
@@ -6080,7 +6147,7 @@
       "details": "Assigned CLEF3004 (renumbered from legacy CCS8562)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3005",
       "key": "diag.CCS8563",
@@ -6088,7 +6155,7 @@
       "details": "Assigned CLEF3005 (renumbered from legacy CCS8563)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3006",
       "key": "diag.CCS8564",
@@ -6096,7 +6163,7 @@
       "details": "Assigned CLEF3006 (renumbered from legacy CCS8564)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3007",
       "key": "diag.CCS8565",
@@ -6104,7 +6171,7 @@
       "details": "Assigned CLEF3007 (renumbered from legacy CCS8565)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3008",
       "key": "diag.CCS8566",
@@ -6112,7 +6179,7 @@
       "details": "Assigned CLEF3008 (renumbered from legacy CCS8566)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3009",
       "key": "diag.CCS8567",
@@ -6120,7 +6187,7 @@
       "details": "Assigned CLEF3009 (renumbered from legacy CCS8567)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3010",
       "key": "diag.type-abbreviation.cyclic",
@@ -6128,7 +6195,7 @@
       "details": "Assigned CLEF3010 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3011",
       "key": "diag.type-abbreviation.unused-parameter",
@@ -6136,7 +6203,7 @@
       "details": "Assigned CLEF3011 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3012",
       "key": "diag.CCS0041",
@@ -6144,7 +6211,7 @@
       "details": "Assigned CLEF3012 (renumbered from legacy CCS0041)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3013",
       "key": "diag.struct.cyclic-by-value",
@@ -6152,7 +6219,7 @@
       "details": "Assigned CLEF3013 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3014",
       "key": "diag.struct.wrong-kind",
@@ -6160,7 +6227,7 @@
       "details": "Assigned CLEF3014 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3015",
       "key": "diag.no-copy.requires-struct",
@@ -6168,7 +6235,7 @@
       "details": "Assigned CLEF3015 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3016",
       "key": "diag.member.clashes-with-field-or-case",
@@ -6176,7 +6243,7 @@
       "details": "Assigned CLEF3016 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3017",
       "key": "diag.member.duplicate-name",
@@ -6184,7 +6251,7 @@
       "details": "Assigned CLEF3017 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3018",
       "key": "diag.struct-of-arrays.invalid-shape",
@@ -6192,7 +6259,7 @@
       "details": "Assigned CLEF3018 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3019",
       "key": "diag.field-modifier.invalid-offset",
@@ -6200,7 +6267,7 @@
       "details": "Assigned CLEF3019 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3020",
       "key": "diag.field-modifier.volatile-requires-mutable",
@@ -6208,7 +6275,7 @@
       "details": "Assigned CLEF3020 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3021",
       "key": "diag.type-extension.abbreviation",
@@ -6216,7 +6283,7 @@
       "details": "Assigned CLEF3021 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3022",
       "key": "diag.type-extension.fields-not-allowed",
@@ -6224,7 +6291,7 @@
       "details": "Assigned CLEF3022 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3023",
       "key": "diag.CCS8004",
@@ -6232,7 +6299,7 @@
       "details": "Assigned CLEF3023 (renumbered from legacy CCS8004)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3024",
       "key": "diag.CCS8706",
@@ -6240,7 +6307,7 @@
       "details": "Assigned CLEF3024 (renumbered from legacy CCS8706)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3025",
       "key": "diag.CCS8501",
@@ -6248,7 +6315,7 @@
       "details": "Assigned CLEF3025 (renumbered from legacy CCS8501)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3026",
       "key": "diag.CCS8502",
@@ -6256,7 +6323,7 @@
       "details": "Assigned CLEF3026 (renumbered from legacy CCS8502)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3027",
       "key": "diag.generic-parameter.constraint-not-written",
@@ -6264,7 +6331,7 @@
       "details": "Assigned CLEF3027 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3028",
       "key": "diag.generic-parameter.not-listed",
@@ -6272,7 +6339,7 @@
       "details": "Assigned CLEF3028 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3029",
       "key": "diag.generic-parameter.value-not-pure",
@@ -6280,7 +6347,7 @@
       "details": "Assigned CLEF3029 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3030",
       "key": "diag.member-constraint.not-met",
@@ -6288,7 +6355,7 @@
       "details": "Assigned CLEF3030 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3031",
       "key": "diag.CCS8510",
@@ -6296,7 +6363,7 @@
       "details": "Assigned CLEF3031 (renumbered from legacy CCS8510)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3032",
       "key": "diag.CCS8540",
@@ -6304,7 +6371,7 @@
       "details": "Assigned CLEF3032 (renumbered from legacy CCS8540)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3033",
       "key": "diag.CCS8541",
@@ -6312,7 +6379,7 @@
       "details": "Assigned CLEF3033 (renumbered from legacy CCS8541)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3034",
       "key": "diag.CCS8542",
@@ -6320,7 +6387,7 @@
       "details": "Assigned CLEF3034 (renumbered from legacy CCS8542)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3035",
       "key": "diag.CCS8543",
@@ -6328,7 +6395,7 @@
       "details": "Assigned CLEF3035 (renumbered from legacy CCS8543)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3036",
       "key": "diag.CCS8544",
@@ -6336,7 +6403,7 @@
       "details": "Assigned CLEF3036 (renumbered from legacy CCS8544)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3037",
       "key": "diag.CCS8545",
@@ -6344,7 +6411,7 @@
       "details": "Assigned CLEF3037 (renumbered from legacy CCS8545)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3038",
       "key": "diag.CCS8546",
@@ -6352,7 +6419,7 @@
       "details": "Assigned CLEF3038 (renumbered from legacy CCS8546)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3039",
       "key": "diag.CLEF9620",
@@ -6360,7 +6427,7 @@
       "details": "Assigned CLEF3039 (renumbered from legacy CLEF9620)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3040",
       "key": "diag.CLEF9621",
@@ -6368,7 +6435,7 @@
       "details": "Assigned CLEF3040 (renumbered from legacy CLEF9621)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3041",
       "key": "diag.CLEF9622",
@@ -6376,7 +6443,7 @@
       "details": "Assigned CLEF3041 (renumbered from legacy CLEF9622)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3042",
       "key": "diag.CLEF9624",
@@ -6384,7 +6451,7 @@
       "details": "Assigned CLEF3042 (renumbered from legacy CLEF9624)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3043",
       "key": "diag.CCS8550",
@@ -6392,7 +6459,7 @@
       "details": "Assigned CLEF3043 (renumbered from legacy CCS8550)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3044",
       "key": "diag.CCS8551",
@@ -6400,7 +6467,7 @@
       "details": "Assigned CLEF3044 (renumbered from legacy CCS8551)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3045",
       "key": "diag.CCS8553",
@@ -6408,7 +6475,7 @@
       "details": "Assigned CLEF3045 (renumbered from legacy CCS8553)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3046",
       "key": "diag.CCS8554",
@@ -6416,7 +6483,7 @@
       "details": "Assigned CLEF3046 (renumbered from legacy CCS8554)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3047",
       "key": "diag.CCS8555",
@@ -6424,7 +6491,7 @@
       "details": "Assigned CLEF3047 (renumbered from legacy CCS8555)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3048",
       "key": "diag.CCS8005",
@@ -6432,7 +6499,7 @@
       "details": "Assigned CLEF3048 (renumbered from legacy CCS8005)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3049",
       "key": "diag.CCS8003",
@@ -6440,7 +6507,7 @@
       "details": "Assigned CLEF3049 (renumbered from legacy CCS8003)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3050",
       "key": "diag.CCS8040",
@@ -6448,7 +6515,7 @@
       "details": "Assigned CLEF3050 (renumbered from legacy CCS8040)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3051",
       "key": "diag.measure.exponent-zero-denominator",
@@ -6456,7 +6523,7 @@
       "details": "Assigned CLEF3051 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3052",
       "key": "diag.measure.cyclic-abbreviation",
@@ -6464,7 +6531,7 @@
       "details": "Assigned CLEF3052 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3053",
       "key": "diag.measure.not-in-scope",
@@ -6472,7 +6539,7 @@
       "details": "Assigned CLEF3053 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3054",
       "key": "diag.CCS8051",
@@ -6480,7 +6547,7 @@
       "details": "Assigned CLEF3054 (renumbered from legacy CCS8051)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3055",
       "key": "diag.dimension.not-in-scope",
@@ -6488,7 +6555,7 @@
       "details": "Assigned CLEF3055 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3056",
       "key": "diag.measure.dimension-bound",
@@ -6496,7 +6563,7 @@
       "details": "Assigned CLEF3056 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3057",
       "key": "diag.CCS8053",
@@ -6504,7 +6571,7 @@
       "details": "Assigned CLEF3057 (renumbered from legacy CCS8053)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3058",
       "key": "diag.CCS8054",
@@ -6512,7 +6579,7 @@
       "details": "Assigned CLEF3058 (renumbered from legacy CCS8054)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3059",
       "key": "diag.CCS8052",
@@ -6520,7 +6587,7 @@
       "details": "Assigned CLEF3059 (renumbered from legacy CCS8052)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3060",
       "key": "diag.CCS8055",
@@ -6528,7 +6595,7 @@
       "details": "Assigned CLEF3060 (renumbered from legacy CCS8055)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3061",
       "key": "diag.measure-definition.circle-needs-dimension",
@@ -6536,7 +6603,7 @@
       "details": "Assigned CLEF3061 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3062",
       "key": "diag.measure-conversion.unbound-measures",
@@ -6544,7 +6611,7 @@
       "details": "Assigned CLEF3062 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3063",
       "key": "diag.dimension.cyclic-abbreviation",
@@ -6552,7 +6619,7 @@
       "details": "Assigned CLEF3063 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3064",
       "key": "diag.CCS8012",
@@ -6560,7 +6627,7 @@
       "details": "Assigned CLEF3064 (renumbered from legacy CCS8012)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3065",
       "key": "diag.integer.range-unbounded",
@@ -6568,7 +6635,7 @@
       "details": "Assigned CLEF3065 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3066",
       "key": "diag.CCS8014",
@@ -6576,7 +6643,7 @@
       "details": "Assigned CLEF3066 (renumbered from legacy CCS8014)."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3067",
       "key": "diag.real.unobservable-range",
@@ -6584,7 +6651,7 @@
       "details": "Assigned CLEF3067 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T02:48:37\u002B08:00",
+      "timestamp": "2026-12-15T02:48:37+08:00",
       "action": "assigned",
       "code": "CLEF3068",
       "key": "diag.rounding.unavailable",
@@ -6592,7 +6659,7 @@
       "details": "Assigned CLEF3068 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T16:01:41\u002B08:00",
+      "timestamp": "2026-12-15T16:01:41+08:00",
       "action": "assigned",
       "code": "CLEF4060",
       "key": "diag.anonymous-copy-and-update.unknown-source",
@@ -6600,7 +6667,7 @@
       "details": "Assigned CLEF4060 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T16:01:41\u002B08:00",
+      "timestamp": "2026-12-15T16:01:41+08:00",
       "action": "assigned",
       "code": "CLEF2010",
       "key": "diag.lexical.compilation-symbol-undeclared",
@@ -6608,7 +6675,7 @@
       "details": "Assigned CLEF2010 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T16:01:41\u002B08:00",
+      "timestamp": "2026-12-15T16:01:41+08:00",
       "action": "assigned",
       "code": "CLEF2011",
       "key": "diag.lexical.directive-unbalanced",
@@ -6616,7 +6683,7 @@
       "details": "Assigned CLEF2011 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-15T22:33:22\u002B08:00",
+      "timestamp": "2026-12-15T22:33:22+08:00",
       "action": "assigned",
       "code": "CLEF4061",
       "key": "diag.use.manual-dispose",
@@ -6624,7 +6691,7 @@
       "details": "Assigned CLEF4061 to previously unnamed diagnostic."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7029",
       "key": "diag.CCS8370",
@@ -6632,7 +6699,7 @@
       "details": "Assigned CLEF7029 to diag.CCS8370 (retired legacy CCS8370)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7030",
       "key": "diag.CCS8371",
@@ -6640,7 +6707,7 @@
       "details": "Assigned CLEF7030 to diag.CCS8371 (retired legacy CCS8371)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7031",
       "key": "diag.CCS8372",
@@ -6648,7 +6715,7 @@
       "details": "Assigned CLEF7031 to diag.CCS8372 (retired legacy CCS8372)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7032",
       "key": "diag.CCS8373",
@@ -6656,7 +6723,7 @@
       "details": "Assigned CLEF7032 to diag.CCS8373 (retired legacy CCS8373)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7033",
       "key": "diag.CCS8374",
@@ -6664,7 +6731,7 @@
       "details": "Assigned CLEF7033 to diag.CCS8374 (retired legacy CCS8374)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7034",
       "key": "diag.CCS8375",
@@ -6672,7 +6739,7 @@
       "details": "Assigned CLEF7034 to diag.CCS8375 (retired legacy CCS8375)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7035",
       "key": "diag.CCS8364",
@@ -6680,7 +6747,7 @@
       "details": "Assigned CLEF7035 to diag.CCS8364 (retired legacy CCS8364)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7036",
       "key": "diag.CCS8365",
@@ -6688,7 +6755,7 @@
       "details": "Assigned CLEF7036 to diag.CCS8365 (retired legacy CCS8365)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7037",
       "key": "diag.CCS8366",
@@ -6696,7 +6763,7 @@
       "details": "Assigned CLEF7037 to diag.CCS8366 (retired legacy CCS8366)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7038",
       "key": "diag.CCS8367",
@@ -6704,7 +6771,7 @@
       "details": "Assigned CLEF7038 to diag.CCS8367 (retired legacy CCS8367)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7039",
       "key": "diag.CCS8368",
@@ -6712,7 +6779,7 @@
       "details": "Assigned CLEF7039 to diag.CCS8368 (retired legacy CCS8368)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7040",
       "key": "diag.CCS8369",
@@ -6720,7 +6787,7 @@
       "details": "Assigned CLEF7040 to diag.CCS8369 (retired legacy CCS8369)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7041",
       "key": "diag.CCS8376",
@@ -6728,7 +6795,7 @@
       "details": "Assigned CLEF7041 to diag.CCS8376 (retired legacy CCS8376)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7042",
       "key": "diag.CCS8377",
@@ -6736,7 +6803,7 @@
       "details": "Assigned CLEF7042 to diag.CCS8377 (retired legacy CCS8377)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF7043",
       "key": "diag.CCS8378",
@@ -6744,7 +6811,7 @@
       "details": "Assigned CLEF7043 to diag.CCS8378 (retired legacy CCS8378)."
     },
     {
-      "timestamp": "2026-12-16T01:43:23\u002B08:00",
+      "timestamp": "2026-12-16T01:43:23+08:00",
       "action": "assigned",
       "code": "CLEF4062",
       "key": "diag.CCS8379",
@@ -6752,7 +6819,7 @@
       "details": "Assigned CLEF4062 to diag.CCS8379 (retired legacy CCS8379)."
     },
     {
-      "timestamp": "2026-12-16T21:37:48\u002B08:00",
+      "timestamp": "2026-12-16T21:37:48+08:00",
       "action": "assigned",
       "code": "CLEF7044",
       "key": "diag.ntu.misaligned-field-access",
@@ -6760,7 +6827,7 @@
       "details": "Assigned CLEF7044 to diag.ntu.misaligned-field-access."
     },
     {
-      "timestamp": "2026-12-16T21:37:48\u002B08:00",
+      "timestamp": "2026-12-16T21:37:48+08:00",
       "action": "assigned",
       "code": "CLEF2012",
       "key": "diag.directive.invalid-nowarn",
@@ -6768,7 +6835,7 @@
       "details": "Assigned CLEF2012 to diag.directive.invalid-nowarn."
     },
     {
-      "timestamp": "2026-12-16T21:37:48\u002B08:00",
+      "timestamp": "2026-12-16T21:37:48+08:00",
       "action": "assigned",
       "code": "CLEF6014",
       "key": "diag.inline-callback.non-parameter-position",
@@ -6784,12 +6851,52 @@
       "details": "Assigned CLEF7045 to diag.actor.duration-not-positive."
     },
     {
-      "timestamp": "2026-12-27T06:27:13\u002B08:00",
+      "timestamp": "2026-12-27T06:27:13+08:00",
       "action": "assigned",
       "code": "CLEF7055",
       "key": "diag.fractional.not-comparable",
       "band": "representation",
       "details": "Assigned CLEF7055 to diag.fractional.not-comparable."
+    },
+    {
+      "timestamp": "2027-01-02T06:46:09.7817726-05:00",
+      "action": "assigned",
+      "code": "CLEF1004",
+      "key": "diag.packaging.dependency-cycle",
+      "band": "program",
+      "details": "Assigned CLEF1004 to diag.packaging.dependency-cycle."
+    },
+    {
+      "timestamp": "2027-01-02T06:46:23.0979123-05:00",
+      "action": "assigned",
+      "code": "CLEF1005",
+      "key": "diag.packaging.manifest-invalid",
+      "band": "program",
+      "details": "Assigned CLEF1005 to diag.packaging.manifest-invalid."
+    },
+    {
+      "timestamp": "2027-01-02T06:46:36.3955842-05:00",
+      "action": "assigned",
+      "code": "CLEF1006",
+      "key": "diag.packaging.lockfile-mismatch",
+      "band": "program",
+      "details": "Assigned CLEF1006 to diag.packaging.lockfile-mismatch."
+    },
+    {
+      "timestamp": "2027-01-02T06:46:49.7419326-05:00",
+      "action": "assigned",
+      "code": "CLEF1007",
+      "key": "diag.packaging.dependency-fetch-failed",
+      "band": "program",
+      "details": "Assigned CLEF1007 to diag.packaging.dependency-fetch-failed."
+    },
+    {
+      "timestamp": "2027-01-02T06:47:03.0075233-05:00",
+      "action": "assigned",
+      "code": "CLEF1008",
+      "key": "diag.packaging.admission-failed",
+      "band": "program",
+      "details": "Assigned CLEF1008 to diag.packaging.admission-failed."
     }
   ]
 }

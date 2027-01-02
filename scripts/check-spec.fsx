@@ -234,7 +234,7 @@ match argValue "--new-diagnostic" with
     diagDoc.["updated_at"] <- JsonValue.Create(DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"))
     let raisedArr = JsonArray()
     for r in rules do raisedArr.Add(JsonValue.Create(r))
-    activeArr.Add(JsonObject(dict [
+    let newEntry = JsonObject(dict [
         "code", JsonValue.Create(code) :> JsonNode
         "key", JsonValue.Create(key)
         "band", JsonValue.Create(band)
@@ -243,7 +243,12 @@ match argValue "--new-diagnostic" with
         "assigned_at", JsonValue.Create(date)
         "previous_codes", JsonArray()
         "raised_by", raisedArr
-        "summary", JsonValue.Create(summary) ]))
+        "summary", JsonValue.Create(summary) ])
+    let mutable insertAt = activeArr.Count
+    for i = 0 to activeArr.Count - 1 do
+        if insertAt = activeArr.Count && String.CompareOrdinal(code, activeArr.[i].["code"].GetValue<string>()) < 0 then
+            insertAt <- i
+    activeArr.Insert(insertAt, newEntry)
     diagDoc.["events"].AsArray().Add(JsonObject(dict [
         "timestamp", JsonValue.Create(DateTimeOffset.Now.ToString("o")) :> JsonNode
         "action", JsonValue.Create("assigned")

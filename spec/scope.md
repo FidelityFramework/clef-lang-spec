@@ -28,8 +28,10 @@ Individual target descriptions supply those facts.
 
 The standard library is covered only to the extent required by the
 language and the [compatibility requirements](change-process-management.md#6-compatibility-and-the-released-surface).
-Tools and packaging are outside the scope except where they affect a
-specified facility such as [interactive development](interactive-development.md).
+External tool implementations and registry hosting are outside the scope except
+where they affect specified compiler inputs and facilities, including
+[interactive development](interactive-development.md) and
+[packaging, workspaces, and dependency resolution](packaging-and-dependency-resolution.md).
 
 ## 3. Relationship to the implementation
 

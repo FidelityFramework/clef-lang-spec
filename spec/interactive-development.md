@@ -103,8 +103,15 @@ and invalidation requirements as other session operations.
 
 ### Script Directives
 
-Script directives are subject to the ordinary compiler, project and lifetime
-contracts. Assembly-loading directives do not resolve Clef dependencies.
+Script directives (`#r` and `#load`) are subject to the ordinary compiler,
+project, lockfile, and lifetime contracts defined in
+[Packaging, Workspaces, and Dependency Resolution §6.4](packaging-and-dependency-resolution.md#64-interactive-scripts-clefx-and-lockfile-binding).
+Scripts resolve source packages through the same `clef.workspace.toml`,
+`clef.lock` (`version = 1`), local path, verified git, and ClefPak admission
+pipeline used by `.fidproj` projects (`#r "lock: ..."`, `#r "workspace: ..."`,
+`#r "path: ..."`, `#r "git: ..."`, `#r "clefpak: ..."`). Managed assembly-loading
+directives (such as `#r "nuget: ..."` or `.dll` references) are rejected and do
+not resolve Clef dependencies.
 
 ### Shebang Support
 

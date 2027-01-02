@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "latest": 241,
+  "latest": 242,
   "revisions": [
     {
       "number": 1,
@@ -525,7 +525,7 @@
     {
       "number": 105,
       "date": "2026-12-13",
-      "subject": "A name for π"
+      "subject": "A name for \u03c0"
     },
     {
       "number": 106,
@@ -1201,6 +1201,11 @@
       "number": 241,
       "date": "2026-12-29",
       "subject": "Fractional discharge linearity (Result<unit, Frac<'A>>), Never-only CCS8477, CLEF7055 on Frac.alloc, and nested fractional join restoration"
+    },
+    {
+      "number": 242,
+      "date": "2027-01-02",
+      "subject": "Packaging, .fidproj manifest, workspaces, clef.lock, .clefx script binding, CPAK1 archive, and Clef.Core discovery"
     }
   ],
   "rules": {
@@ -6235,6 +6240,69 @@
       "diagnostic": false,
       "impacts": [],
       "hash": "5bd8cf3f9eb3d1e1"
+    },
+    "rule.packaging.acyclic-dag": {
+      "added": 242,
+      "party": "program",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "1b4b11cfcb5fd161"
+    },
+    "rule.packaging.clef-core-discovery": {
+      "added": 242,
+      "party": "implementation",
+      "diagnostic": false,
+      "impacts": [],
+      "hash": "8e5a18a4635109c3"
+    },
+    "rule.packaging.cpak1-admission": {
+      "added": 242,
+      "party": "implementation",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "c75cfd874f7df597"
+    },
+    "rule.packaging.foreign-abi-provenance": {
+      "added": 242,
+      "party": "program",
+      "diagnostic": false,
+      "impacts": [],
+      "hash": "d8cf8a21405ae1be"
+    },
+    "rule.packaging.local-cache-isolation": {
+      "added": 242,
+      "party": "implementation",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "444c66a02784fb84"
+    },
+    "rule.packaging.lockfile-verification": {
+      "added": 242,
+      "party": "implementation",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "c99eb871316a8f1b"
+    },
+    "rule.packaging.manifest-schema": {
+      "added": 242,
+      "party": "program",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "ca3c1a6c51ef9340"
+    },
+    "rule.packaging.script-resolution": {
+      "added": 242,
+      "party": "implementation",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "02256ba9ddd7c9d2"
+    },
+    "rule.packaging.workspace-inheritance": {
+      "added": 242,
+      "party": "program",
+      "diagnostic": true,
+      "impacts": [],
+      "hash": "513f6d0ce9e76ca2"
     },
     "rule.parity.exact-torsion": {
       "added": 174,

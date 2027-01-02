@@ -12,7 +12,7 @@ Do not edit it by hand; update the registry and run `dotnet fsi --nologo --exec 
 
 | Band | Range | Next Free | Active | Subsystem |
 |---|---|---|---:|---|
-| `program` | `CLEF1001`..`CLEF1999` | `CLEF1004` | 3 | Program Structure, Conformance, Operation Placement & Interactive |
+| `program` | `CLEF1001`..`CLEF1999` | `CLEF1009` | 8 | Program Structure, Conformance, Operation Placement & Interactive |
 | `lexical` | `CLEF2001`..`CLEF2999` | `CLEF2013` | 12 | Lexical Structure & Source Documentation |
 | `types` | `CLEF3001`..`CLEF3999` | `CLEF3069` | 68 | Types, Numerics, Measures, Generics, Geometric Algebra & Axes |
 | `expressions` | `CLEF4001`..`CLEF4999` | `CLEF4063` | 62 | Expressions, Inference, Patterns, Operators, Collections & CEs |
@@ -20,7 +20,7 @@ Do not edit it by hand; update the registry and run `dotnet fsi --nologo --exec 
 | `modules` | `CLEF6001`..`CLEF6999` | `CLEF6015` | 14 | Modules, Signatures, Attributes & Entry Points |
 | `representation` | `CLEF7001`..`CLEF7999` | `CLEF7056` | 46 | Representation, Regions, Concurrency, Atomics, FFI, MMIO, JSIR & Durability |
 
-## Active Diagnostics (211)
+## Active Diagnostics (216)
 
 ### Program Structure, Conformance, Operation Placement & Interactive (`program`)
 
@@ -46,6 +46,41 @@ Do not edit it by hand; update the registry and run `dotnet fsi --nologo --exec 
 - **Raised by:** `rule.setting.word-size.agrees-with-platform`
 - **Legacy code(s):** `CCS8205`
 - **Summary:** The word size a project file declares conflicts with the platform description, or a proof exceeds it.
+
+<a id="CLEF1004"></a><a id="diag.packaging.dependency-cycle"></a>
+#### CLEF1004 (`diag.packaging.dependency-cycle`)
+
+- **Severity:** `error`
+- **Raised by:** `rule.packaging.acyclic-dag`
+- **Summary:** Cyclic .fidproj or workspace dependency graph detected (transitional code CCS8600).
+
+<a id="CLEF1005"></a><a id="diag.packaging.manifest-invalid"></a>
+#### CLEF1005 (`diag.packaging.manifest-invalid`)
+
+- **Severity:** `error`
+- **Raised by:** `rule.packaging.manifest-schema`, `rule.packaging.workspace-inheritance`
+- **Summary:** Malformed .fidproj or clef.workspace.toml manifest, missing [workspace.dependencies] entry, or empty dependency specifier (transitional code CCS8601).
+
+<a id="CLEF1006"></a><a id="diag.packaging.lockfile-mismatch"></a>
+#### CLEF1006 (`diag.packaging.lockfile-mismatch`)
+
+- **Severity:** `error`
+- **Raised by:** `rule.packaging.lockfile-verification`, `rule.packaging.script-resolution`
+- **Summary:** Missing, malformed, or drifted clef.lock under --locked or --frozen verification (transitional code CCS8602).
+
+<a id="CLEF1007"></a><a id="diag.packaging.dependency-fetch-failed"></a>
+#### CLEF1007 (`diag.packaging.dependency-fetch-failed`)
+
+- **Severity:** `error`
+- **Raised by:** `rule.packaging.local-cache-isolation`
+- **Summary:** Failed to fetch, resolve, or check out a git or ClefPak registry dependency (transitional code CCS8603).
+
+<a id="CLEF1008"></a><a id="diag.packaging.admission-failed"></a>
+#### CLEF1008 (`diag.packaging.admission-failed`)
+
+- **Severity:** `error`
+- **Raised by:** `rule.packaging.cpak1-admission`
+- **Summary:** CPAK1 archive validation, SHA-256 verification, or clef.dossier.v1 ProofKernel admission gate rejected package (transitional code CCS8604).
 
 ### Lexical Structure & Source Documentation (`lexical`)
 

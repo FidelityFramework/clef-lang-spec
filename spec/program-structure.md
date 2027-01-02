@@ -10,7 +10,8 @@ status: normative
 The Clef Compiler Service (CCS) and Composer shall accept the following project inputs.
 
 - [Implementation files](program-structure-and-execution.md#implementation-files) (`.clef`) conforming to `implementation-file`.
-- Library dependencies specified in the project file (`.fidproj`).
+- Library dependencies specified in the project file (`.fidproj`) as defined in
+  [Packaging, Workspaces, and Dependency Resolution](packaging-and-dependency-resolution.md).
 - [Compiler directives](program-structure-and-execution.md), including `#nowarn`.
 
 Clef scripts use the `.clefx` extension and the `clefx` interactive CLI, as

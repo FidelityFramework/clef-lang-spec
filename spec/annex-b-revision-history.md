@@ -8,7 +8,7 @@ status: informative
 This annex is generated deterministically from `registry/revisions.json`.
 Do not edit it by hand; record changes with `dotnet fsi --nologo --exec scripts/check-spec.fsx -- --record-revision "<subject>"` or refresh with `--sync-annexes`.
 
-Latest recorded revision: **0241** (240 entries).
+Latest recorded revision: **0242** (241 entries).
 
 | Revision | Date | Subject |
 |---|---|---|
@@ -252,3 +252,4 @@ Latest recorded revision: **0241** (240 entries).
 | 0239 | 2026-12-18 | Information saturation on the program hypergraph |
 | 0240 | 2026-12-19 | Provably positive supervised RPC timeouts and timer delays |
 | 0241 | 2026-12-29 | Fractional discharge linearity (Result<unit, Frac<'A>>), Never-only CCS8477, CLEF7055 on Frac.alloc, and nested fractional join restoration |
+| 0242 | 2027-01-02 | Packaging, .fidproj manifest, workspaces, clef.lock, .clefx script binding, CPAK1 archive, and Clef.Core discovery |
